@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-17, end of final phase)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-17, end of Phase W)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -58,6 +58,8 @@
 
 - **FINAL PHASE (static; [docs/29](docs/29-final-upgrade-readiness-decision.md)): verdict NO-GO for updating the daily-use unit to 12.00.24.01.** Package re-verified (375,253,450 B, SHA-256 `7790bfaa…0664c`); all 48 fragments + `Version.txt` verify (RSA-1024/SHA-1) against its bundled `SWL_PUBKEY.DER` (internal integrity; origin unproven). Compatibility: strongly supported for the class (MY2016 Giulietta, 5" non-nav, ≥ 5 reports), **not established** for hardware release 0.0.3.1 / TPI 5214 / hardware ID. Path: **correction:** one 11.x → 12.00.24.01 report exists (Bacicciu89, 2016 Giulietta, #113/#116/#117, digits unstated); no 11.02-specific one; no documented intermediate for 12.00.24.01. Recovery: no verified procedure (retry-with-another-stick recovered ≥ 4 stuck units, ≥ 2 outcomes unknown, bootloader-phase failure unknown, no rollback). Deployment (AutoLauncher + folder copy) never run, no uninstaller. NavLink = simulated only. `docs/28-*` named in the brief does not exist. **Recommendation: do not update or install on the daily car; NavLink stays off-device; any real test only on a separate replaceable unit, under a new decision.**
 
+- **Phase W (offline; [docs/30](docs/30-phase-W-update-media-preparation.md); `tools/vp2_media_check.py`; `data/usb-manifest-VP2_CO_12.00.24.01.json`): update media prepared on paper only, doc 29 verdict (NO-GO) NOT reversed.** The 12.00.24.01 zip contains **no instructions** (456 files, no PDF); the "detailed instructions" attached to ClubAlfa #8 (`aggiornamento-vp2.pdf`, fetched once, outside the project, SHA-256 `a3cc7149…d095`) are **Fiat Service News 55.02.15 for the 500L, update to 06.03.01** (generic VP2 procedure, not 12.x). Service News 007.19 URL: HTTP 503 ×2, no archive copy, so the common-vs-13.00.65.02 split was not made. Install order from `EcuOrder.txt`: phase 1 = EBOOT, both bootloaders, PIC/SDARS/DAB firmware → `RESTART_SYSTEM`; phase 2 = the rest. Verifier (read-only, stdlib): selftest 8/8; archive 375,253,450 B / `7790bfaa…0664c` OK; 456/456 hashes; no missing/extra; 49 signed items verify; archive unmodified. Checklist A/B/C and mismatch responses are in doc 30; unresolved critical conditions U1–U8 (hardware-ID mapping, recovery, 11.02 acceptance, whether a Start screen precedes the write, no 12.x procedure, authenticity, 6Q2, plugin benefit unproven). 6Q2 = "5\" Radio VP2" per one owner report (#937), your car's option unconfirmed. Nothing written to any USB stick; no head-unit contact.
+
 ## Not verified / not done
 
 - **Never run, installed or connected to the head unit.** No device test, no screenshots (no UI exists on a device). NavLink mock-ups are off-device renderings with a stand-in font; CF 3.5 API availability of the core, PCF reachability from a plugin, the Android endpoint and battery use are all unverified.
@@ -75,6 +77,8 @@
 - Reference repo clone (read-only): `/home/sleep/research/vp2/repo/eu5/`; forum captures: `/home/sleep/research/vp2/forum/`.
 
 ## Next action (needs the owner's decision)
+
+-4. **(Phase W)** Nothing proceeds without the owner's written acceptance of U1–U4 in doc 30; the NO-GO of doc 29 stands. If you obtain Service News 007.19 yourself, place it in `~/research/vp2/docs_fiat/`.
 
 -3. **(Final phase)** No update/install on the daily car. Optional: post the ClubAlfa question ([27](docs/27-clubalfa-outreach-draft.md)) only if you still want the 11.02 media; no further research phase is proposed.
 

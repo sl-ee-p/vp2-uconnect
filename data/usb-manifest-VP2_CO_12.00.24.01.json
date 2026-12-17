@@ -1,0 +1,2518 @@
+{
+ "package": "VP2_CO_12.00.24.01",
+ "archive_sha256": "7790bfaaf135322dd2821b795f00875fef7fd53b22b1f99d7c3d626acf40664c",
+ "archive_size": 375253450,
+ "layout": "zip contents go to the ROOT of an empty FAT32 volume, no wrapper folder",
+ "file_count": 456,
+ "dir_count": 212,
+ "total_bytes": 529220029,
+ "root_required": [
+  "Version.txt",
+  "version.txt.sig",
+  "version.p.txt",
+  "version.p.txt.sig",
+  "Dir.inf",
+  "dir.inf.sig",
+  "DONTINDX.MSA",
+  "SWL_PUBKEY.DER",
+  "FGA_public_KEY.DER",
+  "AUTO/EcuOrder.txt",
+  "AUTO/EcuOrder.txt.sig"
+ ],
+ "dirs": [
+  "AUTO",
+  "AUTO/4010101",
+  "AUTO/4010101/MMP_MID",
+  "AUTO/4010101/MMP_MID/VP2",
+  "AUTO/4010101/MMP_MID/VP2/CONFIG",
+  "AUTO/4010101/MMP_MID/VP2/PROG",
+  "AUTO/4010102",
+  "AUTO/4010102/MMP_MID",
+  "AUTO/4010102/MMP_MID/VP2",
+  "AUTO/4010102/MMP_MID/VP2/CONFIG",
+  "AUTO/4010102/MMP_MID/VP2/PROG",
+  "AUTO/4010104",
+  "AUTO/4010104/MMP_MID",
+  "AUTO/4010104/MMP_MID/VP2",
+  "AUTO/4010104/MMP_MID/VP2/CONFIG",
+  "AUTO/4010104/MMP_MID/VP2/PROG",
+  "AUTO/4010107",
+  "AUTO/4010107/MMP_MID",
+  "AUTO/4010107/MMP_MID/VP2",
+  "AUTO/4010107/MMP_MID/VP2/CONFIG",
+  "AUTO/4010107/MMP_MID/VP2/PROG",
+  "AUTO/4010108",
+  "AUTO/4010108/VP2_NAV",
+  "AUTO/4010108/VP2_NAV/VP2",
+  "AUTO/4010108/VP2_NAV/VP2/CONFIG",
+  "AUTO/4010108/VP2_NAV/VP2/PROG",
+  "AUTO/4010108/VP2_NAV_DUMMY",
+  "AUTO/4010108/VP2_NAV_DUMMY/DUMMY_PRJ",
+  "AUTO/4010108/VP2_NAV_DUMMY/DUMMY_PRJ/CONFIG",
+  "AUTO/4010108/VP2_NAV_DUMMY/DUMMY_PRJ/PROG",
+  "AUTO/4010109",
+  "AUTO/4010109/MMP_MID",
+  "AUTO/4010109/MMP_MID/VP2",
+  "AUTO/4010109/MMP_MID/VP2/CONFIG",
+  "AUTO/4010109/MMP_MID/VP2/PROG",
+  "AUTO/401010a",
+  "AUTO/401010a/VP2_NAV",
+  "AUTO/401010a/VP2_NAV/VP2",
+  "AUTO/401010a/VP2_NAV/VP2/CONFIG",
+  "AUTO/401010a/VP2_NAV/VP2/PROG",
+  "AUTO/401010a/VP2_NAV_DUMMY",
+  "AUTO/401010a/VP2_NAV_DUMMY/DUMMY_PRJ",
+  "AUTO/401010a/VP2_NAV_DUMMY/DUMMY_PRJ/CONFIG",
+  "AUTO/401010a/VP2_NAV_DUMMY/DUMMY_PRJ/PROG",
+  "AUTO/401010b",
+  "AUTO/401010b/MMP_MID",
+  "AUTO/401010b/MMP_MID/VP2",
+  "AUTO/401010b/MMP_MID/VP2/CONFIG",
+  "AUTO/401010b/MMP_MID/VP2/PROG",
+  "AUTO/401010d",
+  "AUTO/401010d/MMP_MID",
+  "AUTO/401010d/MMP_MID/VP2",
+  "AUTO/401010d/MMP_MID/VP2/CONFIG",
+  "AUTO/401010d/MMP_MID/VP2/PROG",
+  "AUTO/4010110",
+  "AUTO/4010110/MMP_MID",
+  "AUTO/4010110/MMP_MID/VP2",
+  "AUTO/4010110/MMP_MID/VP2/CONFIG",
+  "AUTO/4010110/MMP_MID/VP2/PROG",
+  "AUTO/4010110/MMP_MID_PIC_78K",
+  "AUTO/4010110/MMP_MID_PIC_78K/VP2",
+  "AUTO/4010110/MMP_MID_PIC_78K/VP2/CONFIG",
+  "AUTO/4010110/MMP_MID_PIC_78K/VP2/PROG",
+  "AUTO/4010117",
+  "AUTO/4010117/MMP_MID",
+  "AUTO/4010117/MMP_MID/VP2",
+  "AUTO/4010117/MMP_MID/VP2/CONFIG",
+  "AUTO/4010117/MMP_MID/VP2/PROG",
+  "AUTO/4010130",
+  "AUTO/4010130/VP2_SDARS",
+  "AUTO/4010130/VP2_SDARS/VP2",
+  "AUTO/4010130/VP2_SDARS/VP2/CONFIG",
+  "AUTO/4010130/VP2_SDARS/VP2/PROG",
+  "AUTO/4010130/VP2_SDARS_DUMMY",
+  "AUTO/4010130/VP2_SDARS_DUMMY/DUMMY_PRJ",
+  "AUTO/4010130/VP2_SDARS_DUMMY/DUMMY_PRJ/CONFIG",
+  "AUTO/4010130/VP2_SDARS_DUMMY/DUMMY_PRJ/PROG",
+  "AUTO/4010132",
+  "AUTO/4010132/MMP_MID_DIAG_CHR",
+  "AUTO/4010132/MMP_MID_DIAG_CHR/VP2_DIAG_CHR",
+  "AUTO/4010132/MMP_MID_DIAG_CHR/VP2_DIAG_CHR/CONFIG",
+  "AUTO/4010132/MMP_MID_DIAG_CHR/VP2_DIAG_CHR/PROG",
+  "AUTO/4010132/MMP_MID_DIAG_FGA",
+  "AUTO/4010132/MMP_MID_DIAG_FGA/VP2_DIAG_FGA",
+  "AUTO/4010132/MMP_MID_DIAG_FGA/VP2_DIAG_FGA/CONFIG",
+  "AUTO/4010132/MMP_MID_DIAG_FGA/VP2_DIAG_FGA/PROG",
+  "AUTO/4010134",
+  "AUTO/4010134/MMP_MID",
+  "AUTO/4010134/MMP_MID/VP2",
+  "AUTO/4010134/MMP_MID/VP2/CONFIG",
+  "AUTO/4010134/MMP_MID/VP2/PROG",
+  "AUTO/401013e",
+  "AUTO/401013e/MMP_MID",
+  "AUTO/401013e/MMP_MID/VP2_ECE",
+  "AUTO/401013e/MMP_MID/VP2_ECE/CONFIG",
+  "AUTO/401013e/MMP_MID/VP2_ECE/PROG",
+  "AUTO/401013e/MMP_MID/VP2_NAFTA",
+  "AUTO/401013e/MMP_MID/VP2_NAFTA/CONFIG",
+  "AUTO/401013e/MMP_MID/VP2_NAFTA/PROG",
+  "AUTO/4010140",
+  "AUTO/4010140/MMP_MID",
+  "AUTO/4010140/MMP_MID/VP2",
+  "AUTO/4010140/MMP_MID/VP2/CONFIG",
+  "AUTO/4010140/MMP_MID/VP2/PROG",
+  "AUTO/4010141",
+  "AUTO/4010141/MMP_MID",
+  "AUTO/4010141/MMP_MID/VP2_ECE",
+  "AUTO/4010141/MMP_MID/VP2_ECE/CONFIG",
+  "AUTO/4010141/MMP_MID/VP2_ECE/PROG",
+  "AUTO/4010141/MMP_MID/VP2_NAFTA",
+  "AUTO/4010141/MMP_MID/VP2_NAFTA/CONFIG",
+  "AUTO/4010141/MMP_MID/VP2_NAFTA/PROG",
+  "AUTO/4010142",
+  "AUTO/4010142/MMP_MID",
+  "AUTO/4010142/MMP_MID/VP2_ECE",
+  "AUTO/4010142/MMP_MID/VP2_ECE/CONFIG",
+  "AUTO/4010142/MMP_MID/VP2_ECE/PROG",
+  "AUTO/4010142/MMP_MID/VP2_NAFTA",
+  "AUTO/4010142/MMP_MID/VP2_NAFTA/CONFIG",
+  "AUTO/4010142/MMP_MID/VP2_NAFTA/PROG",
+  "AUTO/4010143",
+  "AUTO/4010143/MMP_MID",
+  "AUTO/4010143/MMP_MID/VP2_ECE",
+  "AUTO/4010143/MMP_MID/VP2_ECE/CONFIG",
+  "AUTO/4010143/MMP_MID/VP2_ECE/PROG",
+  "AUTO/4010143/MMP_MID/VP2_NAFTA",
+  "AUTO/4010143/MMP_MID/VP2_NAFTA/CONFIG",
+  "AUTO/4010143/MMP_MID/VP2_NAFTA/PROG",
+  "AUTO/4010144",
+  "AUTO/4010144/MMP_MID",
+  "AUTO/4010144/MMP_MID/VP2_ECE",
+  "AUTO/4010144/MMP_MID/VP2_ECE/CONFIG",
+  "AUTO/4010144/MMP_MID/VP2_ECE/PROG",
+  "AUTO/4010144/MMP_MID/VP2_NAFTA",
+  "AUTO/4010144/MMP_MID/VP2_NAFTA/CONFIG",
+  "AUTO/4010144/MMP_MID/VP2_NAFTA/PROG",
+  "AUTO/4010145",
+  "AUTO/4010145/MMP_MID",
+  "AUTO/4010145/MMP_MID/VP2_ECE",
+  "AUTO/4010145/MMP_MID/VP2_ECE/CONFIG",
+  "AUTO/4010145/MMP_MID/VP2_ECE/PROG",
+  "AUTO/4010145/MMP_MID/VP2_NAFTA",
+  "AUTO/4010145/MMP_MID/VP2_NAFTA/CONFIG",
+  "AUTO/4010145/MMP_MID/VP2_NAFTA/PROG",
+  "AUTO/40101a0",
+  "AUTO/40101a0/MMP_MID",
+  "AUTO/40101a0/MMP_MID/VP2",
+  "AUTO/40101a0/MMP_MID/VP2/CONFIG",
+  "AUTO/40101a0/MMP_MID/VP2/PROG",
+  "AUTO/40101a1",
+  "AUTO/40101a1/MMP_MID",
+  "AUTO/40101a1/MMP_MID/VP2",
+  "AUTO/40101a1/MMP_MID/VP2/CONFIG",
+  "AUTO/40101a1/MMP_MID/VP2/PROG",
+  "AUTO/40101a1/MMP_MID/VP2_DUMMY",
+  "AUTO/40101a1/MMP_MID/VP2_DUMMY/CONFIG",
+  "AUTO/40101a1/MMP_MID/VP2_DUMMY/PROG",
+  "AUTO/40101a2",
+  "AUTO/40101a2/MMP_MID",
+  "AUTO/40101a2/MMP_MID/VP2",
+  "AUTO/40101a2/MMP_MID/VP2/CONFIG",
+  "AUTO/40101a2/MMP_MID/VP2/PROG",
+  "AUTO/40101a2/MMP_MID/VP2_DUMMY",
+  "AUTO/40101a2/MMP_MID/VP2_DUMMY/CONFIG",
+  "AUTO/40101a2/MMP_MID/VP2_DUMMY/PROG",
+  "AUTO/4010439",
+  "AUTO/4010439/DAB_HW403",
+  "AUTO/4010439/DAB_HW403/VP2",
+  "AUTO/4010439/DAB_HW403/VP2/CONFIG",
+  "AUTO/4010439/DAB_HW403/VP2/PROG",
+  "AUTO/4010439/DAB_HW404",
+  "AUTO/4010439/DAB_HW404/VP2",
+  "AUTO/4010439/DAB_HW404/VP2/CONFIG",
+  "AUTO/4010439/DAB_HW404/VP2/PROG",
+  "AUTO/4010439/DAB_HW406",
+  "AUTO/4010439/DAB_HW406/VP2",
+  "AUTO/4010439/DAB_HW406/VP2/CONFIG",
+  "AUTO/4010439/DAB_HW406/VP2/PROG",
+  "AUTO/4010439/DUMMY_HW",
+  "AUTO/4010439/DUMMY_HW/DUMMY_PRJ",
+  "AUTO/4010439/DUMMY_HW/DUMMY_PRJ/CONFIG",
+  "AUTO/4010439/DUMMY_HW/DUMMY_PRJ/PROG",
+  "AUTO/4010541",
+  "AUTO/4010541/DUMMY_HW",
+  "AUTO/4010541/DUMMY_HW/DUMMY_PRJ",
+  "AUTO/4010541/DUMMY_HW/DUMMY_PRJ/CONFIG",
+  "AUTO/4010541/DUMMY_HW/DUMMY_PRJ/PROG",
+  "AUTO/4010541/SDARS_X65H2",
+  "AUTO/4010541/SDARS_X65H2/VP2",
+  "AUTO/4010541/SDARS_X65H2/VP2/CONFIG",
+  "AUTO/4010541/SDARS_X65H2/VP2/PROG",
+  "AUTO/4010541/SDARS_X65HA",
+  "AUTO/4010541/SDARS_X65HA/VP2",
+  "AUTO/4010541/SDARS_X65HA/VP2/CONFIG",
+  "AUTO/4010541/SDARS_X65HA/VP2/PROG",
+  "AUTO/4011101",
+  "AUTO/4011101/DUMMY_HW",
+  "AUTO/4011101/DUMMY_HW/DUMMY_PRJ",
+  "AUTO/4011101/DUMMY_HW/DUMMY_PRJ/CONFIG",
+  "AUTO/4011101/DUMMY_HW/DUMMY_PRJ/PROG",
+  "AUTO/4011101/SiRF_III",
+  "AUTO/4011101/SiRF_III/VP2",
+  "AUTO/4011101/SiRF_III/VP2/CONFIG",
+  "AUTO/4011101/SiRF_III/VP2/PROG",
+  "AUTO/4011101/SiRF_III/VP2_OBSOLETE",
+  "AUTO/4011101/SiRF_III/VP2_OBSOLETE/CONFIG",
+  "AUTO/4011101/SiRF_III/VP2_OBSOLETE/PROG",
+  "AUTO/4011101/SiRF_V",
+  "AUTO/4011101/SiRF_V/VP2",
+  "AUTO/4011101/SiRF_V/VP2/CONFIG",
+  "AUTO/4011101/SiRF_V/VP2/PROG",
+  "INFO"
+ ],
+ "files": {
+  "AUTO/4010101/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010101/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010101/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010101/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "aefa67c48a624889bcc2be5689934e7d95f832ac8d2ed201187740d9a1aef6cd",
+   "crc32": "34373fe9"
+  },
+  "AUTO/4010101/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "867066b09bb0bd21abe8672fa88d5036b8aabf8880efb2544a55f11cf06b4e77",
+   "crc32": "9ad9c046"
+  },
+  "AUTO/4010101/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "6c03f9718aa2b495e306f74668bdffc123a64440033d5cd067fb22c8c9c2f0a5",
+   "crc32": "796f8285"
+  },
+  "AUTO/4010101/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "c6840ad602b90a5b314fb0ccbb6d9886d61b4af9d4db3dea7f9a97103aad1616",
+   "crc32": "1eaff422"
+  },
+  "AUTO/4010101/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 100,
+   "sha256": "4a13759b8d10a9b7862867fa1b1635495a98d2612bcdb0c597b396f412513950",
+   "crc32": "c6b5601f"
+  },
+  "AUTO/4010101/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "7cf68fcedc9bd352ec5d631cecb6b8580e8678439ad1f29a35b30c8ab285e077",
+   "crc32": "b4bc9a7c"
+  },
+  "AUTO/4010101/MMP_MID/VP2/PROG/4010101.FRG": {
+   "size": 14287252,
+   "sha256": "777ac863663e174f4d632a1a7fe46f8f078b449ae0c4d5084c41fdb23b79eb20",
+   "crc32": "a68832e8"
+  },
+  "AUTO/4010101/MMP_MID/VP2/PROG/4010101.FRG.sig": {
+   "size": 128,
+   "sha256": "4e8e61b327688bda0e208c819d93e64b8385b233d428092050cadc94205dee63",
+   "crc32": "8507788b"
+  },
+  "AUTO/4010102/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010102/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010102/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010102/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "8d8a1afb2930a7a88c922faa4bdc32f6614c189dcb23f5517b11d1e8c73a1642",
+   "crc32": "d7299dd8"
+  },
+  "AUTO/4010102/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "99ccc994d435dff42753019ee13af32dba4f4689482752439ac9a09e211da05b",
+   "crc32": "af1c7a52"
+  },
+  "AUTO/4010102/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "94508335ef847543f7fc416eecade3ff70bbf40b2446f1e2e03c8e3d501384f0",
+   "crc32": "972c521f"
+  },
+  "AUTO/4010102/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "01dfbd241c44c45e9b9dab18a64f1e82f598ca145ff502e6f1cd3a07a7e08684",
+   "crc32": "72aa25ba"
+  },
+  "AUTO/4010102/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 114,
+   "sha256": "4c944c6764665269ed4ebbb6547022448184922d2e63ec06c0e74a4be780eb51",
+   "crc32": "409fcbf6"
+  },
+  "AUTO/4010102/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "1d2cf7d34b878e7b096b0d2d976d2545539dfd89502ac8d319a86b7166f6951a",
+   "crc32": "e6cf355f"
+  },
+  "AUTO/4010102/MMP_MID/VP2/PROG/4010102.FRG": {
+   "size": 20644592,
+   "sha256": "0859232461a97be9a846e5eb4b3278a2a3bba6d9eccee188941806314ae2a241",
+   "crc32": "c6cb0185"
+  },
+  "AUTO/4010102/MMP_MID/VP2/PROG/4010102.FRG.sig": {
+   "size": 128,
+   "sha256": "05647b7f0f856f3c5aff97b553036b21a48fb618ea3386b79d0f706ba6745a5f",
+   "crc32": "45053e26"
+  },
+  "AUTO/4010104/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010104/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010104/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010104/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "8d8a1afb2930a7a88c922faa4bdc32f6614c189dcb23f5517b11d1e8c73a1642",
+   "crc32": "d7299dd8"
+  },
+  "AUTO/4010104/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "99ccc994d435dff42753019ee13af32dba4f4689482752439ac9a09e211da05b",
+   "crc32": "af1c7a52"
+  },
+  "AUTO/4010104/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "94508335ef847543f7fc416eecade3ff70bbf40b2446f1e2e03c8e3d501384f0",
+   "crc32": "972c521f"
+  },
+  "AUTO/4010104/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "d5202cfaa87f58037dbd7143fd3a1336dd15c50d58269d1f6a9dc3ea307dbb53",
+   "crc32": "b67aca44"
+  },
+  "AUTO/4010104/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 98,
+   "sha256": "1f336da37e43f09bc08012c58add3661b924e51a6b130f8b6c4a4ab180b8a141",
+   "crc32": "ae02e55b"
+  },
+  "AUTO/4010104/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "92f508256733d6dc85ca7dc1aa840f5d65fda39247613f55833fbe08992c3f57",
+   "crc32": "1d389356"
+  },
+  "AUTO/4010104/MMP_MID/VP2/PROG/4010104.FRG": {
+   "size": 524588,
+   "sha256": "3d5158646f9c6996582d26301d125af02d1e4ffbee772b85ff805eef2ddd315f",
+   "crc32": "4a13704b"
+  },
+  "AUTO/4010104/MMP_MID/VP2/PROG/4010104.FRG.sig": {
+   "size": 128,
+   "sha256": "1c2195ed0f6aef822dd6b2214525e4488a6ca69fe51ce3ccc342d6016e3b6655",
+   "crc32": "8c9df187"
+  },
+  "AUTO/4010107/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010107/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010107/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010107/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "8d8a1afb2930a7a88c922faa4bdc32f6614c189dcb23f5517b11d1e8c73a1642",
+   "crc32": "d7299dd8"
+  },
+  "AUTO/4010107/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "99ccc994d435dff42753019ee13af32dba4f4689482752439ac9a09e211da05b",
+   "crc32": "af1c7a52"
+  },
+  "AUTO/4010107/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "94508335ef847543f7fc416eecade3ff70bbf40b2446f1e2e03c8e3d501384f0",
+   "crc32": "972c521f"
+  },
+  "AUTO/4010107/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "209248ba27d56714561b8dbd07d404e760184392ae2f9b11c488ee1d5efa40da",
+   "crc32": "7005350f"
+  },
+  "AUTO/4010107/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 114,
+   "sha256": "77fee1d3fa90e94672570955eb27cd8e55330691e8a79f8513b21adf9eefd7e4",
+   "crc32": "f9bb0486"
+  },
+  "AUTO/4010107/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "d023c5213627483927b8aa5fdb0f3eeb3336a18b431ae9d099539a8159bc03d4",
+   "crc32": "eeaaec89"
+  },
+  "AUTO/4010107/MMP_MID/VP2/PROG/4010107.FRG": {
+   "size": 57404696,
+   "sha256": "8065b18fc7269c032df2cc9aa14a92fc506b9aa5f7b035a0b380f23e826e8cbe",
+   "crc32": "af585aeb"
+  },
+  "AUTO/4010107/MMP_MID/VP2/PROG/4010107.FRG.sig": {
+   "size": 128,
+   "sha256": "97deed21ab509cac9c8ade400d64bee6e4c4b5b84c353ab6265969bd992a6071",
+   "crc32": "235448d6"
+  },
+  "AUTO/4010108/CRC.16": {
+   "size": 4,
+   "sha256": "b1357e10bc1f361e465a3fadf053c6a27d27431478dac7b7976602a5c5b18eba",
+   "crc32": "ae68a151"
+  },
+  "AUTO/4010108/HwIdMap.txt": {
+   "size": 8568,
+   "sha256": "9ddbe356a5b9854982e7f3aed96b037ea9380ad41999a6197c07bdbc75f2c2fc",
+   "crc32": "c10168d1"
+  },
+  "AUTO/4010108/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "89a2402609db55aee4270aafe14a7fd8ba50e96c99843dbe8ef5ec2b5f21dbb8",
+   "crc32": "ce5f3ddf"
+  },
+  "AUTO/4010108/VP2_NAV/CRC.16": {
+   "size": 4,
+   "sha256": "8d8a1afb2930a7a88c922faa4bdc32f6614c189dcb23f5517b11d1e8c73a1642",
+   "crc32": "d7299dd8"
+  },
+  "AUTO/4010108/VP2_NAV/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "99ccc994d435dff42753019ee13af32dba4f4689482752439ac9a09e211da05b",
+   "crc32": "af1c7a52"
+  },
+  "AUTO/4010108/VP2_NAV/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "94508335ef847543f7fc416eecade3ff70bbf40b2446f1e2e03c8e3d501384f0",
+   "crc32": "972c521f"
+  },
+  "AUTO/4010108/VP2_NAV/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "142a024fd1b01461c434d9fbba2e7e7dda3a13417e15a3948f8209ed1e4ff7fe",
+   "crc32": "b6a1bc23"
+  },
+  "AUTO/4010108/VP2_NAV/VP2/CONFIG/DlScript.txt": {
+   "size": 114,
+   "sha256": "16a9c82844ee1c4f9326fe4f1d1df712e18e4f62a7aaa324b4678a4a32245bde",
+   "crc32": "23dcefe1"
+  },
+  "AUTO/4010108/VP2_NAV/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "d426c35d8a306a19c341a2347947429afdfa21ce8dfe54e1f84747c5c05225a2",
+   "crc32": "a75f853e"
+  },
+  "AUTO/4010108/VP2_NAV/VP2/PROG/4010108.FRG": {
+   "size": 36414664,
+   "sha256": "c17995c605b88243e45997e0cb7957cc7947732f89fa9bb674e36e1d42e61761",
+   "crc32": "4aa4d250"
+  },
+  "AUTO/4010108/VP2_NAV/VP2/PROG/4010108.FRG.sig": {
+   "size": 128,
+   "sha256": "604fe8bfd8fb3de35086115ab407b7e7468cea2de0db6dd20de0f9751bf337c7",
+   "crc32": "deaadd4c"
+  },
+  "AUTO/4010108/VP2_NAV_DUMMY/CRC.16": {
+   "size": 4,
+   "sha256": "32d56f48e69edd521c29e7db0cf99f3d0fbf037c7ed438d27631169c0fc825c8",
+   "crc32": "6a23be6b"
+  },
+  "AUTO/4010108/VP2_NAV_DUMMY/DUMMY_PRJ/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "8399b3c2cd89bea1df4bfe866e7daa5c0e99c93cf2b207c88d134c62ad25ed26",
+   "crc32": "4c3a5858"
+  },
+  "AUTO/4010108/VP2_NAV_DUMMY/DUMMY_PRJ/CONFIG/DlScript.txt": {
+   "size": 113,
+   "sha256": "e9edfa5f855a47843ac0a1bf6e83a9365b5ddea143d752ba73c54d27ca8ae32d",
+   "crc32": "e57d26d4"
+  },
+  "AUTO/4010108/VP2_NAV_DUMMY/DUMMY_PRJ/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "59740cbc6d65e4063078571c97baf928d25812a398dfbafb7d8b0c204ded12f0",
+   "crc32": "c7523652"
+  },
+  "AUTO/4010108/VP2_NAV_DUMMY/DUMMY_PRJ/PROG/4010108_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "7642d701675f7a887fbaf15406cfbbc7020eedc8e96c251a8dbf011c91fbb253",
+   "crc32": "b7ca460f"
+  },
+  "AUTO/4010108/VP2_NAV_DUMMY/DUMMY_PRJ/PROG/4010108_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "7be0637aaa115e9cc232143c045f381673d15af1ede74259a7bc1a7d01a9b465",
+   "crc32": "87c7e150"
+  },
+  "AUTO/4010108/VP2_NAV_DUMMY/PrjctMap.txt": {
+   "size": 13,
+   "sha256": "4b50504221f42be36ad891a27273c85fab35381c88a650246d172000112dfa47",
+   "crc32": "00792545"
+  },
+  "AUTO/4010108/VP2_NAV_DUMMY/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "130c75ffd6e60488b90e06b0b7268fafca011f6e7db4cbd8edd3efc4f0b45e05",
+   "crc32": "71ec1a44"
+  },
+  "AUTO/4010109/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010109/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010109/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010109/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "8d8a1afb2930a7a88c922faa4bdc32f6614c189dcb23f5517b11d1e8c73a1642",
+   "crc32": "d7299dd8"
+  },
+  "AUTO/4010109/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "99ccc994d435dff42753019ee13af32dba4f4689482752439ac9a09e211da05b",
+   "crc32": "af1c7a52"
+  },
+  "AUTO/4010109/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "94508335ef847543f7fc416eecade3ff70bbf40b2446f1e2e03c8e3d501384f0",
+   "crc32": "972c521f"
+  },
+  "AUTO/4010109/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "1e37b788bd74d3fe5fa72d79ca865fc938354014fe8ef0e9797eef012f8b5bf8",
+   "crc32": "a337f0e5"
+  },
+  "AUTO/4010109/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 113,
+   "sha256": "2f503c1db72a25acacd2202f70b2274f67578569c15578a0e337931bb25440e4",
+   "crc32": "c6173420"
+  },
+  "AUTO/4010109/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "1cd694693aec4398d72d6d54d40905aa65ba84cd86ec82c274e35c2c189cc2b8",
+   "crc32": "49916140"
+  },
+  "AUTO/4010109/MMP_MID/VP2/PROG/4010109.FRG": {
+   "size": 3601380,
+   "sha256": "280110f26cf928c13de55da5023ce99249165e8ceaaab28a7fd525030c1af18b",
+   "crc32": "570f3167"
+  },
+  "AUTO/4010109/MMP_MID/VP2/PROG/4010109.FRG.sig": {
+   "size": 128,
+   "sha256": "bac199f142e7ca4614858b58fecfbba1ef86db9eed6b57764552fbf87b58c141",
+   "crc32": "7630fdc9"
+  },
+  "AUTO/401010a/CRC.16": {
+   "size": 4,
+   "sha256": "cb86476379740a2f5e8b0604141b88a9c183f5014fdfa313f1fd77afee879365",
+   "crc32": "9369f801"
+  },
+  "AUTO/401010a/HwIdMap.txt": {
+   "size": 8568,
+   "sha256": "5bdb66a6c9f37e968d4fbf6e4b7a492ca04ccdf87102dcbc688348e8b5a34d87",
+   "crc32": "fd731966"
+  },
+  "AUTO/401010a/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "2bdc76370e4532b17a1b57b6ecf1ccdf49203acf358ae5d67767e6d8c21bda01",
+   "crc32": "8d6d8d7d"
+  },
+  "AUTO/401010a/VP2_NAV/CRC.16": {
+   "size": 4,
+   "sha256": "a080333f6e35206085a8987a39e313eec9f4b2bdcfa297ee10fc9b9b5fa2aeb6",
+   "crc32": "e968bf23"
+  },
+  "AUTO/401010a/VP2_NAV/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "29068ff36029d811c83ae2ea6a4e697e7d26bc0d90fa05114cc4ac0a50276402",
+   "crc32": "56bc0f5c"
+  },
+  "AUTO/401010a/VP2_NAV/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "0b54d34d6d94476caeed348a04c1e2fe2df25147e679f8f0b049235802c4a5e5",
+   "crc32": "4cafb0a2"
+  },
+  "AUTO/401010a/VP2_NAV/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "4668b677622bfa58761e0f9420e80d7904d52d0c69835ea67b6fdcc0c4de1f55",
+   "crc32": "397ca0b5"
+  },
+  "AUTO/401010a/VP2_NAV/VP2/CONFIG/DlScript.txt": {
+   "size": 114,
+   "sha256": "19f8c33b8671e62a98dfae77e7cdd5c70bdf9adae705b5bb2bc2ae15ea5a1bf8",
+   "crc32": "abeac37a"
+  },
+  "AUTO/401010a/VP2_NAV/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "84857c5d9a26bf5633efe8674866cf045ee115e8637855faeea2c8425bf9aa6c",
+   "crc32": "278f6f66"
+  },
+  "AUTO/401010a/VP2_NAV/VP2/PROG/401010a.FRG": {
+   "size": 95583756,
+   "sha256": "af1f9cad6fc77a428819161a52e569f30f30635bbc37aa7cbd881de7ddc862cc",
+   "crc32": "f73aa71f"
+  },
+  "AUTO/401010a/VP2_NAV/VP2/PROG/401010a.FRG.sig": {
+   "size": 128,
+   "sha256": "f82112546888b9611bfc2230c1cbfa77796b2fce1deb0b8fc181b062c978804d",
+   "crc32": "f71c1cfe"
+  },
+  "AUTO/401010a/VP2_NAV_DUMMY/CRC.16": {
+   "size": 4,
+   "sha256": "32d56f48e69edd521c29e7db0cf99f3d0fbf037c7ed438d27631169c0fc825c8",
+   "crc32": "6a23be6b"
+  },
+  "AUTO/401010a/VP2_NAV_DUMMY/DUMMY_PRJ/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "905157b72d081cba2c963c616e155a95f7870a884ca789315e82459e58ea79d6",
+   "crc32": "ba7c0103"
+  },
+  "AUTO/401010a/VP2_NAV_DUMMY/DUMMY_PRJ/CONFIG/DlScript.txt": {
+   "size": 113,
+   "sha256": "1350e77471809cf15a8728a6a90697130a0ccf28c6bc4ecdf350b1f34a12a069",
+   "crc32": "c15d4e16"
+  },
+  "AUTO/401010a/VP2_NAV_DUMMY/DUMMY_PRJ/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "4e93d93b8f072504c34af4400f8a66b8fcc8ffde4012857f2753a0a0e5c0bb5f",
+   "crc32": "f0d230d5"
+  },
+  "AUTO/401010a/VP2_NAV_DUMMY/DUMMY_PRJ/PROG/401010a_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "21c1b1df3debdf30146a1a5ac4a4ff41170d777d0532f56b2005859227440a39",
+   "crc32": "b039b6c9"
+  },
+  "AUTO/401010a/VP2_NAV_DUMMY/DUMMY_PRJ/PROG/401010a_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "4da06cee754d45e910da91341c14ffdf2e57d04cd7c4a5388aa94932c808062b",
+   "crc32": "89856325"
+  },
+  "AUTO/401010a/VP2_NAV_DUMMY/PrjctMap.txt": {
+   "size": 13,
+   "sha256": "4b50504221f42be36ad891a27273c85fab35381c88a650246d172000112dfa47",
+   "crc32": "00792545"
+  },
+  "AUTO/401010a/VP2_NAV_DUMMY/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "130c75ffd6e60488b90e06b0b7268fafca011f6e7db4cbd8edd3efc4f0b45e05",
+   "crc32": "71ec1a44"
+  },
+  "AUTO/401010b/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/401010b/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/401010b/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/401010b/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "3d0e1c29816bfad350fab5d1c3e6bf72602a98ef3b8991fd850b1a609c277845",
+   "crc32": "ab4b92e1"
+  },
+  "AUTO/401010b/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "81012061265881357469ecec85fe6c89c56d9864451609fa1166a0b376d06962",
+   "crc32": "c118764e"
+  },
+  "AUTO/401010b/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "b830ab6762310a69627d9ab3ae15c42943763966b888920701326b6ccf7360d9",
+   "crc32": "d8034604"
+  },
+  "AUTO/401010b/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "3058ceae84d57f36ffb8e7ad731bb0b1f2ea8aeb9ec24dbb3f6367d005e2f2c7",
+   "crc32": "0aae9853"
+  },
+  "AUTO/401010b/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 99,
+   "sha256": "f5fd198bb9ed24830f0a12e1dfd910319084758d197783ee8add1da78c0cc55a",
+   "crc32": "1389837e"
+  },
+  "AUTO/401010b/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "3d786fdd3df29d0bbc47b8995aec8f82807f405f0ea322c2320b1ef293cc7746",
+   "crc32": "5f12e8c6"
+  },
+  "AUTO/401010b/MMP_MID/VP2/PROG/401010b.FRG": {
+   "size": 7340332,
+   "sha256": "a4d936863589c1e688da9628e2fdd79fbb81cabe10f0e0c7358f272a2b7eb40c",
+   "crc32": "583098be"
+  },
+  "AUTO/401010b/MMP_MID/VP2/PROG/401010b.FRG.sig": {
+   "size": 128,
+   "sha256": "d373472d93a373b77aba5d1527b61ccca171fb568e1e493d72c2d4cf877b9c9a",
+   "crc32": "471c3b08"
+  },
+  "AUTO/401010d/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/401010d/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/401010d/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/401010d/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "8d8a1afb2930a7a88c922faa4bdc32f6614c189dcb23f5517b11d1e8c73a1642",
+   "crc32": "d7299dd8"
+  },
+  "AUTO/401010d/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "99ccc994d435dff42753019ee13af32dba4f4689482752439ac9a09e211da05b",
+   "crc32": "af1c7a52"
+  },
+  "AUTO/401010d/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "94508335ef847543f7fc416eecade3ff70bbf40b2446f1e2e03c8e3d501384f0",
+   "crc32": "972c521f"
+  },
+  "AUTO/401010d/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "a473bc216110fbd87fb2e82176840e54a17a90457d44a897d74548ff9b04f705",
+   "crc32": "4f4b34a1"
+  },
+  "AUTO/401010d/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 114,
+   "sha256": "350e5e01f917ea7ccaac728924b6a5a03066e24e2394c6ed363c6b795aacf78e",
+   "crc32": "4d6f8c6b"
+  },
+  "AUTO/401010d/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "2f5ba1267e5b0d1b1e9a8cefe3d337be8c867e69b916fb22da837f9e72659970",
+   "crc32": "75786169"
+  },
+  "AUTO/401010d/MMP_MID/VP2/PROG/401010d.FRG": {
+   "size": 14287212,
+   "sha256": "4d8c36cef011969aeeb13e271b0525d8bcbc64b16ba3ab534d585e290af8aba7",
+   "crc32": "c06223ce"
+  },
+  "AUTO/401010d/MMP_MID/VP2/PROG/401010d.FRG.sig": {
+   "size": 128,
+   "sha256": "65474c955d405b3853df4070e8a29e49736e4f7c169f6df1643daaa79178a96a",
+   "crc32": "508cc31c"
+  },
+  "AUTO/4010110/CRC.16": {
+   "size": 4,
+   "sha256": "c2d2b4fd33385d2ad71f7c402032c91198572490959347d625767a90ccc25c48",
+   "crc32": "fb45a47c"
+  },
+  "AUTO/4010110/HwIdMap.txt": {
+   "size": 104,
+   "sha256": "967d8ffd663d23ca102648daf63f0d9626b158f03fc881fb3b9125a6bc48cd0f",
+   "crc32": "31e3f6b4"
+  },
+  "AUTO/4010110/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "df533dcca571bdb56b63a868bd4867ac61391610b2dcc48237a03df108761ccc",
+   "crc32": "1b078511"
+  },
+  "AUTO/4010110/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "08da98e2266b1c156c38e26c7e5c996f9accd5ca5f5686a34e811d4a325c8d9b",
+   "crc32": "db599a94"
+  },
+  "AUTO/4010110/MMP_MID/PrjctMap.txt": {
+   "size": 7,
+   "sha256": "fd4b2a9737d658616698aad0c4e71b67362e3179bbe2da5ec480ea22b673f3b5",
+   "crc32": "ffc72ffe"
+  },
+  "AUTO/4010110/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "9cba97fb1fd7cbd40a298c9ea253dd130cdfad257718e8faf5f60dc14268180a",
+   "crc32": "7a00bce8"
+  },
+  "AUTO/4010110/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "cece1f57cfeed3f492a395a94d33b18f93671fa31b933c29edc29f207c94e9e0",
+   "crc32": "85d5b568"
+  },
+  "AUTO/4010110/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 112,
+   "sha256": "855270de7c46aaa849b60e397207239d69efbfcbddbb857783082d475198178b",
+   "crc32": "0ebac87f"
+  },
+  "AUTO/4010110/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "35b2b2c133585dd7e000c1987c84b61358d92d4306d9167bd204e58dac5f3270",
+   "crc32": "bd8da84e"
+  },
+  "AUTO/4010110/MMP_MID/VP2/PROG/4010110.FRG": {
+   "size": 259340,
+   "sha256": "88033f13c0fa7de31be2984fe56e3e84931743250c7bd6a2392ee9432d5f1160",
+   "crc32": "3380c03a"
+  },
+  "AUTO/4010110/MMP_MID/VP2/PROG/4010110.FRG.sig": {
+   "size": 128,
+   "sha256": "b950f4af70930475aadf43c55d5ecb8d3cbd9ab3ec121eaea0e5ad8767cd149b",
+   "crc32": "8cb1fe80"
+  },
+  "AUTO/4010110/MMP_MID_PIC_78K/CRC.16": {
+   "size": 4,
+   "sha256": "08da98e2266b1c156c38e26c7e5c996f9accd5ca5f5686a34e811d4a325c8d9b",
+   "crc32": "db599a94"
+  },
+  "AUTO/4010110/MMP_MID_PIC_78K/PrjctMap.txt": {
+   "size": 7,
+   "sha256": "fd4b2a9737d658616698aad0c4e71b67362e3179bbe2da5ec480ea22b673f3b5",
+   "crc32": "ffc72ffe"
+  },
+  "AUTO/4010110/MMP_MID_PIC_78K/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "9cba97fb1fd7cbd40a298c9ea253dd130cdfad257718e8faf5f60dc14268180a",
+   "crc32": "7a00bce8"
+  },
+  "AUTO/4010110/MMP_MID_PIC_78K/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "c838df5335c1eba2532f32090cd555d17c9e218289d99ecaf55525d7b199aa88",
+   "crc32": "3b724d34"
+  },
+  "AUTO/4010110/MMP_MID_PIC_78K/VP2/CONFIG/DlScript.txt": {
+   "size": 128,
+   "sha256": "46019df68303516bfbd912b07abd208f04687081ef695b2b049dd84251f83c3b",
+   "crc32": "753d8b1e"
+  },
+  "AUTO/4010110/MMP_MID_PIC_78K/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "439657812b3a0f7c45e43fe7321bde0f672b9f38340248d1859a9ce270903b4b",
+   "crc32": "6e705f00"
+  },
+  "AUTO/4010110/MMP_MID_PIC_78K/VP2/PROG/4010110_PIC_78K.FRG": {
+   "size": 259340,
+   "sha256": "3ada890913f9a610f8d0d2e9f8203646b1c977a06c3d2e56eb7284e31360d319",
+   "crc32": "cabd37f0"
+  },
+  "AUTO/4010110/MMP_MID_PIC_78K/VP2/PROG/4010110_PIC_78K.FRG.sig": {
+   "size": 128,
+   "sha256": "05577f08900ad0fd815bd3356d4c47b5ec7e5371973621b290606cdff6c6a6e4",
+   "crc32": "b705afe6"
+  },
+  "AUTO/4010117/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010117/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010117/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010117/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "8d8a1afb2930a7a88c922faa4bdc32f6614c189dcb23f5517b11d1e8c73a1642",
+   "crc32": "d7299dd8"
+  },
+  "AUTO/4010117/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "99ccc994d435dff42753019ee13af32dba4f4689482752439ac9a09e211da05b",
+   "crc32": "af1c7a52"
+  },
+  "AUTO/4010117/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "94508335ef847543f7fc416eecade3ff70bbf40b2446f1e2e03c8e3d501384f0",
+   "crc32": "972c521f"
+  },
+  "AUTO/4010117/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "ed57bb06c77a91ae39b251783d5afb1b38e265f31126fc4998f6ebbd472d689d",
+   "crc32": "6c8fe363"
+  },
+  "AUTO/4010117/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 112,
+   "sha256": "8dd952266f8c49767ae2ac695a7bf282669509cc6bbd49352800e36a51d042b1",
+   "crc32": "e9c5d5f0"
+  },
+  "AUTO/4010117/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "30d35c1758bc9601f8c416fcbc9f1410f05721171e0044f0c7603c635d33510d",
+   "crc32": "d005a647"
+  },
+  "AUTO/4010117/MMP_MID/VP2/PROG/4010117.FRG": {
+   "size": 300812,
+   "sha256": "586debc3c8cc787abff30f607292cee557cd1afddb5be0b34b542eefed236c74",
+   "crc32": "985b8de5"
+  },
+  "AUTO/4010117/MMP_MID/VP2/PROG/4010117.FRG.sig": {
+   "size": 128,
+   "sha256": "b739ed8d8809ab1d1a739a7cec702f2a389d470078946e83906eb0b75bd006e8",
+   "crc32": "514e338d"
+  },
+  "AUTO/4010130/CRC.16": {
+   "size": 4,
+   "sha256": "901d947174ec837f663f9fdafe485d3eb113c51efe000cfb2d2b5a0d2b16c4ae",
+   "crc32": "f60dc806"
+  },
+  "AUTO/4010130/HwIdMap.txt": {
+   "size": 9492,
+   "sha256": "bde2d11c28d505457a19ac7ae7b78b70303e175084f366aa28fd57f2829c94ff",
+   "crc32": "36d3884b"
+  },
+  "AUTO/4010130/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "1919890cc93067af039cb0c7917b7f2072e6f7125547c10820e826fb00608616",
+   "crc32": "931f8611"
+  },
+  "AUTO/4010130/VP2_SDARS/CRC.16": {
+   "size": 4,
+   "sha256": "a62d24836919476007896a91203445e22374d471ba06e475fe441d00634fc42e",
+   "crc32": "5fe852e2"
+  },
+  "AUTO/4010130/VP2_SDARS/PrjctMap.txt": {
+   "size": 252,
+   "sha256": "25ed05721b6b33d2104ee61874b9d2ebb471cdeb0771aab71630e74194293bba",
+   "crc32": "687b5b54"
+  },
+  "AUTO/4010130/VP2_SDARS/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "cfbe3a735bff751302dc04f77d2b975969a93b08fbbf044fce3430d3121ed9af",
+   "crc32": "891f8bd0"
+  },
+  "AUTO/4010130/VP2_SDARS/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "df12417243644a36471685b2f40e8b5ef5458b48d5d79ce99ec2e97b031b0266",
+   "crc32": "aaea7352"
+  },
+  "AUTO/4010130/VP2_SDARS/VP2/CONFIG/DlScript.txt": {
+   "size": 115,
+   "sha256": "aafbfa25eb51636c31f3a8de3a834f69a060feaaf5b2e57b015c2431ce044637",
+   "crc32": "d335a0b0"
+  },
+  "AUTO/4010130/VP2_SDARS/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "2b4170dc6f285d99adb004c298cb034e250fc25ad72f28612a94df1fcfe317c3",
+   "crc32": "80d0903d"
+  },
+  "AUTO/4010130/VP2_SDARS/VP2/PROG/4010130.FRG": {
+   "size": 4170804,
+   "sha256": "7b1d85f09722d91bdaf4efe8f31af8f1989d00d47cf4240d7cfa966f8ce8a0f6",
+   "crc32": "01214f5f"
+  },
+  "AUTO/4010130/VP2_SDARS/VP2/PROG/4010130.FRG.sig": {
+   "size": 128,
+   "sha256": "0231a2b821bdc86fb192cd19d286272c2f75f1c2004a69b55178a1d447b082f8",
+   "crc32": "d358f82a"
+  },
+  "AUTO/4010130/VP2_SDARS_DUMMY/CRC.16": {
+   "size": 4,
+   "sha256": "32d56f48e69edd521c29e7db0cf99f3d0fbf037c7ed438d27631169c0fc825c8",
+   "crc32": "6a23be6b"
+  },
+  "AUTO/4010130/VP2_SDARS_DUMMY/DUMMY_PRJ/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "58ef16e595a7e2b537f1563a3f1ab40edd9f4e482e2fea1089d3ca892fd2cc1f",
+   "crc32": "208dd6f1"
+  },
+  "AUTO/4010130/VP2_SDARS_DUMMY/DUMMY_PRJ/CONFIG/DlScript.txt": {
+   "size": 115,
+   "sha256": "83ab4c3441cebf6f97253aeec7765be968ef72423cd5857f9aef3031e231adc9",
+   "crc32": "e3cec0d8"
+  },
+  "AUTO/4010130/VP2_SDARS_DUMMY/DUMMY_PRJ/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "2edf29341132fc6b8454aa057da94e3c8a60cf7049e0d3e62d24c8f236d8983c",
+   "crc32": "2fe02e3e"
+  },
+  "AUTO/4010130/VP2_SDARS_DUMMY/DUMMY_PRJ/PROG/4010130_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "5948e1a34f4073f8c20403fb26b14264a4bf76b34684c507ce4285713ddb3fab",
+   "crc32": "e8a50f47"
+  },
+  "AUTO/4010130/VP2_SDARS_DUMMY/DUMMY_PRJ/PROG/4010130_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "037fefc0a7caf8233f32aae2c1462a8d25afa2296984a24eb51b16d7b63db622",
+   "crc32": "7f64b458"
+  },
+  "AUTO/4010130/VP2_SDARS_DUMMY/PrjctMap.txt": {
+   "size": 13,
+   "sha256": "4b50504221f42be36ad891a27273c85fab35381c88a650246d172000112dfa47",
+   "crc32": "00792545"
+  },
+  "AUTO/4010130/VP2_SDARS_DUMMY/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "130c75ffd6e60488b90e06b0b7268fafca011f6e7db4cbd8edd3efc4f0b45e05",
+   "crc32": "71ec1a44"
+  },
+  "AUTO/4010132/CRC.16": {
+   "size": 4,
+   "sha256": "3dccc7a28ca542be7cbbae4e82e1bb496b66b33bd38fa37d9c41d3a690469059",
+   "crc32": "fe50e19b"
+  },
+  "AUTO/4010132/HwIdMap.txt": {
+   "size": 9884,
+   "sha256": "1f6aa842564ca47eb15af6863fe4cc196376de6ac6a97b0f109058eb9a90f0f3",
+   "crc32": "3975ac0f"
+  },
+  "AUTO/4010132/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "843398db90521bb68f8f8b933494c1c8e358838725dda726bf9fb13ade2a2026",
+   "crc32": "45b1ed91"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_CHR/CRC.16": {
+   "size": 4,
+   "sha256": "4ee1737306245b24ccb512c31ea16bef03bfe080302007de1afb25827699a295",
+   "crc32": "28aad44b"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_CHR/PrjctMap.txt": {
+   "size": 16,
+   "sha256": "4338d8b04a8bed970f9d527314ac4504a4609b42054368f48e0ca5b9922c7899",
+   "crc32": "45769c5f"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_CHR/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "fd42ff52711a341454d9691e6a7527ec0b376fbaf40cc7a9847250e4975d68d8",
+   "crc32": "ed087d16"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_CHR/VP2_DIAG_CHR/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "0590da0be53528dd4e851f0a06ab1a7724853a62c8eaefa900d7a0a3577516ad",
+   "crc32": "fb3b1090"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_CHR/VP2_DIAG_CHR/CONFIG/DlScript.txt": {
+   "size": 134,
+   "sha256": "c15e113e2796e2ce9c3d62fc17fb85b26f8d618648cbf1fd6ecbe3a35705d963",
+   "crc32": "e7b3c664"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_CHR/VP2_DIAG_CHR/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "88586b0fe9c87862317e208cd0d822687d6d6d28b011a19ec5150d38d6f4df61",
+   "crc32": "825e9aa2"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_CHR/VP2_DIAG_CHR/PROG/4010132_CHR.FRG": {
+   "size": 828252,
+   "sha256": "c45e1a9935dc34db8c39cb1cb0ba88710cdd17f5adace0e071cd2d44a9d75e19",
+   "crc32": "49aea39d"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_CHR/VP2_DIAG_CHR/PROG/4010132_CHR.FRG.sig": {
+   "size": 128,
+   "sha256": "62bf209983d60fc8f63d7d35020ea1db9696fac59de0242322ab04ebd2046024",
+   "crc32": "020a78c0"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_FGA/CRC.16": {
+   "size": 4,
+   "sha256": "6ae9c5b3461b428b10c9ed9cc23eebf203cb68eed974f93f188eb7ce868252e7",
+   "crc32": "a3593ef2"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_FGA/PrjctMap.txt": {
+   "size": 16,
+   "sha256": "cad74fc8fe7531fb845f722aba0f3334168ad1a700fbeb41c1fd2b01b9e5ad22",
+   "crc32": "cb951e50"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_FGA/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "7a51d815a79aa10132d8d417c4226535716615a9dac677580905239dd8751973",
+   "crc32": "162ffd08"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_FGA/VP2_DIAG_FGA/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "6bfaa16b7a6aaa014dacde1cdbf97f0d9276e8b739c546ad904c1265c70b35ac",
+   "crc32": "268c3195"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_FGA/VP2_DIAG_FGA/CONFIG/DlScript.txt": {
+   "size": 134,
+   "sha256": "b6b1315f6d8f2b693567c56c4e88c98389f1148c0c3b1a29acea43bf63e76b53",
+   "crc32": "cce93ee8"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_FGA/VP2_DIAG_FGA/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "9dd53f80e746b156086430dc22c393582a65b7f6646b483c0bedc424daec36e6",
+   "crc32": "e9de90a6"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_FGA/VP2_DIAG_FGA/PROG/4010132_FGA.FRG": {
+   "size": 828252,
+   "sha256": "c45e1a9935dc34db8c39cb1cb0ba88710cdd17f5adace0e071cd2d44a9d75e19",
+   "crc32": "49aea39d"
+  },
+  "AUTO/4010132/MMP_MID_DIAG_FGA/VP2_DIAG_FGA/PROG/4010132_FGA.FRG.sig": {
+   "size": 128,
+   "sha256": "62bf209983d60fc8f63d7d35020ea1db9696fac59de0242322ab04ebd2046024",
+   "crc32": "020a78c0"
+  },
+  "AUTO/4010134/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010134/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010134/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010134/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "9a61abbed1d2f457ce280ca9f0b9c0e74a5f027862f0bde55188a86d051844cc",
+   "crc32": "7194fdda"
+  },
+  "AUTO/4010134/MMP_MID/PrjctMap.txt": {
+   "size": 938,
+   "sha256": "28e8b9d1045f828c65bf5033515d41407fffeadaaf2e3cbd118f85fbd64b7402",
+   "crc32": "b847066e"
+  },
+  "AUTO/4010134/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "7f0f275398c582acd5c0fc0c060d079e9e9fcacef87f875b93adba636f33abf6",
+   "crc32": "dea29cf6"
+  },
+  "AUTO/4010134/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "8439b2201b4ae4eb261d7dbc5564314da0ae19410ae06e576465c537f5204412",
+   "crc32": "ff426cc5"
+  },
+  "AUTO/4010134/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 114,
+   "sha256": "0c24eb662c339f7a03c0278b273cd3d9e54960585ec4067d3f624b27c6e02803",
+   "crc32": "09f6552c"
+  },
+  "AUTO/4010134/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "a4f86e6f6c283613fddb69a1c642e86369e8d4cf3418aa6403993c9a93b8d02d",
+   "crc32": "aa9cbe52"
+  },
+  "AUTO/4010134/MMP_MID/VP2/PROG/4010134.FRG": {
+   "size": 33185196,
+   "sha256": "c8e1ca7233031c5209bd6330307bbace8385301656f226667f0e4b950c350443",
+   "crc32": "77022956"
+  },
+  "AUTO/4010134/MMP_MID/VP2/PROG/4010134.FRG.sig": {
+   "size": 128,
+   "sha256": "574f95a385de01f6b42a486e29b10a29d5024a74fad52246f4e56c4071916b38",
+   "crc32": "d8b274cb"
+  },
+  "AUTO/401013e/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/401013e/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/401013e/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/401013e/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "f2c7c7d2085684e5905495d017147904499933ca00d0f64c78ad21a8237170e9",
+   "crc32": "7d62b37e"
+  },
+  "AUTO/401013e/MMP_MID/PrjctMap.txt": {
+   "size": 1206,
+   "sha256": "27258ea0b498b64ca6cc837a0bb230dbd386922fda24a6bafce68ce18b525427",
+   "crc32": "ccceb4b0"
+  },
+  "AUTO/401013e/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "cf403a0f14f750b242613c2908651066151abfd857a26f1ee4166c703263984f",
+   "crc32": "13826aad"
+  },
+  "AUTO/401013e/MMP_MID/VP2_ECE/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "ca0e662269835601bbb889a452868a9a9b854824a2ee2d68db2dc71d18dd6fcc",
+   "crc32": "012222c8"
+  },
+  "AUTO/401013e/MMP_MID/VP2_ECE/CONFIG/DlScript.txt": {
+   "size": 122,
+   "sha256": "81159fda46b486920ecdc779edb1aa71fcc576ab719afb1c4026b556421c9dcc",
+   "crc32": "3830448e"
+  },
+  "AUTO/401013e/MMP_MID/VP2_ECE/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "2e84377052eb4c14d91166a14d860e0fc5d2ce8265ed054bbd9201cc76d047cf",
+   "crc32": "6632a46d"
+  },
+  "AUTO/401013e/MMP_MID/VP2_ECE/PROG/401013e_ECE.FRG": {
+   "size": 13272820,
+   "sha256": "7d951e2fd7aa89e274bebbd7a6a3f274da8332d37da5a3a47ebfbda98c27c555",
+   "crc32": "07f2743e"
+  },
+  "AUTO/401013e/MMP_MID/VP2_ECE/PROG/401013e_ECE.FRG.sig": {
+   "size": 128,
+   "sha256": "e52ea9dcbe2c86ff5d0464b767b626f82a11764816cfb661fadbb21679180f0f",
+   "crc32": "8714d9d1"
+  },
+  "AUTO/401013e/MMP_MID/VP2_NAFTA/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "2ab346163aa1a107e55d155f520e9ffeefb0073bd7d6f8f9886f7de8fbb6753c",
+   "crc32": "68109f6b"
+  },
+  "AUTO/401013e/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt": {
+   "size": 125,
+   "sha256": "1e2aa0b1b20ac53c16d59bbcca7485a3de1ce60190b7181e0ca50b4fce1c018d",
+   "crc32": "42102e5b"
+  },
+  "AUTO/401013e/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "8f3a3a95afc50e8d4421b12597c09d375dde3e46da4205bf4f540248049a6baa",
+   "crc32": "5696ec8d"
+  },
+  "AUTO/401013e/MMP_MID/VP2_NAFTA/PROG/401013e_NAFTA.FRG": {
+   "size": 3632572,
+   "sha256": "897047cf98e4b36ee1af7f7dcb0a1d5c1709e6dd3c22302ecbd21e21128af04a",
+   "crc32": "6ac05449"
+  },
+  "AUTO/401013e/MMP_MID/VP2_NAFTA/PROG/401013e_NAFTA.FRG.sig": {
+   "size": 128,
+   "sha256": "d4c6f482a2b157f0f97eaf56016ad10d986b13f57500a9145bfccd2291d5bebf",
+   "crc32": "524e8996"
+  },
+  "AUTO/4010140/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010140/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010140/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010140/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "ba1858435250ba26df372240cc3e669410d7ebe77e8f97549608fc8e99b16b32",
+   "crc32": "1b7a9b04"
+  },
+  "AUTO/4010140/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "b011d8b934e1052e69f6d78dd85ff81974945013c39e3b477f5d181eb4b03363",
+   "crc32": "4e4b62fa"
+  },
+  "AUTO/4010140/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "98b25bc102662f70d5ff5e916d7f54c5143dc53fc1e0b3300a32a1ea570e1958",
+   "crc32": "d299483c"
+  },
+  "AUTO/4010140/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "8af651b204910aa38c8a601a059c4b3e53895f0bc113fec467197a4a54b25ce9",
+   "crc32": "8081ff4b"
+  },
+  "AUTO/4010140/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 109,
+   "sha256": "394ab5627f5879211732acb0237c07b708d23a9d3b48ac8d425031d3fe2a3cd8",
+   "crc32": "45a0b264"
+  },
+  "AUTO/4010140/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "ddc83c5b9e9bfca156928803e16d0210cfd7deb16c72a939613d1fe88149b154",
+   "crc32": "7b837840"
+  },
+  "AUTO/4010140/MMP_MID/VP2/PROG/4010140.FRG": {
+   "size": 344,
+   "sha256": "80d9a655f830a542a42c7bf99e9d6f83eb2e7e035fba900a165dfdb00e27d20d",
+   "crc32": "086dc39c"
+  },
+  "AUTO/4010140/MMP_MID/VP2/PROG/4010140.FRG.sig": {
+   "size": 128,
+   "sha256": "6bbdcc862fbf775b64c32edffda6762c86f5e683d22efbd7f26f1ea7139c0d7a",
+   "crc32": "4ee42830"
+  },
+  "AUTO/4010141/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010141/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010141/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010141/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "f2c7c7d2085684e5905495d017147904499933ca00d0f64c78ad21a8237170e9",
+   "crc32": "7d62b37e"
+  },
+  "AUTO/4010141/MMP_MID/PrjctMap.txt": {
+   "size": 1206,
+   "sha256": "27258ea0b498b64ca6cc837a0bb230dbd386922fda24a6bafce68ce18b525427",
+   "crc32": "ccceb4b0"
+  },
+  "AUTO/4010141/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "cf403a0f14f750b242613c2908651066151abfd857a26f1ee4166c703263984f",
+   "crc32": "13826aad"
+  },
+  "AUTO/4010141/MMP_MID/VP2_ECE/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "68e5bdc245657aec49e682b4cb1ff937dbab0898fe31afad7e78bdff69880053",
+   "crc32": "5e7220e1"
+  },
+  "AUTO/4010141/MMP_MID/VP2_ECE/CONFIG/DlScript.txt": {
+   "size": 118,
+   "sha256": "6a6500b8bcd56ae820557120ff9c91b2510fe25be5cd10babe0bbaf417dd61dd",
+   "crc32": "a2b4a9e7"
+  },
+  "AUTO/4010141/MMP_MID/VP2_ECE/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "2c121557be19699bed959e70463eb209bf525b553f24b8b5edf464829b803f13",
+   "crc32": "513d394e"
+  },
+  "AUTO/4010141/MMP_MID/VP2_ECE/PROG/4010141.FRG": {
+   "size": 51159204,
+   "sha256": "6adf6c069cbc234481fcd51f8ee74b2d3f143ee0c8757227f18670477d9e5ff3",
+   "crc32": "0e88824c"
+  },
+  "AUTO/4010141/MMP_MID/VP2_ECE/PROG/4010141.FRG.sig": {
+   "size": 128,
+   "sha256": "84575fa015e2a4ed6c4ab26db7651115024bd8f46d2275e200bec6147046c419",
+   "crc32": "f63f5b2b"
+  },
+  "AUTO/4010141/MMP_MID/VP2_NAFTA/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "f7a72da3a2f1216b2875cb7ad2fb7cac135984e7efdf27d8b317f55a590fa310",
+   "crc32": "f1b0c0ae"
+  },
+  "AUTO/4010141/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt": {
+   "size": 121,
+   "sha256": "7f31e2f9264ebc522ae9068fc3ee12481cf0e2139606f410a5761d0765d2073e",
+   "crc32": "52660810"
+  },
+  "AUTO/4010141/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "cf0db2d3cd1977a04e3f38e6b280ef022621e91435a12ab566dbb3a51428fbb2",
+   "crc32": "c8a1dda5"
+  },
+  "AUTO/4010141/MMP_MID/VP2_NAFTA/PROG/4010141_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "642489c62bd0790c181f477e984a64ccdc2eb442e34f4fc84198a44feb7d0c1d",
+   "crc32": "558265b4"
+  },
+  "AUTO/4010141/MMP_MID/VP2_NAFTA/PROG/4010141_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "c237681e697bce13318dd6cf7d5dabb3d43767eed15c04f46a5f52c0502b3413",
+   "crc32": "cb534b41"
+  },
+  "AUTO/4010142/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010142/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010142/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010142/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "f2c7c7d2085684e5905495d017147904499933ca00d0f64c78ad21a8237170e9",
+   "crc32": "7d62b37e"
+  },
+  "AUTO/4010142/MMP_MID/PrjctMap.txt": {
+   "size": 1206,
+   "sha256": "27258ea0b498b64ca6cc837a0bb230dbd386922fda24a6bafce68ce18b525427",
+   "crc32": "ccceb4b0"
+  },
+  "AUTO/4010142/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "cf403a0f14f750b242613c2908651066151abfd857a26f1ee4166c703263984f",
+   "crc32": "13826aad"
+  },
+  "AUTO/4010142/MMP_MID/VP2_ECE/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "3c863123c9a99becd684462857fbb0a47e5ebc52c37d9b214da37c3a8e5cb639",
+   "crc32": "ce7c1723"
+  },
+  "AUTO/4010142/MMP_MID/VP2_ECE/CONFIG/DlScript.txt": {
+   "size": 118,
+   "sha256": "8e4e2d348f6e3714ecf46e3ef02aef11454212612b7d4e913eec855a3a3dc803",
+   "crc32": "ce1b004f"
+  },
+  "AUTO/4010142/MMP_MID/VP2_ECE/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "66f06020d0e96a2bed2e2db16b9f8059dbe3fbe1d160967d84144fa676d9a0c5",
+   "crc32": "52c45a23"
+  },
+  "AUTO/4010142/MMP_MID/VP2_ECE/PROG/4010142.FRG": {
+   "size": 49759884,
+   "sha256": "d4a1a870482bd6c067db0db92a30334fa2c080cdd75a30c11f080a90f7dcc11c",
+   "crc32": "c25e737f"
+  },
+  "AUTO/4010142/MMP_MID/VP2_ECE/PROG/4010142.FRG.sig": {
+   "size": 128,
+   "sha256": "e77c21b322356b771e147745e86f4820d7788ac01fe84e225713fd7e6cbea62f",
+   "crc32": "b4d2a6da"
+  },
+  "AUTO/4010142/MMP_MID/VP2_NAFTA/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "beaff3255538f75e7fc0137832c9840a34a0111a994646c455e7465f714703a7",
+   "crc32": "9d8ce208"
+  },
+  "AUTO/4010142/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt": {
+   "size": 121,
+   "sha256": "7349a1f7ff0d4a30f86a960d64dd6a52306e5110300fd37e4d59fe68af435736",
+   "crc32": "be6810e8"
+  },
+  "AUTO/4010142/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "347e4e31a247bcc609817025732e3baf66ec931d4dec057eecb1b8992576150c",
+   "crc32": "8d9ae1e5"
+  },
+  "AUTO/4010142/MMP_MID/VP2_NAFTA/PROG/4010142_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "dfc8554597413a60871fa7cce84db453b943b617db3f0f2ff9377eb537fe1ce1",
+   "crc32": "51886d11"
+  },
+  "AUTO/4010142/MMP_MID/VP2_NAFTA/PROG/4010142_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "8c8d1ea515a0b5705302b69cc4939dc115794aaa70df463c8b1dc480e21ce41f",
+   "crc32": "5e9db529"
+  },
+  "AUTO/4010143/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010143/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010143/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010143/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "f2c7c7d2085684e5905495d017147904499933ca00d0f64c78ad21a8237170e9",
+   "crc32": "7d62b37e"
+  },
+  "AUTO/4010143/MMP_MID/PrjctMap.txt": {
+   "size": 1206,
+   "sha256": "27258ea0b498b64ca6cc837a0bb230dbd386922fda24a6bafce68ce18b525427",
+   "crc32": "ccceb4b0"
+  },
+  "AUTO/4010143/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "cf403a0f14f750b242613c2908651066151abfd857a26f1ee4166c703263984f",
+   "crc32": "13826aad"
+  },
+  "AUTO/4010143/MMP_MID/VP2_ECE/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "19cdb85a0e6eff9e24181e4b7a6a1d29975e68447fcc74257e0e800859c4ab31",
+   "crc32": "d0ed57be"
+  },
+  "AUTO/4010143/MMP_MID/VP2_ECE/CONFIG/DlScript.txt": {
+   "size": 118,
+   "sha256": "3db53163a35121ce7fb6155ce6ff0804af5a7da8e51b3a64903f3b088c86d36d",
+   "crc32": "8fa213f8"
+  },
+  "AUTO/4010143/MMP_MID/VP2_ECE/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "c93c257b323a238e38420400e903f818de83f643139a606c90557947e746244f",
+   "crc32": "9c5b136a"
+  },
+  "AUTO/4010143/MMP_MID/VP2_ECE/PROG/4010143.FRG": {
+   "size": 46953000,
+   "sha256": "a9c157a16dc84a40f913a137d27bfb12b435b2f432c2e09140d09b6cd8012133",
+   "crc32": "956a8821"
+  },
+  "AUTO/4010143/MMP_MID/VP2_ECE/PROG/4010143.FRG.sig": {
+   "size": 128,
+   "sha256": "f249705fe9c3222be0191bd439acb47ca9f9d9c656b834e34cdd1f0e370f89e3",
+   "crc32": "90619e2b"
+  },
+  "AUTO/4010143/MMP_MID/VP2_NAFTA/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "8f8603ace5e8cc78f9f565ffdecb0b559c4510c21400d15ef08950dc43c5eb19",
+   "crc32": "e19c9529"
+  },
+  "AUTO/4010143/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt": {
+   "size": 121,
+   "sha256": "178367c114d1ad476c5c5121d9e9dadb5666c64717fee1e8137610e51fd15361",
+   "crc32": "5342e57f"
+  },
+  "AUTO/4010143/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "0eea86255f4917b727bdae6208e86de338b83677db647dd4204f914d81574637",
+   "crc32": "f9ca60c8"
+  },
+  "AUTO/4010143/MMP_MID/VP2_NAFTA/PROG/4010143_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "c1db450411e2b0af4310b02581cdffb4daf74ca5ec338c326d41a106106041d0",
+   "crc32": "52719572"
+  },
+  "AUTO/4010143/MMP_MID/VP2_NAFTA/PROG/4010143_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "cd7f1b54467be50c8e36632602bb0e6d504f5c0ce5c9b3087b2515fdc106605a",
+   "crc32": "f15332af"
+  },
+  "AUTO/4010144/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010144/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010144/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010144/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "f2c7c7d2085684e5905495d017147904499933ca00d0f64c78ad21a8237170e9",
+   "crc32": "7d62b37e"
+  },
+  "AUTO/4010144/MMP_MID/PrjctMap.txt": {
+   "size": 1206,
+   "sha256": "27258ea0b498b64ca6cc837a0bb230dbd386922fda24a6bafce68ce18b525427",
+   "crc32": "ccceb4b0"
+  },
+  "AUTO/4010144/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "cf403a0f14f750b242613c2908651066151abfd857a26f1ee4166c703263984f",
+   "crc32": "13826aad"
+  },
+  "AUTO/4010144/MMP_MID/VP2_ECE/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "7054d0451000f27e0673c136e684b10beee8f4d6d9d04f964a92345a92cb17ef",
+   "crc32": "cb30d958"
+  },
+  "AUTO/4010144/MMP_MID/VP2_ECE/CONFIG/DlScript.txt": {
+   "size": 119,
+   "sha256": "afa891909b636e0d336a9999771d5df0af5fe91b05518abc30f809213d384507",
+   "crc32": "c3e1699b"
+  },
+  "AUTO/4010144/MMP_MID/VP2_ECE/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "8d8222921e314239454db43d264998992b54457e74e4cc394adf77d277a0baa4",
+   "crc32": "e7ec0114"
+  },
+  "AUTO/4010144/MMP_MID/VP2_ECE/PROG/4010144_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "952bdbd5697690ad0daab72af4f64900b4aef1d64f9d98d0ce500d971dcaf903",
+   "crc32": "599c7c5b"
+  },
+  "AUTO/4010144/MMP_MID/VP2_ECE/PROG/4010144_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "c986c5b782718b510756ab14381271b857ea0b0f94870d48fcfb646b9822f142",
+   "crc32": "f3d9e21b"
+  },
+  "AUTO/4010144/MMP_MID/VP2_NAFTA/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "7e5a4d04dff7ed26e41f732bc5794cee2003f975f5a5c1551880727fb957b725",
+   "crc32": "f55b2cdc"
+  },
+  "AUTO/4010144/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt": {
+   "size": 120,
+   "sha256": "c954b8f6d022d263b82244543be4c7b4d2ddc946003fcda32ee7cf6a60cdabcc",
+   "crc32": "233f6713"
+  },
+  "AUTO/4010144/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "dae9b283ad98b763669de34c129c7e171d25e8b6aa53170005a1efec439605bd",
+   "crc32": "f27c9761"
+  },
+  "AUTO/4010144/MMP_MID/VP2_NAFTA/PROG/4010144.FRG": {
+   "size": 28646876,
+   "sha256": "ec017b643b1daa0c6764e39fd8f2ec3db90929306822c3e752e3c43b034beeca",
+   "crc32": "6f23c27e"
+  },
+  "AUTO/4010144/MMP_MID/VP2_NAFTA/PROG/4010144.FRG.sig": {
+   "size": 128,
+   "sha256": "515bd763447aac3e16ed6c345bd7c9a7aaccc28ff33c1cd8c78b4566688273cc",
+   "crc32": "3e1b7907"
+  },
+  "AUTO/4010145/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/4010145/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/4010145/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/4010145/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "2df2f9d7ca53e60867eafe8775230393646fb51e7631fdd7f38dcf039c431ea1",
+   "crc32": "87ce05a9"
+  },
+  "AUTO/4010145/MMP_MID/PrjctMap.txt": {
+   "size": 1546,
+   "sha256": "1497a84a9aaa363085335400789454a8b7a0b9fe5307c5de84a6d26444f5cb41",
+   "crc32": "c224ccf3"
+  },
+  "AUTO/4010145/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "7582d6928083f151b9b90d589e8a25a36cddb3a3ea613a8fdb2f11fe59c270c4",
+   "crc32": "88369e4e"
+  },
+  "AUTO/4010145/MMP_MID/VP2_ECE/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "c087c96b597cb68b65c732bcbbea41f8782c4ba4064b7b302509baf20e19bdcb",
+   "crc32": "8d9a00c4"
+  },
+  "AUTO/4010145/MMP_MID/VP2_ECE/CONFIG/DlScript.txt": {
+   "size": 119,
+   "sha256": "f8edde72a83d4e234bc46b368e591e76ba9aa3af3234e0a7d95edf25f2e4938f",
+   "crc32": "acdff918"
+  },
+  "AUTO/4010145/MMP_MID/VP2_ECE/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "d0b34141e6e7618842969cb7be281cf7256c8d1ebb7b244da80fb79fced1ace3",
+   "crc32": "2a494b70"
+  },
+  "AUTO/4010145/MMP_MID/VP2_ECE/PROG/4010145_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "ebea040625272a8abec901cfd4c3310204316a581901e158d7a6b445cdb985e1",
+   "crc32": "5a658438"
+  },
+  "AUTO/4010145/MMP_MID/VP2_ECE/PROG/4010145_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "57cc6ee44d8ceb8539766135d083992c774c2fd0cc16526299ba080860d846d9",
+   "crc32": "b2ea1078"
+  },
+  "AUTO/4010145/MMP_MID/VP2_NAFTA/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "44854abbd32fd590d100fa443e9a99a994fa56af42a01264d6a973e09131cd72",
+   "crc32": "5b18dec9"
+  },
+  "AUTO/4010145/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt": {
+   "size": 120,
+   "sha256": "959da831a93f902c1d5f30ca71108c99805e93b219d00027e12c87f9118ca4b2",
+   "crc32": "08a9f2e1"
+  },
+  "AUTO/4010145/MMP_MID/VP2_NAFTA/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "faed8a844233c64588a675a33179c929b8613de90f8c33e11cdeab62e9f066d6",
+   "crc32": "e7198dfc"
+  },
+  "AUTO/4010145/MMP_MID/VP2_NAFTA/PROG/4010145.FRG": {
+   "size": 14323412,
+   "sha256": "847b9f60a19a6cf324c565137f89195eb51c72bccc425cac341a8e0995c0ab60",
+   "crc32": "4e5e63b2"
+  },
+  "AUTO/4010145/MMP_MID/VP2_NAFTA/PROG/4010145.FRG.sig": {
+   "size": 128,
+   "sha256": "b91563319c34ca236343cd2b3edefc7b9c3be28577b865a18c11ca65a063aa64",
+   "crc32": "99393153"
+  },
+  "AUTO/40101a0/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/40101a0/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/40101a0/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/40101a0/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "ba1858435250ba26df372240cc3e669410d7ebe77e8f97549608fc8e99b16b32",
+   "crc32": "1b7a9b04"
+  },
+  "AUTO/40101a0/MMP_MID/PrjctMap.txt": {
+   "size": 1148,
+   "sha256": "b011d8b934e1052e69f6d78dd85ff81974945013c39e3b477f5d181eb4b03363",
+   "crc32": "4e4b62fa"
+  },
+  "AUTO/40101a0/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "98b25bc102662f70d5ff5e916d7f54c5143dc53fc1e0b3300a32a1ea570e1958",
+   "crc32": "d299483c"
+  },
+  "AUTO/40101a0/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "3cd38efc31decb5ad1fd95a4ec8458ae31ba7081b5a8750295c7ec4f0b7e89f9",
+   "crc32": "d73ab471"
+  },
+  "AUTO/40101a0/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 111,
+   "sha256": "08b946ee8aae507584dd49b8ff5525afda536d43347ecf62986004756fcc931a",
+   "crc32": "d623c29d"
+  },
+  "AUTO/40101a0/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "0f1c0b63a6c6015f6d1b07bc6826191cc7fbb73f23e582e5c77b24b433d00ecd",
+   "crc32": "f8ab9917"
+  },
+  "AUTO/40101a0/MMP_MID/VP2/PROG/40101a0.FRG": {
+   "size": 53640,
+   "sha256": "4f4504ef318fbc764b653da45d50938d9c1eea635ee914773d5026cf74c1b441",
+   "crc32": "dc851ef0"
+  },
+  "AUTO/40101a0/MMP_MID/VP2/PROG/40101a0.FRG.sig": {
+   "size": 128,
+   "sha256": "1cdb5de8e5c81942eac621f9a886263f62297c20048b1315140e32a20b680ce0",
+   "crc32": "4e940c4a"
+  },
+  "AUTO/40101a1/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/40101a1/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/40101a1/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/40101a1/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "37176685bb38d220972ee2da4c31228fc455006c03adb43a718ad03fae01ecae",
+   "crc32": "61675b3e"
+  },
+  "AUTO/40101a1/MMP_MID/PrjctMap.txt": {
+   "size": 2432,
+   "sha256": "82d955aa10cecf9a5c561f22bad4cec788713756090909e831790408bace47d2",
+   "crc32": "4ea70391"
+  },
+  "AUTO/40101a1/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "5a74211a94b25b99061692cfdc0f4544077f69d243d291bc52b0273218e434ce",
+   "crc32": "73a4174b"
+  },
+  "AUTO/40101a1/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "140bef94491494c65295c80b0029d4b0181b3073d13131f5513078ed434e138a",
+   "crc32": "6921a5a9"
+  },
+  "AUTO/40101a1/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 99,
+   "sha256": "a9bdebcb72f6de51607a61fec2167adf9000b59ca90eaa9831dc2268f873301e",
+   "crc32": "851507e4"
+  },
+  "AUTO/40101a1/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "409d8735a63e9e5171b09d96bd68dbe7d6002282aedfd7c232e9ba91b32ba9a2",
+   "crc32": "a6d3f498"
+  },
+  "AUTO/40101a1/MMP_MID/VP2/PROG/40101a1.FRG": {
+   "size": 3483984,
+   "sha256": "a94f13f8d16cd7ed596d2d3dce618976ee923e2c1fb32cdafb8d3f1a6562732b",
+   "crc32": "6950be9f"
+  },
+  "AUTO/40101a1/MMP_MID/VP2/PROG/40101a1.FRG.sig": {
+   "size": 128,
+   "sha256": "3cfa4d05b704d1bfd9ba2dc04ddcd4e8f32182d8188803649bb8eaee0274ae2a",
+   "crc32": "93fc3cf3"
+  },
+  "AUTO/40101a1/MMP_MID/VP2_DUMMY/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "2181cdc5de908f3c3236d48e708b4946ea210fc8d3b91ad878f7ba15ca95ad57",
+   "crc32": "83de478d"
+  },
+  "AUTO/40101a1/MMP_MID/VP2_DUMMY/CONFIG/DlScript.txt": {
+   "size": 107,
+   "sha256": "6f0cb144e4628c976f5940d43cd1cb33b9fa1b17397247841e11854b38dc5ba7",
+   "crc32": "a280a576"
+  },
+  "AUTO/40101a1/MMP_MID/VP2_DUMMY/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "418754d6973cbeb7cb82f24a494b0cdb29fd7e906d65e5b2cf017e86ff13c133",
+   "crc32": "542e368d"
+  },
+  "AUTO/40101a1/MMP_MID/VP2_DUMMY/PROG/40101a1_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "6327b445129b1575f2cf05324f35f3490f02282aeb8cc3ead9545057c5f247c9",
+   "crc32": "f34e46d5"
+  },
+  "AUTO/40101a1/MMP_MID/VP2_DUMMY/PROG/40101a1_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "c4d36e8d738739bcb18a4222fa61838ee433866976698142c2d10ae8fee41382",
+   "crc32": "04cea441"
+  },
+  "AUTO/40101a2/CRC.16": {
+   "size": 4,
+   "sha256": "4d905b2834fe09f9c601cd54de58b78bc5e557a0749023c400cbb9e301f868d6",
+   "crc32": "03889e6a"
+  },
+  "AUTO/40101a2/HwIdMap.txt": {
+   "size": 88,
+   "sha256": "96dc330bfcbc58ff5c458daa513fd5a6874a674031937e19fe2a31e08cbfe1fc",
+   "crc32": "43497924"
+  },
+  "AUTO/40101a2/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "c2fc90dfac6213afc1369f5a417b868bcf91fd077666a07aabd688b21d3f6e9f",
+   "crc32": "3da7ab3a"
+  },
+  "AUTO/40101a2/MMP_MID/CRC.16": {
+   "size": 4,
+   "sha256": "064305937a0a92b52f684c8d13a973106fe4e8fe7d4c2fd6295fc241328df60b",
+   "crc32": "b98e2871"
+  },
+  "AUTO/40101a2/MMP_MID/PrjctMap.txt": {
+   "size": 2484,
+   "sha256": "920750939d5d01c1d8464233cdffa5646bea0bbb2bc2cc1a51fd8311a704d1fa",
+   "crc32": "e3eca33b"
+  },
+  "AUTO/40101a2/MMP_MID/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "6d7ce6851b5c9dfd066a678a41ad1a8fd0af19dc78310ddbc1914c0cbcd582f3",
+   "crc32": "2e660556"
+  },
+  "AUTO/40101a2/MMP_MID/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "7e9a0d3c169fd85adb98f0b34e513339600af190b82bb311e285c21ef6ece600",
+   "crc32": "587f11be"
+  },
+  "AUTO/40101a2/MMP_MID/VP2/CONFIG/DlScript.txt": {
+   "size": 97,
+   "sha256": "79b8c6dcade0f73f7b8e4bd5906e9f6a8b8d253faae5e7b5e98d68b5d5c10cb5",
+   "crc32": "afa57530"
+  },
+  "AUTO/40101a2/MMP_MID/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "83853fb7b8023dad5d23bab498d3ca82e8f2da4af858e85787fb48114b7b78a1",
+   "crc32": "a9e10c88"
+  },
+  "AUTO/40101a2/MMP_MID/VP2/PROG/40101a2.FRG": {
+   "size": 15456,
+   "sha256": "7362cd05f99e4db36aedc6490c8a7a8b7f706e4a6ee58a4466b89a9098f47e22",
+   "crc32": "ce93ff8f"
+  },
+  "AUTO/40101a2/MMP_MID/VP2/PROG/40101a2.FRG.sig": {
+   "size": 128,
+   "sha256": "4499524cabf0f545deef846821617292a707de88efecfe1def6654df8f6896ab",
+   "crc32": "d992a71f"
+  },
+  "AUTO/40101a2/MMP_MID/VP2_DUMMY/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "cdbfc6622807ae0e8c8082452c4c8cfab59550211971c4a832d1533a8906643d",
+   "crc32": "8ba5d5ef"
+  },
+  "AUTO/40101a2/MMP_MID/VP2_DUMMY/CONFIG/DlScript.txt": {
+   "size": 107,
+   "sha256": "af9e495b7ca4d910f8ab9782a5f24dac7b5ea0b0b11acdc0eabab593eab5338b",
+   "crc32": "4e8ebd8e"
+  },
+  "AUTO/40101a2/MMP_MID/VP2_DUMMY/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "da08c5ace5cb469b5d2b1ab861d39975ddfc2e95b5e898ce68a0a121fe0a3940",
+   "crc32": "afc97303"
+  },
+  "AUTO/40101a2/MMP_MID/VP2_DUMMY/PROG/40101a2_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "4d37d49670da4f67fcb32ac4f10dc6a3b1e3479bb7cb053f584f509eee48ccab",
+   "crc32": "f7444e70"
+  },
+  "AUTO/40101a2/MMP_MID/VP2_DUMMY/PROG/40101a2_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "74fcd3b5e865d4dbc2f35878e87d50f92fd9c473a6a74e323af4176aa08147d0",
+   "crc32": "41ecc4ab"
+  },
+  "AUTO/4010439/CRC.16": {
+   "size": 4,
+   "sha256": "8f9ed3ca38b260de29808c8e5889a4097a73ff6b2f8a7b5520c4110eeeaf9a6b",
+   "crc32": "fecddf0d"
+  },
+  "AUTO/4010439/DAB_HW403/CRC.16": {
+   "size": 4,
+   "sha256": "08da98e2266b1c156c38e26c7e5c996f9accd5ca5f5686a34e811d4a325c8d9b",
+   "crc32": "db599a94"
+  },
+  "AUTO/4010439/DAB_HW403/PrjctMap.txt": {
+   "size": 7,
+   "sha256": "fd4b2a9737d658616698aad0c4e71b67362e3179bbe2da5ec480ea22b673f3b5",
+   "crc32": "ffc72ffe"
+  },
+  "AUTO/4010439/DAB_HW403/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "9cba97fb1fd7cbd40a298c9ea253dd130cdfad257718e8faf5f60dc14268180a",
+   "crc32": "7a00bce8"
+  },
+  "AUTO/4010439/DAB_HW403/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "0616bbe3efaa74a353147504c95e5bd6293995f5516c26889d5a1da637b8f453",
+   "crc32": "2c9b6aa5"
+  },
+  "AUTO/4010439/DAB_HW403/VP2/CONFIG/DlScript.txt": {
+   "size": 119,
+   "sha256": "0e871ae12e02cc8c5dc228ef8df0b8c17821fc0d2ffd8740e9002a4cd0ad5c85",
+   "crc32": "b5ba80ed"
+  },
+  "AUTO/4010439/DAB_HW403/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "662229033960770a8f4093c2f3bb7f082605ac00beba3925b89aad0b88fec0df",
+   "crc32": "5b0e11e3"
+  },
+  "AUTO/4010439/DAB_HW403/VP2/PROG/4010439_403.FRG": {
+   "size": 6829916,
+   "sha256": "204c40cbf77c1fc64e5082eb660c16542923ad535374a65d76e310c698fde148",
+   "crc32": "dfe3015b"
+  },
+  "AUTO/4010439/DAB_HW403/VP2/PROG/4010439_403.FRG.sig": {
+   "size": 128,
+   "sha256": "ab5da4edc3a906cbd64589d38bad0ff28ac2b8d6f3a3359a13406cadb11eb029",
+   "crc32": "3a4d226f"
+  },
+  "AUTO/4010439/DAB_HW404/CRC.16": {
+   "size": 4,
+   "sha256": "08da98e2266b1c156c38e26c7e5c996f9accd5ca5f5686a34e811d4a325c8d9b",
+   "crc32": "db599a94"
+  },
+  "AUTO/4010439/DAB_HW404/PrjctMap.txt": {
+   "size": 7,
+   "sha256": "fd4b2a9737d658616698aad0c4e71b67362e3179bbe2da5ec480ea22b673f3b5",
+   "crc32": "ffc72ffe"
+  },
+  "AUTO/4010439/DAB_HW404/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "9cba97fb1fd7cbd40a298c9ea253dd130cdfad257718e8faf5f60dc14268180a",
+   "crc32": "7a00bce8"
+  },
+  "AUTO/4010439/DAB_HW404/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "7c1aade3c99cc6a8eff0291730fdec8c01f36d22e3ae35d8fde7318770322ba3",
+   "crc32": "5a7ad78a"
+  },
+  "AUTO/4010439/DAB_HW404/VP2/CONFIG/DlScript.txt": {
+   "size": 119,
+   "sha256": "15096b810bfc5f2775e47044807ab52ac9088b1b4747e32dc7f15277a2fcc132",
+   "crc32": "0d1394bd"
+  },
+  "AUTO/4010439/DAB_HW404/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "c6afc6fee94e41b50c230ef28d689cba3c2247c499b6a23845cf11bc82c74057",
+   "crc32": "bdd8cd46"
+  },
+  "AUTO/4010439/DAB_HW404/VP2/PROG/4010439_404.FRG": {
+   "size": 6829916,
+   "sha256": "32ff20ab3b089b65e9713ec55946105cbe37f2ffb98b464d4e18399c51094c92",
+   "crc32": "cd08dc98"
+  },
+  "AUTO/4010439/DAB_HW404/VP2/PROG/4010439_404.FRG.sig": {
+   "size": 128,
+   "sha256": "36629be8ac64524d17f131d61ff04023b2a418a8166072ef95372606e8631ca7",
+   "crc32": "73d4b4a1"
+  },
+  "AUTO/4010439/DAB_HW406/CRC.16": {
+   "size": 4,
+   "sha256": "08da98e2266b1c156c38e26c7e5c996f9accd5ca5f5686a34e811d4a325c8d9b",
+   "crc32": "db599a94"
+  },
+  "AUTO/4010439/DAB_HW406/PrjctMap.txt": {
+   "size": 7,
+   "sha256": "fd4b2a9737d658616698aad0c4e71b67362e3179bbe2da5ec480ea22b673f3b5",
+   "crc32": "ffc72ffe"
+  },
+  "AUTO/4010439/DAB_HW406/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "9cba97fb1fd7cbd40a298c9ea253dd130cdfad257718e8faf5f60dc14268180a",
+   "crc32": "7a00bce8"
+  },
+  "AUTO/4010439/DAB_HW406/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "9f674641cb0c6f61e96aaf4ca8068d6899c20fdd545efce90c676cba4756bbf0",
+   "crc32": "62f0a6f9"
+  },
+  "AUTO/4010439/DAB_HW406/VP2/CONFIG/DlScript.txt": {
+   "size": 119,
+   "sha256": "697290ff6ab97e24a7c25b5310c16086bcc1e5dd08d383aaee6fe0dfd6f0f35f",
+   "crc32": "70d59a5d"
+  },
+  "AUTO/4010439/DAB_HW406/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "9de3588105182b144576f4e877619ffde42d646ed34c1c8ab502fac790925611",
+   "crc32": "1b89161c"
+  },
+  "AUTO/4010439/DAB_HW406/VP2/PROG/4010439_406.FRG": {
+   "size": 6829916,
+   "sha256": "cf5541cb56fb385fedb30bf86daabceda3831f9cea99fb6b1a7de93e2ca6d105",
+   "crc32": "b4d7e31b"
+  },
+  "AUTO/4010439/DAB_HW406/VP2/PROG/4010439_406.FRG.sig": {
+   "size": 128,
+   "sha256": "634694c2065683e57dad61edf89189ffc1779e290027f239327edcc105b9d2a3",
+   "crc32": "d4b1fb47"
+  },
+  "AUTO/4010439/DUMMY_HW/CRC.16": {
+   "size": 4,
+   "sha256": "32d56f48e69edd521c29e7db0cf99f3d0fbf037c7ed438d27631169c0fc825c8",
+   "crc32": "6a23be6b"
+  },
+  "AUTO/4010439/DUMMY_HW/DUMMY_PRJ/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "78b11809a2cda8d518cdb7b8cbfc5657a0760f944b8986cddddfa37aa9ee6440",
+   "crc32": "820e2d00"
+  },
+  "AUTO/4010439/DUMMY_HW/DUMMY_PRJ/CONFIG/DlScript.txt": {
+   "size": 100,
+   "sha256": "b0abf4d646d1cdecb486933ca12cd7f6da99c1440fbf55321e7e67aeee31c6a0",
+   "crc32": "446bff2f"
+  },
+  "AUTO/4010439/DUMMY_HW/DUMMY_PRJ/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "9d0f0a4049dc97d3327f27c0177b9634b0ef5101ca6b45db733965300297c614",
+   "crc32": "6ae7b623"
+  },
+  "AUTO/4010439/DUMMY_HW/DUMMY_PRJ/PROG/DUMMY.FRG": {
+   "size": 276,
+   "sha256": "efcf2ce2b7bef97c7cc37a7c9e5b3cf1ee8c0333bf885fd428bcc54060aeb6f1",
+   "crc32": "5c91e3f7"
+  },
+  "AUTO/4010439/DUMMY_HW/DUMMY_PRJ/PROG/DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "c55b4139532588fad2ec2367cc782369c26dab8282e37e16591d65f412e2cadd",
+   "crc32": "e4744374"
+  },
+  "AUTO/4010439/DUMMY_HW/PrjctMap.txt": {
+   "size": 13,
+   "sha256": "4b50504221f42be36ad891a27273c85fab35381c88a650246d172000112dfa47",
+   "crc32": "00792545"
+  },
+  "AUTO/4010439/DUMMY_HW/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "130c75ffd6e60488b90e06b0b7268fafca011f6e7db4cbd8edd3efc4f0b45e05",
+   "crc32": "71ec1a44"
+  },
+  "AUTO/4010439/HwIdMap.txt": {
+   "size": 69,
+   "sha256": "863aeb55142c37b150b33018b5bc081b02c8988c08871b78bf6658e13bcb95d1",
+   "crc32": "a147bf12"
+  },
+  "AUTO/4010439/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "e5d3277682f2385c7d3c695c840fe0d8a36c63b3d231b72c2af260cdbcda97a2",
+   "crc32": "4bdbc7e6"
+  },
+  "AUTO/4010541/CRC.16": {
+   "size": 4,
+   "sha256": "a9281e0a54dd1665a8eab7ddadfb481425d9bab43a275d5e812d8a0b28dc0507",
+   "crc32": "617804d8"
+  },
+  "AUTO/4010541/DUMMY_HW/CRC.16": {
+   "size": 4,
+   "sha256": "32d56f48e69edd521c29e7db0cf99f3d0fbf037c7ed438d27631169c0fc825c8",
+   "crc32": "6a23be6b"
+  },
+  "AUTO/4010541/DUMMY_HW/DUMMY_PRJ/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "2347885fecc9bf5c68cecab49ea5021a37ac3d78f37303be21ac72e236b892ff",
+   "crc32": "6260cadb"
+  },
+  "AUTO/4010541/DUMMY_HW/DUMMY_PRJ/CONFIG/DlScript.txt": {
+   "size": 108,
+   "sha256": "4bbf78d7d8bc2edac513f55a6dc05b5bc2a2ec6c0e330cae1ea9bd6d32ab40e2",
+   "crc32": "d632b992"
+  },
+  "AUTO/4010541/DUMMY_HW/DUMMY_PRJ/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "8fae1d690ba2b5b3a72a0c5c1cbda5ab7f4bb61dce2be97939767bba4c1cd3a8",
+   "crc32": "f497c152"
+  },
+  "AUTO/4010541/DUMMY_HW/DUMMY_PRJ/PROG/4010541_DUMMY.FRG": {
+   "size": 276,
+   "sha256": "142342d8871bd608f92b40c2bf53cb999af16fdd3a5d625d94a93d19c41246ff",
+   "crc32": "b29addfd"
+  },
+  "AUTO/4010541/DUMMY_HW/DUMMY_PRJ/PROG/4010541_DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "d66a2a9acf4db83dc35d9d59842a611608a7bcb47bd3fa7266a119eaf521c4d9",
+   "crc32": "e3c95729"
+  },
+  "AUTO/4010541/DUMMY_HW/PrjctMap.txt": {
+   "size": 13,
+   "sha256": "4b50504221f42be36ad891a27273c85fab35381c88a650246d172000112dfa47",
+   "crc32": "00792545"
+  },
+  "AUTO/4010541/DUMMY_HW/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "130c75ffd6e60488b90e06b0b7268fafca011f6e7db4cbd8edd3efc4f0b45e05",
+   "crc32": "71ec1a44"
+  },
+  "AUTO/4010541/HwIdMap.txt": {
+   "size": 70,
+   "sha256": "f4515936f06a0c419dda18ddd062726b811c0c30e826d36d53a65821e31c310d",
+   "crc32": "bc9cccfa"
+  },
+  "AUTO/4010541/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "45f15d1449a9c3a8cda1874c652a926b8fbe4884a285d031d55c6ebab55a8bc8",
+   "crc32": "099220b3"
+  },
+  "AUTO/4010541/SDARS_X65H2/CRC.16": {
+   "size": 4,
+   "sha256": "08da98e2266b1c156c38e26c7e5c996f9accd5ca5f5686a34e811d4a325c8d9b",
+   "crc32": "db599a94"
+  },
+  "AUTO/4010541/SDARS_X65H2/PrjctMap.txt": {
+   "size": 7,
+   "sha256": "fd4b2a9737d658616698aad0c4e71b67362e3179bbe2da5ec480ea22b673f3b5",
+   "crc32": "ffc72ffe"
+  },
+  "AUTO/4010541/SDARS_X65H2/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "9cba97fb1fd7cbd40a298c9ea253dd130cdfad257718e8faf5f60dc14268180a",
+   "crc32": "7a00bce8"
+  },
+  "AUTO/4010541/SDARS_X65H2/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "77104970ca0e699e0dabf0ae73b2f19dbfa77f4b1126c405e405e95cfda3b294",
+   "crc32": "179a4739"
+  },
+  "AUTO/4010541/SDARS_X65H2/VP2/CONFIG/DlScript.txt": {
+   "size": 123,
+   "sha256": "57ce969d672d93d9599db21383c0a4bf3311ca13f664a9505956a8a7f883070e",
+   "crc32": "4d323516"
+  },
+  "AUTO/4010541/SDARS_X65H2/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "ea675bfbaaa607d76fbdcf60f1242510c0ff6442f27e40fd391ee09b43ce37c3",
+   "crc32": "bac1e366"
+  },
+  "AUTO/4010541/SDARS_X65H2/VP2/PROG/4010541_X65H2.FRG": {
+   "size": 1529760,
+   "sha256": "2b824aeaa22f7122bc3d33299312637864f710d4616eff20562f32e04db41164",
+   "crc32": "63e32290"
+  },
+  "AUTO/4010541/SDARS_X65H2/VP2/PROG/4010541_X65H2.FRG.sig": {
+   "size": 128,
+   "sha256": "e2114d3f5e3b9785ed36a8ffc232b2fc0c7bcdc7c967f2c0fe7acb6b64e9913d",
+   "crc32": "de1b86e1"
+  },
+  "AUTO/4010541/SDARS_X65HA/CRC.16": {
+   "size": 4,
+   "sha256": "08da98e2266b1c156c38e26c7e5c996f9accd5ca5f5686a34e811d4a325c8d9b",
+   "crc32": "db599a94"
+  },
+  "AUTO/4010541/SDARS_X65HA/PrjctMap.txt": {
+   "size": 7,
+   "sha256": "fd4b2a9737d658616698aad0c4e71b67362e3179bbe2da5ec480ea22b673f3b5",
+   "crc32": "ffc72ffe"
+  },
+  "AUTO/4010541/SDARS_X65HA/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "9cba97fb1fd7cbd40a298c9ea253dd130cdfad257718e8faf5f60dc14268180a",
+   "crc32": "7a00bce8"
+  },
+  "AUTO/4010541/SDARS_X65HA/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "6316c3896f14d67420c0f0c61ad8310ff9754305ecc5a3f883146a365a220e5c",
+   "crc32": "e44e0a69"
+  },
+  "AUTO/4010541/SDARS_X65HA/VP2/CONFIG/DlScript.txt": {
+   "size": 123,
+   "sha256": "6343e8d3bb472cbaba119fd795aa9a3a59e180dc852adb3243c0a303a80e40da",
+   "crc32": "607929fc"
+  },
+  "AUTO/4010541/SDARS_X65HA/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "7aadc3ff8a0df6c930dea191a1754ea814c91a70a8a4d8dd3ae575091ac2b496",
+   "crc32": "6f951bd0"
+  },
+  "AUTO/4010541/SDARS_X65HA/VP2/PROG/4010541_X65HA.FRG": {
+   "size": 1529760,
+   "sha256": "351162e366b60f17812a2362f9a7ee3dc2f4024c64c6d6ae474adc4e4cf8a3e6",
+   "crc32": "2c492cdf"
+  },
+  "AUTO/4010541/SDARS_X65HA/VP2/PROG/4010541_X65HA.FRG.sig": {
+   "size": 128,
+   "sha256": "7261bbfea0b114c70366b2d4e161d1296973fe8b77d3c7fe0e59b3a4b42515ca",
+   "crc32": "3716b91f"
+  },
+  "AUTO/4011101/CRC.16": {
+   "size": 4,
+   "sha256": "d9caef3245359f620c36ea867d1818ec0d834c1e51edc9b15ef856c0104355bb",
+   "crc32": "e1b85497"
+  },
+  "AUTO/4011101/DUMMY_HW/CRC.16": {
+   "size": 4,
+   "sha256": "32d56f48e69edd521c29e7db0cf99f3d0fbf037c7ed438d27631169c0fc825c8",
+   "crc32": "6a23be6b"
+  },
+  "AUTO/4011101/DUMMY_HW/DUMMY_PRJ/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "667b546aaebf64912338c9490f4bf8f6298447b4766ff753071ed7df20efae6c",
+   "crc32": "9bc5fb28"
+  },
+  "AUTO/4011101/DUMMY_HW/DUMMY_PRJ/CONFIG/DlScript.txt": {
+   "size": 100,
+   "sha256": "9e9d692f28800b65a0a1f17e691d7ec34d6c939b38582cc92d78d51c69978fcd",
+   "crc32": "0d856f6d"
+  },
+  "AUTO/4011101/DUMMY_HW/DUMMY_PRJ/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "609b90eb0f5853a18fef97fc43bbcf442e2648db7b38723b7541f0a7abd274aa",
+   "crc32": "b6f4d62f"
+  },
+  "AUTO/4011101/DUMMY_HW/DUMMY_PRJ/PROG/DUMMY.FRG": {
+   "size": 276,
+   "sha256": "8b114e33d46c3f07e6b7b89607d66f923cf2452a7e82146edb0b7e201b623e7a",
+   "crc32": "817c90d2"
+  },
+  "AUTO/4011101/DUMMY_HW/DUMMY_PRJ/PROG/DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "0afc110748bcb0d28e73b6cba81392e715ba925b4489d010b2843cce2cb72076",
+   "crc32": "94e0aae6"
+  },
+  "AUTO/4011101/DUMMY_HW/PrjctMap.txt": {
+   "size": 13,
+   "sha256": "4b50504221f42be36ad891a27273c85fab35381c88a650246d172000112dfa47",
+   "crc32": "00792545"
+  },
+  "AUTO/4011101/DUMMY_HW/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "130c75ffd6e60488b90e06b0b7268fafca011f6e7db4cbd8edd3efc4f0b45e05",
+   "crc32": "71ec1a44"
+  },
+  "AUTO/4011101/HwIdMap.txt": {
+   "size": 66,
+   "sha256": "6ee9fc8113298cf2e5ce5ece27147800e161bb18d5aeb6cc914458568fb4962b",
+   "crc32": "aaf40629"
+  },
+  "AUTO/4011101/HwIdMap.txt.sig": {
+   "size": 128,
+   "sha256": "1a58ea3a4581849e5d5df127fa9c31847cb72a4829534c21c3360291b66e51d8",
+   "crc32": "ea282cb4"
+  },
+  "AUTO/4011101/SiRF_III/CRC.16": {
+   "size": 4,
+   "sha256": "3bc2efc9422ebd039903b09dda52831350ca06028a9fd0379cee609e180f7183",
+   "crc32": "a2e4de1d"
+  },
+  "AUTO/4011101/SiRF_III/PrjctMap.txt": {
+   "size": 1303,
+   "sha256": "45eca0c83e81f1e605fb4c70e45dae9f9ebb329b61f5c79d98149658a95026a7",
+   "crc32": "3b0df117"
+  },
+  "AUTO/4011101/SiRF_III/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "db3232258605ef9f4c5445c2e53fcbf812d71558bbef043ae72a7a31a93bc81c",
+   "crc32": "3cc06ecd"
+  },
+  "AUTO/4011101/SiRF_III/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "96d3862c2bd793647be1dcdeed16edd01a54aa20853edb6f36160d3a11d21117",
+   "crc32": "2b8e4561"
+  },
+  "AUTO/4011101/SiRF_III/VP2/CONFIG/DlScript.txt": {
+   "size": 123,
+   "sha256": "47be849835f9f6560961ca56f192ef1d1767a7f50fee42521fddabf669d89153",
+   "crc32": "566ffd3a"
+  },
+  "AUTO/4011101/SiRF_III/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "13dcdd55a71c8a802a42150e62d009afa60cb593b25f38b737e4dfa99aeeb20d",
+   "crc32": "bdafec80"
+  },
+  "AUTO/4011101/SiRF_III/VP2/PROG/4011101_SiRF_III.FRG": {
+   "size": 1971136,
+   "sha256": "d47406fd74618dcec0cc74676d7536b4bdf381dba4b5c9f41eb05e239a39a655",
+   "crc32": "206f9df8"
+  },
+  "AUTO/4011101/SiRF_III/VP2/PROG/4011101_SiRF_III.FRG.sig": {
+   "size": 128,
+   "sha256": "cc56cb42441f9d07073feede6cd06ec30065b9d7cd82b2271a75476aebd2b79f",
+   "crc32": "d10cf45e"
+  },
+  "AUTO/4011101/SiRF_III/VP2_OBSOLETE/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "86bf7cb6e72d8130703a8f36f26173577079c4d6ca03532163e3953f0e6c42d0",
+   "crc32": "b6c60818"
+  },
+  "AUTO/4011101/SiRF_III/VP2_OBSOLETE/CONFIG/DlScript.txt": {
+   "size": 103,
+   "sha256": "c04fdacc84ecbed702a311dc36685ba5552cd3b1e59550a3a4b945050befff67",
+   "crc32": "b04e82c6"
+  },
+  "AUTO/4011101/SiRF_III/VP2_OBSOLETE/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "3900ae8002cfcfcd4b700bc59469f789ca78ee5b69eafcb0ea40053ebe2afdac",
+   "crc32": "b566551b"
+  },
+  "AUTO/4011101/SiRF_III/VP2_OBSOLETE/PROG/DUMMY.FRG": {
+   "size": 276,
+   "sha256": "8b114e33d46c3f07e6b7b89607d66f923cf2452a7e82146edb0b7e201b623e7a",
+   "crc32": "817c90d2"
+  },
+  "AUTO/4011101/SiRF_III/VP2_OBSOLETE/PROG/DUMMY.FRG.sig": {
+   "size": 128,
+   "sha256": "0afc110748bcb0d28e73b6cba81392e715ba925b4489d010b2843cce2cb72076",
+   "crc32": "94e0aae6"
+  },
+  "AUTO/4011101/SiRF_V/CRC.16": {
+   "size": 4,
+   "sha256": "08da98e2266b1c156c38e26c7e5c996f9accd5ca5f5686a34e811d4a325c8d9b",
+   "crc32": "db599a94"
+  },
+  "AUTO/4011101/SiRF_V/PrjctMap.txt": {
+   "size": 7,
+   "sha256": "fd4b2a9737d658616698aad0c4e71b67362e3179bbe2da5ec480ea22b673f3b5",
+   "crc32": "ffc72ffe"
+  },
+  "AUTO/4011101/SiRF_V/PrjctMap.txt.sig": {
+   "size": 128,
+   "sha256": "9cba97fb1fd7cbd40a298c9ea253dd130cdfad257718e8faf5f60dc14268180a",
+   "crc32": "7a00bce8"
+  },
+  "AUTO/4011101/SiRF_V/VP2/CONFIG/CRC.16": {
+   "size": 4,
+   "sha256": "c896242ec59470fd98fe0e3b28c6badc98c5f0c20038f44c583248c0fed2ca0f",
+   "crc32": "107457c8"
+  },
+  "AUTO/4011101/SiRF_V/VP2/CONFIG/DlScript.txt": {
+   "size": 119,
+   "sha256": "e91033d459f2c925e53b0c46e84a70b9d8ec297fc5d434aa5450cb94611a7c82",
+   "crc32": "b6572e10"
+  },
+  "AUTO/4011101/SiRF_V/VP2/CONFIG/DlScript.txt.sig": {
+   "size": 128,
+   "sha256": "0e0b1ceaa4699203f36cd0763f4e3f83bbb26e69ae0adcb5dd9c1ad4732867c6",
+   "crc32": "1a3e85c6"
+  },
+  "AUTO/4011101/SiRF_V/VP2/PROG/4011101_SiRF_V.FRG": {
+   "size": 1971136,
+   "sha256": "da9cdf5c634fa37e08f438f10e9a6127894ef15056fed7739925445b927553f7",
+   "crc32": "740d50c2"
+  },
+  "AUTO/4011101/SiRF_V/VP2/PROG/4011101_SiRF_V.FRG.sig": {
+   "size": 128,
+   "sha256": "96b7fde62514dd9f52402f57ecdd621db53b6d513fcb012fcd46225580f72dbb",
+   "crc32": "b6c0e467"
+  },
+  "AUTO/CRC.16": {
+   "size": 4,
+   "sha256": "8265c9757b604f565c7e35ca5f96c81daf4ca077ffccfbb3df610172d67ec5be",
+   "crc32": "9069b25a"
+  },
+  "AUTO/EcuOrder.txt": {
+   "size": 318,
+   "sha256": "2467ecb028fe9eeeb27ddbdad14be10aefc68d14a298d4c0954b9d7b86c71c18",
+   "crc32": "15a05315"
+  },
+  "AUTO/EcuOrder.txt.sig": {
+   "size": 128,
+   "sha256": "f4482996182c844f2b5227c78a2b9f780363b72992d9d2f2dfee4238417ad570",
+   "crc32": "032e8890"
+  },
+  "DONTINDX.MSA": {
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "crc32": "00000000"
+  },
+  "Dir.inf": {
+   "size": 3207,
+   "sha256": "ffa994dd16fe1eddc4db5a6ab4c5e10836c8758880d0a4feba290b85a32f463d",
+   "crc32": "5bbb7901"
+  },
+  "FGA_public_KEY.DER": {
+   "size": 162,
+   "sha256": "fe171da035d94ecdbf605ae9c4664460b50461bfb2dd95eaf7d02933d9db02c2",
+   "crc32": "f17817a9"
+  },
+  "FGA_public_KEY.DER.SIG": {
+   "size": 128,
+   "sha256": "8c3c5fa94a90d834943e39709f056facf0e32ec944261f6439e3809364ef200e",
+   "crc32": "1707df40"
+  },
+  "INFO/scripts_MID.xml": {
+   "size": 358038,
+   "sha256": "4392d3eab6fe080c7be6a4344735d6514ee867ac9d953989185f1b0e797fc838",
+   "crc32": "37c5d145"
+  },
+  "INFO/userCfg_MID.xml": {
+   "size": 37102,
+   "sha256": "f7bb0b4cd6dbe9da69da5f93d4961c43ace0927a70a31ac31756cae3312df642",
+   "crc32": "8ac18176"
+  },
+  "SWL_PUBKEY.DER": {
+   "size": 162,
+   "sha256": "b58f2ef11b4762281b58be3b46a5df2156830cee3f7ae8aaabf15d7eaccae3fb",
+   "crc32": "1cde9910"
+  },
+  "SWL_PUBKEY.der.sig": {
+   "size": 128,
+   "sha256": "6b0a041e19c76f7b69f00423b95dabbbd3c7c54cd744eea3bdaa678e899dc751",
+   "crc32": "9d2184c3"
+  },
+  "Sprint_Public_Key.DER": {
+   "size": 162,
+   "sha256": "c67848fb81c14bfc706af577998b58173d54c87d7c598477caeb62f76a8f8191",
+   "crc32": "19bf75c3"
+  },
+  "Sprint_Public_Key.DER.SIG": {
+   "size": 128,
+   "sha256": "90104a231c2ee1c8498d3b6108aca30ad7c603eb674dfa3b8688f9a96049329c",
+   "crc32": "12c6656f"
+  },
+  "Version.txt": {
+   "size": 4375,
+   "sha256": "4c5784922b96cc9329de7205690c5fc3d1533649be1e4e7b20346b2818fb8d0a",
+   "crc32": "5043bf62"
+  },
+  "dir.inf.sig": {
+   "size": 128,
+   "sha256": "c1e0fb5687c1474ed32b954bd0beab10aa75102036f83f8ad979cf339ddfd237",
+   "crc32": "de09f0eb"
+  },
+  "version.p.txt": {
+   "size": 4429,
+   "sha256": "ef6417e0703dc03ebe65428380e81eba7e17024bc799bf53ee6c529f4af4ee69",
+   "crc32": "67283d86"
+  },
+  "version.p.txt.sig": {
+   "size": 128,
+   "sha256": "fe3cf7d6ddcf6a40c726e0f9e351cf6a6403093b9964d48d97faaba7570a8c7d",
+   "crc32": "0feb2f33"
+  },
+  "version.txt.sig": {
+   "size": 128,
+   "sha256": "9349d7a79e93ab98730fb6ae5a9949802fa6a0f34c88f09413bf3c10e8d15b69",
+   "crc32": "7f20c3a6"
+  }
+ }
+}
