@@ -3,7 +3,7 @@
 Research project: can custom software run on the original Continental **Uconnect VP2 5-inch** head unit
 (spare unit from a 2016 Alfa Romeo Giulietta, non-nav, EURO)?
 
-**Status (2026-12-17): Phase S complete (NavLink v1 spec, off-device prototype and simulator, UI mock-ups, Android endpoint design). Nothing has been run on, installed on or connected to the head unit.** No remote repository (local folder only, by decision).
+**Status (2026-12-17): Phase Z. The owner updated the unit 11.02.00.00 → 12.00.24.01 and reports it completed (one unit; [docs/32](docs/32-successful-12.00.24.01-upgrade-report.md)). NavLink and HelloApp have not been run on or installed on the head unit; the first plugin test is prepared on paper only and is not ready ([docs/33](docs/33-helloapp-device-test-plan.md)).** No remote repository (local folder only, by decision).
 
 ## Where to start
 
@@ -27,8 +27,10 @@ Research project: can custom software run on the original Continental **Uconnect
 | [docs/21-navlink-prototype.md](docs/21-navlink-prototype.md) | Off-device prototype, simulator, test results |
 | [docs/22-navigation-ui-design.md](docs/22-navigation-ui-design.md) | 400×240 navigation UI and mock-ups |
 | [docs/23-android-endpoint-design.md](docs/23-android-endpoint-design.md) | Android phone-side endpoint design |
+| [docs/32-successful-12.00.24.01-upgrade-report.md](docs/32-successful-12.00.24.01-upgrade-report.md) | Owner-reported 11.02 → 12.00.24.01 upgrade: facts vs conclusions |
+| [docs/33-helloapp-device-test-plan.md](docs/33-helloapp-device-test-plan.md) | HelloApp first device test: mechanism, stages, go/no-go (not installed) |
 | [navlink/](navlink/README.md) | NavLink code: portable core, tests, simulator, mock-ups |
-| [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (not compiled) |
+| [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (compiles with `mcs`, never run) |
 | [build/PLUG_HelloApp/](build/PLUG_HelloApp/) | Generated descriptor + icons (own data; not an installer) |
 | [docs/research-log-phase-AB-C.md](docs/research-log-phase-AB-C.md) | Earlier cumulative log (phases A–C) |
 | [tools/README.md](tools/README.md) | Read-only analysis scripts and how to re-run them |

@@ -1,5 +1,7 @@
 # Final phase: 12.00.24.01 upgrade readiness and Go/No-Go (2026-12-17)
 
+> **SUPERSEDED IN PART (Phase Z, 2026-12-17): see [32](32-successful-12.00.24.01-upgrade-report.md).** The owner went ahead on their own decision and the direct 11.02.00.00 → 12.00.24.01 update **completed on this unit** (owner-reported, engineering menu reads 12.00.24.01; Bluetooth re-pair needed; other functions not individually confirmed). The NO-GO below was the correct reading of the evidence **at the time**; its table rows "direct path not documented" and "intermediate version" are now answered *for this one unit* only; "recovery procedure verified" is **still No**. Nothing below is deleted.
+
 **Verdict: NO-GO.** Static, off-device. No contact with the unit, no USB, no update, no install, no third party contacted, nothing posted, no firmware copied into the project, no repository or remote created, NavLink code untouched.
 
 ## 0. Decision table

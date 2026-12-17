@@ -1,5 +1,7 @@
 # Phase X: final static compatibility audit before USB preparation (2026-12-17)
 
+> **PHASE Z NOTE (2026-12-17): see [32](32-successful-12.00.24.01-upgrade-report.md).** The "11.02.00.00 acceptance" and "required intermediate version" rows are now **observed** (accepted, none needed) on the owner's unit, one unit only. "Reliable recovery route" remains **not established** (it was never needed). U9–U12 values stay unknown. Conclusion text below is kept as written.
+
 **Scope and boundaries.** Static, off-device analysis of the already-verified package (`/home/sleep/research/vp2/dl/pkg_CO_12.00.24.01/`, extracted copy `…/dl/x12/`, fragment extractions `…/dl/frg12/`). Nothing was copied to a USB stick, inserted, probed or run; no contact with the car, the unit, forums, dealers or workshops; no download; the archive and the existing manifest are untouched (re-checked at the end); NavLink and HelloApp untouched; no repository created. One dev dependency, `capstone`, was installed into a throwaway virtualenv outside the project (`/tmp/capvenv`, pre-approved dev tooling) to try tracing branches in the shipped updater; the attempt is described in §5.
 
 Evidence labels: **PKG** (read in the package; CONFIRMED about the package only), **MGR-12x** (strings/structure of the update-manager binaries that *this package installs*; they describe the 12.x manager, **not** the unit's resident 11.02 manager that runs first), **REPORT** (owner post, ClubAlfa thread 113860), **INFERRED**, **UNKNOWN**.

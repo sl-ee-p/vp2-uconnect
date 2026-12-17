@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-17, end of Phase X)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-17, end of Phase Z)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -7,7 +7,7 @@
 - **READ** (pages I accessed: Fiat Forum captures, iFixit, GitHub, Wikipedia, TomTom): REPORTED / REFERENCE.
 - **PACKAGE** (12.00.24.01 inspected statically; label CONFIRMED *about the package only*).
 - **INFERRED / UNKNOWN** otherwise. Version labels are never merged: baseline ≠ Uconnect LIVE ≠ Update Manager ≠ `UConnect.Utility` ≠ SWL manager.
-- **Standing rule:** nothing in the project recommends updating the unit, installing a plugin, a USB probe or a flash; each stays closed until a **separately approved risk and recovery assessment** and a fresh explicit owner decision. No document claims that an 11.02 unit accepts 12.00.24.01.
+- **Standing rule:** nothing in the project recommends updating the unit, installing a plugin, a USB probe or a flash; each stays closed until a **separately approved risk and recovery assessment** and a fresh explicit owner decision. *(Phase Z: the owner decided on the update and it succeeded on their unit, doc 32; the rule still applies to plugin install/probe. The old sentence "No document claims that an 11.02 unit accepts 12.00.24.01" is historical: it is now reported for this one unit.)*
 
 ## Done
 
@@ -62,9 +62,12 @@
 
 - **Phase X (static; [docs/31](docs/31-phase-X-final-static-compatibility-audit.md)): conclusion "Proceed to USB preparation only"; the NO-GO of doc 29 for any update stands.** Findings: **DAB firmware is conditional, not always written and not "skipped"**: real image (`LOAD_ECU_BLOCK MLD1 …dab_<n>.fli`) only for module IDs 403/404/406, `NOT_AVAILABLE` → zero-record `DUMMY.FRG` (276 B); the PIC image is the only module image always written (by hardware ID, `…0102` vs `…0103`); nav/SDARS/diag selected by 248 suffix-qualified hardware IDs, ECE content by project-ID suffix (01/06/07/ff = ECE, 02 = NAFTA). Package never names "Giulietta", "191", "6Q2" or TPI; 940 appears in prose, `front_cst_000E` and `EcNrFGA940*`; the carline gate uses indices `0;1;2;3;8;9;10;11;12;19;20` with no 940 mapping. **No minimum-source-version field exists**; `requiredFirmware` values (8.0.44.1 / 8.00.31.0) are app-install fields. Resident-updater acceptance: **suggested** (Bacicciu89: non-DAB 2016 Giulietta 5", "11.x" → 12.00.24.01; three 11.02 → 13.x), **not established**. Confirmation prompt: **expected** (no `no_user_input.txt`/`NO_USER_INPUT` in the medium), unverified on the resident 11.02 updater; cancel and pre-write-abort paths are designed in the 12.x manager. Recovery: design indicators (SWL boot mode, recovery screen, dual bootloader images, error counter) but **no reliable route**. Doc 30 corrected (DAB wording, U4, #45, "USB 2.0", restart kinds, version display format, settings list, U9–U12). Could not trace what happens on an ID mismatch (`capstone` in `/tmp/capvenv`, register-based literal pools): **UNKNOWN**. Unit-side IDs (hardware ID + suffix, project ID, carline index, DAB module value) remain unmapped and cannot be read statically.
 
+- **Phase Z (2026-12-17; docs only + one off-device rebuild; [32](docs/32-successful-12.00.24.01-upgrade-report.md), [33](docs/33-helloapp-device-test-plan.md)): the owner performed the update. DEVICE (owner-reported): 11.02.00.00 → 12.00.24.01 completed directly on the owner's Giulietta (no intermediate); engineering menu reads 12.00.24.01; BT re-pair needed, BT music works; FM/AM, CD, USB media, steering controls, Uconnect LIVE NOT individually confirmed; post-update LIVE/Update Manager versions and the confirmation screen NOT reported.** The stick was prepared on TC1 (the Proxmox host, `claude@192.168.0.246`, sudo NOPASSWD): `/dev/sdb` "General USB Flash Disk" 3.7 GB, zeroed, MBR + FAT32 `VP2UPDATE`, 456/456 hashes and 49 signatures verified after remount, `fsck.fat` clean. Conclusion kept narrow: **one unit; not all VP2 variants; recovery still not established.** Old docs 29/30/31 and the doc 14 matrix carry dated banners/row, nothing deleted.
+  **Plugin test preparation:** HelloApp rebuilt with `mcs` from the 12.x references: **same hash `17aeba95…47af`** (output and refs in `~/research/vp2/phaseZ/`, outside the project). Install mechanism = **AutoLauncher** (`\Hard Disk\AutoLaunch\Autolaunch.txt`, executable digest only, custom IV), **not** the firmware-update detector (`/Auto/EcuOrder.txt`, RSA signatures). The 12.x `CMD.EXE` digest `d00e2ff5…f1adf` was recomputed; the 12.x `CMD.EXE` has `copy md del rd /S /Q ren dir echo errorlevel exist`, **no `/C` string** (argument form unknown). **No evidence that the AutoLauncher has ever run on a 12.x unit.** No reliable uninstall/recovery is established; removal order should be delete `.bin` first. **The first plugin test is NOT ready:** gates G1–G8 in doc 33 §9 are open (first: read Uconnect LIVE version; then stage 1 = stick-only probe on a NEW stick, never the `VP2UPDATE` stick). Open design decision: HelloApp's `InitOnHMIThread` builds the widget at boot (doc 33 §7); source unchanged.
+
 ## Not verified / not done
 
-- **Never run, installed or connected to the head unit.** No device test, no screenshots (no UI exists on a device). NavLink mock-ups are off-device renderings with a stand-in font; CF 3.5 API availability of the core, PCF reachability from a plugin, the Android endpoint and battery use are all unverified.
+- **HelloApp/NavLink never run, installed or connected to the head unit** (*Phase Z: the firmware update itself was performed by the owner and reported, doc 32*). No device test, no screenshots (no UI exists on a device). NavLink mock-ups are off-device renderings with a stand-in font; CF 3.5 API availability of the core, PCF reachability from a plugin, the Android endpoint and battery use are all unverified.
 - Compiled with **Mono `mcs` only**, not Microsoft `csc` 2.0 (C# 2.0 conformance, CS0012 needs, IL idiom differences unchecked). Enum constants verified against 12.x only; their values on 5.9.6 are UNKNOWN.
 - Everything about the Giulietta's 11.02 / Uconnect LIVE 5.9.6 plugin host beyond the owner's readings is UNKNOWN.
 - **ClubAlfa (Phase K):** threads 111112 (all 9 posts) and 113860 (pages 1, 2, 3, 17, 18, 21, 69 of 97 in Phase K, plus ≈ 82–85 in Phase L) were read by me; ≈ 86 pages of 113860 and most of Pissa's posts are **unread** (INDEXED snippets only). The attachment in #8 and the Drive links were **not** downloaded. Fiat's `UpdateDocumentationVP2.pdf` not downloaded.
@@ -79,6 +82,8 @@
 - Reference repo clone (read-only): `/home/sleep/research/vp2/repo/eu5/`; forum captures: `/home/sleep/research/vp2/forum/`.
 
 ## Next action (needs the owner's decision)
+
+-6. **(Phase Z)** (a) Read Uconnect LIVE / Update Manager versions in the engineering menu and confirm which of FM/AM, CD, USB audio, steering controls, LIVE work (doc 32 §1.5). (b) Decide whether to run **stage 1 only** (stick-only AutoLauncher probe, new stick, doc 33 §4). (c) Decide on the `InitOnHMIThread` variant and G7 (accept no verified recovery). No plugin install until doc 33 §9 is all-true.
 
 -5. **(Phase X)** USB preparation is the only step the static evidence supports, and it is not permission to insert the stick or update; U1–U4, U9–U12 stay open (doc 30).
 
