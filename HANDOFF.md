@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-17, end of Phase W)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-17, end of Phase X)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -60,6 +60,8 @@
 
 - **Phase W (offline; [docs/30](docs/30-phase-W-update-media-preparation.md); `tools/vp2_media_check.py`; `data/usb-manifest-VP2_CO_12.00.24.01.json`): update media prepared on paper only, doc 29 verdict (NO-GO) NOT reversed.** The 12.00.24.01 zip contains **no instructions** (456 files, no PDF); the "detailed instructions" attached to ClubAlfa #8 (`aggiornamento-vp2.pdf`, fetched once, outside the project, SHA-256 `a3cc7149…d095`) are **Fiat Service News 55.02.15 for the 500L, update to 06.03.01** (generic VP2 procedure, not 12.x). Service News 007.19 URL: HTTP 503 ×2, no archive copy, so the common-vs-13.00.65.02 split was not made. Install order from `EcuOrder.txt`: phase 1 = EBOOT, both bootloaders, PIC/SDARS/DAB firmware → `RESTART_SYSTEM`; phase 2 = the rest. Verifier (read-only, stdlib): selftest 8/8; archive 375,253,450 B / `7790bfaa…0664c` OK; 456/456 hashes; no missing/extra; 49 signed items verify; archive unmodified. Checklist A/B/C and mismatch responses are in doc 30; unresolved critical conditions U1–U8 (hardware-ID mapping, recovery, 11.02 acceptance, whether a Start screen precedes the write, no 12.x procedure, authenticity, 6Q2, plugin benefit unproven). 6Q2 = "5\" Radio VP2" per one owner report (#937), your car's option unconfirmed. Nothing written to any USB stick; no head-unit contact.
 
+- **Phase X (static; [docs/31](docs/31-phase-X-final-static-compatibility-audit.md)): conclusion "Proceed to USB preparation only"; the NO-GO of doc 29 for any update stands.** Findings: **DAB firmware is conditional, not always written and not "skipped"**: real image (`LOAD_ECU_BLOCK MLD1 …dab_<n>.fli`) only for module IDs 403/404/406, `NOT_AVAILABLE` → zero-record `DUMMY.FRG` (276 B); the PIC image is the only module image always written (by hardware ID, `…0102` vs `…0103`); nav/SDARS/diag selected by 248 suffix-qualified hardware IDs, ECE content by project-ID suffix (01/06/07/ff = ECE, 02 = NAFTA). Package never names "Giulietta", "191", "6Q2" or TPI; 940 appears in prose, `front_cst_000E` and `EcNrFGA940*`; the carline gate uses indices `0;1;2;3;8;9;10;11;12;19;20` with no 940 mapping. **No minimum-source-version field exists**; `requiredFirmware` values (8.0.44.1 / 8.00.31.0) are app-install fields. Resident-updater acceptance: **suggested** (Bacicciu89: non-DAB 2016 Giulietta 5", "11.x" → 12.00.24.01; three 11.02 → 13.x), **not established**. Confirmation prompt: **expected** (no `no_user_input.txt`/`NO_USER_INPUT` in the medium), unverified on the resident 11.02 updater; cancel and pre-write-abort paths are designed in the 12.x manager. Recovery: design indicators (SWL boot mode, recovery screen, dual bootloader images, error counter) but **no reliable route**. Doc 30 corrected (DAB wording, U4, #45, "USB 2.0", restart kinds, version display format, settings list, U9–U12). Could not trace what happens on an ID mismatch (`capstone` in `/tmp/capvenv`, register-based literal pools): **UNKNOWN**. Unit-side IDs (hardware ID + suffix, project ID, carline index, DAB module value) remain unmapped and cannot be read statically.
+
 ## Not verified / not done
 
 - **Never run, installed or connected to the head unit.** No device test, no screenshots (no UI exists on a device). NavLink mock-ups are off-device renderings with a stand-in font; CF 3.5 API availability of the core, PCF reachability from a plugin, the Android endpoint and battery use are all unverified.
@@ -77,6 +79,8 @@
 - Reference repo clone (read-only): `/home/sleep/research/vp2/repo/eu5/`; forum captures: `/home/sleep/research/vp2/forum/`.
 
 ## Next action (needs the owner's decision)
+
+-5. **(Phase X)** USB preparation is the only step the static evidence supports, and it is not permission to insert the stick or update; U1–U4, U9–U12 stay open (doc 30).
 
 -4. **(Phase W)** Nothing proceeds without the owner's written acceptance of U1–U4 in doc 30; the NO-GO of doc 29 stands. If you obtain Service News 007.19 yourself, place it in `~/research/vp2/docs_fiat/`.
 

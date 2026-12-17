@@ -36,3 +36,6 @@ Notes and limits:
 5. `<frg>/40101a1/…/SWL/PreloadedApps.zip` → `UConnectApp.CAB` → `7z x` into a new directory → `cab_tree.py`.
 
 The package itself is proprietary and is not stored in this project; `data/package-manifest-VP2_CO_12.00.24.01.json` lists every file's size and SHA-256.
+
+- `vp2_media_check.py` (Phase W): read-only verifier for the VP2_CO_12.00.24.01 archive, an extracted tree or a mounted USB stick against `data/usb-manifest-VP2_CO_12.00.24.01.json`; run `python3 -I … selftest` first.
+- `swl_xref.py` (Phase X): Thumb string cross-reference/disassembly helper for the updater DLLs; needs `capstone` (use a throwaway venv); returned no references for the message strings it was tried on, so it is of limited use.
