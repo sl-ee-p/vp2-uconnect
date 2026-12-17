@@ -1,5 +1,8 @@
 # Phase U: web archives, the full ClubAlfa thread, outreach and dealer route (2026-12-17)
 
+> **CORRECTION (final phase, 2026-12-17): see [29](29-final-upgrade-readiness-decision.md) §2.** Statements in this and earlier docs that *no* 11.x → 12.x report exists are superseded: Bacicciu89 (Giulietta 2016, thread 113860 #113/#116/#117, 2018-02-22/23) read "11.x" and installed 12.00.24.01 successfully. The "11.x" digits are unstated, so there is still **no documented 11.02.00.00 → 12.00.24.01 update**. The 12.00.24.01 package's fragments and `Version.txt` also verify against its bundled `SWL_PUBKEY.DER` (internal integrity, not origin).
+
+
 **Result in one paragraph.** No authentic or potentially authentic 11.02.00.00 package was found, and nothing recoverable exists in the public archives: the Wayback Machine holds only 23 captures of Fiat's download host, every one a 404 page or `robots.txt`. The whole ClubAlfa thread 113860 (all 97 pages, 966 posts) contains no 11.x filename, URL, size, checksum or retained stick. It does add two more 11.x Giulietta owners and a second independent report of the "13.00.57.05 first" gate, and it shows that hardware release `0.0.3.1` / firmware release `0.0.0.2` also appear on a **05.01.13.03** unit, so those two labels do not identify 11.02. The single most promising next step is a public question to ClubAlfa (draft in [27](27-clubalfa-outreach-draft.md), not posted). Nothing here changes what is known about plugins on 11.02: **UNKNOWN**. No update of the installed unit is recommended.
 
 Labels as in [14](14-phase-H-11x-discovery.md) §0. **FACT** = read by me in the original page or index. **REPORT** = forum user claim. **INFERENCE/HYPOTHESIS** = mine, marked.

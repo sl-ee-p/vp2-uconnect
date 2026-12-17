@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-17, end of Phase U)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-17, end of final phase)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -56,6 +56,8 @@
 
 - Phase U (public web only; nothing downloaded; [docs/26](docs/26-phase-U-archive-and-owner-research.md), [docs/27](docs/27-clubalfa-outreach-draft.md)): **conclusion unchanged: no 11.02 package, no candidate, no recoverable download.** (A) Wayback CDX of `download.witexedi.aftersales.fiat.com` = 23 captures, all 404/robots (one 2016 path `/vp/vp2/06.00.41.00/vp2_sw.zip` shows an older naming scheme); `aftersales.fiat.com/elearn` captures redirect to login (not touched); IA partly offline. (B) **Whole ClubAlfa thread 113860 read** (97 pages, 966 posts, 7 s spacing, raw at `/home/sleep/research/vp2/forum/clubalfa_phaseU/`, outside the project) plus thread 133528: no 11.x filename/URL/size/checksum, nobody reports keeping the old stick, still no 11.x → 12.x report. New: 4 more 11.x owners (Strale, C.J.Stromboli, Bacicciu89 "11.x", SeventyFour "11 → 13"), second 11.02 unit reporting the "13.00.57.05 first" gate (C.J.Stromboli), hardware 0.0.3.1/firmware 0.0.0.2 shared with a 05.01.13.03 unit (manuellos #324), **LIVE app version independent of baseline** (5.15.1 on an 11.x unit; 5.21.0 after OTA; 12.00.24.01 ships 5.18.2) so the owner's 5.9.6 is per-unit. "17.0/MEGA" lead = 6.5" unit, closed. (C) Italian/English outreach post drafted (not posted, nobody contacted). (D) Dealer route assessed from public evidence only: US DealerCONNECT documented, no European/historical-media evidence; appropriate role = authorised-service technical/aftersales; low odds. `docs/24-phase-S1-audit.md` named in the brief **does not exist** (not invented). Disk note unchanged. **Single most promising next step: the owner decides whether to post the ClubAlfa question (docs/27).** Plugin-host status of 11.02/5.9.6: still UNKNOWN.
 
+- **FINAL PHASE (static; [docs/29](docs/29-final-upgrade-readiness-decision.md)): verdict NO-GO for updating the daily-use unit to 12.00.24.01.** Package re-verified (375,253,450 B, SHA-256 `7790bfaa…0664c`); all 48 fragments + `Version.txt` verify (RSA-1024/SHA-1) against its bundled `SWL_PUBKEY.DER` (internal integrity; origin unproven). Compatibility: strongly supported for the class (MY2016 Giulietta, 5" non-nav, ≥ 5 reports), **not established** for hardware release 0.0.3.1 / TPI 5214 / hardware ID. Path: **correction:** one 11.x → 12.00.24.01 report exists (Bacicciu89, 2016 Giulietta, #113/#116/#117, digits unstated); no 11.02-specific one; no documented intermediate for 12.00.24.01. Recovery: no verified procedure (retry-with-another-stick recovered ≥ 4 stuck units, ≥ 2 outcomes unknown, bootloader-phase failure unknown, no rollback). Deployment (AutoLauncher + folder copy) never run, no uninstaller. NavLink = simulated only. `docs/28-*` named in the brief does not exist. **Recommendation: do not update or install on the daily car; NavLink stays off-device; any real test only on a separate replaceable unit, under a new decision.**
+
 ## Not verified / not done
 
 - **Never run, installed or connected to the head unit.** No device test, no screenshots (no UI exists on a device). NavLink mock-ups are off-device renderings with a stand-in font; CF 3.5 API availability of the core, PCF reachability from a plugin, the Android endpoint and battery use are all unverified.
@@ -73,6 +75,8 @@
 - Reference repo clone (read-only): `/home/sleep/research/vp2/repo/eu5/`; forum captures: `/home/sleep/research/vp2/forum/`.
 
 ## Next action (needs the owner's decision)
+
+-3. **(Final phase)** No update/install on the daily car. Optional: post the ClubAlfa question ([27](docs/27-clubalfa-outreach-draft.md)) only if you still want the 11.02 media; no further research phase is proposed.
 
 -2. **(Phase U)** Decide whether to post the ClubAlfa question ([27](docs/27-clubalfa-outreach-draft.md); suggested to ask Bacicciu89, SeventyFour, C.J.Stromboli). A dealer request for the package *name* is a weaker second option. Nothing else is reachable off-device.
 

@@ -35,6 +35,8 @@ Static, off-device, no web access, no downloads. Evidence is the already-extract
 - **Date caution:** `Version.txt` dates the package **2016-11-25**, yet a Giulietta with factory 11.02.00.00 is reported in January 2017 and Sbiellato's late-2016 car shipped with it. So "11.02 is older than 12.00.24.01" rests on **version numbers**, not build dates, and 12.x may be a different release line; chronology must not be used to infer acceptance.
 - **Verdict:** family-level relevance only; **not confirmed for the exact unit**.
 
+> **CORRECTION (final phase, 2026-12-17): see [29](29-final-upgrade-readiness-decision.md) §2.** Statements in this and earlier docs that *no* 11.x → 12.x report exists are superseded: Bacicciu89 (Giulietta 2016, thread 113860 #113/#116/#117, 2018-02-22/23) read "11.x" and installed 12.00.24.01 successfully. The "11.x" digits are unstated, so there is still **no documented 11.02.00.00 → 12.00.24.01 update**. The 12.00.24.01 package's fragments and `Version.txt` also verify against its bundled `SWL_PUBKEY.DER` (internal integrity, not origin).
+
 ## Part 3: upgrade path from 11.02.00.00
 
 - **Manufacturer-documented path:** none found (Service News 007.19 unread; no Fiat/Stellantis procedure retrieved; docs 16).
