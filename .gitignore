@@ -1,0 +1,8 @@
+# build outputs
+navlink/out/
+__pycache__/
+*.pyc
+# never commit proprietary firmware
+*.cab
+*.zip
+*.CAB

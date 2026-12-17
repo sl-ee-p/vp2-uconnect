@@ -1,0 +1,43 @@
+# NavLink v1 manoeuvre table. FROZEN: ids are never renumbered or reused. New ids may only be added in reserved ranges.
+# Unknown ids (reserved or future) MUST be displayed with the icon of id 0.
+# columns: id	name	icon	description
+0	UNKNOWN	generic	Manoeuvre unknown or not mappable; generic direction icon
+1	DEPART	depart	Start of route
+2	STRAIGHT	straight	Continue straight
+3	SLIGHT_LEFT	slight_left	Bear left (about 30-60 degrees)
+4	LEFT	left	Turn left (about 60-120 degrees)
+5	SHARP_LEFT	sharp_left	Sharp left (about 120-170 degrees)
+6	SLIGHT_RIGHT	slight_right	Bear right
+7	RIGHT	right	Turn right
+8	SHARP_RIGHT	sharp_right	Sharp right
+9	UTURN_LEFT	uturn_left	U-turn, turning through the left (right-hand traffic)
+10	UTURN_RIGHT	uturn_right	U-turn, turning through the right (left-hand traffic)
+11	KEEP_LEFT	keep_left	Keep left at a fork
+12	KEEP_RIGHT	keep_right	Keep right at a fork
+13	MERGE_LEFT	merge_left	Merge onto a road joining from the left side (move left)
+14	MERGE_RIGHT	merge_right	Merge, moving right
+15	RAMP_LEFT	ramp_left	Take the exit/ramp on the left
+16	RAMP_RIGHT	ramp_right	Take the exit/ramp on the right
+17	FERRY	ferry	Board a ferry
+18	ARRIVE	arrive	Arrive at destination (side unknown)
+19	ARRIVE_LEFT	arrive_left	Destination on the left
+20	ARRIVE_RIGHT	arrive_right	Destination on the right
+21	WAYPOINT	waypoint	Intermediate waypoint reached
+30	RB_ENTER	rb_enter	Enter roundabout, exit unknown (counter-clockwise, right-hand traffic)
+31	RB_EXIT_1	rb_exit_1	Roundabout, take exit 1 (counter-clockwise)
+32	RB_EXIT_2	rb_exit_2	Roundabout, take exit 2 (counter-clockwise)
+33	RB_EXIT_3	rb_exit_3	Roundabout, take exit 3 (counter-clockwise)
+34	RB_EXIT_4	rb_exit_4	Roundabout, take exit 4 (counter-clockwise)
+35	RB_EXIT_5	rb_exit_5	Roundabout, take exit 5 (counter-clockwise)
+36	RB_EXIT_6	rb_exit_6	Roundabout, take exit 6 (counter-clockwise)
+37	RB_EXIT_7	rb_exit_7	Roundabout, take exit 7 (counter-clockwise)
+38	RB_EXIT_8	rb_exit_8	Roundabout, take exit 8 or later (counter-clockwise)
+40	RBCW_ENTER	rbcw_enter	Enter roundabout, exit unknown (clockwise, left-hand traffic)
+41	RBCW_EXIT_1	rbcw_exit_1	Roundabout, take exit 1 (clockwise)
+42	RBCW_EXIT_2	rbcw_exit_2	Roundabout, take exit 2 (clockwise)
+43	RBCW_EXIT_3	rbcw_exit_3	Roundabout, take exit 3 (clockwise)
+44	RBCW_EXIT_4	rbcw_exit_4	Roundabout, take exit 4 (clockwise)
+45	RBCW_EXIT_5	rbcw_exit_5	Roundabout, take exit 5 (clockwise)
+46	RBCW_EXIT_6	rbcw_exit_6	Roundabout, take exit 6 (clockwise)
+47	RBCW_EXIT_7	rbcw_exit_7	Roundabout, take exit 7 (clockwise)
+48	RBCW_EXIT_8	rbcw_exit_8	Roundabout, take exit 8 or later (clockwise)

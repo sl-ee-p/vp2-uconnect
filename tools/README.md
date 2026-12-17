@@ -1,0 +1,38 @@
+# Analysis tools
+
+Read-only helper scripts written for this project (Python 3 standard library only). They parse bytes; **they never execute firmware**.
+Run each with `python3 -I` (isolated mode) from a directory that contains no untrusted files, passing paths as arguments; point them at
+firmware that lives outside this folder.
+
+| Script | Purpose |
+|---|---|
+| `pe_info.py FILE…` | PE header summary: machine type, subsystem, exports, imports (by name or ordinal) |
+| `clr_meta.py FILE…` | Minimal ECMA-335 metadata reader (assembly identity, assembly references, types, methods). Used by the scripts below |
+| `api_dump.py ASSEMBLY TYPE…` | List a managed type's methods (visibility, virtual, abstract) and fields |
+| `sig_counts.py ASSEMBLY TYPE METHOD…` | Parameter counts of named methods |
+| `il_strings.py ASSEMBLY REGEX…` | Which methods load which `#US` strings (heuristic IL scan); lists their called members |
+| `il_callers.py METHODNAME ASSEMBLY…` | Which methods call a given method name (heuristic) |
+| `cab_tree.py CAB_DIR OUT_DIR` | Rebuild a WinCE CAB's install tree from `_setup.xml` (copy only) |
+| `decode_desc.py FILE…` | Decode a plugin `PLUG_*.bin` protobuf descriptor |
+| `sigdecode.py ASSEMBLY TYPE [METHOD…]` | Typed method signatures (return/parameter types, assembly of each type) — used for the hand-made API check |
+| `il_method.py ASSEMBLY METHOD…` | Ordered string literals and called members of a method (heuristic IL scan) |
+| `il_constants.py enums ASM TYPE…` / `il ASM [TYPE::METHOD]` | Phase G: numeric values of enum members from the Constant table (nested names as `Outer/Inner`); minimal read-only IL disassembler with resolved call targets and `ldc.*` literals |
+| `xf_parse.py HTML OUT.json` | Phase K: parse a saved public XenForo thread page into posts (author, post id/number, date, vehicle badge, text, quotes, links); stdlib only; reads local files, never contacts the forum |
+| `xf_search_parse.py HTML` | Phase L: list the result rows (URL, title, author, snippet) of a saved public XenForo search-results page; reads local files only |
+| `build_hello_mcs.sh REFS_DIR OUT_DIR` | Phase F: compile `HelloApp.cs` with Mono `mcs` against the 8 extracted 12.x references (refs and output stay outside the project; builds only) |
+| `make_hello_assets.py OUT_DIR` / `--selftest DIR` | Generate the Hello descriptor + icons; re-encode factory descriptors byte-for-byte as a format test |
+
+Notes and limits:
+- The IL scanners are heuristic (byte patterns for `ldstr`/`call`); treat results as pointers, not proof.
+- `clr_meta.py` supports the tables found in these CF 3.5 assemblies; it is not a general-purpose reader.
+- Scripts reference absolute paths under `/home/sleep/research/vp2/scripts/` (`sys.path`); adjust if moved.
+
+## Reproducing the 12.00.24.01 analysis (read-only)
+
+1. Verify the archive hash: `7790bfaaf135322dd2821b795f00875fef7fd53b22b1f99d7c3d626acf40664c  VP2_CO_12.00.24.01.zip`.
+2. `unzip` into a new empty directory (nothing is run).
+3. Parse fragments with the reference project's `firmware/tools/frg_extract.py` (read it first; it only parses and writes under its output directory).
+4. Binaries of interest are under `<frg>/4010107/MMP_MID/VP2/PROG/4010107/data/NAND Flash/WINDOWS/`.
+5. `<frg>/40101a1/…/SWL/PreloadedApps.zip` → `UConnectApp.CAB` → `7z x` into a new directory → `cab_tree.py`.
+
+The package itself is proprietary and is not stored in this project; `data/package-manifest-VP2_CO_12.00.24.01.json` lists every file's size and SHA-256.
