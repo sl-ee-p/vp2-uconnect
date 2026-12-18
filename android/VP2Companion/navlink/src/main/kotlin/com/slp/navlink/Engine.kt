@@ -1,0 +1,216 @@
+// Companion engine: provider -> endpoint -> connection manager/transport, plus an optional virtual VP2
+// (the reference client) so a full session runs with no car. Single-threaded core driven by step(now);
+// run() wraps it in a background loop for the app.
+package com.slp.navlink
+
+/** Monotonic millisecond clock (never wall time; docs/20 design rule 1). */
+fun interface MonoClock {
+    fun nowMs(): Long
+
+    companion object {
+        val SYSTEM = MonoClock { System.nanoTime() / 1_000_000 }
+    }
+}
+
+data class DiagEvent(val atMs: Long, val text: String)
+
+/** Bounded event log for the diagnostics screen. */
+class Diagnostics(private val capacity: Int = 60) {
+    private val events = ArrayDeque<DiagEvent>()
+
+    @Synchronized fun log(atMs: Long, text: String) {
+        events.addLast(DiagEvent(atMs, text))
+        while (events.size > capacity) events.removeFirst()
+    }
+
+    @Synchronized fun recent(): List<DiagEvent> = events.toList()
+}
+
+data class ConnectionSnapshot(
+    val transport: TransportKind,
+    val transportStatus: TransportStatus,
+    val unitPresent: Boolean,
+    val lastPollAgoMs: Long,
+    val pollsPerMinute: Int,
+    val restarts: Int,
+    val lastHandlingUs: Long,
+)
+
+/**
+ * Phone-side connection manager. Wraps the transport's handler to watch the unit's polls (the poll is the
+ * heartbeat, docs/20 section 5), reports whether a unit is present, and restarts a failed transport with
+ * backoff (1, 2, 5, 10 s ...).
+ */
+class ConnectionManager(private val endpoint: NavLinkEndpoint, private val clock: MonoClock, private val diag: Diagnostics) {
+    var transport: PhoneTransport = SimulatorTransport()
+        private set
+
+    private var lastPollAt = -1L
+    private val pollTimes = ArrayDeque<Long>()
+    private var restarts = 0
+    private var retryAt = -1L
+    private var retryIndex = 0
+    @Volatile private var lastHandlingUs = 0L
+    private val backoff = longArrayOf(1000, 2000, 5000, 10000)
+
+    private val handler = RequestHandler { pq ->
+        val t0 = System.nanoTime()
+        val now = clock.nowMs()
+        val reply = endpoint.handle(pq, now)
+        lastHandlingUs = (System.nanoTime() - t0) / 1000
+        synchronized(this) {
+            lastPollAt = now
+            pollTimes.addLast(now)
+            while (pollTimes.isNotEmpty() && now - pollTimes.first() > 60_000) pollTimes.removeFirst()
+        }
+        if (reply.status != 200) diag.log(now, "reply ${reply.status} to ${pq.substringBefore('?')}")
+        reply
+    }
+
+    @Synchronized
+    fun use(t: PhoneTransport) {
+        transport.stop()
+        transport = t
+        retryIndex = 0
+        start()
+    }
+
+    @Synchronized
+    fun start() {
+        transport.start(handler)
+        val st = transport.status
+        diag.log(clock.nowMs(), "transport ${transport.kind}: $st")
+        retryAt = if (st is TransportStatus.Failed && transport.kind != TransportKind.PCF) {
+            clock.nowMs() + backoff[minOf(retryIndex++, backoff.size - 1)]
+        } else -1
+    }
+
+    @Synchronized
+    fun stop() {
+        transport.stop()
+        retryAt = -1
+    }
+
+    @Synchronized
+    fun step(now: Long) {
+        if (retryAt in 0..now) {
+            restarts++
+            start()
+        }
+    }
+
+    @Synchronized
+    fun snapshot(now: Long) = ConnectionSnapshot(
+        transport.kind, transport.status,
+        lastPollAt >= 0 && now - lastPollAt <= 5000,
+        if (lastPollAt < 0) -1 else now - lastPollAt,
+        pollTimes.size, restarts, lastHandlingUs,
+    )
+}
+
+/** The reference client wired to a unit channel: a stand-in for the VP2 plugin. */
+class VirtualUnit(val client: NavLinkClient, private val channel: UnitChannel) {
+    fun step(now: Long) {
+        for (o in channel.poll(now)) {
+            when (o) {
+                is Outcome.Response -> client.onResponse(o.requestId, now, o.status, o.body)
+                is Outcome.Failure -> client.onTransportError(o.requestId, now, o.reason)
+            }
+        }
+        client.tick(now)?.let { channel.send(it, now) }
+    }
+
+    fun close() = channel.close()
+}
+
+data class EngineSnapshot(
+    val nowMs: Long,
+    val providerName: String,
+    val providerState: ProviderState,
+    val endpoint: EndpointSnapshot,
+    val connection: ConnectionSnapshot,
+    val unit: ClientSnapshot?,
+    val unitCounters: ClientCounters?,
+    val events: List<DiagEvent>,
+)
+
+class CompanionEngine(
+    val provider: NavigationProvider,
+    val clock: MonoClock = MonoClock.SYSTEM,
+    val endpoint: NavLinkEndpoint = NavLinkEndpoint(provider, nowMs = clock.nowMs()),
+) {
+    val diagnostics = Diagnostics()
+    val connection = ConnectionManager(endpoint, clock, diagnostics)
+    val faults = FaultSettings()
+
+    var unit: VirtualUnit? = null
+        private set
+
+    private var loop: Thread? = null
+    @Volatile private var running = false
+
+    /** Switch transport. The virtual VP2 is attached for SIMULATOR and LOOPBACK_HTTP when [virtualUnit] is true. */
+    @Synchronized
+    fun useTransport(kind: TransportKind, virtualUnit: Boolean = true, httpPort: Int = 8765) {
+        unit?.close()
+        unit = null
+        val now = clock.nowMs()
+        when (kind) {
+            TransportKind.SIMULATOR -> {
+                val t = SimulatorTransport(faults)
+                connection.use(t)
+                if (virtualUnit) unit = VirtualUnit(NavLinkClient(), t)
+            }
+            TransportKind.LOOPBACK_HTTP -> {
+                val t = LoopbackHttpTransport(httpPort)
+                connection.use(t)
+                if (virtualUnit && t.boundPort > 0) unit = VirtualUnit(NavLinkClient(), HttpUnitChannel("http://127.0.0.1:${t.boundPort}"))
+            }
+            TransportKind.PCF -> connection.use(PcfTransport())
+        }
+        unit?.client?.start(now)
+        diagnostics.log(now, "mode $kind" + if (unit != null) " with virtual VP2" else "")
+    }
+
+    /** Simulates a phone-side service restart: new sid, seq from 1 (the unit must re-handshake on 410). */
+    @Synchronized
+    fun restartSession() {
+        val now = clock.nowMs()
+        endpoint.restart(now)
+        diagnostics.log(now, "service restart: new sid ${endpoint.sessionId}")
+    }
+
+    @Synchronized
+    fun step(now: Long = clock.nowMs()) {
+        endpoint.update(now)
+        connection.step(now)
+        unit?.step(now)
+    }
+
+    @Synchronized
+    fun snapshot(now: Long = clock.nowMs()) = EngineSnapshot(
+        now, provider.name, provider.state, endpoint.snapshot(now), connection.snapshot(now),
+        unit?.client?.snapshot(now), unit?.client?.counters, diagnostics.recent(),
+    )
+
+    fun run(periodMs: Long = 50) {
+        if (running) return
+        running = true
+        loop = Thread({
+            while (running) {
+                step()
+                try { Thread.sleep(periodMs) } catch (e: InterruptedException) { break }
+            }
+        }, "companion-engine").apply { isDaemon = true; start() }
+    }
+
+    fun shutdown() {
+        running = false
+        loop?.interrupt()
+        loop = null
+        synchronized(this) {
+            unit?.close()
+            connection.stop()
+        }
+    }
+}
