@@ -42,5 +42,36 @@ class FrameBudgetTests(unittest.TestCase):
         self.assertEqual(set(rows[0]['demand_kb_s']), {'5', '10', '15', '20'})
 
 
+try:
+    import PIL  # noqa: F401
+    HAVE_PIL = True
+except ImportError:
+    HAVE_PIL = False
+
+
+@unittest.skipUnless(HAVE_PIL, 'Pillow not installed (run with a venv that has it)')
+class FrameExperimentTests(unittest.TestCase):
+    def test_changed_tiles_and_delta(self):
+        import tempfile
+        from PIL import Image, ImageDraw
+        a = Image.new('RGB', (fb.W, fb.H), (10, 10, 10))
+        b = a.copy()
+        ImageDraw.Draw(b).rectangle((16, 16, 31, 31), fill=(200, 0, 0))   # exactly tile (1,1)
+        self.assertEqual(fb.changed_tiles(a, b), {(1, 1)})
+        self.assertEqual(fb.changed_tiles(a, a), set())
+        with tempfile.TemporaryDirectory() as d:
+            a.save(d + '/000.png'); b.save(d + '/001.png'); b.save(d + '/002.png')
+            r = fb.delta(d)
+        self.assertEqual(r['updates'], 2)
+        self.assertEqual(r['unchanged_updates'], 1)
+        self.assertLess(r['mean_bytes_per_update']['bbox'], r['mean_bytes_per_update']['full'])
+
+    def test_psnr_identical_is_infinite_and_jpeg_lossy(self):
+        from PIL import Image
+        im = Image.new('RGB', (fb.W, fb.H), (120, 30, 200))
+        self.assertEqual(fb.psnr(im, im), float('inf'))
+        self.assertGreater(len(fb._jpeg(im, 90)), 0)
+
+
 if __name__ == '__main__':
     unittest.main()

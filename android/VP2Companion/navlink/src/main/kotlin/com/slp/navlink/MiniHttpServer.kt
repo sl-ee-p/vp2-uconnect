@@ -18,7 +18,9 @@ import java.util.concurrent.Executors
 class MiniHttpServer(port: Int, loopbackOnly: Boolean, private val handler: RequestHandler) : Closeable {
     private val socket = ServerSocket().apply {
         reuseAddress = true
-        bind(InetSocketAddress(if (loopbackOnly) InetAddress.getLoopbackAddress() else InetAddress.getByName("0.0.0.0"), port))
+        // IPv4 literal on purpose: Android's getLoopbackAddress() is ::1, but NavLink clients (and the unit,
+        // whose PCF link is IPv4-only, docs/19) address 127.0.0.1 / 192.168.1.1.
+        bind(InetSocketAddress(InetAddress.getByName(if (loopbackOnly) "127.0.0.1" else "0.0.0.0"), port))
     }
     private val workers: ExecutorService = Executors.newFixedThreadPool(2) { r -> Thread(r, "navlink-http").apply { isDaemon = true } }
     @Volatile private var running = false

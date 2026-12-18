@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple own launcher icon: a 5:3 screen with a right-turn arrow. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FF1B2430" android:pathData="M0,0h48v48h-48z" />
+    <path android:fillColor="#FFF2F2EE" android:pathData="M6,12h36v24h-36z" />
+    <path android:fillColor="#FFC86400" android:pathData="M15,33v-9a4,4 0 0 1 4,-4h8v-4l7,6l-7,6v-4h-8v9z" />
+</vector>

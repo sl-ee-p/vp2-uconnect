@@ -32,6 +32,7 @@ class ProtocolTest {
     fun maneuverTableMatchesTsv() {
         val rows = Repo.lines(File(Repo.spec, "maneuvers.tsv")).map { it.split('\t') }
         val defined = rows.associate { it[0].toInt() to it[2] }
+        for (r in rows) assertEquals(r[1], Maneuvers.name(r[0].toInt()))
         for (id in 0..255) {
             if (id in defined) {
                 assertTrue(Maneuvers.isDefined(id))

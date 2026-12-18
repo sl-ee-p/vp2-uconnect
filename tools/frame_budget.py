@@ -5,6 +5,16 @@
   python3 -I frame_budget.py measure OUT_DIR [IMAGE.png ...]
       Encode synthetic 400x240 frames (and any given images, resized to 400x240) as JPEG
       q=30/50/70 and PNG; print byte sizes. Needs Pillow (use a throwaway venv).
+  python3 -I frame_budget.py rasterize DRAWLIST_DIR ICON_DIR OUT_DIR
+      Phase S0: rasterise NavLink draw lists (JSON from the C# harness or the Kotlin port) into 400x240 PNGs.
+  python3 -I frame_budget.py quality IMAGE.png ...
+      JPEG q=20..90 sizes and PSNR against the 400x240 original, plus PNG size.
+  python3 -I frame_budget.py scale IMAGE.png ...
+      Downscale an 800x480 / 1280x720 source to 400x240 (bilinear vs Lanczos) and compare JPEG q50 sizes.
+  python3 -I frame_budget.py delta FRAME_DIR [--q 50]
+      Consecutive-frame update strategies: full JPEG, dirty bounding box, 16x16 changed tiles, row bands.
+  python3 -I frame_budget.py mapseq OUT_DIR
+      Synthetic scrolling map sequence (own drawing) for the delta experiment.
 
 Every link figure is an ASSUMPTION documented in docs/40; nothing here was measured on a head unit.
 """
@@ -143,8 +153,187 @@ def measure(out_dir, extra):
     return result
 
 
+def _pil():
+    try:
+        from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
+    except ImportError:
+        sys.exit('this command needs Pillow (e.g. a throwaway venv); table does not')
+    return Image, ImageChops, ImageDraw, ImageFont, ImageStat
+
+
+def _jpeg(im, q):
+    buf = io.BytesIO()
+    im.save(buf, 'JPEG', quality=q, optimize=True)
+    return buf.getvalue()
+
+
+def psnr(a, b):
+    """Peak signal-to-noise ratio (dB) of RGB image b against a."""
+    import math
+    _, ImageChops, _, _, ImageStat = _pil()
+    st = ImageStat.Stat(ImageChops.difference(a.convert('RGB'), b.convert('RGB')))
+    mse = sum(x * x for x in st.rms) / 3.0
+    return float('inf') if mse == 0 else 10 * math.log10(255.0 * 255.0 / mse)
+
+
+def rasterize(drawlist_dir, icon_dir, out_dir):
+    """Rasterise draw lists (format of harness/Mockups.cs) like the mock-up renderer, with DejaVu Sans Condensed."""
+    import os
+    Image, _, ImageDraw, ImageFont, _ = _pil()
+    font_path = '/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf'
+    fonts, icons = {}, {}
+    os.makedirs(out_dir, exist_ok=True)
+    names = sorted(n for n in os.listdir(drawlist_dir) if n.endswith('.json') and n != 'index.json')
+    for n in names:
+        d = json.load(open(os.path.join(drawlist_dir, n), encoding='utf-8'))
+        im = Image.new('RGB', (W, H))
+        dr = ImageDraw.Draw(im)
+        for o in d['ops']:
+            k = o['k']
+            if k == 'rect':
+                dr.rectangle((o['x'], o['y'], o['x'] + o['w'] - 1, o['y'] + o['h'] - 1), fill=o['c'])
+            elif k == 'line':
+                dr.line((o['x'], o['y'], o['w'], o['h']), fill=o['c'])
+            elif k == 'image':
+                p = os.path.join(icon_dir, o['src'] + '.png')
+                if p not in icons:
+                    icons[p] = Image.open(p).convert('RGBA') if os.path.exists(p) else None
+                ic = icons[p]
+                if ic is not None:
+                    ic2 = ic if ic.size == (o['w'], o['h']) else ic.resize((o['w'], o['h']))
+                    im.paste(ic2, (o['x'], o['y']), ic2)
+            elif k == 'text':
+                px = o['px']
+                f = fonts.get(px) or fonts.setdefault(px, ImageFont.truetype(font_path, px))
+                tw = dr.textlength(o['t'], font=f)
+                x = o['x'] if o['a'] == 'left' else (o['x'] + (o['w'] - tw) / 2 if o['a'] == 'center' else o['x'] + o['w'] - tw)
+                dr.text((x, o['y'] + px * 0.5), o['t'], font=f, fill=o['c'], anchor='lm')
+        im.save(os.path.join(out_dir, n[:-5] + '.png'))
+    return len(names)
+
+
+def quality(paths):
+    Image = _pil()[0]
+    out = {}
+    for p in paths:
+        im = Image.open(p).convert('RGB')
+        if im.size != (W, H):
+            im = im.resize((W, H), Image.LANCZOS)
+        row = {}
+        for q in (20, 30, 40, 50, 60, 70, 80, 90):
+            b = _jpeg(im, q)
+            row['q%d' % q] = {'bytes': len(b), 'psnr_db': round(psnr(im, Image.open(io.BytesIO(b))), 1)}
+        buf = io.BytesIO()
+        im.save(buf, 'PNG', optimize=True)
+        row['png'] = {'bytes': buf.tell(), 'psnr_db': None}
+        out[p.rsplit('/', 1)[-1]] = row
+    return out
+
+
+def scale(paths):
+    Image = _pil()[0]
+    out = {}
+    for p in paths:
+        src = Image.open(p).convert('RGB')
+        row = {'source': '%dx%d' % src.size}
+        for name, flt in (('bilinear', Image.BILINEAR), ('lanczos', Image.LANCZOS)):
+            im = src.resize((W, H), flt)
+            row[name + '_jpeg_q50'] = len(_jpeg(im, 50))
+        row['source_jpeg_q50'] = len(_jpeg(src, 50))
+        out[p] = row
+    return out
+
+
+TILE = 16
+
+
+def changed_tiles(a, b, threshold=0):
+    """Set of (tx, ty) 16x16 tiles whose pixels differ between a and b."""
+    _, ImageChops, _, _, _ = _pil()
+    diff = ImageChops.difference(a, b).convert('L')
+    tiles = set()
+    px = diff.load()
+    for ty in range(H // TILE):
+        for tx in range(W // TILE):
+            hit = False
+            for y in range(ty * TILE, ty * TILE + TILE):
+                for x in range(tx * TILE, tx * TILE + TILE):
+                    if px[x, y] > threshold:
+                        hit = True
+                        break
+                if hit:
+                    break
+            if hit:
+                tiles.add((tx, ty))
+    return tiles
+
+
+def delta(frame_dir, q=50):
+    """Bytes per update for four strategies over a frame sequence (first frame always sent in full)."""
+    import os
+    Image = _pil()[0]
+    names = sorted(n for n in os.listdir(frame_dir) if n.endswith('.png'))
+    frames = [Image.open(os.path.join(frame_dir, n)).convert('RGB') for n in names]
+    tot = {'full': 0, 'bbox': 0, 'tiles': 0, 'bands': 0}
+    changed_frac, unchanged = [], 0
+    for i in range(1, len(frames)):
+        a, b = frames[i - 1], frames[i]
+        full = len(_jpeg(b, q))
+        tiles = changed_tiles(a, b)
+        tot['full'] += full
+        if not tiles:
+            unchanged += 1
+            changed_frac.append(0.0)
+            continue
+        changed_frac.append(len(tiles) / float((W // TILE) * (H // TILE)))
+        xs = [t[0] for t in tiles]
+        ys = [t[1] for t in tiles]
+        box = (min(xs) * TILE, min(ys) * TILE, (max(xs) + 1) * TILE, (max(ys) + 1) * TILE)
+        tot['bbox'] += len(_jpeg(b.crop(box), q)) + 8
+        tot['tiles'] += sum(len(_jpeg(b.crop((tx * TILE, ty * TILE, tx * TILE + TILE, ty * TILE + TILE)), q)) + 8 for tx, ty in tiles)
+        for ty in sorted(set(ys)):
+            row = [t[0] for t in tiles if t[1] == ty]
+            tot['bands'] += len(_jpeg(b.crop((min(row) * TILE, ty * TILE, (max(row) + 1) * TILE, ty * TILE + TILE)), q)) + 8
+    n = max(1, len(frames) - 1)
+    return {
+        'frames': len(frames), 'updates': n, 'unchanged_updates': unchanged, 'jpeg_quality': q,
+        'first_full_frame_bytes': len(_jpeg(frames[0], q)) if frames else 0,
+        'mean_changed_tile_fraction': round(sum(changed_frac) / n, 3),
+        'mean_bytes_per_update': {k: round(v / n) for k, v in tot.items()},
+        'note': 'per-region header of 8 B assumed; JPEG headers (~600 B) are paid per region',
+    }
+
+
+def mapseq(out_dir, frames=60, step_px=6):
+    """Own synthetic map (roads, blocks, labels) scrolled along a path: worst case for dirty rectangles."""
+    import os
+    Image, _, ImageDraw, ImageFont, _ = _pil()
+    rnd = random.Random(2412)
+    big = Image.new('RGB', (W + frames * step_px + 200, H + frames * step_px // 2 + 200), (236, 232, 222))
+    d = ImageDraw.Draw(big)
+    f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf', 13)
+    for _ in range(120):
+        x, y = rnd.randint(0, big.width), rnd.randint(0, big.height)
+        d.rectangle((x, y, x + rnd.randint(20, 90), y + rnd.randint(20, 70)), fill=rnd.choice([(200, 222, 190), (222, 218, 208), (210, 225, 240)]))
+    for _ in range(45):
+        pts = [(rnd.randint(0, big.width), rnd.randint(0, big.height)) for _ in range(3)]
+        d.line(pts, fill=(255, 255, 255), width=rnd.choice((5, 7, 10)))
+    for _ in range(40):
+        d.text((rnd.randint(0, big.width), rnd.randint(0, big.height)), rnd.choice(['Via Roma', 'Corso Italia', 'SP 41', 'Piazza Duomo']), font=f, fill=(90, 90, 90))
+    os.makedirs(out_dir, exist_ok=True)
+    for i in range(frames):
+        x0, y0 = 100 + i * step_px, 100 + i * step_px // 2
+        fr = big.crop((x0, y0, x0 + W, y0 + H))
+        dr = ImageDraw.Draw(fr)
+        dr.polygon([(200, 150), (190, 175), (200, 168), (210, 175)], fill=(66, 133, 244))   # fixed position arrow
+        dr.rectangle((0, 0, W, 40), fill=(16, 120, 70))
+        dr.text((10, 12), '%d m  Via Roma' % (800 - i * 10), font=f, fill=(255, 255, 255))
+        fr.save(os.path.join(out_dir, '%03d.png' % i))
+    return frames
+
+
 def main(argv):
-    if not argv or argv[0] not in ('table', 'measure'):
+    if not argv or argv[0] not in ('table', 'measure', 'rasterize', 'quality', 'scale', 'delta', 'mapseq'):
         sys.exit(__doc__)
     if argv[0] == 'table':
         kbs = [8, 15, 25]
@@ -162,8 +351,19 @@ def main(argv):
         for kb in kbs:
             print('  %5g KB frame: %s' % (kb, ' / '.join('%.0f' % (demand_bytes_per_s(kb * 1024, f) / 1024)
                                                          for f in FPS)))
-    else:
+    elif argv[0] == 'measure':
         print(json.dumps(measure(argv[1], argv[2:]), indent=1))
+    elif argv[0] == 'rasterize':
+        print('rasterised', rasterize(argv[1], argv[2], argv[3]))
+    elif argv[0] == 'quality':
+        print(json.dumps(quality(argv[1:]), indent=1))
+    elif argv[0] == 'scale':
+        print(json.dumps(scale(argv[1:]), indent=1))
+    elif argv[0] == 'delta':
+        q = int(argv[argv.index('--q') + 1]) if '--q' in argv else 50
+        print(json.dumps(delta(argv[1], q), indent=1))
+    else:
+        print('frames', mapseq(argv[1]))
 
 
 if __name__ == '__main__':

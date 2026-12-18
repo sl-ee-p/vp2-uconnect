@@ -9,7 +9,7 @@ import java.net.Socket
 /** Real sockets on 127.0.0.1: the HTTP binding of docs/20 section 4 and an end-to-end loopback session. */
 class LoopbackHttpTest {
     private fun raw(port: Int, request: String): String =
-        Socket(InetAddress.getLoopbackAddress(), port).use { s ->
+        Socket(InetAddress.getByName("127.0.0.1"), port).use { s ->
             s.soTimeout = 3000
             s.getOutputStream().write(request.toByteArray(Charsets.ISO_8859_1))
             s.getInputStream().readBytes().toString(Charsets.UTF_8)
@@ -65,7 +65,7 @@ class LoopbackHttpTest {
 
     @Test
     fun portInUseIsReportedAndRetried() {
-        val blocker = java.net.ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+        val blocker = java.net.ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
         try {
             val clock = FakeClock(0)
             val provider = MockRouteProvider().also { it.start(0) }

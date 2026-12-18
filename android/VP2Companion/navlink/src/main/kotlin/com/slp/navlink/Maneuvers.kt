@@ -51,6 +51,13 @@ object Maneuvers {
     /** Icon key for a manoeuvre id; unknown or reserved ids fall back to "generic". */
     fun iconKey(id: Int): String = if (isDefined(id)) icons[id]!! else icons[UNKNOWN]!!
 
+    /** Upper-case table name (maneuvers.tsv column 2), e.g. "RB_EXIT_2"; reserved ids give "UNKNOWN(id)". */
+    fun name(id: Int): String = when {
+        id == UNKNOWN -> "UNKNOWN"
+        isDefined(id) -> iconKey(id).uppercase()
+        else -> "UNKNOWN($id)"
+    }
+
     fun isArrival(id: Int) = id == ARRIVE || id == ARRIVE_LEFT || id == ARRIVE_RIGHT
 
     /** Roundabout exit n (1..8+; values above 8 map to "8 or later") in the given traffic direction. */

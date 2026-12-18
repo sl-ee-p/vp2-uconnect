@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VP2Companion" parent="Theme.Material3.DayNight">
+        <item name="colorPrimary">#FFC86400</item>
+    </style>
+</resources>
