@@ -3,7 +3,7 @@
 Research project: can custom software run on the original Continental **Uconnect VP2 5-inch** head unit
 (spare unit from a 2016 Alfa Romeo Giulietta, non-nav, EURO)?
 
-**Status (2026-12-17): Phase Z. The owner updated the unit 11.02.00.00 → 12.00.24.01 and reports it completed (one unit; [docs/32](docs/32-successful-12.00.24.01-upgrade-report.md)). NavLink and HelloApp have not been run on or installed on the head unit; the first plugin test is prepared on paper only and is not ready ([docs/33](docs/33-helloapp-device-test-plan.md)).** No remote repository (local folder only, by decision).
+**Status (2026-12-18): Phase AA, offline projection research done (docs 34–43): NavLink (structured navigation) first; full Android Auto projection is limited to ≈ 1–5 fps by a ≤ 92 KB/s Bluetooth UART (estimate, unmeasured).** Earlier, Phase Z: The owner updated the unit 11.02.00.00 → 12.00.24.01 and reports it completed (one unit; [docs/32](docs/32-successful-12.00.24.01-upgrade-report.md)). NavLink and HelloApp have not been run on or installed on the head unit; the first plugin test is prepared on paper only and is not ready ([docs/33](docs/33-helloapp-device-test-plan.md)).** No remote repository (local folder only, by decision).
 
 ## Where to start
 
@@ -29,6 +29,16 @@ Research project: can custom software run on the original Continental **Uconnect
 | [docs/23-android-endpoint-design.md](docs/23-android-endpoint-design.md) | Android phone-side endpoint design |
 | [docs/32-successful-12.00.24.01-upgrade-report.md](docs/32-successful-12.00.24.01-upgrade-report.md) | Owner-reported 11.02 → 12.00.24.01 upgrade: facts vs conclusions |
 | [docs/33-helloapp-device-test-plan.md](docs/33-helloapp-device-test-plan.md) | HelloApp first device test: mechanism, stages, go/no-go (not installed) |
+| [docs/34-platform-architecture.md](docs/34-platform-architecture.md) | Phase AA: platform map (CE 6.0, Jacinto, BT UART, GUI, PCF), evidence legend for 34–43 |
+| [docs/35-plugin-development-reference.md](docs/35-plugin-development-reference.md) | Plugin developer reference + minimum persistent projection app |
+| [docs/36-graphics-and-display.md](docs/36-graphics-and-display.md) | Drawing/decoding/input APIs; the 7 display questions answered |
+| [docs/37-bluetooth-pcf-transport.md](docs/37-bluetooth-pcf-transport.md) | PCF transport limits, UART ceiling, what PCF can carry |
+| [docs/38-android-auto-projection-research.md](docs/38-android-auto-projection-research.md) | Options A/B/C compared; licensing; recommendation |
+| [docs/39-android-companion-architecture.md](docs/39-android-companion-architecture.md) | Android companion app architecture and platform rules |
+| [docs/40-performance-and-bandwidth-analysis.md](docs/40-performance-and-bandwidth-analysis.md) | Frame sizes, fps/bandwidth tables, latency, bottlenecks |
+| [docs/41-firmware-compatibility.md](docs/41-firmware-compatibility.md) | 12.x vs 13.x for projection; no upgrade |
+| [docs/42-development-roadmap.md](docs/42-development-roadmap.md) | Stages S0–S8 from HelloApp to projection; smallest PoC |
+| [docs/43-open-questions.md](docs/43-open-questions.md) | Ranked unknowns and the test that closes each |
 | [navlink/](navlink/README.md) | NavLink code: portable core, tests, simulator, mock-ups |
 | [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (compiles with `mcs`, never run) |
 | [build/PLUG_HelloApp/](build/PLUG_HelloApp/) | Generated descriptor + icons (own data; not an installer) |
