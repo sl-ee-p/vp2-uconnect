@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-18, end of Phase AA)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-18, end of Phase S0)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -69,7 +69,11 @@
   Calculator `tools/frame_budget.py` (+ 6 tests, green). PC-measured 400×240 JPEG q50: own nav mock-ups ≈ 8 KB, map-like 7 KB, photo-like 19 KB. **Budget: ≈ 72 KB/s best case (921,600 baud, no music), ≈ 28 KB/s with A2DP music, ≈ 0 at 460,800 with music → full-frame map ≈ 1–5 fps, 10–20 fps impossible; touch round trip ≈ 0.4–1 s (all INFERRED, unmeasured).**
   Verdict (doc 38): **C (NavLink) first, then B1 (own rendered glanceable images), A (Android Auto via HUR off-screen, AGPL) only as an experiment after measuring PCF throughput.** No firmware upgrade recommended (doc 41). Roadmap S0–S8 with written-but-unapproved device tests (doc 42); smallest useful PoC = S1 + S3 + S4. Raw tool output in `~/research/vp2/phaseAA/` (outside the project). Pillow installed only in a throwaway scratch venv. HelloApp and NavLink unchanged.
 
+- **Phase S0 (2026-12-18; simulation only, no car/head-unit contact; [docs/44–46](docs/44-phase-S0-android-companion.md), code `android/VP2Companion/`): VP2 Companion 0.1.0 (Android, Kotlin).** Owner input: never used Uconnect LIVE or its phone app (background processes/PCF not assumed inactive). Toolchain already present (JDK 17, SDK 36, AGP 9.1.0, Gradle 9.9.0), builds offline; nothing large installed. Pure-Kotlin `navlink` module (strict validator, phone endpoint, line-by-line port of the C# client as "virtual VP2", Display/Layout port, simulator/loopback-HTTP/PCF-placeholder transports, connection manager, mock route = Python route, OsmAnd TurnType mapping) + `app` diagnostic UI (modes, 400×240 preview, route controls, faults, status, on-phone JPEG measure; EN/IT). **Tests: 39 Kotlin JVM (incl. corpus 15/35, Python validator accepts all 136 Kotlin bodies, route samples equal Python's, 48 draw lists byte-identical to the C# core, C# client live session against the Kotlin endpoint), existing C# 46 + Python 24 unchanged and green, tools 8 (with Pillow); lint 0 errors.** Emulator (API 36) run found and fixed two Android-only bugs (cleartext to 127.0.0.1; `getLoopbackAddress()` is `::1`). Image experiments: NavLink-style 400×240 ≈ 8–9 KB at q50 (≈ 6–7 KB q30); dirty-box updates ≈ 2.5 KB at 1 Hz; scrolling map defeats deltas (≈ 8.7 KB/frame); per-tile JPEGs useless (≈ 600 B headers each). PCF framing deliberately not implemented (SLIP vs PPP unresolved). Real phone not reachable over adb: **not verified on the owner's phone**. Protocol unchanged; HelloApp hash unchanged.
+
 ## Not verified / not done
+
+- **Phase S0:** VP2 Companion verified on the API 36 emulator only (owner's phone unreachable over adb); no Bluetooth/PCF, no OsmAnd binding, no Navigation SDK; on-device JPEG sizes are the emulator's encoder; no instrumented Android tests.
 
 - **Phase AA:** no throughput, decode, fps or latency figure was measured on the unit or over the car's Bluetooth; all are estimates from the UART strings and PC-encoded images. Which UART rate the BT controller uses is unknown. SLIP vs PPP framing for the phone endpoint is unsettled. Host behaviour towards third-party plugins while the car moves is not traced. TI DRA44x core/clock not confirmed from a public TI source. No Android code was written.
 
@@ -88,6 +92,8 @@
 - Reference repo clone (read-only): `/home/sleep/research/vp2/repo/eu5/`; forum captures: `/home/sleep/research/vp2/forum/`.
 
 ## Next action (needs the owner's decision)
+
+-8. **(Phase S0)** (a) Reconnect the test phone (wireless adb pairing ip:port + code) so the S0 APK can be installed and checked on the real device. (b) Next smallest off-device milestone proposed: **S0.1 OsmAnd source** — bind OsmAnd's AIDL on the phone, drive OsmAnd's own route simulation, show it in the companion preview (no car); in parallel a static study of `CVTOPCF*` to settle SLIP vs PPP (docs/46 Q1/Q2). Device stages S1–S3 remain closed.
 
 -7. **(Phase AA)** (a) Owner quick answers without a test: does touching the screen work in LIVE menus (Q7), and is the official Uconnect LIVE phone app used (Q8)? (b) Approve off-device **S0** (simulator frame route + link shaping, `FrameClient` core, `ImageLoopApp`/`LinkProbe` sources compiled with `mcs`, companion v0 skeleton). (c) Device stages S1–S3 stay closed until a fresh decision under doc 33's gates; S3 (PCF throughput) is the measurement that decides between options A/B/C.
 

@@ -3,7 +3,7 @@
 Research project: can custom software run on the original Continental **Uconnect VP2 5-inch** head unit
 (spare unit from a 2016 Alfa Romeo Giulietta, non-nav, EURO)?
 
-**Status (2026-12-18): Phase AA, offline projection research done (docs 34–43): NavLink (structured navigation) first; full Android Auto projection is limited to ≈ 1–5 fps by a ≤ 92 KB/s Bluetooth UART (estimate, unmeasured).** Earlier, Phase Z: The owner updated the unit 11.02.00.00 → 12.00.24.01 and reports it completed (one unit; [docs/32](docs/32-successful-12.00.24.01-upgrade-report.md)). NavLink and HelloApp have not been run on or installed on the head unit; the first plugin test is prepared on paper only and is not ready ([docs/33](docs/33-helloapp-device-test-plan.md)).** No remote repository (local folder only, by decision).
+**Status (2026-12-18): Phase S0 done — VP2 Companion 0.1.0 (Android) runs a complete NavLink session in simulation (docs 44–46, `android/VP2Companion/`); nothing connected to the car.** Earlier, Phase AA, offline projection research done (docs 34–43): NavLink (structured navigation) first; full Android Auto projection is limited to ≈ 1–5 fps by a ≤ 92 KB/s Bluetooth UART (estimate, unmeasured).** Earlier, Phase Z: The owner updated the unit 11.02.00.00 → 12.00.24.01 and reports it completed (one unit; [docs/32](docs/32-successful-12.00.24.01-upgrade-report.md)). NavLink and HelloApp have not been run on or installed on the head unit; the first plugin test is prepared on paper only and is not ready ([docs/33](docs/33-helloapp-device-test-plan.md)).** No remote repository (local folder only, by decision).
 
 ## Where to start
 
@@ -39,6 +39,10 @@ Research project: can custom software run on the original Continental **Uconnect
 | [docs/41-firmware-compatibility.md](docs/41-firmware-compatibility.md) | 12.x vs 13.x for projection; no upgrade |
 | [docs/42-development-roadmap.md](docs/42-development-roadmap.md) | Stages S0–S8 from HelloApp to projection; smallest PoC |
 | [docs/43-open-questions.md](docs/43-open-questions.md) | Ranked unknowns and the test that closes each |
+| [docs/44-phase-S0-android-companion.md](docs/44-phase-S0-android-companion.md) | Phase S0: Android companion architecture, NavLink implementation, image and audio groundwork |
+| [docs/45-phase-S0-test-results.md](docs/45-phase-S0-test-results.md) | S0 commands, test results, emulator verification, defects fixed |
+| [docs/46-phase-S0-open-questions.md](docs/46-phase-S0-open-questions.md) | S0 open questions (PCF framing, host polls, lanes, background) |
+| [android/VP2Companion/](android/VP2Companion/README.md) | Android companion code (Kotlin): `navlink` core + `app` |
 | [navlink/](navlink/README.md) | NavLink code: portable core, tests, simulator, mock-ups |
 | [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (compiles with `mcs`, never run) |
 | [build/PLUG_HelloApp/](build/PLUG_HelloApp/) | Generated descriptor + icons (own data; not an installer) |
