@@ -59,4 +59,25 @@
     <string name="value_unit_sid">\u0020(unità: %1$s)</string>
     <string name="value_unit_seq">\u0020(l\'unità mostra %1$d)</string>
     <string name="value_handler">\u0020· gestione %1$d µs</string>
+    <string name="section_source">Sorgente di navigazione</string>
+    <string name="source_mock">Percorso simulato</string>
+    <string name="source_osmand">OsmAnd</string>
+    <string name="osmand_allow">Consenti l’accesso in OsmAnd…</string>
+    <string name="osmand_allow_none">OsmAnd non è installato</string>
+    <string name="label_nav_status">Stato navigazione</string>
+    <string name="label_osmand_app">App OsmAnd</string>
+    <string name="label_osmand_link">Servizio OsmAnd</string>
+    <string name="label_osmand_updates">Aggiornamenti OsmAnd</string>
+    <string name="label_osmand_raw">Dati grezzi OsmAnd</string>
+    <string name="value_osmand_app">%1$s %2$s (%3$d) · AIDL V2 %4$s</string>
+    <string name="value_osmand_missing">non installata</string>
+    <string name="value_present">presente</string>
+    <string name="value_absent">assente</string>
+    <string name="value_osmand_updates">callback %1$d (ultimo %2$s fa) · getAppInfo %3$d (ultimo %4$s fa) · svolte non mappate %5$d</string>
+    <string name="value_osmand_raw">prossima %1$s %2$d m «%3$s» · ora «%4$s» · restano %5$d m %6$d s · callback tipo %7$d %8$d m</string>
+    <string name="value_exit">\u0020· uscita %1$d</string>
+    <string name="osmand_granted">Concesso da OsmAnd: %1$s</string>
+    <string name="osmand_allow_old">Questa versione di OsmAnd non ha la finestra dei permessi: attiva VP2 Companion in OsmAnd → Plugin → App collegate</string>
+    <string name="service_channel">Inoltro navigazione</string>
+    <string name="service_text">Legge la navigazione di OsmAnd per l\'anteprima VP2</string>
 </resources>

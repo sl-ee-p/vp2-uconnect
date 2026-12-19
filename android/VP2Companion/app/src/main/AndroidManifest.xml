@@ -4,6 +4,17 @@
     <!-- Needed only to open the loopback (127.0.0.1) HTTP socket; nothing talks to the internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- S0.1: foreground service only while the OsmAnd source is selected (docs/47 §5). Install-time, no prompt. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- Package visibility (Android 11+) for OsmAnd's documented AIDL service and permission dialog. Not a permission. -->
+    <queries>
+        <package android:name="net.osmand.plus" />
+        <package android:name="net.osmand" />
+        <package android:name="net.osmand.dev" />
+    </queries>
+
     <application
         android:name=".CompanionApp"
         android:allowBackup="false"
@@ -21,5 +32,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".CompanionService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Relays turn-by-turn data from a navigation app to a car head unit (development build)" />
+        </service>
     </application>
 </manifest>

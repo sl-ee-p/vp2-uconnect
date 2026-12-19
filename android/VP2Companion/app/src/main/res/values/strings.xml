@@ -59,4 +59,25 @@
     <string name="value_unit_sid">\u0020(unit: %1$s)</string>
     <string name="value_unit_seq">\u0020(unit shows %1$d)</string>
     <string name="value_handler">\u0020· handler %1$d µs</string>
+    <string name="section_source">Navigation source</string>
+    <string name="source_mock">Mock route</string>
+    <string name="source_osmand">OsmAnd</string>
+    <string name="osmand_allow">Allow access in OsmAnd…</string>
+    <string name="osmand_allow_none">OsmAnd is not installed</string>
+    <string name="label_nav_status">Navigation status</string>
+    <string name="label_osmand_app">OsmAnd app</string>
+    <string name="label_osmand_link">OsmAnd service</string>
+    <string name="label_osmand_updates">OsmAnd updates</string>
+    <string name="label_osmand_raw">OsmAnd raw data</string>
+    <string name="value_osmand_app">%1$s %2$s (%3$d) · AIDL V2 %4$s</string>
+    <string name="value_osmand_missing">not installed</string>
+    <string name="value_present">present</string>
+    <string name="value_absent">missing</string>
+    <string name="value_osmand_updates">callbacks %1$d (last %2$s ago) · getAppInfo %3$d (last %4$s ago) · unmapped turns %5$d</string>
+    <string name="value_osmand_raw">next %1$s %2$d m “%3$s” · now “%4$s” · left %5$d m %6$d s · callback type %7$d %8$d m</string>
+    <string name="value_exit">\u0020· exit %1$d</string>
+    <string name="osmand_granted">OsmAnd granted: %1$s</string>
+    <string name="osmand_allow_old">This OsmAnd has no permission dialog: turn on VP2 Companion in OsmAnd → Plugins → Connected apps</string>
+    <string name="service_channel">Navigation relay</string>
+    <string name="service_text">Reading OsmAnd navigation for the VP2 preview</string>
 </resources>

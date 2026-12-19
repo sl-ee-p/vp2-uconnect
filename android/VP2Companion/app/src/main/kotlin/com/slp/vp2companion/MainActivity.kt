@@ -1,12 +1,18 @@
 package com.slp.vp2companion
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.widget.ScrollView
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.chip.Chip
@@ -19,6 +25,7 @@ import com.slp.navlink.EngineSnapshot
 import com.slp.navlink.Lang
 import com.slp.navlink.Layout
 import com.slp.navlink.Maneuvers
+import com.slp.navlink.OsmAndDiag
 import com.slp.navlink.RouteStatus
 import com.slp.navlink.TransportKind
 import java.io.ByteArrayOutputStream
@@ -34,6 +41,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var measureResult: TextView
     private val values = HashMap<Int, TextView>()
     private var lang = Lang.En
+
+    /** OsmAnd's own permission dialog; the result lists the groups the user allowed. */
+    private val osmandPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val granted = r.data?.getStringArrayExtra(OsmAndConnector.EXTRA_GRANTED_GROUPS)?.joinToString().orEmpty()
+        engine.diagnostics.log(engine.clock.nowMs(), "osmand: permission dialog result ${if (r.resultCode == Activity.RESULT_OK) "OK" else "cancelled"} [$granted]")
+        if (granted.isNotEmpty()) android.widget.Toast.makeText(this, getString(R.string.osmand_granted, granted), android.widget.Toast.LENGTH_SHORT).show()
+        app.osmandConnector.recheck()
+    }
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -51,9 +66,15 @@ class MainActivity : AppCompatActivity() {
         lang = if (resources.configuration.locales[0].language == "it") Lang.It else Lang.En
 
         val modes = findViewById<ChipGroup>(R.id.modeGroup)
-        choice(modes, R.string.mode_simulator, engine.connection.transport.kind == TransportKind.SIMULATOR) { engine.useTransport(TransportKind.SIMULATOR) }
-        choice(modes, R.string.mode_loopback, engine.connection.transport.kind == TransportKind.LOOPBACK_HTTP) { engine.useTransport(TransportKind.LOOPBACK_HTTP) }
+        choice(modes, R.string.mode_simulator, engine.connection.transport.kind == TransportKind.SIMULATOR) { app.useTransport(TransportKind.SIMULATOR) }
+        choice(modes, R.string.mode_loopback, engine.connection.transport.kind == TransportKind.LOOPBACK_HTTP) { app.useTransport(TransportKind.LOOPBACK_HTTP) }
         choice(modes, R.string.mode_pcf, engine.connection.transport.kind == TransportKind.PCF) { engine.useTransport(TransportKind.PCF) }
+
+        val sources = findViewById<ChipGroup>(R.id.sourceGroup)
+        choice(sources, R.string.source_mock, app.currentSource == CompanionApp.Source.MOCK) { app.useSource(CompanionApp.Source.MOCK) }
+        choice(sources, R.string.source_osmand, app.currentSource == CompanionApp.Source.OSMAND) { app.useSource(CompanionApp.Source.OSMAND) }
+        findViewById<TextView>(R.id.osmandAllow).setOnClickListener { requestOsmAndAccess() }
+
 
         val view = findViewById<ChipGroup>(R.id.viewGroup)
         view.isSingleSelection = false
@@ -85,8 +106,9 @@ class MainActivity : AppCompatActivity() {
 
         val table = findViewById<TableLayout>(R.id.statusTable)
         for (label in intArrayOf(
-            R.string.label_companion, R.string.label_provider, R.string.label_transport, R.string.label_unit,
-            R.string.label_road, R.string.label_next, R.string.label_distance, R.string.label_remaining,
+            R.string.label_companion, R.string.label_provider, R.string.label_osmand_app, R.string.label_osmand_link,
+            R.string.label_osmand_updates, R.string.label_osmand_raw, R.string.label_transport, R.string.label_unit,
+            R.string.label_nav_status, R.string.label_road, R.string.label_next, R.string.label_distance, R.string.label_remaining,
             R.string.label_sid, R.string.label_seq, R.string.label_age, R.string.label_sent, R.string.label_errors, R.string.label_rtt,
         )) {
             val row = TableRow(this)
@@ -98,6 +120,51 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<TextView>(R.id.measure).setOnClickListener { measureFrame() }
+        handleDebugExtras(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDebugExtras(intent)
+    }
+
+    private fun requestOsmAndAccess() {
+        val intent = app.osmandConnector.permissionIntent()
+        if (intent == null) {
+            android.widget.Toast.makeText(this, R.string.osmand_allow_none, android.widget.Toast.LENGTH_SHORT).show()
+        } else if (!app.osmandConnector.hasPermissionDialog()) {
+            android.widget.Toast.makeText(this, R.string.osmand_allow_old, android.widget.Toast.LENGTH_LONG).show()
+        } else try {
+            osmandPermission.launch(intent)
+        } catch (e: ActivityNotFoundException) {
+            engine.diagnostics.log(engine.clock.nowMs(), "osmand: no permission dialog in this OsmAnd version")
+        }
+    }
+
+    /**
+     * Debug builds only: lets adb drive the screen on phones that refuse injected taps (HyperOS), e.g.
+     * `am start -n com.slp.vp2companion/.MainActivity --es source osmand --es transport http --es scroll status`.
+     * Extras: source=mock|osmand, transport=sim|http, allow=true (opens OsmAnd's dialog), scroll=top|status|events.
+     */
+    private fun handleDebugExtras(i: Intent?) {
+        if (i == null || applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        when (i.getStringExtra("source")) {
+            "mock" -> app.useSource(CompanionApp.Source.MOCK)
+            "osmand" -> app.useSource(CompanionApp.Source.OSMAND)
+        }
+        when (i.getStringExtra("transport")) {
+            "sim" -> app.useTransport(TransportKind.SIMULATOR)
+            "http" -> app.useTransport(TransportKind.LOOPBACK_HTTP)
+        }
+        if (i.getStringExtra("source") != null || i.getStringExtra("transport") != null) recreate()
+        if (i.getBooleanExtra("allow", false)) requestOsmAndAccess()
+        val scroll = findViewById<ScrollView>(R.id.scroll)
+        when (i.getStringExtra("scroll")) {
+            "top" -> scroll.post { scroll.scrollTo(0, 0) }
+            "status" -> scroll.post { scroll.scrollTo(0, findViewById<TableLayout>(R.id.statusTable).top - 40) }
+            "events" -> scroll.post { scroll.scrollTo(0, events.top - 40) }
+        }
+        i.replaceExtras(null as android.os.Bundle?)
     }
 
     override fun onStart() {
@@ -152,14 +219,17 @@ class MainActivity : AppCompatActivity() {
         set(R.string.label_transport, "${s.connection.transport} · ${s.connection.transportStatus}" + if (s.connection.restarts > 0) getString(R.string.value_restarts, s.connection.restarts) else "")
         set(R.string.label_unit, if (u == null) getString(R.string.value_no_unit)
             else getString(R.string.value_unit, u.link.name, u.freshness.name, s.unitCounters!!.sessionsStarted))
-        set(R.string.label_road, sample?.curRoad?.ifEmpty { none } ?: none)
-        set(R.string.label_next, if (sample == null) none else when (sample.status) {
-            RouteStatus.GUIDING -> "${Maneuvers.name(sample.maneuver)} → ${sample.road}"
+        updateOsmAnd(app.osmand.diag(s.nowMs), none)
+        set(R.string.label_nav_status, if (sample == null) none else when (sample.status) {
+            RouteStatus.GUIDING -> "GUIDING"
             RouteStatus.RECALCULATING -> "RECALCULATING"
             RouteStatus.ARRIVED -> "ARRIVED"
             RouteStatus.NO_POSITION -> "NO_POSITION"
             else -> "NO_ROUTE"
         })
+        set(R.string.label_road, sample?.curRoad?.ifEmpty { none } ?: none)
+        set(R.string.label_next, if (!guiding) none else "${Maneuvers.name(sample!!.maneuver)} → ${sample.road.ifEmpty { none }}" +
+            if (sample.roundaboutExit > 0) getString(R.string.value_exit, sample.roundaboutExit) else "")
         set(R.string.label_distance, if (guiding) "${sample!!.distM} m" else none)
         set(R.string.label_remaining, if (guiding) "${sample!!.remDistM} m · ${sample.remTimeS} s · ETA ${DisplayBuilder.formatEta(sample.etaMin)}" else none)
         set(R.string.label_sid, s.endpoint.sid + if (u?.sid != null && u.sid != s.endpoint.sid) getString(R.string.value_unit_sid, u.sid) else "")
@@ -175,6 +245,22 @@ class MainActivity : AppCompatActivity() {
         set(R.string.label_rtt, if (u == null || u.lastRttMs < 0) none else getString(R.string.value_ms, u.lastRttMs.toInt()) +
             getString(R.string.value_handler, s.connection.lastHandlingUs.toInt()))
         events.text = s.events.takeLast(12).reversed().joinToString("\n") { "%7.1f s  %s".format((it.atMs - s.nowMs) / 1000.0, it.text) }
+    }
+
+    private fun updateOsmAnd(d: OsmAndDiag, none: String) {
+        val c = app.osmandConnector
+        val inst = c.installed
+        set(R.string.label_osmand_app, if (inst == null) getString(R.string.value_osmand_missing) else getString(R.string.value_osmand_app,
+            inst.pkg, inst.versionName, inst.versionCode.toInt(), getString(if (c.serviceFound) R.string.value_present else R.string.value_absent)))
+        set(R.string.label_osmand_link, d.link.name + if (d.detail.isNotEmpty()) " · ${d.detail}" else "")
+        fun ago(ms: Long) = if (ms < 0) none else "%.1f s".format(ms / 1000.0)
+        set(R.string.label_osmand_updates, getString(R.string.value_osmand_updates, d.callbacks, ago(d.lastCallbackAgoMs), d.appInfos,
+            ago(d.lastAppInfoAgoMs), d.unmappedTurns) + if (d.lastUnmapped.isNotEmpty()) " (${d.lastUnmapped})" else "")
+        val r = d.lastRoute
+        val dir = d.lastDirection
+        set(R.string.label_osmand_raw, if (r == null && dir == null) none else getString(R.string.value_osmand_raw,
+            r?.nextTurn ?: none, r?.nextDistanceM ?: -1, r?.nextName.orEmpty(), r?.currentName.orEmpty(), r?.leftDistanceM ?: 0,
+            r?.leftTimeS ?: 0, dir?.turnType ?: -1, dir?.distanceTo ?: -1))
     }
 
     private fun set(@StringRes label: Int, text: String) {
