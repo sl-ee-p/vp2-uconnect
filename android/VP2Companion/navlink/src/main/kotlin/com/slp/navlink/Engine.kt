@@ -3,6 +3,11 @@
 // run() wraps it in a background loop for the app.
 package com.slp.navlink
 
+import com.slp.pcf.PipeAcceptor
+import com.slp.pcf.TcpLinkAcceptor
+import com.slp.pcf.VirtualVp2
+import com.slp.pcf.Vp2Config
+
 /** Monotonic millisecond clock (never wall time; docs/20 design rule 1). */
 fun interface MonoClock {
     fun nowMs(): Long
@@ -80,7 +85,7 @@ class ConnectionManager(private val endpoint: NavLinkEndpoint, private val clock
         transport.start(handler)
         val st = transport.status
         diag.log(clock.nowMs(), "transport ${transport.kind}: $st")
-        retryAt = if (st is TransportStatus.Failed && transport.kind != TransportKind.PCF) {
+        retryAt = if (st is TransportStatus.Failed) {
             clock.nowMs() + backoff[minOf(retryIndex++, backoff.size - 1)]
         } else -1
     }
@@ -149,9 +154,12 @@ class CompanionEngine(
     private var loop: Thread? = null
     @Volatile private var running = false
 
-    /** Switch transport. The virtual VP2 is attached for SIMULATOR and LOOPBACK_HTTP when [virtualUnit] is true. */
+    /**
+     * Switch transport. The virtual VP2 is attached for SIMULATOR, LOOPBACK_HTTP and PCF when [virtualUnit] is true.
+     * PCF_BRIDGE waits for an external unit simulator on 127.0.0.1:[pcfBridgePort] (tools/pcf_sim.py --connect).
+     */
     @Synchronized
-    fun useTransport(kind: TransportKind, virtualUnit: Boolean = true, httpPort: Int = 8765) {
+    fun useTransport(kind: TransportKind, virtualUnit: Boolean = true, httpPort: Int = 8765, pcfBridgePort: Int = 8766) {
         unit?.close()
         unit = null
         val now = clock.nowMs()
@@ -166,7 +174,16 @@ class CompanionEngine(
                 connection.use(t)
                 if (virtualUnit && t.boundPort > 0) unit = VirtualUnit(NavLinkClient(), HttpUnitChannel("http://127.0.0.1:${t.boundPort}"))
             }
-            TransportKind.PCF -> connection.use(PcfTransport())
+            TransportKind.PCF -> {
+                val acceptor = PipeAcceptor()
+                val t = PcfTransport({ acceptor }, clock = clock).also { it.onEvent = { e -> diagnostics.log(clock.nowMs(), e) } }
+                connection.use(t)
+                if (virtualUnit) unit = VirtualUnit(NavLinkClient(), PcfUnitChannel(VirtualVp2(Vp2Config(hostPoll = true)), acceptor, faults, clock::nowMs))
+            }
+            TransportKind.PCF_BRIDGE -> connection.use(
+                PcfTransport({ TcpLinkAcceptor(pcfBridgePort) }, kind = TransportKind.PCF_BRIDGE, clock = clock)
+                    .also { it.onEvent = { e -> diagnostics.log(clock.nowMs(), e) } },
+            )
         }
         unit?.client?.start(now)
         diagnostics.log(now, "mode $kind" + if (unit != null) " with virtual VP2" else "")

@@ -1,8 +1,20 @@
 // Transport abstraction between the phone endpoint and a NavLink client (the VP2, or a stand-in).
 // The phone side only ever sees PhoneTransport + RequestHandler, so providers and the endpoint never
-// depend on how bytes travel. Implementations: in-process simulator, loopback HTTP, and the future PCF link.
+// depend on how bytes travel. Implementations: in-process simulator, loopback HTTP, and the PCF link
+// (SLIP/IPv4/TCP/HTTP from the :pcf module, S0.3; development links only, no Bluetooth).
 package com.slp.navlink
 
+import com.slp.pcf.LinkAcceptor
+import com.slp.pcf.PcfConfig
+import com.slp.pcf.PcfLinkService
+import com.slp.pcf.PcfReply
+import com.slp.pcf.PcfRouter
+import com.slp.pcf.PcfServiceSnapshot
+import com.slp.pcf.PipeAcceptor
+import com.slp.pcf.PipeLink
+import com.slp.pcf.UnitExchange
+import com.slp.pcf.VirtualVp2
+import com.slp.pcf.Vp2LinkState
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -14,7 +26,8 @@ fun interface RequestHandler {
     fun handle(pathAndQuery: String): HttpReply
 }
 
-enum class TransportKind { SIMULATOR, LOOPBACK_HTTP, PCF }
+/** PCF = SLIP link to the in-process virtual VP2; PCF_BRIDGE = SLIP link over a local TCP socket (external simulator). */
+enum class TransportKind { SIMULATOR, LOOPBACK_HTTP, PCF, PCF_BRIDGE }
 
 sealed class TransportStatus {
     object Stopped : TransportStatus() { override fun toString() = "stopped" }
@@ -159,23 +172,118 @@ class HttpUnitChannel(private val baseUrl: String, private val timeoutMs: Int = 
 }
 
 /**
- * Future Bluetooth/PCF transport. Deliberately NOT implemented in S0: the framing between the phone and
- * the unit's CVTOPCF stack (SLIP vs PPP over RFCOMM), the unit's IP/MTU settings and the RFCOMM role are not
- * yet established by evidence (docs/37, docs/43 Q4, docs/46). What it will have to provide:
- *  1. an RFCOMM server socket on UUID 2AA1B750-4346-420E-80CF-8F38CE1AD163 (the unit is the client, doc 19);
- *  2. the link framing (SLIP or PPP/LCP/IPCP) and a minimal IPv4 + TCP endpoint as 192.168.1.1;
- *  3. an HTTP/1.1 server on TCP port 80 feeding this same [RequestHandler];
- *  4. answers for the host's own polls (e.g. /app/properties) so the unit keeps the link up.
- * Until then [start] reports a failure and nothing touches Bluetooth.
+ * PCF transport (docs/54): the phone end of the unit's PCF link. Below the [RequestHandler] it runs the :pcf stack
+ * (DCC answer, SLIP, IPv4/TCP at 192.168.1.1:80, HTTP with absolute-form targets, /app/properties); only
+ * `/navlink/…` requests reach the handler, already in origin form. The byte link comes from [acceptorFactory]
+ * (called on every start): an in-process pipe or the development TCP bridge. No Bluetooth in S0.3.
  */
-class PcfTransport : PhoneTransport {
-    override val kind = TransportKind.PCF
-    override var status: TransportStatus = TransportStatus.Stopped
-        private set
+class PcfTransport(
+    private val acceptorFactory: () -> LinkAcceptor,
+    val config: PcfConfig = PcfConfig(),
+    override val kind: TransportKind = TransportKind.PCF,
+    private val clock: MonoClock = MonoClock.SYSTEM,
+) : PhoneTransport {
+    @Volatile private var service: PcfLinkService? = null
+    @Volatile private var failure: String? = null
+    @Volatile var onEvent: (String) -> Unit = {}
+
+    override val status: TransportStatus
+        get() = failure?.let { TransportStatus.Failed(it) }
+            ?: service?.snapshot()?.let { TransportStatus.Ready("${it.state.name.lowercase()} · ${it.detail}") }
+            ?: TransportStatus.Stopped
+
+    fun snapshot(): PcfServiceSnapshot? = service?.snapshot()
 
     override fun start(handler: RequestHandler) {
-        status = TransportStatus.Failed("PCF transport not implemented in S0 (framing unverified, see docs/46)")
+        stop()
+        val acceptor = try {
+            acceptorFactory()
+        } catch (e: IOException) {
+            failure = e.message ?: e.javaClass.simpleName
+            return
+        }
+        failure = null
+        val router = PcfRouter(config) { pq ->
+            val r = handler.handle(pq)
+            PcfReply(r.status, r.contentType, r.body)
+        }
+        service = PcfLinkService(acceptor, config, router, clock::nowMs).also { it.onEvent = { e -> onEvent(e) }; it.start() }
     }
 
-    override fun stop() { status = TransportStatus.Stopped }
+    override fun stop() {
+        service?.stop()
+        service = null
+    }
+}
+
+/**
+ * Unit side over PCF for the virtual VP2: the reference [NavLinkClient]'s requests become HTTP GETs through the
+ * proxy 192.168.1.1 (absolute form) on a [VirtualVp2], over an in-process [PipeLink] handed to [acceptor]. The link
+ * is redialled [redialMs] after a drop (the unit's real retry interval is UNK). [faults] map onto the pipe:
+ * linkDown = RFCOMM drop (no redial while set), blackhole = phone replies vanish, latency = one-way delay both ways,
+ * corrupt = damaged bytes (caught by IP/TCP checksums and retransmitted, unlike the simulator's garbage body);
+ * replay has no meaning under TCP and is ignored.
+ */
+class PcfUnitChannel(
+    val vp2: VirtualVp2,
+    private val acceptor: PipeAcceptor,
+    private val faults: FaultSettings = FaultSettings(),
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val requestTimeoutMs: Long = ClientConfig().requestTimeoutMs.toLong(),
+    val redialMs: Long = 2000,
+) : UnitChannel {
+    private val pending = ArrayList<Pair<Int, UnitExchange>>()
+    private val failed = ArrayList<Outcome>()
+    private var ends: Pair<PipeLink, PipeLink>? = null
+    private var nextDial = 0L
+    var dials = 0
+        private set
+
+    override fun send(req: Request, nowMs: Long) {
+        pending += req.id to vp2.get(BASE + req.pathAndQuery, nowMs, timeoutMs = requestTimeoutMs)
+    }
+
+    override fun poll(nowMs: Long): List<Outcome> {
+        applyFaults()
+        val linkUp = ends?.first?.isClosed == false && vp2.state != Vp2LinkState.DOWN && vp2.state != Vp2LinkState.DCC_FAILED
+        if (!linkUp && !faults.linkDown && nowMs >= nextDial) dial(nowMs)
+        vp2.step(nowMs)
+        val out = ArrayList<Outcome>(failed)
+        failed.clear()
+        val it = pending.iterator()
+        while (it.hasNext()) {
+            val (id, ex) = it.next()
+            if (!ex.done) continue
+            it.remove()
+            out += if (ex.error != null) Outcome.Failure(id, ex.error!!) else Outcome.Response(id, ex.status, ex.body ?: ByteArray(0))
+        }
+        return out
+    }
+
+    private fun dial(nowMs: Long) {
+        nextDial = nowMs + redialMs
+        val pair = PipeLink.pair(clock)
+        ends = pair
+        dials++
+        acceptor.offer(pair.second)
+        vp2.attach(pair.first, nowMs)
+    }
+
+    private fun applyFaults() {
+        val (u, p) = ends ?: return
+        if (faults.linkDown && !u.isClosed) u.close()
+        p.faults.blackhole = faults.blackhole
+        p.faults.latencyMs = maxOf(0, faults.latencyMs)
+        u.faults.latencyMs = maxOf(0, faults.latencyMs)
+        p.faults.corruptEvery = if (faults.corrupt) 3 else 0
+    }
+
+    override fun close() {
+        ends?.first?.close()
+        vp2.detach("closed", clock())
+    }
+
+    companion object {
+        const val BASE = "http://192.168.1.1"
+    }
 }

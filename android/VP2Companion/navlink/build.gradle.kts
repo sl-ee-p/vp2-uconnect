@@ -33,5 +33,6 @@ kotlin {
 }
 
 dependencies {
+    api(project(":pcf"))
     testImplementation("junit:junit:4.13.2")
 }

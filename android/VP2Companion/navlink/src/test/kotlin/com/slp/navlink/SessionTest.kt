@@ -191,11 +191,28 @@ class SessionTest {
     }
 
     @Test
-    fun pcfTransportIsAPlaceholderThatNeverStarts() {
+    fun pcfTransportsStartWithoutBluetooth() {
+        // S0.3 replaced the S0 placeholder: PCF runs on an in-process pipe with the virtual VP2 attached.
         val (e, _) = simEngine()
         e.useTransport(TransportKind.PCF)
         val st = e.snapshot().connection.transportStatus
-        assertTrue(st.toString(), st is TransportStatus.Failed)
+        assertTrue(st.toString(), st is TransportStatus.Ready && st.detail.contains("in-process pipe"))
+        assertTrue(e.unit != null)
+        e.shutdown()
+    }
+
+    @Test
+    fun pcfBridgeBindsLoopbackOnlyAndRetriesWhenThePortIsTaken() {
+        val taken = java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))
+        val (e, clock) = simEngine()
+        e.useTransport(TransportKind.PCF_BRIDGE, pcfBridgePort = taken.localPort)
+        assertTrue(e.snapshot().connection.transportStatus is TransportStatus.Failed)
         assertEquals(null, e.unit)
+        taken.close()
+        e.runFor(clock, 1500)
+        val st = e.snapshot().connection.transportStatus
+        assertTrue(st.toString(), st is TransportStatus.Ready && st.detail.contains("127.0.0.1:"))
+        assertEquals(1, e.snapshot().connection.restarts)
+        e.shutdown()
     }
 }
