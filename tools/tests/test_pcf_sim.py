@@ -108,7 +108,7 @@ class Link(unittest.TestCase):
         s = self.sim()
         ex = s.fetch("https://example.invalid/x")
         self.assertEqual(ex.status, 502)
-        self.assertIn("x-pcf-code", ex.headers)
+        self.assertNotIn("x-pcf-code", ex.headers)      # S0.3: no invented PCF code (doc 54 §4)
         _, target, ssl = s.phone.log[-1]
         self.assertTrue(target.startswith("http://example.invalid/"))
         self.assertEqual(ssl, "true")
@@ -194,6 +194,41 @@ class Link(unittest.TestCase):
         import io
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(P.main(["--seconds", "3"]), 0)
+
+
+class SocketModes(unittest.TestCase):
+    """S0.3: the simulator's two sides over a real 127.0.0.1 socket (the same modes cross-check the Kotlin code)."""
+
+    def test_connect_against_serve(self):
+        import contextlib
+        import io
+        import subprocess
+        srv = subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "..", "pcf_sim.py"), "--serve", "0", "--seconds", "20"],
+                               stdout=subprocess.PIPE, text=True)
+        try:
+            port = int(srv.stdout.readline().split()[1])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = P.connect_mode("127.0.0.1:%d" % port, 4)
+            self.assertEqual(rc, 0, buf.getvalue())
+            self.assertIn('"navlink_valid": true', buf.getvalue())
+        finally:
+            srv.terminate()
+            srv.wait(10)
+            srv.stdout.close()
+
+    def test_slip_vectors_round_trip(self):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            P.slip_vectors(50, 3)
+        lines = buf.getvalue().splitlines()
+        self.assertEqual(len(lines), 50)
+        for ln in lines:
+            raw, enc = (bytes.fromhex(x) for x in ln.split("\t"))
+            got = P.SlipDecoder().feed(enc)
+            self.assertEqual(got, [raw] if raw else [])
 
 
 if __name__ == "__main__":

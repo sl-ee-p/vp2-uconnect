@@ -22,12 +22,22 @@ labels each choice:
     /navlink/* routed to the unchanged Python NavLink phone (navlink_sim)        project protocol (doc 20)
 
 Run the demo:  python3 tools/pcf_sim.py --seconds 30
+
+Phase S0.3 adds real-socket modes for cross-checks against the Kotlin implementation (docs/54-55). The socket carries
+the raw RFCOMM byte stream (DCC text + SLIP) on 127.0.0.1 only; it is a development stand-in, never Bluetooth:
+  --connect HOST:PORT   this unit side dials a phone endpoint (e.g. the companion's PCF bridge via adb forward)
+  --serve PORT          this phone side waits for a unit (e.g. the Kotlin virtual VP2)
+  --slip-vectors N SEED deterministic SLIP test vectors (hex raw, tab, hex encoded) for the Kotlin codec
 """
 import argparse
 import json
 import os
+import random
+import select
+import socket
 import struct
 import sys
+import time
 from urllib.parse import urlsplit, parse_qs
 from xml.etree import ElementTree
 from xml.sax.saxutils import escape as xml_escape
@@ -464,13 +474,16 @@ def http_response(status, body=b"", ctype="application/json", extra=()):
 class PhoneEndpoint:
     """Phone side: answers DCC, terminates SLIP/IP/TCP, serves HTTP. Upstream proxying is not simulated."""
 
-    def __init__(self, sim, navlink_phone, answer_dcc=True, properties=None):
+    def __init__(self, sim, navlink_phone, answer_dcc=True, properties=None, refusal_pcf_code=None):
         self.sim = sim
         self.stack = IpStack("phone", PHONE_IP, sim, listen={HTTP_PORT: self._accept}, mss=1460)
         self.navlink = navlink_phone
         self.answer_dcc = answer_dcc
         self.dcc_seen = 0
         self.silent = False            # fault: accept TCP but never answer HTTP
+        # S0.3: no x-pcf-code on refusals by default. The host checks IsNullOrEmpty first (CheckServiceHandler, CONFIRMED)
+        # and the meaning of any value is UNK; S0.2 sent an ASSUMED "500".
+        self.refusal_pcf_code = refusal_pcf_code
         # ASSUMED values: what a phone would return is not in the package; keys are the ones UpdateStatus reads
         self.properties = properties or {"network_type": "6",  # 6 = NoInternetConnection (12.x NetworkTechnologyEnum)
                                          "access_token": "", "expiration_date": "0",
@@ -519,8 +532,9 @@ class PhoneEndpoint:
         host, pq = origin_form(target)
         self.log.append((method, target, headers.get("x-pcf-ssl")))
         if host not in (None, PHONE_IP):
-            # Upstream internet proxying (x-pcf-ssl) is out of scope offline. The x-pcf-code value is ASSUMED.
-            return http_response(502, b"", extra=(("x-pcf-code", "500"),))
+            # Upstream internet proxying (x-pcf-ssl) is out of scope offline.
+            extra = (("x-pcf-code", self.refusal_pcf_code),) if self.refusal_pcf_code else ()
+            return http_response(502, b"", extra=extra)
         path = urlsplit(pq).path
         if path == "/app/properties":
             return self.app_properties(pq)
@@ -729,11 +743,175 @@ def navlink_session(sim, seconds=10, poll_ms=1000):
     return out
 
 
+# ---------------------------------------------------------------- real-socket modes (S0.3)
+class _Sink:
+    sink = None
+
+
+class _SocketTx:
+    def __init__(self, sock):
+        self.sock, self.bytes, self.up = sock, 0, True
+
+    def write(self, data):
+        if not self.up:
+            return
+        try:
+            self.sock.sendall(data)
+            self.bytes += len(data)
+        except OSError:
+            self.up = False
+
+
+class RealtimeLink:
+    """Wall-clock stand-in for Sim: one side (unit or phone) of the simulator on a connected TCP socket."""
+
+    def __init__(self, sock):
+        self.sock = sock
+        self.t0 = time.monotonic()
+        self.rx = _Sink()
+        self.tx = _SocketTx(sock)
+        self.peer = None            # object with tick()
+        self.closed = False
+        self.bytes_in = 0
+
+    @property
+    def now(self):
+        return int((time.monotonic() - self.t0) * 1000)
+
+    def step(self, ms=10):
+        if not self.closed:
+            r, _, _ = select.select([self.sock], [], [], ms / 1000.0)
+            if r:
+                try:
+                    data = self.sock.recv(65536)
+                except OSError:
+                    data = b""
+                if not data:
+                    self.closed = True
+                else:
+                    self.bytes_in += len(data)
+                    self.rx.sink(data)
+        else:
+            time.sleep(ms / 1000.0)
+        self.peer.tick()
+
+    def run_until(self, cond, limit_ms=60000, step=10):
+        end = self.now + limit_ms
+        while self.now < end:
+            self.step(step)
+            if cond():
+                return True
+        return False
+
+    def fetch(self, url, limit_ms=30000):
+        ex = self.unit.get(url)
+        if ex.error is None:
+            self.run_until(lambda: ex.status is not None or ex.error is not None, limit_ms=limit_ms)
+        return ex
+
+
+def connect_mode(hostport, seconds, send_dcc=True, dump=None):
+    """Python virtual VP2 against a phone endpoint over a socket. Exit 0 only if every check passes."""
+    host, port = hostport.rsplit(":", 1)
+    sock = socket.create_connection((host, int(port)), timeout=10)
+    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    rt = RealtimeLink(sock)
+    unit = UnitClient(rt, send_dcc=send_dcc)
+    unit.attach(rt.rx, rt.tx)
+    rt.unit = unit
+    rt.peer = unit
+    unit.dial()
+    if send_dcc:
+        rt.run_until(lambda: unit.link_state != "DCC", limit_ms=10000)
+    res = {"link": unit.link_state, "checks": {}}
+    if unit.link_state != "UP":
+        print(json.dumps(res)); return 1
+    c = res["checks"]
+    props = [rt.fetch("http://%s/app/properties?network_type=&access_token=&expiration_date=&current_date=&user_name="
+                      "&fiat_id=&environment=PROD&force_refresh=0" % PHONE_IP) for _ in range(3)]
+    try:
+        c["app_properties"] = all(p.status == 200 for p in props) and \
+            parse_properties_xml(props[0].body).get("environment") == "PROD" and not props[0].headers.get("x-pcf-code")
+    except Exception as e:  # noqa: BLE001
+        c["app_properties"] = "error %s" % e
+    gps = rt.fetch("http://%s/app/properties?gps=1" % PHONE_IP)
+    c["gps"] = gps.status == 200 and parse_properties_xml(gps.body) == {"gps": "NO_GPS"}
+    up = rt.fetch("https://uconnect.mobility-managed.com/x")
+    c["upstream_refused"] = up.status == 502 and "x-pcf-code" not in up.headers
+    c["unknown_path_404"] = rt.fetch("http://%s/nothing" % PHONE_IP).status == 404
+    out = navlink_session(rt, seconds)
+    c["navlink_valid"] = out["invalid"] == 0 and out["errors"] == 0 and out["state_ok"] >= max(1, seconds - 3)
+    res.update({k: v for k, v in out.items()})
+    res.update({"dcc": send_dcc, "bytes_up": rt.tx.bytes, "bytes_down": rt.bytes_in,
+                "retransmissions": sum(cn.retransmissions for cn in unit.stack.conns.values())})
+    if dump:
+        os.makedirs(dump, exist_ok=True)
+        with open(os.path.join(dump, "result.json"), "w") as f:
+            json.dump(res, f, indent=1)
+    sock.close()
+    print(json.dumps(res, indent=1))
+    return 0 if all(v is True for v in c.values()) else 1
+
+
+def serve_mode(port, seconds, speedup=5.0, answer_dcc=True):
+    """Python phone endpoint waiting for one unit at a time on 127.0.0.1:PORT; prints a JSON summary at the end."""
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", port))
+    srv.listen(1)
+    print("LISTENING %d" % srv.getsockname()[1], flush=True)
+    deadline = time.monotonic() + seconds
+    t0 = time.monotonic()
+    nav = Phone(lambda t: route.demo_route().sample(t * speedup), seed=1)
+    summary = {"links": 0, "dcc_answered": 0, "requests": 0, "bad_packets": 0}
+    while time.monotonic() < deadline:
+        srv.settimeout(max(0.05, deadline - time.monotonic()))
+        try:
+            sock, _ = srv.accept()
+        except socket.timeout:
+            break
+        summary["links"] += 1
+        rt = RealtimeLink(sock)
+        rt.t0 = t0
+        phone = PhoneEndpoint(rt, nav, answer_dcc=answer_dcc)
+        phone.attach(rt.rx, rt.tx)
+        rt.peer = phone
+        while not rt.closed and time.monotonic() < deadline:
+            rt.step(10)
+        summary["dcc_answered"] += phone.dcc_seen
+        summary["requests"] += len(phone.log)
+        summary["bad_packets"] += phone.stack.stats["bad_packets"]
+        sock.close()
+    srv.close()
+    print(json.dumps(summary), flush=True)
+    return 0
+
+
+def slip_vectors(n, seed):
+    rnd = random.Random(seed)
+    for _ in range(n):
+        size = rnd.randint(0, 600)
+        raw = bytes(rnd.choice((SLIP_END, SLIP_ESC, rnd.randrange(256))) if rnd.random() < 0.3 else rnd.randrange(256)
+                    for _ in range(size))
+        print("%s\t%s" % (raw.hex(), slip_encode(raw).hex()))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--seconds", type=int, default=20)
     ap.add_argument("--no-dcc", action="store_true", help="unit skips the CLIENT/CLIENTSERVER exchange")
+    ap.add_argument("--connect", metavar="HOST:PORT", help="unit side over a socket to a phone endpoint (S0.3)")
+    ap.add_argument("--serve", metavar="PORT", type=int, help="phone side on 127.0.0.1:PORT (S0.3)")
+    ap.add_argument("--dump", metavar="DIR", help="with --connect: write result.json here")
+    ap.add_argument("--slip-vectors", nargs=2, type=int, metavar=("N", "SEED"))
     a = ap.parse_args(argv)
+    if a.slip_vectors:
+        return slip_vectors(*a.slip_vectors)
+    if a.connect:
+        return connect_mode(a.connect, a.seconds, send_dcc=not a.no_dcc, dump=a.dump)
+    if a.serve is not None:
+        return serve_mode(a.serve, a.seconds)
     sim = Sim(send_dcc=not a.no_dcc)
     if not sim.connect_rfcomm():
         print(json.dumps({"link": sim.unit.link_state})); return 1
