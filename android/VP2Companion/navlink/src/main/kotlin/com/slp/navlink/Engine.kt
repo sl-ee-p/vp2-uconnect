@@ -46,13 +46,20 @@ data class ConnectionSnapshot(
  * heartbeat, docs/20 section 5), reports whether a unit is present, and restarts a failed transport with
  * backoff (1, 2, 5, 10 s ...).
  */
+/**
+ * Lock order (S0.3.1, docs/57): Engine → ConnectionManager → transport internals (e.g. PcfLinkService) → leaves
+ * (endpoint, provider, [pollLock], Diagnostics). Transport threads call [handler] while holding their own locks, so
+ * the handler must never take this object's monitor; poll bookkeeping uses the leaf [pollLock] instead.
+ */
 class ConnectionManager(private val endpoint: NavLinkEndpoint, private val clock: MonoClock, private val diag: Diagnostics) {
-    var transport: PhoneTransport = SimulatorTransport()
+    @Volatile var transport: PhoneTransport = SimulatorTransport()
         private set
+
+    private val pollLock = Any()
 
     private var lastPollAt = -1L
     private val pollTimes = ArrayDeque<Long>()
-    private var restarts = 0
+    @Volatile private var restarts = 0
     private var retryAt = -1L
     private var retryIndex = 0
     @Volatile private var lastHandlingUs = 0L
@@ -63,7 +70,7 @@ class ConnectionManager(private val endpoint: NavLinkEndpoint, private val clock
         val now = clock.nowMs()
         val reply = endpoint.handle(pq, now)
         lastHandlingUs = (System.nanoTime() - t0) / 1000
-        synchronized(this) {
+        synchronized(pollLock) {
             lastPollAt = now
             pollTimes.addLast(now)
             while (pollTimes.isNotEmpty() && now - pollTimes.first() > 60_000) pollTimes.removeFirst()
@@ -104,13 +111,18 @@ class ConnectionManager(private val endpoint: NavLinkEndpoint, private val clock
         }
     }
 
-    @Synchronized
-    fun snapshot(now: Long) = ConnectionSnapshot(
-        transport.kind, transport.status,
-        lastPollAt >= 0 && now - lastPollAt <= 5000,
-        if (lastPollAt < 0) -1 else now - lastPollAt,
-        pollTimes.size, restarts, lastHandlingUs,
-    )
+    /** Takes no monitor of this object: the UI may call it at any time without waiting behind start/stop. */
+    fun snapshot(now: Long): ConnectionSnapshot {
+        val t = transport
+        val st = t.status
+        val (last, polls) = synchronized(pollLock) { lastPollAt to pollTimes.size }
+        return ConnectionSnapshot(
+            t.kind, st,
+            last >= 0 && now - last <= 5000,
+            if (last < 0) -1 else now - last,
+            polls, restarts, lastHandlingUs,
+        )
+    }
 }
 
 /** The reference client wired to a unit channel: a stand-in for the VP2 plugin. */
