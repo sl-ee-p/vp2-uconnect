@@ -472,7 +472,8 @@ class PhoneEndpoint:
         self.dcc_seen = 0
         self.silent = False            # fault: accept TCP but never answer HTTP
         # ASSUMED values: what a phone would return is not in the package; keys are the ones UpdateStatus reads
-        self.properties = properties or {"network_type": "0", "access_token": "", "expiration_date": "0",
+        self.properties = properties or {"network_type": "6",  # 6 = NoInternetConnection (12.x NetworkTechnologyEnum)
+                                         "access_token": "", "expiration_date": "0",
                                          "current_date": "0", "user_name": "", "fiat_id": "", "environment": "PROD",
                                          "force_refresh": "0"}
         self.log = []
