@@ -4,7 +4,8 @@
     <string name="section_mode">Mode</string>
     <string name="mode_simulator">Simulator</string>
     <string name="mode_loopback">Loopback HTTP</string>
-    <string name="mode_pcf">PCF (not available)</string>
+    <string name="mode_pcf">PCF · virtual VP2 (dev)</string>
+    <string name="mode_pcf_bridge">PCF · TCP bridge (dev)</string>
     <string name="section_preview">VP2 dashboard preview (400 × 240)</string>
     <string name="preview_note">What the virtual VP2 would draw now. Development tool only; nothing is sent to the car.</string>
     <string name="lang_en">EN</string>
@@ -37,6 +38,7 @@
     <string name="label_provider">Navigation provider</string>
     <string name="label_transport">Transport</string>
     <string name="label_unit">Virtual VP2</string>
+    <string name="label_pcf">PCF link</string>
     <string name="label_road">Current road</string>
     <string name="label_next">Next manoeuvre</string>
     <string name="label_distance">Distance</string>
@@ -52,6 +54,8 @@
     <string name="value_sent">%1$d state · %2$d hello · %3$d B · %4$d polls/min</string>
     <string name="value_errors">phone: 410×%1$d 426×%2$d 503×%3$d 404×%4$d · unit: invalid %5$d, timeouts %6$d, transport %7$d, dup %8$d</string>
     <string name="value_unit">%1$s · %2$s · sessions %3$d</string>
+    <string name="value_pcf">%1$s · links %2$d (drops %3$d) · DCC %4$d · in %5$d B, out %6$d B · HTTP connections %7$d</string>
+    <string name="value_pcf_off">not in use</string>
     <string name="value_none">—</string>
     <string name="value_ms">%1$d ms</string>
     <string name="value_no_unit">not attached (PCF mode)</string>

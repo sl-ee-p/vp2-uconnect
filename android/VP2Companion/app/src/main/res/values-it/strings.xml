@@ -4,7 +4,8 @@
     <string name="section_mode">Modalità</string>
     <string name="mode_simulator">Simulatore</string>
     <string name="mode_loopback">HTTP loopback</string>
-    <string name="mode_pcf">PCF (non disponibile)</string>
+    <string name="mode_pcf">PCF · VP2 virtuale (svil.)</string>
+    <string name="mode_pcf_bridge">PCF · ponte TCP (svil.)</string>
     <string name="section_preview">Anteprima schermo VP2 (400 × 240)</string>
     <string name="preview_note">Ciò che il VP2 virtuale disegnerebbe ora. Solo strumento di sviluppo; nulla viene inviato all\'auto.</string>
     <string name="lang_en">EN</string>
@@ -37,6 +38,7 @@
     <string name="label_provider">Fonte di navigazione</string>
     <string name="label_transport">Trasporto</string>
     <string name="label_unit">VP2 virtuale</string>
+    <string name="label_pcf">Collegamento PCF</string>
     <string name="label_road">Strada attuale</string>
     <string name="label_next">Prossima manovra</string>
     <string name="label_distance">Distanza</string>
@@ -52,6 +54,8 @@
     <string name="value_sent">%1$d state · %2$d hello · %3$d B · %4$d richieste/min</string>
     <string name="value_errors">telefono: 410×%1$d 426×%2$d 503×%3$d 404×%4$d · unità: non validi %5$d, timeout %6$d, trasporto %7$d, dup %8$d</string>
     <string name="value_unit">%1$s · %2$s · sessioni %3$d</string>
+    <string name="value_pcf">%1$s · collegamenti %2$d (cadute %3$d) · DCC %4$d · ricevuti %5$d B, inviati %6$d B · connessioni HTTP %7$d</string>
+    <string name="value_pcf_off">non in uso</string>
     <string name="value_none">—</string>
     <string name="value_ms">%1$d ms</string>
     <string name="value_no_unit">non collegato (modalità PCF)</string>

@@ -27,6 +27,7 @@ import com.slp.navlink.Layout
 import com.slp.navlink.Maneuvers
 import com.slp.navlink.OsmAndDiag
 import com.slp.navlink.RouteStatus
+import com.slp.navlink.PcfTransport
 import com.slp.navlink.TransportKind
 import java.io.ByteArrayOutputStream
 
@@ -68,7 +69,11 @@ class MainActivity : AppCompatActivity() {
         val modes = findViewById<ChipGroup>(R.id.modeGroup)
         choice(modes, R.string.mode_simulator, engine.connection.transport.kind == TransportKind.SIMULATOR) { app.useTransport(TransportKind.SIMULATOR) }
         choice(modes, R.string.mode_loopback, engine.connection.transport.kind == TransportKind.LOOPBACK_HTTP) { app.useTransport(TransportKind.LOOPBACK_HTTP) }
-        choice(modes, R.string.mode_pcf, engine.connection.transport.kind == TransportKind.PCF) { engine.useTransport(TransportKind.PCF) }
+        // Development-only PCF modes (S0.3): SLIP/IPv4/TCP/HTTP to a virtual VP2 or to a PC simulator; never Bluetooth.
+        if (app.debuggable) {
+            choice(modes, R.string.mode_pcf, engine.connection.transport.kind == TransportKind.PCF) { app.useTransport(TransportKind.PCF) }
+            choice(modes, R.string.mode_pcf_bridge, engine.connection.transport.kind == TransportKind.PCF_BRIDGE) { app.useTransport(TransportKind.PCF_BRIDGE) }
+        }
 
         val sources = findViewById<ChipGroup>(R.id.sourceGroup)
         choice(sources, R.string.source_mock, app.currentSource == CompanionApp.Source.MOCK) { app.useSource(CompanionApp.Source.MOCK) }
@@ -108,7 +113,7 @@ class MainActivity : AppCompatActivity() {
         for (label in intArrayOf(
             R.string.label_companion, R.string.label_provider, R.string.label_osmand_app, R.string.label_osmand_link,
             R.string.label_osmand_updates, R.string.label_osmand_raw, R.string.label_transport, R.string.label_unit,
-            R.string.label_nav_status, R.string.label_road, R.string.label_next, R.string.label_distance, R.string.label_remaining,
+            R.string.label_pcf, R.string.label_nav_status, R.string.label_road, R.string.label_next, R.string.label_distance, R.string.label_remaining,
             R.string.label_sid, R.string.label_seq, R.string.label_age, R.string.label_sent, R.string.label_errors, R.string.label_rtt,
         )) {
             val row = TableRow(this)
@@ -144,7 +149,7 @@ class MainActivity : AppCompatActivity() {
     /**
      * Debug builds only: lets adb drive the screen on phones that refuse injected taps (HyperOS), e.g.
      * `am start -n com.slp.vp2companion/.MainActivity --es source osmand --es transport http --es scroll status`.
-     * Extras: source=mock|osmand, transport=sim|http, allow=true (opens OsmAnd's dialog), scroll=top|status|events.
+     * Extras: source=mock|osmand, transport=sim|http|pcf|pcfbridge, allow=true (opens OsmAnd's dialog), scroll=top|status|events.
      */
     private fun handleDebugExtras(i: Intent?) {
         if (i == null || applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
@@ -155,6 +160,8 @@ class MainActivity : AppCompatActivity() {
         when (i.getStringExtra("transport")) {
             "sim" -> app.useTransport(TransportKind.SIMULATOR)
             "http" -> app.useTransport(TransportKind.LOOPBACK_HTTP)
+            "pcf" -> app.useTransport(TransportKind.PCF)
+            "pcfbridge" -> app.useTransport(TransportKind.PCF_BRIDGE)
         }
         if (i.getStringExtra("source") != null || i.getStringExtra("transport") != null) recreate()
         if (i.getBooleanExtra("allow", false)) requestOsmAndAccess()
@@ -219,6 +226,10 @@ class MainActivity : AppCompatActivity() {
         set(R.string.label_transport, "${s.connection.transport} · ${s.connection.transportStatus}" + if (s.connection.restarts > 0) getString(R.string.value_restarts, s.connection.restarts) else "")
         set(R.string.label_unit, if (u == null) getString(R.string.value_no_unit)
             else getString(R.string.value_unit, u.link.name, u.freshness.name, s.unitCounters!!.sessionsStarted))
+        val pcf = (engine.connection.transport as? PcfTransport)?.snapshot()
+        set(R.string.label_pcf, if (pcf == null) getString(R.string.value_pcf_off) else getString(R.string.value_pcf,
+            "${pcf.state.name} · ${pcf.detail}", pcf.linksAccepted.toInt(), pcf.linkDrops.toInt(), pcf.dccAnswered.toInt(),
+            pcf.bytesIn.toInt(), pcf.bytesOut.toInt(), pcf.openHttp) + "\n${pcf.router}\n${pcf.ip}\n${pcf.slip}")
         updateOsmAnd(app.osmand.diag(s.nowMs), none)
         set(R.string.label_nav_status, if (sample == null) none else when (sample.status) {
             RouteStatus.GUIDING -> "GUIDING"
