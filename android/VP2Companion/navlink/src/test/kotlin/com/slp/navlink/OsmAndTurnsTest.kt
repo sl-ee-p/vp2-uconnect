@@ -177,4 +177,51 @@ class OsmAndProviderTest {
         assertEquals(before.sid, ep.snapshot(now + 1000).sid)
         assertEquals(before.seq + 1, ep.snapshot(now + 1000).seq)
     }
+
+    @Test
+    fun freezingTheSelectedSourceAgesTheSample() {
+        var now = 0L
+        val p = provider()
+        val sw = SwitchableProvider(p)
+        val ep = NavLinkEndpoint(sw, nowMs = now)
+        p.onRouteInfo(now, guiding)
+        ep.update(now)
+        val seq = ep.snapshot(now).seq
+        sw.frozen = true
+        assertEquals(ProviderState.FROZEN, sw.state)
+        for (i in 1..12) { now += 1000; p.onRouteInfo(now, guiding); ep.update(now) }
+        assertEquals(seq, ep.snapshot(now).seq)
+        assertTrue(ep.snapshot(now).sampleAgeMs >= 12000)
+        sw.frozen = false
+        now += 1000; p.onRouteInfo(now, guiding); ep.update(now)
+        assertEquals(seq + 1, ep.snapshot(now).seq)
+    }
+
+    @Test
+    fun osmAndEndOfRouteAsMeasured() {
+        // Sequence recorded on OsmAnd 5.4.7 (Monza, 12:01:34-12:01:42): final "C" leg, then the route vanishes at 57 m.
+        val p = provider()
+        val leg = guiding.copy(nextTurn = "C", nextDistanceM = 85, nextName = "Viale Regina Margherita di Savoia",
+            currentName = "Viale Cesare Battisti", leftDistanceM = 85, leftTimeS = 21)
+        p.onRouteInfo(1000, leg)
+        val s = p.sample(1000)!!
+        assertEquals(Maneuvers.ARRIVE, s.maneuver)
+        assertEquals(85, s.distM)
+        assertEquals("Viale Regina Margherita di Savoia", s.road)
+        p.onRouteInfo(2000, leg.copy(nextDistanceM = 58, leftDistanceM = 58))
+        assertEquals(RouteStatus.GUIDING, p.sample(2000)!!.status)
+        p.onRouteInfo(3000, OsmAndRouteInfo(false, true, 0, 0))
+        assertEquals(RouteStatus.ARRIVED, p.sample(3000)!!.status)
+        p.onRouteInfo(20000, OsmAndRouteInfo(false, true, 0, 0))
+        assertEquals(RouteStatus.ARRIVED, p.sample(20000)!!.status)
+        p.onRouteInfo(34000, OsmAndRouteInfo(false, true, 0, 0))
+        assertEquals(RouteStatus.NONE, p.sample(34000)!!.status)
+        // A "C" that is not the last leg stays STRAIGHT; stopping far from the destination is "no route", not arrival.
+        val q = provider()
+        q.onRouteInfo(0, leg.copy(nextDistanceM = 400, leftDistanceM = 5200))
+        assertEquals(Maneuvers.STRAIGHT, q.sample(0)!!.maneuver)
+        q.onRouteInfo(1000, OsmAndRouteInfo(false, true, 0, 0))
+        assertEquals(RouteStatus.NONE, q.sample(1000)!!.status)
+        assertTrue(Protocol.parse(Messages.state(1, "0000abcd", 1, 0, s.normalised(), 0)).ok)
+    }
 }

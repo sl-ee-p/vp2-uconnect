@@ -86,8 +86,8 @@ remaining time/distance exist **only** in `getAppInfo()`, i.e. they need the "lo
 
 | NavLink field | Source | Rule |
 |---|---|---|
-| `st` | both | `RECALCULATING` for 3 s after a callback with `OFFR`; `NONE` when `destinationLocation == null`; `NO_POSITION` when a route exists but `lastKnownLocation == null`; `ARRIVED` when a route exists, there is no next turn and `leftDistance == 0`; otherwise `GUIDING` |
-| `man` | `turnInfo.next_turn_type` (string, has the exit) | table below; when the bundle has no next turn but distance remains: `ARRIVE` (18) with `dist = leftDistance` |
+| `st` | both | `RECALCULATING` for 3 s after a callback with `OFFR`; `NO_POSITION` when a route exists but `lastKnownLocation == null`; **`ARRIVED`** (held 30 s) when the route disappears within 2 s of a guiding reading with `leftDistance` ≤ 150 m (*measured: OsmAnd 5.4.7 clears the route at ≈ 57 m from the destination; `leftDistance` never reaches 0*), or when a route reports `leftDistance == 0`; `NONE` when `destinationLocation == null` otherwise; else `GUIDING` |
+| `man` | `turnInfo.next_turn_type` (string, has the exit) | table below. **Destination leg:** OsmAnd's last instruction is `C` with `next_turn_distance` = `leftDistance` (measured) → `ARRIVE` (18) when they differ by ≤ 10 m. **Gaps:** for about one poll after each passed turn the bundle has no next turn (measured); such a gap keeps the previous sample, and only a gap lasting ≥ 3 s is treated as the last leg (`ARRIVE`, `dist = leftDistance`) |
 | `dist` | callback `distanceTo` if it is newer than the last `getAppInfo` and refers to the same turn type, else `next_turn_distance` | m |
 | `road` | `turnInfo.next_turn_name` | OsmAnd's formatted name (`ref` + name + destination); sanitised/truncated to 64 code points by the existing writer |
 | `cur` | `turnInfo.current_turn_name` | street of the direction currently followed |
@@ -122,8 +122,9 @@ and an explicit "navigation active/paused" flag (inferred from `destinationLocat
 location (foreground or background), no notifications permission, no Bluetooth, no new runtime permission. Why the foreground service is
 genuinely needed (CONFIRMED on the test phone): with OsmAnd in front, the companion became a cached app and Android froze it; OsmAnd's
 `updateNavigationInfo` is a **synchronous** binder call, and the system killed the frozen companion for it
-(`am_kill … Sync transaction while frozen`, 11:25:48). With `CompanionService` (type `specialUse`, only while the OsmAnd source is selected,
-stopped when switching back to the mock route, `START_NOT_STICKY`) the companion ran in the background for the rest of the session with no kill.
+(`am_kill … Sync transaction while frozen`, twice: 11:22:27 and 11:25:48). With `CompanionService` (type `specialUse`, only while the OsmAnd source is
+selected, stopped when switching back to the mock route, `START_NOT_STICKY`) the companion was never killed again in ≈ 40 min of navigation with OsmAnd
+in front; the only later kills were my reinstalls (longest uninterrupted background run 21 min).
 The PCF transport will later need `connectedDevice` instead (doc 39). Without `POST_NOTIFICATIONS` Android 13+ hides the notification from the shade;
 the service still runs.
 

@@ -7,7 +7,7 @@ open questions: [docs/46](../../docs/46-phase-S0-open-questions.md); OsmAnd inte
 
 ```sh
 export JAVA_HOME=$HOME/dev/jdk17
-./gradlew --offline :navlink:testDebugUnitTest   # 46 JVM tests (cross-checks need python3, mono, mcs)
+./gradlew --offline :navlink:testDebugUnitTest   # 48 JVM tests (cross-checks need python3, mono, mcs)
 ./gradlew --offline :app:assembleDebug           # debug APK, version 0.2.0
 ./gradlew --offline :app:lintDebug
 ```

@@ -28,7 +28,8 @@ class CompanionApp : Application() {
         private set
     lateinit var engine: CompanionEngine
         private set
-    private lateinit var source: SwitchableProvider
+    lateinit var source: SwitchableProvider
+        private set
 
     val currentSource get() = if (source.current === osmand) Source.OSMAND else Source.MOCK
 

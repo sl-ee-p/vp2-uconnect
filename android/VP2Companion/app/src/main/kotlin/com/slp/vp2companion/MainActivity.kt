@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
 
         val faults = findViewById<ChipGroup>(R.id.faultGroup)
         val f = engine.faults
-        toggle(faults, R.string.fault_freeze) { provider.setFrozen(it) }
+        toggle(faults, R.string.fault_freeze) { app.source.frozen = it }
         toggle(faults, R.string.fault_link_down) { f.linkDown = it }
         toggle(faults, R.string.fault_blackhole) { f.blackhole = it }
         toggle(faults, R.string.fault_replay) { f.replay = it }
