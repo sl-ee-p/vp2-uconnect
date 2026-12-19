@@ -4,6 +4,9 @@ Engineering estimates for 400×240 projection at 5/10/15/20 fps. Tool: `tools/fr
 6/6 pass). **Nothing here was measured on a head unit or over the car's Bluetooth.** Image sizes were measured on a PC with Pillow 13.0 on
 our own images. Link figures are assumptions derived from the STATIC UART evidence (doc 37 §3). Legend: doc 34 §0.
 
+> **Correction (Phase S0.2):** the UART ceiling used in this document (46/92 KB/s from `460800/921600,N,8,1`) rests on strings that belong to
+> the SDARS radio driver (doc 49 §8). The Bluetooth UART rate is UNKNOWN; treat every Bluetooth throughput figure below as unsupported until measured (S3).
+
 ## 1. Raw numbers
 
 - 400×240 = 96,000 px. Uncompressed RGB565 = **192,000 B** per frame; at 10 fps = 1.9 MB/s, i.e. 20–70× the link. Compression is mandatory.

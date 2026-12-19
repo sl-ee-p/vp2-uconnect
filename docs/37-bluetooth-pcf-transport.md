@@ -30,6 +30,11 @@ gateway and `/app/properties` conventions suggest the same framing (INF, doc 19)
 
 ## 3. The bandwidth ceiling (STATIC + INF, new in Phase AA)
 
+> **Correction (Phase S0.2, doc 49 §8):** the `460800,N,8,1` / `921600,N,8,1` strings belong to the SiriusXM (SDARS) radio driver, not to
+> Bluetooth. The BT transport boots at 115200 and switches to a registry-defined rate that is not in the package. The ceiling below is
+> **withdrawn**: the Bluetooth UART rate and PCF throughput are UNKNOWN. Also §1: framing is now shown to be **SLIP** (RASENTRY `RASFP_Slip`).
+
+
 - The OS image contains `HCI:h4:…` (H4 UART transport) and exactly two serial configuration strings, **`460800,N,8,1`** and **`921600,N,8,1`**
   (STATIC). With 8N1 each byte costs 10 line bits, so the controller link carries at most **46.1 KB/s or 92.2 KB/s** in each direction. Which
   rate is used is UNK. That they configure the BT UART is INF (they could belong to another port).
