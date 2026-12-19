@@ -3,7 +3,7 @@
 Research project: can custom software run on the original Continental **Uconnect VP2 5-inch** head unit
 (spare unit from a 2016 Alfa Romeo Giulietta, non-nav, EURO)?
 
-**Status (2026-12-19): Phase S0.2 done — OsmAnd 5.5.4 → NavLink validated on the owner's main phone (HyperOS 3.0), incl. a 33-min screen-off run in deep Doze without a kill (docs 50–51); offline analysis shows the 12.x PCF link is RFCOMM (unit = client) + **SLIP** + IPv4 to 192.168.1.1, with an offline PCF simulator (doc 49)**
+**Status (2026-12-19): Phase S0.3 done (offline) — Kotlin phone-side PCF link: SLIP + own minimal IPv4/TCP + PCF HTTP contract + NavLink integration, VP2 Companion 0.3.0 with debug-only PCF modes; cross-checked against the Python simulator and the C# client (docs 53–55). Not tested on the unit; emulator run of 0.3.0 pending.**
 
 ## Where to start
 
@@ -48,7 +48,10 @@ Research project: can custom software run on the original Continental **Uconnect
 | [docs/50-phase-S0.2-main-phone-validation.md](docs/50-phase-S0.2-main-phone-validation.md) | S0.2 main-phone validation: OsmAnd 5.5.4 access, method, test list |
 | [docs/51-phase-S0.2-test-results.md](docs/51-phase-S0.2-test-results.md) | S0.2 results: navigation/recovery tests, 5.4.7 vs 5.5.4, HyperOS screen-off run, suites |
 | [docs/52-phase-S0.2-open-questions.md](docs/52-phase-S0.2-open-questions.md) | S0.2 open questions (DCC, TCP, UART rate, calls, host reactions, long background runs) |
-| [android/VP2Companion/](android/VP2Companion/README.md) | Android companion code (Kotlin): `navlink` core + `app` |
+| [docs/53-slip-transport-design.md](docs/53-slip-transport-design.md) | S0.3: SLIP codec and network-layer choice (own minimal IPv4/TCP) with limitations |
+| [docs/54-phone-side-pcf-implementation.md](docs/54-phone-side-pcf-implementation.md) | S0.3: phone-side PCF modules, DCC, HTTP contract, x-pcf-code evidence, Android dev modes, open questions |
+| [docs/55-s0.3-test-results.md](docs/55-s0.3-test-results.md) | S0.3 results: 111 Kotlin tests, cross-checks with Python and C#, sustained run, not-verified list |
+| [android/VP2Companion/](android/VP2Companion/README.md) | Android companion code (Kotlin): `pcf` link stack + `navlink` core + `app` |
 | [navlink/](navlink/README.md) | NavLink code: portable core, tests, simulator, mock-ups |
 | [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (compiles with `mcs`, never run) |
 | [build/PLUG_HelloApp/](build/PLUG_HelloApp/) | Generated descriptor + icons (own data; not an installer) |

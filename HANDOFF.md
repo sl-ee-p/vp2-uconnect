@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-19, end of Phase S0.2)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-19, end of Phase S0.3)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -80,7 +80,15 @@
   **Correction:** the `460800/921600,N,8,1` strings are the SDARS radio driver's; BT UART boots at 115200 and uses a registry rate not in the package → the docs 37/40 ceiling is withdrawn (notes added to docs 34/37/40/43/46). Gap found: the future PCF HTTP layer must normalise absolute-form targets before `NavLinkEndpoint.handle`.
   **Offline simulator** `tools/pcf_sim.py` (SLIP/IPv4/TCP/HTTP both ends, virtual clock, unchanged Python NavLink phone) + 23 tests. Suites: Kotlin 48, C# 46, Python 24, tools 32 (+2 skipped); lint 0 errors; HelloApp hash unchanged. Raw logs `~/research/vp2/s02/` (outside the project).
 
+- **Phase S0.3 (2026-12-19; offline only, no car/VP2/Bluetooth; [docs/53–55](docs/53-slip-transport-design.md)), commits bb30b20..c75fea5 (local, no remote): Kotlin phone-side PCF link. VP2 Companion 0.3.0.**
+  New pure-Kotlin module `:pcf`: RFC 1055 SLIP codec; **own minimal IPv4/ICMP/TCP** (choice + limits in doc 53: VpnService/TUN, lwIP/JNI and JVM libraries rejected); HTTP/1.1 (keep-alive, pipelining, bounds); PCF router (absolute-form targets, `/app/properties` XML, `gps=1` → NO_GPS, upstream → 502, `/navlink/…` → unchanged endpoint); configurable DCC answer (`CLIENT` → `CLIENTSERVER` before the first SLIP END, or OFF); link seam (`ByteLink`/`LinkAcceptor`, in-memory pipe with faults, 127.0.0.1 TCP bridge); `VirtualVp2` unit side for tests/dev.
+  **New static evidence:** `CheckServiceHandler` tests `x-pcf-code` with `IsNullOrEmpty` first, so an absent header is fine; ACL errors come from 302/303/304 (HTTP 200) or 403 + 909/302/303/304. The phone therefore sends no `x-pcf-code`, and the config refuses those values. `tools/pcf_sim.py` no longer invents `500`.
+  `navlink`: `PcfTransport` replaces the S0 placeholder, `PcfUnitChannel`, engine modes `PCF` (virtual VP2 over the full stack) and `PCF_BRIDGE` (port 8766); app: both are **debug-only** chips, with a PCF status row (EN/IT) and VP2S log fields. `pcf_sim.py --connect/--serve/--slip-vectors`.
+  **Tests: Kotlin 111 (`:pcf` 49, `:navlink` 62), C# 46, Python NavLink 24, tools 34 (+2 skipped); lint 0 errors.** Cross-checks: SLIP byte-identical to Python; Python VP2 → Kotlin phone (with/without DCC) all checks true; Kotlin VP2 → Python phone; C# reference client as the unit over Kotlin PCF with a drop + restart: 0 invalid. 30 virtual min: ≈ 690 B/s on the link, 0 retransmissions. NavLink protocol/C#/Python NavLink code unchanged.
+
 ## Not verified / not done
+
+- **Phase S0.3:** **0.3.0 not run on the emulator or a phone** (stopped at the owner's request after build + lint; DoD device step open: install a fresh debug APK on the emulator, exercise both PCF chips, IT layout, then `adb forward tcp:8766 tcp:8766` + `python3 tools/pcf_sim.py --connect 127.0.0.1:8766 --seconds 30`). Nothing tested against the VP2: DCC, CE TCP behaviour, absolute-form request line, host reaction to the neutral `/app/properties` values and to refusals, RFCOMM/HFP coexistence, throughput all UNK. **No compatibility with the real unit is claimed.**
 
 - **Phase S0.2:** hours-long background run and a run without adb/Wi-Fi activity; real driving (OFFR); 5.5.4 direction-only fallback (both groups granted); no Bluetooth/RFCOMM/PCF on the phone; DCC handshake, CE TCP parameters, BT UART rate, PCF throughput and voice-call effect unknown (doc 52). Companion version not bumped (no app change).
 - **Phase S0.1:** OsmAnd 5.5.4 navigation data not received (permission dialog unanswered; Tests C–E on 5.4.7 only); OFFR/recalculating not produced by the simulated route (unit tests only); Doze/screen-off, HyperOS background killing and battery use untested; direction-only fallback (no "location" group) untested on a device; still no Bluetooth/PCF.
@@ -103,6 +111,8 @@
 - Reference repo clone (read-only): `/home/sleep/research/vp2/repo/eu5/`; forum captures: `/home/sleep/research/vp2/forum/`.
 
 ## Next action (needs the owner's decision)
+
+-11. **(Phase S0.3)** First finish the open DoD step above (emulator run of 0.3.0, about 30 min, no new code expected). Then the smallest next milestone is **S0.4, the Android RFCOMM server on a phone, with no car**. Needs a **separate approval**: add a Bluetooth `LinkAcceptor` (UUID 2AA1B750, secure socket, `BLUETOOTH_CONNECT`, connectedDevice FGS) to the test phone, and drive it from a PC Bluetooth RFCOMM client running `pcf_sim.py`'s unit side. This answers B8 and measures raw RFCOMM throughput. Car/VP2 contact (S1–S3) stays closed.
 
 -10. **(Phase S0.2)** Next smallest useful milestone: **S0.3 phone-side PCF endpoint, off-car** — a Kotlin `PcfTransport` core (SLIP codec, minimal IPv4/TCP server at 192.168.1.1:80, absolute-form HTTP routing to the unchanged `NavLinkEndpoint`, `/app/properties` answers, DCC answer), unit-tested in the JVM and cross-checked byte-for-byte against `tools/pcf_sim.py` acting as the virtual VP2. Optional extension, only with a separate approval: open the RFCOMM server on the test phone and connect from a PC Bluetooth client running the simulator's unit side (still no car). Device stages S1–S3 remain closed.
 -9. **(Phase S0.1)** Next smallest useful milestone: **S0.2 background and 5.5 check** — (a) on the main phone answer OsmAnd 5.5's dialog once (Navigation + My Position) and repeat Test C there; (b) a 30–60 min screen-off/Doze run on the test phone with the foreground service, checking for kills and data age; (c) decide whether lanes go into NavLink v1 as an optional field (doc 46 Q3). In parallel, still off-device: static `CVTOPCF*` study for SLIP vs PPP (doc 46 Q1). Device stages S1–S3 remain closed.

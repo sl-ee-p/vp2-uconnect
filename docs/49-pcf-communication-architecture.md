@@ -1,5 +1,7 @@
 # 49 — PCF communication architecture (Phase S0.2, offline)
 
+> **S0.3 update:** the phone side is now implemented in Kotlin (docs 53–55). New static fact: the host tests `x-pcf-code` with `IsNullOrEmpty` before comparing, so an absent header is fine; the simulator no longer sends an assumed `500` on refusals (doc 54 §4).
+
 Phase S0.2 Track B (2026-12-19). Static analysis of the **12.00.24.01** package only: native CE binaries disassembled with capstone
 (ARMv4, read-only, nothing executed), managed assemblies read with the project's IL tools, registry import files read as text. No car,
 no VP2, no Bluetooth, no PCF traffic. The 13.x reference (`moppeeer/enhance-uconnect-5`, AGPL-3.0) was **read only** for comparison;
