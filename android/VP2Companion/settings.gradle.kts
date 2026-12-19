@@ -14,6 +14,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "VP2Companion"
+include(":pcf")
 include(":navlink")
 include(":app")
 include(":osmand-api")
