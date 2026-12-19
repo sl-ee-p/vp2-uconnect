@@ -3,7 +3,7 @@
 Research project: can custom software run on the original Continental **Uconnect VP2 5-inch** head unit
 (spare unit from a 2016 Alfa Romeo Giulietta, non-nav, EURO)?
 
-**Status (2026-12-19): Phase S0.3 done (offline) — Kotlin phone-side PCF link: SLIP + own minimal IPv4/TCP + PCF HTTP contract + NavLink integration, VP2 Companion 0.3.0 with debug-only PCF modes; cross-checked against the Python simulator and the C# client (docs 53–55). Not tested on the unit; emulator run of 0.3.0 pending.**
+**Status (2026-12-19): Phase S0.3 done (offline) — Kotlin phone-side PCF link: SLIP + own minimal IPv4/TCP + PCF HTTP contract + NavLink integration, VP2 Companion 0.3.0 with debug-only PCF modes; cross-checked against the Python simulator and the C# client (docs 53–55). Not tested on the unit. Emulator verification (S0.3-V, doc 56): **FAIL** — PCF-mode deadlock (D1), fix planned as S0.3.1.**
 
 ## Where to start
 

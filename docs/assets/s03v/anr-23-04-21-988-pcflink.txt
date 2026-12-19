@@ -1,0 +1,18 @@
+"pcf-link" daemon prio=5 tid=27 Blocked
+  at com.slp.navlink.ConnectionManager.handler$lambda$1(Engine.kt:66)
+  - waiting to lock <0x0d5ba964> (a com.slp.navlink.ConnectionManager) held by thread 1
+  at com.slp.navlink.ConnectionManager$$ExternalSyntheticLambda0.handle(D8$$SyntheticClass:0)
+  at com.slp.navlink.PcfTransport.start$lambda$3(Transport.kt:207)
+  at com.slp.navlink.PcfTransport$$ExternalSyntheticLambda1.handle(D8$$SyntheticClass:0)
+  at com.slp.pcf.PcfRouter.local(Pcf.kt:135)
+  at com.slp.pcf.PcfRouter.handle(Pcf.kt:122)
+  - locked <@addr=0x224bec8> (a com.slp.pcf.PcfRouter)
+  at com.slp.pcf.PcfLinkSession$1$1.invoke(Pcf.kt:226)
+  at com.slp.pcf.PcfLinkSession$1$1.invoke(Pcf.kt:226)
+  at com.slp.pcf.HttpServerConnection.step(Http.kt:146)
+  at com.slp.pcf.PcfLinkSession.serve(Pcf.kt:269)
+  at com.slp.pcf.PcfLinkSession.onBytes(Pcf.kt:250)
+  at com.slp.pcf.PcfLinkService.loop(Link.kt:237)
+  - locked <0x076446f7> (a com.slp.pcf.PcfLinkService)
+  at com.slp.pcf.PcfLinkService.$r8$lambda$gz1RyBx81siK3MKMJ8MgNTGd7SY(unavailable:0)
+  at com.slp.pcf.PcfLinkService$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)

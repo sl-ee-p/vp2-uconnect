@@ -1,0 +1,10 @@
+"main" prio=5 tid=1 Blocked
+  at com.slp.pcf.PcfLinkService.snapshot(unavailable:2)
+  - waiting to lock <0x076446f7> (a com.slp.pcf.PcfLinkService) held by thread 27
+  at com.slp.navlink.PcfTransport.getStatus(Transport.kt:192)
+  at com.slp.navlink.ConnectionManager.snapshot(Engine.kt:109)
+  - locked <0x0d5ba964> (a com.slp.navlink.ConnectionManager)
+  at com.slp.navlink.CompanionEngine.snapshot(Engine.kt:209)
+  - locked <0x04fbc7cd> (a com.slp.navlink.CompanionEngine)
+  at com.slp.navlink.CompanionEngine.snapshot$default(Engine.kt:207)
+  at com.slp.vp2companion.MainActivity$refresh$1.run(MainActivity.kt:56)
