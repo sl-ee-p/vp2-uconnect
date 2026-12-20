@@ -29,6 +29,7 @@ import com.slp.navlink.OsmAndDiag
 import com.slp.navlink.RouteStatus
 import com.slp.navlink.PcfTransport
 import com.slp.navlink.TransportKind
+import com.slp.pcf.DccMode
 import java.io.ByteArrayOutputStream
 
 /** Diagnostic UI: mode, VP2 preview, route controls, fault injection, status and events. */
@@ -122,6 +123,13 @@ class MainActivity : AppCompatActivity() {
         toggle(faults, R.string.fault_corrupt) { f.corrupt = it }
         toggle(faults, R.string.fault_busy) { engine.endpoint.busyRetryMs = if (it) 2000 else -1 }
         action(faults, getString(R.string.fault_restart)) { engine.restartSession() }
+        // S0.4.1, debug builds only: whether the phone answers the DCC handshake. Applies to the NEXT PCF link (an
+        // active link keeps its mode); the PCF status row shows both.
+        if (app.debuggable) chip(faults, getString(R.string.dcc_toggle), true).apply {
+            tag = "dcc"
+            isChecked = engine.pcfDccMode == DccMode.ANSWER_BEFORE_FRAMING
+            setOnCheckedChangeListener { _, on -> app.setDccAnswer(on) }
+        }
 
         val table = findViewById<TableLayout>(R.id.statusTable)
         for (label in intArrayOf(
@@ -164,7 +172,7 @@ class MainActivity : AppCompatActivity() {
      * Debug builds only: lets adb drive the screen on phones that refuse injected taps (HyperOS), e.g.
      * `am start -n com.slp.vp2companion/.MainActivity --es source osmand --es transport http --es scroll status`.
      * Extras: source=mock|osmand, transport=sim|http|pcf|pcfbridge|pcfbt, allow=true (opens OsmAnd's dialog), scroll=top|status|events,
-     * bttest=on|off (S0.4 raw RFCOMM throughput server, tools/rfcomm_throughput.py).
+     * bttest=on|off (S0.4 raw RFCOMM throughput server, tools/rfcomm_throughput.py), dcc=on|off (S0.4.1, next PCF link).
      */
     private fun handleDebugExtras(i: Intent?) {
         if (i == null || applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
@@ -179,11 +187,15 @@ class MainActivity : AppCompatActivity() {
             "pcfbridge" -> app.useTransport(TransportKind.PCF_BRIDGE)
             "pcfbt" -> useBluetooth()
         }
+        when (i.getStringExtra("dcc")) {
+            "on" -> app.setDccAnswer(true)
+            "off" -> app.setDccAnswer(false)
+        }
         when (i.getStringExtra("bttest")) {
             "on" -> app.throughputTest(true)
             "off" -> app.throughputTest(false)
         }
-        if (i.getStringExtra("source") != null || i.getStringExtra("transport") != null) recreate()
+        if (i.getStringExtra("source") != null || i.getStringExtra("transport") != null || i.getStringExtra("dcc") != null) recreate()
         if (i.getBooleanExtra("allow", false)) requestOsmAndAccess()
         val scroll = findViewById<ScrollView>(R.id.scroll)
         when (i.getStringExtra("scroll")) {
@@ -232,6 +244,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun dccLabel(m: DccMode) = getString(if (m == DccMode.OFF) R.string.dcc_off else R.string.dcc_answer)
+
     private fun update(s: EngineSnapshot) {
         val u = s.unit
         if (u != null) {
@@ -249,7 +263,9 @@ class MainActivity : AppCompatActivity() {
         val pcf = (engine.connection.transport as? PcfTransport)?.snapshot()
         set(R.string.label_pcf, if (pcf == null) getString(R.string.value_pcf_off) else getString(R.string.value_pcf,
             "${pcf.state.name} · ${pcf.detail}", pcf.linksAccepted.toInt(), pcf.linkDrops.toInt(), pcf.dccAnswered.toInt(),
-            pcf.bytesIn.toInt(), pcf.bytesOut.toInt(), pcf.openHttp) + "\n${pcf.router}\n${pcf.ip}\n${pcf.slip}")
+            pcf.bytesIn.toInt(), pcf.bytesOut.toInt(), pcf.openHttp) +
+            "\n" + getString(R.string.value_dcc, pcf.sessionDcc?.let(::dccLabel) ?: "—", dccLabel(pcf.nextDcc)) +
+            "\n${pcf.router}\n${pcf.ip}\n${pcf.slip}")
         updateOsmAnd(app.osmand.diag(s.nowMs), none)
         set(R.string.label_nav_status, if (sample == null) none else when (sample.status) {
             RouteStatus.GUIDING -> "GUIDING"

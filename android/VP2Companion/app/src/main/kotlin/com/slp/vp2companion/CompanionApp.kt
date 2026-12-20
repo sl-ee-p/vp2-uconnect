@@ -9,11 +9,13 @@ import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.core.content.edit
 import com.slp.navlink.CompanionEngine
 import com.slp.navlink.MockRouteProvider
 import com.slp.navlink.OsmAndProvider
 import com.slp.navlink.SwitchableProvider
 import com.slp.navlink.TransportKind
+import com.slp.pcf.DccMode
 import java.time.LocalTime
 
 /**
@@ -56,6 +58,8 @@ class CompanionApp : Application() {
             val adapter = getSystemService(BluetoothManager::class.java)?.adapter ?: throw java.io.IOException("no Bluetooth adapter")
             BluetoothLinkAcceptor(adapter)
         }
+        // S0.4.1 DCC toggle: debug builds only, restored from prefs; release builds always answer (the tested default).
+        if (debuggable && !prefs.getBoolean("dcc_answer", true)) engine.pcfDccMode = DccMode.OFF
         // PCF modes are development-only: restored in debug builds only.
         useTransport(if (saved in PCF_MODES) { if (debuggable) saved else TransportKind.SIMULATOR } else saved)
         val savedSource = prefs.getString("source", Source.MOCK.name)
@@ -78,7 +82,7 @@ class CompanionApp : Application() {
                 " sid=${s.endpoint.sid} seq=${s.endpoint.seq} age=${s.endpoint.sampleAgeMs} tr=${s.connection.transport}" +
                 " unit=${u?.link}/${u?.freshness}/sid=${u?.sid}/seq=${u?.state?.seq}/age=${u?.dataAgeMs} inv=${s.unitCounters?.invalid} sess=${s.unitCounters?.sessionsStarted}" +
                 ((engine.connection.transport as? com.slp.navlink.PcfTransport)?.snapshot()?.let { p ->
-                    " pcf=${p.state}/links=${p.linksAccepted}/drops=${p.linkDrops}/dcc=${p.dccAnswered}/in=${p.bytesIn}/out=${p.bytesOut} [${p.router}] [${p.ip}]"
+                    " pcf=${p.state}/links=${p.linksAccepted}/drops=${p.linkDrops}/dcc=${p.dccAnswered}/dccmode=${p.sessionDcc}->${p.nextDcc}/in=${p.bytesIn}/out=${p.bytesOut} [${p.router}] [${p.ip}]"
                 } ?: ""))
             ui.postDelayed(this, 1000)
         }
@@ -87,8 +91,16 @@ class CompanionApp : Application() {
     /** Transport choice survives restarts (the PCF development modes only in debug builds, see onCreate). */
     fun useTransport(kind: TransportKind) {
         engine.useTransport(kind)
-        getSharedPreferences("companion", MODE_PRIVATE).edit().putString("transport", kind.name).apply()
+        getSharedPreferences("companion", MODE_PRIVATE).edit { putString("transport", kind.name) }
         updateService()
+    }
+
+    /** S0.4.1 debug toggle; takes effect on the next PCF link (see CompanionEngine.pcfDccMode). */
+    fun setDccAnswer(on: Boolean) {
+        if (!debuggable) return
+        engine.pcfDccMode = if (on) DccMode.ANSWER_BEFORE_FRAMING else DccMode.OFF
+        engine.diagnostics.log(engine.clock.nowMs(), "DCC answer ${if (on) "on" else "off"} (from the next PCF link)")
+        getSharedPreferences("companion", MODE_PRIVATE).edit { putBoolean("dcc_answer", on) }
     }
 
     fun hasBluetoothPermission() = Build.VERSION.SDK_INT < 31 ||
@@ -137,6 +149,6 @@ class CompanionApp : Application() {
         }
         updateService()
         engine.diagnostics.log(engine.clock.nowMs(), "source ${s.name.lowercase()}")
-        getSharedPreferences("companion", MODE_PRIVATE).edit().putString("source", s.name).apply()
+        getSharedPreferences("companion", MODE_PRIVATE).edit { putString("source", s.name) }
     }
 }

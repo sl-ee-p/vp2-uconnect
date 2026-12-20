@@ -3,6 +3,7 @@
 // run() wraps it in a background loop for the app.
 package com.slp.navlink
 
+import com.slp.pcf.DccMode
 import com.slp.pcf.LinkAcceptor
 import com.slp.pcf.PipeAcceptor
 import com.slp.pcf.TcpLinkAcceptor
@@ -175,6 +176,12 @@ class CompanionEngine(
     @Volatile var bluetoothAcceptor: (() -> LinkAcceptor)? = null
 
     /**
+     * S0.4.1 debug toggle: whether the phone answers the DCC CLIENT/CLIENTSERVER exchange. Read by every PCF transport
+     * when a NEW link starts; a link already up keeps its mode until it drops. Default = the tested behaviour (answer).
+     */
+    @Volatile var pcfDccMode: DccMode = DccMode.ANSWER_BEFORE_FRAMING
+
+    /**
      * Switch transport. The virtual VP2 is attached for SIMULATOR, LOOPBACK_HTTP and PCF when [virtualUnit] is true.
      * PCF_BRIDGE waits for an external unit simulator on 127.0.0.1:[pcfBridgePort] (tools/pcf_sim.py --connect);
      * PCF_BLUETOOTH waits on the RFCOMM server from [bluetoothAcceptor] (tools/pcf_sim.py --rfcomm).
@@ -197,17 +204,17 @@ class CompanionEngine(
             }
             TransportKind.PCF -> {
                 val acceptor = PipeAcceptor()
-                val t = PcfTransport({ acceptor }, clock = clock).also { it.onEvent = { e -> diagnostics.log(clock.nowMs(), e) } }
+                val t = PcfTransport({ acceptor }, clock = clock, dccMode = { pcfDccMode }).also { it.onEvent = { e -> diagnostics.log(clock.nowMs(), e) } }
                 connection.use(t)
                 if (virtualUnit) unit = VirtualUnit(NavLinkClient(), PcfUnitChannel(VirtualVp2(Vp2Config(hostPoll = true)), acceptor, faults, clock::nowMs))
             }
             TransportKind.PCF_BLUETOOTH -> connection.use(
                 PcfTransport({ bluetoothAcceptor?.invoke() ?: throw java.io.IOException("Bluetooth not available") },
-                    kind = TransportKind.PCF_BLUETOOTH, clock = clock)
+                    kind = TransportKind.PCF_BLUETOOTH, clock = clock, dccMode = { pcfDccMode })
                     .also { it.onEvent = { e -> diagnostics.log(clock.nowMs(), e) } },
             )
             TransportKind.PCF_BRIDGE -> connection.use(
-                PcfTransport({ TcpLinkAcceptor(pcfBridgePort) }, kind = TransportKind.PCF_BRIDGE, clock = clock)
+                PcfTransport({ TcpLinkAcceptor(pcfBridgePort) }, kind = TransportKind.PCF_BRIDGE, clock = clock, dccMode = { pcfDccMode })
                     .also { it.onEvent = { e -> diagnostics.log(clock.nowMs(), e) } },
             )
         }

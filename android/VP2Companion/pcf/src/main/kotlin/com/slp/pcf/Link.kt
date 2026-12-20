@@ -168,6 +168,9 @@ data class PcfServiceSnapshot(
     val router: String,
     val openHttp: Int,
     val httpErrors: Long,
+    /** DCC mode of the active link (null: no link) and the mode the next link will use (S0.4.1). */
+    val sessionDcc: DccMode? = null,
+    val nextDcc: DccMode = DccMode.ANSWER_BEFORE_FRAMING,
 )
 
 /**
@@ -182,7 +185,10 @@ class PcfLinkService(
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val random: Random = Random.Default,
     private val tickMs: Int = 10,
+    /** Read once per accepted link (S0.4.1): a changed setting applies from the next link, never mid-session. */
+    private val linkConfig: () -> PcfConfig = { config },
 ) {
+    @Volatile private var sessionDcc: DccMode? = null
     @Volatile var state = PcfLinkState.STOPPED
         private set
     @Volatile private var detail = ""
@@ -248,7 +254,9 @@ class PcfLinkService(
     private fun begin(l: ByteLink) {
         link = l
         accepted++
-        val s = PcfLinkSession(config, router, random) { bytes ->
+        val cfg = linkConfig()
+        sessionDcc = cfg.dccMode
+        val s = PcfLinkSession(cfg, router, random) { bytes ->
             try { l.write(bytes) } catch (e: IOException) { /* the read side notices the drop */ }
         }
         session = s
@@ -269,6 +277,7 @@ class PcfLinkService(
         try { link?.close() } catch (_: IOException) {}
         link = null
         session = null
+        sessionDcc = null
         if (running) { state = PcfLinkState.LISTENING; detail = acceptor.description }
     }
 
@@ -281,6 +290,7 @@ class PcfLinkService(
             pastDcc + (s?.stats?.dccAnswered ?: 0), pastIn + (s?.stats?.bytesIn ?: 0), pastOut + (s?.stats?.bytesOut ?: 0),
             last?.slip?.stats?.toString() ?: "", last?.ip?.stats?.toString() ?: "", router.stats.toString(),
             s?.openHttpConnections ?: 0, pastHttpErr + (s?.stats?.httpErrors ?: 0),
+            sessionDcc, linkConfig().dccMode,
         )
     }
 }

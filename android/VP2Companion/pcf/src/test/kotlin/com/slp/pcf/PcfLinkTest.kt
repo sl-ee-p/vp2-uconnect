@@ -342,4 +342,16 @@ class PcfLinkTest {
         assertEquals(200, h.fetch(nav + "x").status)
         assertFalse(h.session.slip.badEscape == BadEscapePolicy.DROP_FRAME)
     }
+
+    @Test
+    fun withDccChangesOnlyTheDccMode() {
+        val c = PcfConfig(httpPort = 8080, dccRequest = "X", dccResponse = "Y", gpsAnswer = "G", refusalStatus = 503,
+            refusalPcfCode = "7", slipMaxFrame = 777)
+        val off = c.withDcc(DccMode.OFF)
+        org.junit.Assert.assertEquals(DccMode.OFF, off.dccMode)
+        org.junit.Assert.assertSame(c, c.withDcc(c.dccMode))
+        org.junit.Assert.assertEquals(listOf(8080, "X", "Y", "G", 503, "7", 777, c.properties, c.ip, c.badEscape, c.phoneAddr),
+            listOf(off.httpPort, off.dccRequest, off.dccResponse, off.gpsAnswer, off.refusalStatus, off.refusalPcfCode,
+                off.slipMaxFrame, off.properties, off.ip, off.badEscape, off.phoneAddr))
+    }
 }

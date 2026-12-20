@@ -91,6 +91,64 @@ class PcfCrossImplementationTest {
         }
     }
 
+    /**
+     * S0.4.1 DCC toggle through the engine, with the Python unit over the bridge: the mode is read when a link starts,
+     * a change during a link does not touch that link, and each reconnect picks up the current setting.
+     */
+    @Test
+    fun dccToggleAppliesPerNewLinkOnly() {
+        assumeTrue("python3 not found", Repo.which("python3"))
+        val provider = MockRouteProvider(speedup = 5.0).also { it.start(MonoClock.SYSTEM.nowMs()) }
+        val e = CompanionEngine(provider)
+        val free = java.net.ServerSocket(0).use { it.localPort }
+        e.useTransport(TransportKind.PCF_BRIDGE, pcfBridgePort = free)
+        e.run(20)
+        val t = e.connection.transport as PcfTransport
+        fun unit(seconds: Int, dcc: Boolean): Pair<Int, String> {
+            val args = mutableListOf("python3", "-I", sim.path, "--connect", "127.0.0.1:$free", "--seconds", "$seconds")
+            if (!dcc) args += "--no-dcc"
+            return run(*args.toTypedArray())
+        }
+        try {
+            assertEquals(com.slp.pcf.DccMode.ANSWER_BEFORE_FRAMING, t.snapshot()!!.nextDcc)
+            // 1. Default: answer. Switched off DURING the link: that link keeps answering, the next one will not.
+            var midLink: com.slp.pcf.PcfServiceSnapshot? = null
+            val flip = Thread {
+                val end = System.currentTimeMillis() + 20_000
+                while (t.snapshot()?.sessionDcc == null && System.currentTimeMillis() < end) Thread.sleep(10)
+                Thread.sleep(1500)
+                e.pcfDccMode = com.slp.pcf.DccMode.OFF
+                Thread.sleep(200)
+                midLink = t.snapshot()
+            }.apply { start() }
+            val (c1, o1) = unit(6, dcc = true)
+            flip.join(30_000)
+            assertEquals(o1, 0, c1)
+            assertTrue(o1, o1.contains("\"navlink_valid\": true"))
+            assertEquals("active link kept its mode", com.slp.pcf.DccMode.ANSWER_BEFORE_FRAMING, midLink!!.sessionDcc)
+            assertEquals("next link takes the new mode", com.slp.pcf.DccMode.OFF, midLink!!.nextDcc)
+            assertEquals(1L, t.snapshot()!!.dccAnswered)
+            // 2. Off, unit without DCC (reconnect): works, nothing answered.
+            val (c2, o2) = unit(4, dcc = false)
+            assertEquals(o2, 0, c2)
+            assertTrue(o2, o2.contains("\"navlink_valid\": true"))
+            assertEquals(1L, t.snapshot()!!.dccAnswered)
+            // 3. Off, unit that insists on DCC: it gets no CLIENTSERVER and never brings the link up.
+            val (c3, o3) = unit(4, dcc = true)
+            assertTrue(o3, c3 != 0 && !o3.contains("\"link\": \"UP\""))
+            assertEquals(1L, t.snapshot()!!.dccAnswered)
+            // 4. Back on (reconnect): answered again.
+            e.pcfDccMode = com.slp.pcf.DccMode.ANSWER_BEFORE_FRAMING
+            val (c4, o4) = unit(4, dcc = true)
+            assertEquals(o4, 0, c4)
+            assertEquals(2L, t.snapshot()!!.dccAnswered)
+            assertEquals(4L, t.snapshot()!!.linksAccepted)
+            assertEquals(0L, t.snapshot()!!.httpErrors)
+        } finally {
+            e.shutdown()
+        }
+    }
+
     @Test
     fun kotlinUnitAgainstPythonPhone() {
         assumeTrue("python3 not found", Repo.which("python3"))

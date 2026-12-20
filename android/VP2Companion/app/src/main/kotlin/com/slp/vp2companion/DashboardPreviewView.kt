@@ -14,6 +14,7 @@ import com.slp.navlink.DrawKind
 import com.slp.navlink.DrawOp
 import com.slp.navlink.Layout
 import java.io.IOException
+import androidx.core.graphics.createBitmap
 
 /**
  * Replays a NavLink draw list (the same ops the unit's GraphicsContext would get: rectangles, lines, PNG
@@ -21,7 +22,7 @@ import java.io.IOException
  * what the frame experiments encode, so sizes are for the real 400x240 frame.
  */
 class DashboardPreviewView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
-    val frame: Bitmap = Bitmap.createBitmap(Layout.WIDTH, Layout.HEIGHT, Bitmap.Config.ARGB_8888)
+    val frame: Bitmap = createBitmap(Layout.WIDTH, Layout.HEIGHT)
     private val canvas = Canvas(frame)
     private val icons = HashMap<String, Bitmap?>()
     private val fill = Paint()

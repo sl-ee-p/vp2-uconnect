@@ -40,6 +40,12 @@ class PcfConfig(
         require(refusalStatus in 400..599 && refusalStatus != 403)
     }
 
+    /** The same configuration with another DCC mode (S0.4.1: the debug toggle, applied per new link). */
+    fun withDcc(mode: DccMode) = if (mode == dccMode) this else PcfConfig(
+        phoneAddr, httpPort, mode, dccRequest, dccResponse, properties, gpsAnswer, propertiesPcfCode, refusalStatus,
+        refusalPcfCode, slipMaxFrame, badEscape, ip,
+    )
+
     companion object {
         val ACL_CODES = setOf("302", "303", "304", "909")
         /** network_type 6 = NoInternetConnection in the 12.x NetworkTechnologyEnum (CONFIRMED value; host reaction UNK). */

@@ -4,6 +4,7 @@
 // (SLIP/IPv4/TCP/HTTP from the :pcf module, S0.3; development links only, no Bluetooth).
 package com.slp.navlink
 
+import com.slp.pcf.DccMode
 import com.slp.pcf.LinkAcceptor
 import com.slp.pcf.PcfConfig
 import com.slp.pcf.PcfLinkService
@@ -182,6 +183,8 @@ class PcfTransport(
     val config: PcfConfig = PcfConfig(),
     override val kind: TransportKind = TransportKind.PCF,
     private val clock: MonoClock = MonoClock.SYSTEM,
+    /** DCC mode for each NEW link (S0.4.1 debug toggle); an active link keeps the mode it started with. */
+    private val dccMode: () -> DccMode = { config.dccMode },
 ) : PhoneTransport {
     @Volatile private var service: PcfLinkService? = null
     @Volatile private var failure: String? = null
@@ -207,7 +210,7 @@ class PcfTransport(
             val r = handler.handle(pq)
             PcfReply(r.status, r.contentType, r.body)
         }
-        service = PcfLinkService(acceptor, config, router, clock::nowMs).also { it.onEvent = { e -> onEvent(e) }; it.start() }
+        service = PcfLinkService(acceptor, config, router, clock::nowMs, linkConfig = { config.withDcc(dccMode()) }).also { it.onEvent = { e -> onEvent(e) }; it.start() }
     }
 
     override fun stop() {
