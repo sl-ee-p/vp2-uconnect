@@ -64,3 +64,33 @@ app manager's checks.
 
 **Recommendation:** A first (zero tooling). If nothing appears there, B. Both put the unit in the state a LIVE-activated car is in, and
 only then would `\Applications\UConnectApp\PROG` exist for a HelloApp stage 3.
+
+## Option B prepared (2026-12-20; owner: no install entry in the menus (A), "let's go with B")
+
+- Stick (TC1 `/dev/sdb`, label `VP2PROBE`; label irrelevant), wiped, one FAT32 partition.
+- It holds **only** `\Applications\` with the six genuine files from the 12.00.24.01 package (`preloaded12/`). These are byte-identical
+  in size to the unit's own `\preloadedApps` copies (doc 66).
+- **No `AutoLaunch\`, no `Auto\`**: the launcher and the firmware update detector have nothing to act on.
+
+| File | Size | SHA-1 (= manifest hashkey) | SHA-256 |
+|---|---|---|---|
+| `UConnectApp.CAB` | 3,000,559 | `9E2DF458…1CD4` ✓ | `2cb0cd3f…02ff` |
+| `UConnectApp.amf` | 1,928 | — | `da99bbc5…679d` |
+| `UConnectApp.amf.sig` | 128 | — | `a7684325…c497` |
+| `UConnectApp.png` | 643 | `4EC6255D…F5EA` ✓ | `26bfdc18…0f1f` |
+| `UConnectApp_SC.png` | 2,415 | `4273E155…3E23` ✓ | `6c27cc2c…9b36` |
+| `UConnectApp_SCD.png` | 2,670 | `8A7D8E90…6DC4` ✓ | `e7d0cc56…b996` |
+
+Not included: `EMEA_Config` (category 0 config package, also uninstalled). Add it only if LIVE installs but complains about
+configuration.
+
+### In the car (owner)
+
+1. Unit on, idle, **engine running or on a charger**. An install with an inhibited shutdown is no time for low battery.
+2. Insert the stick. Expected: the app manager's USB scan finds the app and asks on screen to install. **Photograph every message.**
+3. If asked, confirm. **Do not remove the stick or switch off during the install.** The app manager has a "Stick removed during
+   installation process!" path; its outcome is unknown. The unit may restart by itself ("Reboot required").
+4. Afterwards: is there a "Uconnect LIVE" entry or tile? Do radio, Bluetooth and the media player still work?
+5. If **nothing** appears in 2 minutes, remove the stick. Nothing is installed without a confirmation (INFERRED).
+6. Bring the stick back. It carries no logs, so the result is what the screen showed. A stage 2-style listing will later verify
+   `\Applications\UConnectApp\PROG`.
