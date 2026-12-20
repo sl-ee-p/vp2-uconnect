@@ -7,9 +7,9 @@ open questions: [docs/46](../../docs/46-phase-S0-open-questions.md); OsmAnd inte
 
 ```sh
 export JAVA_HOME=$HOME/dev/jdk17
-./gradlew --offline :navlink:testDebugUnitTest   # 68 JVM tests (cross-checks need python3, mono, mcs)
-./gradlew --offline :pcf:testDebugUnitTest      # 49 JVM tests: SLIP, IPv4/TCP, HTTP, PCF contract
-./gradlew --offline :app:assembleDebug           # debug APK, version 0.4.0
+./gradlew --offline :navlink:testDebugUnitTest   # 69 JVM tests (cross-checks need python3, mono, mcs)
+./gradlew --offline :pcf:testDebugUnitTest      # 50 JVM tests: SLIP, IPv4/TCP, HTTP, PCF contract
+./gradlew --offline :app:assembleDebug           # debug APK, version 0.4.1
 ./gradlew --offline :app:lintDebug
 ```
 
@@ -35,3 +35,6 @@ S0.4 Bluetooth mode (debug builds only, docs/58): "PCF · Bluetooth (dev)" (`--e
 server on the PCF UUID 2AA1B750-4346-420E-80CF-8F38CE1AD163 and asks for BLUETOOTH_CONNECT. From a paired Linux/BlueZ host:
 `python3 tools/pcf_sim.py --rfcomm PHONE_ADDR --seconds 30`; raw throughput: `--es bttest on` on the phone, then
 `python3 tools/rfcomm_throughput.py PHONE_ADDR`. Never selected for a car without a separate decision.
+
+S0.4.1 (docs/59): debug-only "Answer DCC handshake (dev)" chip / `--es dcc on|off`, applied to the next PCF link only
+(the status row shows this link's and the next link's mode). Release builds always answer.
