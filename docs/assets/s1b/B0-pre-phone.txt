@@ -1,0 +1,62 @@
+## B0-pre  host_utc=2026-12-20T13:24:06.780Z  phone=2026-12-20T13:24:06Z
+## model / build
+M2101K6G
+23.2-20261126-NIGHTLY-sweet
+## companion
+    versionCode=7 minSdk=29 targetSdk=36
+    versionName=0.4.2
+        android.permission.BLUETOOTH_CONNECT: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+## companion prefs
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="dcc_answer" value="true" />
+    <string name="source">MOCK</string>
+    <string name="transport">SIMULATOR</string>
+</map>
+## companion FGS
+none
+## keyguard
+    isKeyguardShowing=false
+## adapter / bonds / profiles
+  enabled: true
+  state: ON
+  ConnectionState: STATE_CONNECTED
+  State: ON
+  Bonded devices: 2
+    State: 2
+      State: 4
+    XX:XX:XX:XX:58:ED(Public ) => XX:XX:XX:XX:58:ED(Public ) [ DUAL ] [0x400000] [ACL BR/EDR:N LE:N] [ Encryption status(BR/EDR): null LE: null] raspberrypi
+        [BR/EDR UUIDs]: 0000110e-0000-1000-8000-00805f9b34fb 0000112d-0000-1000-8000-00805f9b34fb 
+    XX:XX:XX:XX:B3:77(Public ) => XX:XX:XX:XX:B3:77(Public ) [BR/EDR] [0x340408] [ACL BR/EDR:Y LE:N] [ Encryption status(BR/EDR): EncryptionStatus{keySize=16, algorithm=1} LE: null] Uconnect ZAR940[VIN-redacted]
+        [BR/EDR UUIDs]: 00000001-0000-1000-8000-0002ee000002 00001101-0000-1000-8000-00805f9b34fb 00001105-0000-1000-8000-00805f9b34fb 0000110b-0000-1000-8000-00805f9b34fb 0000110e-0000-1000-8000-00805f9b34fb 0000111e-0000-1000-8000-00805f9b34fb 00001133-0000-1000-8000-00805f9b34fb 
+    XX:XX:XX:XX:A3:F8(Public ) => XX:XX:XX:XX:XX:XX(Unknown) [  LE  ] [0x001F00] [ACL BR/EDR:N LE:N] [ Encryption status(BR/EDR): null LE: null] MC701007734
+## HFP (HeadsetService) / A2DP excerpts
+Profile: A2dpService
+  mActiveDevice: XX:XX:XX:XX:B3:77
+  mMaxConnectedAudioDevices: 5
+  codecConfigPriorities:
+    SBC: 1001
+    AAC: 2001
+    aptX: 3001
+    aptX HD: 4001
+    LDAC: 5001
+    Opus: 1501
+  mA2dpOffloadEnabled: true
+  codecConfigOffloading:
+    {codecName:LDAC,mCodecType:4,mCodecPriority:0,mSampleRate:0x0(NONE),mBitsPerSample:0x0(NONE),mChannelMode:0x0(NONE),mCodecSpecific1:0,mCodecSpecific2:0,mCodecSpecific3:0,mCodecSpecific4:0}
+--
+Profile: HeadsetService
+  mMaxHeadsetConnections: 5
+  DefaultMaxHeadsetConnections: 5
+  mActiveDevice: XX:XX:XX:XX:B3:77
+  isInbandRingingEnabled: true
+  isInbandRingingSupported: true
+  mInbandRingingRuntimeDisable: false
+  mAudioRouteAllowed: true
+  mVoiceRecognitionStarted: false
+  mVoiceRecognitionTimeoutEvent: null
+  mVirtualCallStarted: false
+  mDialingOutTimeoutEvent: null
+  mForceScoAudio: false
+## snoop setting
+
