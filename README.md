@@ -61,6 +61,8 @@ Research project: can custom software run on the original Continental **Uconnect
 | [docs/63-s1-stage-b-results.md](docs/63-s1-stage-b-results.md) | S1 Stage B: Observe with the car, BT reconnect, no PCF search/connection (negative result cached), next triggers |
 | [docs/64-s1-stage-b2-first-pcf-contact.md](docs/64-s1-stage-b2-first-pcf-contact.md) | S1 Stage B2: first real PCF contact: RFCOMM accept, SLIP TCP SYN to 192.168.1.100:50001, no DCC, redial |
 | [docs/65-helloapp-stage1-probe-stick.md](docs/65-helloapp-stage1-probe-stick.md) | HelloApp stage 1: stick-only AutoLauncher probe (3 CMD.EXE argument forms), stick writer, car steps |
+| [docs/66-helloapp-stage2-listing.md](docs/66-helloapp-stage2-listing.md) | HelloApp stage 2/2b: read-only listings; no \\Applications\\UConnectApp, LIVE host only as CAB in \\preloadedApps |
+| [docs/67-live-host-install-mechanism.md](docs/67-live-host-install-mechanism.md) | Why LIVE is not installed: app-manager PLA/USB/OTA install paths, gates, options A/B |
 | [android/VP2Companion/](android/VP2Companion/README.md) | Android companion code (Kotlin): `pcf` link stack + `navlink` core + `app` |
 | [navlink/](navlink/README.md) | NavLink code: portable core, tests, simulator, mock-ups |
 | [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (compiles with `mcs`, never run) |
