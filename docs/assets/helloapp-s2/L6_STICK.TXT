@@ -1,0 +1,8 @@
+
+    Directory of \Hard Disk
+
+12/20/26  02:01p    <DIR>                    AutoLaunch
+
+    Found 1 file(s). Total size 0 bytes.
+    1 Dir(s) 4000747520 bytes free
+

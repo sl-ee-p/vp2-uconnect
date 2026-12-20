@@ -1,0 +1,12 @@
+
+    Directory of \Applications
+
+01/01/06  12:07p    <DIR>                    SOUNDS
+12/17/26  10:00p    <DIR>                    Startup
+12/17/26  10:08p                           0 AppsRegSave_1.reg
+12/17/26  10:08p                           0 AppsLUM.reg
+12/17/26  10:08p                           0 AppMgrSettings.reg
+
+    Found 5 file(s). Total size 12288 bytes.
+    1 Dir(s) 86786048 bytes free
+

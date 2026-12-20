@@ -28,3 +28,23 @@ Purpose: doc 33 gate G3. Does `PROG` exist as in the package, which `PLUG_*` fol
 output reach the stick.
 
 Car steps: as in stage 1 (insert during normal operation, ≈ 2 min, remove; pull it at once if anything unexpected appears).
+
+## Result (2026-12-20; the first read on TC1 failed with USB error -71, the re-seated stick read fine): script ran (L0 + L9), **G3 NOT met**
+
+- Unit root `\`: `APPLICATIONS`, `CVTO`, `NATIVEINSTALLATIONFILES`, `OVERTHEAIRAPPS`, `preloadedApps`, `SSW`, `WINDOWS`, `RESFIAT`, `SWL_keys`,
+  `NAV`, `MediaCache`, `Program Files`, `My Documents`, `Temp`, `Documents and Settings`, `SpeechSrc`, `Network`, `Hard Disk`.
+  **86,786,048 bytes free.**
+- `\Applications`: `SOUNDS`, `Startup`, and the empty `AppsRegSave_1.reg`, `AppsLUM.reg`, `AppMgrSettings.reg` (12/17/26 22:08, the
+  update day).
+- **`\Applications\UConnectApp`: File not found. `…\PROG`: File not found.**
+- `\Hard Disk`: `AutoLaunch` only, 4.0 GB free.
+- No `COUNT` file this time: it is created only when a line uses `%COUNT%` (INFERRED).
+
+Raw outputs: [`assets/helloapp-s2/`](assets/helloapp-s2/).
+
+**Consequence:**
+- The install target of doc 33 (`\Applications\UConnectApp\PROG\PLUG_HelloApp`, taken from the reference and our package reading) does
+  **not exist on this unit**. Stage 3 as designed is **NO-GO**.
+- Where the LIVE host (UConnectApp) actually lives is UNKNOWN. Candidates: `\preloadedApps`, `\OVERTHEAIRAPPS`,
+  `\NATIVEINSTALLATIONFILES`.
+- Next: a stage 2b read-only listing of those trees (plus `\Program Files`, `\CVTO`), then compare with the package's CAB layout.
