@@ -62,3 +62,20 @@ TCP 49155 -> 50001, SYN, seq 6288640, win 32768, MSS 966, NOP NOP SACK-permitted
 1. Off-car: find `192.168.1.100` / `50001` (0xC351) in the 12.x PCF binaries and configuration. This is static only.
 2. Off-car: adjust the phone PCF stack's addressing and listener per that finding, and extend `pcf_sim` to reproduce the observed SYN.
 3. Only then, a separately approved answering test.
+
+## Addendum: what 192.168.1.100 is (static, 12.x, same day)
+
+- `SSW_SWLMEDIADETECTOR.DLL` ("SMD", MediaDetector service, `Services\SMD`) reads `ServerAddress` (default string `192.168.1.100`) and
+  `ServerPort` from the registry. It then:
+  - connects with `socket()`/`connect()` ("SMD: %s:%u");
+  - asks an "SWLInfoServer" for a hostname and share name;
+  - mounts an **SMB share** (`WNetAddConnection3`, `\\%S\%S`, user string `Continental_1`, `SWL_SHARE`) as `NETWORK/%s` media;
+  - retries ("%d retries left") and gives up ("No SWLInfoServer found, giving up").
+- `SSW_LTTOOL.EXE` (Log & Trace) uses the same default address for its Ethernet trace sink (`\Documents and Settings\LogAndTrace`,
+  crash-dump copy).
+- Port 50001 is not a literal in either file (INFERRED: the registry `ServerPort` value).
+- **Conclusion (INFERRED, strong):** the SYN seen on the PCF link is the unit's network software-loading/media detector looking for a
+  service server, **not** the PCF/LIVE HTTP host.
+- **Rule from now on: the phone must never answer anything addressed to 192.168.1.100 / port 50001.** Answering could make the unit
+  mount a network share as update media (the flashing path excluded since doc 00).
+- Whether the LIVE host then uses 192.168.1.1:80, after SMD gives up, is the open question for any answering test.
