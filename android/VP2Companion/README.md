@@ -7,9 +7,9 @@ open questions: [docs/46](../../docs/46-phase-S0-open-questions.md); OsmAnd inte
 
 ```sh
 export JAVA_HOME=$HOME/dev/jdk17
-./gradlew --offline :navlink:testDebugUnitTest   # 67 JVM tests (cross-checks need python3, mono, mcs)
+./gradlew --offline :navlink:testDebugUnitTest   # 68 JVM tests (cross-checks need python3, mono, mcs)
 ./gradlew --offline :pcf:testDebugUnitTest      # 49 JVM tests: SLIP, IPv4/TCP, HTTP, PCF contract
-./gradlew --offline :app:assembleDebug           # debug APK, version 0.3.1
+./gradlew --offline :app:assembleDebug           # debug APK, version 0.4.0
 ./gradlew --offline :app:lintDebug
 ```
 
@@ -30,3 +30,8 @@ Loopback from the PC: `adb forward tcp:18765 tcp:8765`, then `python3 tools/navl
 PCF development modes (debug builds only): "PCF · virtual VP2 (dev)" runs the reference client through the whole SLIP/TCP/HTTP stack;
 "PCF · TCP bridge (dev)" waits on 127.0.0.1:8766: `adb forward tcp:8766 tcp:8766`, then
 `python3 tools/pcf_sim.py --connect 127.0.0.1:8766 --seconds 30` (or `am start ... --es transport pcfbridge`).
+
+S0.4 Bluetooth mode (debug builds only, docs/58): "PCF · Bluetooth (dev)" (`--es transport pcfbt`) opens a secure RFCOMM
+server on the PCF UUID 2AA1B750-4346-420E-80CF-8F38CE1AD163 and asks for BLUETOOTH_CONNECT. From a paired Linux/BlueZ host:
+`python3 tools/pcf_sim.py --rfcomm PHONE_ADDR --seconds 30`; raw throughput: `--es bttest on` on the phone, then
+`python3 tools/rfcomm_throughput.py PHONE_ADDR`. Never selected for a car without a separate decision.

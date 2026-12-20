@@ -233,3 +233,18 @@ class SocketModes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SdpParseTest(unittest.TestCase):
+    """S0.4: channel lookup from `sdptool browse` output as captured from the test phone (trimmed)."""
+    BROWSE = ("Browsing 02:00:00:00:00:01 ...\nService Name: Handsfree Gateway\nService RecHandle: 0x10003\n"
+              "  \"RFCOMM\" (0x0003)\n    Channel: 3\n\nService Name: VP2 Companion PCF\nService RecHandle: 0x1000a\n"
+              "Service Class ID List:\n  UUID 128: 2aa1b750-4346-420e-80cf-8f38ce1ad163\nProtocol Descriptor List:\n"
+              "  \"L2CAP\" (0x0100)\n  \"RFCOMM\" (0x0003)\n    Channel: 8\n")
+
+    def test_finds_the_pcf_record_channel(self):
+        self.assertEqual(P.parse_sdp_channel(self.BROWSE), 8)
+
+    def test_missing_record_raises(self):
+        with self.assertRaises(OSError):
+            P.parse_sdp_channel(self.BROWSE, "6F1C0B2E-5A57-4C1B-9E0B-5032AF0D7A01")

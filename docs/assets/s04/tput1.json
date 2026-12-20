@@ -1,0 +1,38 @@
+{
+ "channel": 9,
+ "connect_s": 0.07,
+ "size": 500000,
+ "up": [
+  {
+   "wall_s": 3.68,
+   "phone_ms": 3650,
+   "kB_s": 135.9
+  },
+  {
+   "wall_s": 3.72,
+   "phone_ms": 3703,
+   "kB_s": 134.3
+  },
+  {
+   "wall_s": 2.36,
+   "phone_ms": 2337,
+   "kB_s": 211.5
+  }
+ ],
+ "down": [
+  {
+   "wall_s": 2.23,
+   "kB_s": 224.7
+  },
+  {
+   "wall_s": 2.22,
+   "kB_s": 225.5
+  },
+  {
+   "wall_s": 2.21,
+   "kB_s": 226.0
+  }
+ ],
+ "up_median_kB_s": 135.9,
+ "down_median_kB_s": 225.5
+}

@@ -817,12 +817,19 @@ PCF_UUID = "2AA1B750-4346-420E-80CF-8F38CE1AD163"
 
 
 def sdp_channel(addr, uuid=PCF_UUID):
-    """RFCOMM channel of the phone's PCF service record, looked up by UUID as the unit does (docs/49). Needs sdptool."""
-    out = subprocess.run(["sdptool", "search", "--bdaddr", addr, uuid], capture_output=True, text=True, timeout=30).stdout
-    m = re.search(r"Channel:\s*(\d+)", out)
-    if not m:
-        raise OSError("no SDP record for %s on %s" % (uuid, addr))
-    return int(m.group(1))
+    """RFCOMM channel of the phone's service record with [uuid], found over SDP as the unit does (docs/49). Uses
+    `sdptool browse` (its `search` does not take 128-bit UUIDs) and reads the Channel line of the matching record."""
+    out = subprocess.run(["sdptool", "browse", addr], capture_output=True, text=True, timeout=60).stdout
+    return parse_sdp_channel(out, uuid)
+
+
+def parse_sdp_channel(browse_output, uuid=PCF_UUID):
+    for record in re.split(r"\n(?=Service Name:)", browse_output):
+        if uuid.lower() in record.lower():
+            m = re.search(r"Channel:\s*(\d+)", record)
+            if m:
+                return int(m.group(1))
+    raise OSError("no SDP record for %s" % uuid)
 
 
 def rfcomm_socket(spec):

@@ -1,0 +1,23 @@
+{
+ "link": "UP",
+ "checks": {
+  "app_properties": true,
+  "gps": true,
+  "upstream_refused": true,
+  "unknown_path_404": true,
+  "navlink_valid": true
+ },
+ "hello": 1,
+ "state_ok": 14,
+ "invalid": 0,
+ "errors": 0,
+ "rehello": 0,
+ "sessions": [
+  "05943623"
+ ],
+ "dcc": false,
+ "bytes_up": 6828,
+ "bytes_down": 7188,
+ "seconds_open": 15.7,
+ "retransmissions": 0
+}
