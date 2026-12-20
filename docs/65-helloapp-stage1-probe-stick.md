@@ -62,3 +62,11 @@ The launcher digest of `CMD.EXE` is computed by `tools/s2/autolaunch.py`, my own
 | nothing new | the launcher did not run (service absent/disabled, volume name differs, or the digest gate failed) → stage 3 as designed is impossible |
 | `COUNT` only | the launcher read the file, but `CMD.EXE` did not run or could not write |
 | P1 and/or P2/P3 | the launcher works; the present markers give the argument form for the install line |
+
+## Written (2026-12-20, ~14:57 local)
+
+- TC1 `/dev/sdb`, a 3.7 GB "USB Flash Disk".
+- Previous content: the 12.00.24.01 update media (`AUTO/`, `Dir.inf`, keys, `Version.txt`), shown in the dry run, then wiped
+  (owner-approved). The package remains in `~/research/vp2/dl/` if the update stick is ever needed again.
+- Now: one FAT32 partition `VP2PROBE` holding only `AutoLaunch/` with the 4 files. All hashes were re-verified on a read-only mount and
+  there is no `Auto/` folder. The stick is unmounted and safe to remove.
