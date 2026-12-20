@@ -70,3 +70,31 @@ The launcher digest of `CMD.EXE` is computed by `tools/s2/autolaunch.py`, my own
   (owner-approved). The package remains in `~/research/vp2/dl/` if the update stick is ever needed again.
 - Now: one FAT32 partition `VP2PROBE` holding only `AutoLaunch/` with the 4 files. All hashes were re-verified on a read-only mount and
   there is no `Auto/` folder. The stick is unmounted and safe to remove.
+
+## Result (2026-12-20, owner in the car; stick read back on TC1, read-only mount): **PASS**
+
+Owner: inserting the stick opened the media screen with "nessun file multimediale trovato" (no media files found). The stick stayed in
+for ≈ 2 min. Nothing else was reported.
+
+| File on the stick after | Content | Meaning |
+|---|---|---|
+| `AutoLaunch/COUNT` (4 B, `00 00 00 00`) | binary counter 0 | the launcher read `Autolaunch.txt`. The counter lives **in `AutoLaunch\`**, not at the volume root as the reference says |
+| `AutoLaunch/P1_0000.TXT` | `P1_INLINE_SLASH_C_0000\r\n` | line 1 ran: `CMD.EXE /C <inline command>` works; `%COUNT%` = `0000` on the first attach |
+| *(no `P2.TXT`)* | — | line 2 failed: `CMD.EXE "<script>"` without `/C` does **not** run the script |
+| `AutoLaunch/P3.TXT` | `P3_SCRIPT_WITH_SLASH_C\r\n` | line 3 ran: `CMD.EXE /C "<script>"` works |
+
+The original 4 files are unchanged (hashes re-checked). Copies of the 3 result files: [`assets/helloapp-s1/`](assets/helloapp-s1/).
+
+**VERIFIED on the unit (12.00.24.01):**
+- the AutoLauncher service is active and processes a stick inserted during normal operation;
+- the USB volume is `\Hard Disk`;
+- the custom digest gate accepts `d00e2ff5…` for the unit's own `CMD.EXE`;
+- `/C` is supported, although absent from the string table;
+- the install line form is `…|1|\Hard Disk\AutoLaunch\CMD.EXE|/C "\Hard Disk\<path>\install.cmd"`;
+- the media player's "no files" screen coexists with the launcher.
+
+Doc 33 gates:
+- G2 (probe with the planned argument form): **met**.
+- G1: waived by the owner.
+- G7: accepted by the owner.
+- Still open: G3 (stage 2 listing), G4 (plugin stick), G5 (removal stick), G6 (InitOnHMIThread), G8 (baseline).
