@@ -1,0 +1,5 @@
+concurrentStatusReadsDuringPcfTraffic -> java.lang.AssertionError: monitor deadlock: | "pcf-link" daemon prio=5 Id=17 BLOCKED on com.slp.navlink.ConnectionManager@7d9d0818 owned by "hammer-0" Id=19 | 	at a
+shutdownWhileRequestsInProgress -> java.lang.AssertionError: monitor deadlock: | "pcf-link" daemon prio=5 Id=17 BLOCKED on com.slp.navlink.ConnectionManager@7d9d0818 owned by "hammer-0" Id=19 | 	at a
+pcfRequestsAreServedWhileConnectionManagerMonitorIsHeld -> java.lang.AssertionError: pcf-link thread blocked on the ConnectionManager monitor (0.3.0 deadlock path)
+stressLifecycleAgainstStatusAndTraffic -> java.lang.AssertionError: monitor deadlock: | "pcf-link" daemon prio=5 Id=17 BLOCKED on com.slp.navlink.ConnectionManager@7d9d0818 owned by "hammer-0" Id=19 | 	at a
+repeatedDisconnectReconnect -> java.lang.AssertionError: monitor deadlock: | "pcf-link" daemon prio=5 Id=17 BLOCKED on com.slp.navlink.ConnectionManager@7d9d0818 owned by "hammer-0" Id=19 | 	at a

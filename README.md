@@ -3,7 +3,7 @@
 Research project: can custom software run on the original Continental **Uconnect VP2 5-inch** head unit
 (spare unit from a 2016 Alfa Romeo Giulietta, non-nav, EURO)?
 
-**Status (2026-12-19): Phase S0.3 done (offline) — Kotlin phone-side PCF link: SLIP + own minimal IPv4/TCP + PCF HTTP contract + NavLink integration, VP2 Companion 0.3.0 with debug-only PCF modes; cross-checked against the Python simulator and the C# client (docs 53–55). Not tested on the unit. Emulator verification (S0.3-V, doc 56): **FAIL** — PCF-mode deadlock (D1), fix planned as S0.3.1.**
+**Status (2026-12-19): Phase S0.3 done (offline) — Kotlin phone-side PCF link: SLIP + own minimal IPv4/TCP + PCF HTTP contract + NavLink integration, VP2 Companion 0.3.0 with debug-only PCF modes; cross-checked against the Python simulator and the C# client (docs 53–55). Not tested on the unit. 0.3.0 failed emulator verification (PCF deadlock D1, doc 56); **fixed in 0.3.1, which passes on the API 36 emulator incl. a 16-min PCF soak (S0.3.1, doc 57).**
 
 ## Where to start
 
@@ -51,6 +51,8 @@ Research project: can custom software run on the original Continental **Uconnect
 | [docs/53-slip-transport-design.md](docs/53-slip-transport-design.md) | S0.3: SLIP codec and network-layer choice (own minimal IPv4/TCP) with limitations |
 | [docs/54-phone-side-pcf-implementation.md](docs/54-phone-side-pcf-implementation.md) | S0.3: phone-side PCF modules, DCC, HTTP contract, x-pcf-code evidence, Android dev modes, open questions |
 | [docs/55-s0.3-test-results.md](docs/55-s0.3-test-results.md) | S0.3 results: 111 Kotlin tests, cross-checks with Python and C#, sustained run, not-verified list |
+| [docs/56-s0.3-emulator-verification.md](docs/56-s0.3-emulator-verification.md) | S0.3-V: 0.3.0 on the API 36 emulator: FAIL, PCF-mode deadlock D1 (ANR traces in docs/assets/s03v) |
+| [docs/57-s0.3.1-deadlock-fix.md](docs/57-s0.3.1-deadlock-fix.md) | S0.3.1: D1 lock analysis, fix, concurrency regression tests, 0.3.1 emulator revalidation |
 | [android/VP2Companion/](android/VP2Companion/README.md) | Android companion code (Kotlin): `pcf` link stack + `navlink` core + `app` |
 | [navlink/](navlink/README.md) | NavLink code: portable core, tests, simulator, mock-ups |
 | [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (compiles with `mcs`, never run) |
