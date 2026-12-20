@@ -95,7 +95,16 @@ LIST_CMD = "\r\n".join([
 ]) + "\r\n"
 
 
-def listing_tree(cmd_exe, out):
+# Stage 2b (docs/66): where is the LIVE host? Read-only dir of the candidate trees; outputs to the stick only.
+_T = ["\\preloadedApps", "\\OVERTHEAIRAPPS", "\\NATIVEINSTALLATIONFILES", "\\Program Files", "\\CVTO",
+      "\\Applications\\Startup", "\\SSW", "\\RESFIAT"]
+LIST2_CMD = "\r\n".join(
+    ['ECHO M_START > "\\Hard Disk\\AutoLaunch\\M0_START.TXT"'] +
+    [f'dir /s "{t}" > "\\Hard Disk\\AutoLaunch\\M{i + 1}.TXT"' for i, t in enumerate(_T)] +
+    ['ECHO M_DONE > "\\Hard Disk\\AutoLaunch\\M9_DONE.TXT"']) + "\r\n"
+
+
+def listing_tree(cmd_exe, out, script=None):
     data = Path(cmd_exe).read_bytes()
     d = digest(data)
     if d != CMD_12X:
@@ -103,7 +112,7 @@ def listing_tree(cmd_exe, out):
     al = out / "AutoLaunch"
     al.mkdir(parents=True, exist_ok=True)
     (al / "CMD.EXE").write_bytes(data)
-    (al / "list.cmd").write_bytes(LIST_CMD.encode("ascii"))
+    (al / "list.cmd").write_bytes((script or LIST_CMD).encode("ascii"))
     l = line(d, 1, "\\Hard Disk\\AutoLaunch\\CMD.EXE", '/C "\\Hard Disk\\AutoLaunch\\list.cmd"')
     (al / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
     return [l]
@@ -123,6 +132,9 @@ def main():
         sys.exit(0 if got == CMD_12X else 1)
     elif cmd == "listing":
         for l in listing_tree(sys.argv[2], Path(sys.argv[3])):
+            print(l)
+    elif cmd == "listing2":
+        for l in listing_tree(sys.argv[2], Path(sys.argv[3]), LIST2_CMD):
             print(l)
     elif cmd == "probe":
         for l in probe_tree(sys.argv[2], Path(sys.argv[3])):

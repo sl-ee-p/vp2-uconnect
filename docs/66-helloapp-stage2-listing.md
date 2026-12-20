@@ -48,3 +48,10 @@ Raw outputs: [`assets/helloapp-s2/`](assets/helloapp-s2/).
 - Where the LIVE host (UConnectApp) actually lives is UNKNOWN. Candidates: `\preloadedApps`, `\OVERTHEAIRAPPS`,
   `\NATIVEINSTALLATIONFILES`.
 - Next: a stage 2b read-only listing of those trees (plus `\Program Files`, `\CVTO`), then compare with the package's CAB layout.
+
+## Stage 2b stick (written 2026-12-20)
+
+- Same launcher line and stick.
+- `list.cmd` = `ECHO` + `dir /s` of `\preloadedApps`, `\OVERTHEAIRAPPS`, `\NATIVEINSTALLATIONFILES`, `\Program Files`, `\CVTO`,
+  `\Applications\Startup`, `\SSW`, `\RESFIAT` → `M1…M8.TXT`, with markers `M0_START` / `M9_DONE`.
+- Read-only; outputs go to the stick only; no `Auto/` folder.
