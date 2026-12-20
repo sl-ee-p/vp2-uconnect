@@ -1,0 +1,5 @@
+## raspberrypi utc=2026-12-20T12:15:28.286Z
+hci0 bluetooth soft=1 hard=0
+phy0 wlan soft=0 hard=0
+## paired
+Device 02:00:00:00:00:01 M2101K6G

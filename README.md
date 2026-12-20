@@ -3,7 +3,7 @@
 Research project: can custom software run on the original Continental **Uconnect VP2 5-inch** head unit
 (spare unit from a 2016 Alfa Romeo Giulietta, non-nav, EURO)?
 
-**Status (2026-12-19): Phase S0.3 done (offline) — Kotlin phone-side PCF link: SLIP + own minimal IPv4/TCP + PCF HTTP contract + NavLink integration, VP2 Companion 0.3.0 with debug-only PCF modes; cross-checked against the Python simulator and the C# client (docs 53–55). Not tested on the unit. 0.3.0 failed emulator verification (PCF deadlock D1, doc 56); **fixed in 0.3.1, which passes on the API 36 emulator incl. a 16-min PCF soak (S0.3.1, doc 57).** **S0.4 (doc 58): 0.4.0 runs the PCF stack over a real Bluetooth RFCOMM link (test phone ↔ Raspberry Pi, no car), 10 min locked/Doze clean, ≈ 225 kB/s raw phone → Pi.** **S0.4.1 (doc 59): 0.4.1, simulator verdict from measured timing, debug DCC toggle (per new link), lint 5 → 1.**
+**Status (2026-12-19): Phase S0.3 done (offline) — Kotlin phone-side PCF link: SLIP + own minimal IPv4/TCP + PCF HTTP contract + NavLink integration, VP2 Companion 0.3.0 with debug-only PCF modes; cross-checked against the Python simulator and the C# client (docs 53–55). Not tested on the unit. 0.3.0 failed emulator verification (PCF deadlock D1, doc 56); **fixed in 0.3.1, which passes on the API 36 emulator incl. a 16-min PCF soak (S0.3.1, doc 57).** **S0.4 (doc 58): 0.4.0 runs the PCF stack over a real Bluetooth RFCOMM link (test phone ↔ Raspberry Pi, no car), 10 min locked/Doze clean, ≈ 225 kB/s raw phone → Pi.** **S0.4.1 (doc 59): 0.4.1, simulator verdict from measured timing, debug DCC toggle (per new link), lint 5 → 1.** **S1-PREP (doc 60, 2026-12-20): first-car-contact procedure and risk assessment prepared, NOT executed; NO-GO until a debug observe-only RFCOMM mode (C1) exists and is rehearsed on the Pi.**
 
 ## Where to start
 
@@ -55,6 +55,7 @@ Research project: can custom software run on the original Continental **Uconnect
 | [docs/57-s0.3.1-deadlock-fix.md](docs/57-s0.3.1-deadlock-fix.md) | S0.3.1: D1 lock analysis, fix, concurrency regression tests, 0.3.1 emulator revalidation |
 | [docs/58-s0.4-rfcomm-phone-test.md](docs/58-s0.4-rfcomm-phone-test.md) | S0.4: RFCOMM server on the test phone, Pi as unit, B8 partly answered, throughput, locked/Doze soak |
 | [docs/59-s0.4.1-offcar-cleanup.md](docs/59-s0.4.1-offcar-cleanup.md) | S0.4.1: pcf_sim timing-based verdict, debug DCC toggle per new link, lint 5 → 1, 0.4.1 |
+| [docs/60-s1-prep-first-car-contact.md](docs/60-s1-prep-first-car-contact.md) | S1-PREP: verified device state, first-car-contact procedure (stage A HFP only, stage B observe-only), risk assessment, NO-GO until observe-only mode C1 + Pi rehearsal (not executed) |
 | [android/VP2Companion/](android/VP2Companion/README.md) | Android companion code (Kotlin): `pcf` link stack + `navlink` core + `app` |
 | [navlink/](navlink/README.md) | NavLink code: portable core, tests, simulator, mock-ups |
 | [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (compiles with `mcs`, never run) |
