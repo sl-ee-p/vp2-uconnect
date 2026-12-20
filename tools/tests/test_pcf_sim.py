@@ -248,3 +248,93 @@ class SdpParseTest(unittest.TestCase):
     def test_missing_record_raises(self):
         with self.assertRaises(OSError):
             P.parse_sdp_channel(self.BROWSE, "6F1C0B2E-5A57-4C1B-9E0B-5032AF0D7A01")
+
+
+def _timeline(seconds, rtt=35, poll_ms=1000, results=None, rtts=None, skip=()):
+    """Synthetic navlink_session() output: hello then states, one cycle = poll_ms + rtt (the real loop's timing).
+    results[i] overrides poll i's result; rtts[i] its round trip; polls in [skip] never happen (a stalled unit)."""
+    polls, t, i = [], 0, 0
+    while t < seconds * 1000:
+        r = rtts.get(i, rtt) if rtts else rtt
+        if i not in skip:
+            polls.append((t, t + r, (results or {}).get(i, "hello" if i == 0 else "state")))
+        t += r + poll_ms - 10
+        i += 1
+    out = {"polls": polls, "poll_ms": poll_ms, "start_ms": 0, "end_ms": t,
+           "invalid": sum(p[2] == "invalid" for p in polls), "errors": sum(p[2] == "error" for p in polls)}
+    return out
+
+
+class JudgeSessionTest(unittest.TestCase):
+    """S0.4.1 (docs/59): the session verdict comes from measured timing, not from `state_ok >= seconds - 3`."""
+
+    def test_old_rule_failed_clean_long_runs_new_rule_passes(self):
+        for secs in (150, 600):
+            out = _timeline(secs, rtt=35)
+            states = sum(p[2] == "state" for p in out["polls"])
+            self.assertLess(states, secs - 3, "the old rule would have failed this clean run")
+            ok, d = P.judge_session(out)
+            self.assertTrue(ok, d)
+
+    def test_short_runs(self):
+        for secs in (1, 2, 3, 5):
+            ok, d = P.judge_session(_timeline(secs))
+            self.assertTrue(ok, (secs, d))
+
+    def test_normal_and_elevated_latency(self):
+        for rtt in (20, 35, 120, 400, 900):
+            ok, d = P.judge_session(_timeline(120, rtt=rtt))
+            self.assertTrue(ok, (rtt, d))
+            self.assertEqual(d["cycle_ms"], 1000 + rtt)
+
+    def test_delayed_responses_fail(self):
+        ok, d = P.judge_session(_timeline(60, rtt=1800))
+        self.assertFalse(ok)
+        self.assertIn("delayed responses", d["reason"])
+
+    def test_a_few_slow_responses_within_p95_pass(self):
+        ok, d = P.judge_session(_timeline(120, rtts={10: 1200, 50: 1300}))
+        self.assertTrue(ok, d)
+
+    def test_one_missing_update_fails_as_a_stall(self):
+        ok, d = P.judge_session(_timeline(150, skip={70}))
+        self.assertFalse(ok)
+        self.assertIn("stall", d["reason"])
+
+    def test_stalled_session_fails(self):
+        ok, d = P.judge_session(_timeline(150, skip=set(range(40, 60))))
+        self.assertFalse(ok)
+        self.assertIn("stall", d["reason"])
+        self.assertIn("stale", d["reason"])
+
+    def test_one_very_slow_answer_makes_the_data_stale(self):
+        # Under p95 alone it would pass, but 2.6 s + the next cycle leaves the unit without fresh data for > 3 s.
+        ok, d = P.judge_session(_timeline(120, rtts={60: 2600}))
+        self.assertFalse(ok)
+        self.assertIn("stale", d["reason"])
+
+    def test_stall_at_the_end_fails(self):
+        # The unit stops polling 10 s before the end: caught by the gap to end_ms, not hidden by the count slack.
+        out = _timeline(60)
+        out["polls"] = [p for p in out["polls"] if p[0] < 50_000]
+        ok, d = P.judge_session(out)
+        self.assertFalse(ok)
+        self.assertIn("stall", d["reason"])
+
+    def test_invalid_and_errors_fail(self):
+        for res in ("invalid", "error"):
+            ok, d = P.judge_session(_timeline(30, results={12: res}))
+            self.assertFalse(ok, res)
+
+    def test_no_answer_at_all_fails(self):
+        ok, d = P.judge_session(_timeline(10, results={i: "error" for i in range(20)}))
+        self.assertFalse(ok)
+
+    def test_simulated_link_with_elevated_latency_passes_end_to_end(self):
+        # Real navlink_session on the offline simulator, 250 ms each way: cycle ≈ 1.5 s, judged on what it measured.
+        s = P.Sim(latency_ms=250)
+        self.assertTrue(s.connect_rfcomm())
+        out = P.navlink_session(s, seconds=30)
+        ok, d = P.judge_session(out)
+        self.assertTrue(ok, d)
+        self.assertGreater(d["rtt_median_ms"], 400)

@@ -718,32 +718,101 @@ class Sim:
 
 
 def navlink_session(sim, seconds=10, poll_ms=1000):
-    """Run the unit's NavLink exchange (hello, then 1 Hz state) over the simulated PCF link; validate every body."""
-    out = {"hello": 0, "state_ok": 0, "invalid": 0, "errors": 0, "rehello": 0, "sessions": set()}
+    """Run the unit's NavLink exchange (hello, then 1 Hz state) over the simulated PCF link; validate every body.
+
+    Each poll is recorded in out["polls"] as (start_ms, end_ms, result) with result "state", "hello", "rehello",
+    "other", "invalid" or "error", for judge_session(). The loop waits poll_ms - 10 after each response, so one
+    cycle is poll_ms + the round trip (S0.4.1, docs/59)."""
+    out = {"hello": 0, "state_ok": 0, "invalid": 0, "errors": 0, "rehello": 0, "sessions": set(), "polls": [],
+           "poll_ms": poll_ms, "start_ms": sim.now}
     sid = None
     base = "http://%s/navlink/" % PHONE_IP
     end = sim.now + seconds * 1000
     while sim.now < end:
         url = base + ("hello?min=1&max=1" if sid is None else "state?v=1&sid=%s" % sid)
+        t0 = sim.now
         ex = sim.fetch(url)
+        result = "other"
         if ex.error or ex.status is None:
             out["errors"] += 1
+            result = "error"
         else:
             try:
                 msg = validate.parse(ex.body)
             except Exception:
                 out["invalid"] += 1
                 msg = None
+                result = "invalid"
             if msg is not None:
                 if msg.get("t") == "hello":
-                    sid = msg["sid"]; out["hello"] += 1; out["sessions"].add(sid)
+                    sid = msg["sid"]; out["hello"] += 1; out["sessions"].add(sid); result = "hello"
                 elif msg.get("t") == "state":
-                    out["state_ok"] += 1
+                    out["state_ok"] += 1; result = "state"
                 elif msg.get("t") == "err" and msg.get("code") == "SESSION":
-                    sid = None; out["rehello"] += 1
+                    sid = None; out["rehello"] += 1; result = "rehello"
+        out["polls"].append((t0, sim.now, result))
         sim.run_until(lambda: False, limit_ms=max(10, poll_ms - 10))
+    out["end_ms"] = sim.now
     out["sessions"] = sorted(out["sessions"])
     return out
+
+
+def _quantile(values, q):
+    v = sorted(values)
+    return v[min(len(v) - 1, int(q * len(v)))] if v else 0
+
+
+STALE_MS = 3000   # the reference client's staleMs (ClientConfig, docs/20): data older than this shows as Aging
+
+
+def judge_session(out, rtt_limit_ms=1500, idle_factor=1.5, stale_ms=STALE_MS, slack_polls=1):
+    """Verdict on a navlink_session() result, from what was measured rather than from the run length (docs/59).
+
+    Fails on any of:
+      - an invalid body or a transport error;
+      - delayed responses: p95 round trip above rtt_limit_ms;
+      - a stall: idle time between one answer and the next request (or before the first / after the last) above
+        idle_factor x poll_ms. The loop waits poll_ms - 10 after every answer, so a skipped or stuck poll shows here
+        whatever the latency;
+      - data the unit would show as stale: more than stale_ms between two good answers (or to the end of the run);
+      - missing updates: fewer good answers than active time / measured cycle, minus slack_polls (the poll cut off by
+        the end), where cycle = poll_ms + median round trip. Latency lowers the expected count only by what was
+        measured; it never excuses an error, a stall or a stale gap.
+    Returns (ok, details)."""
+    polls, poll_ms = out["polls"], out["poll_ms"]
+    good = [p for p in polls if p[2] in ("state", "hello", "rehello")]
+    rtts = [p[1] - p[0] for p in polls if p[2] != "error"]
+    d = {"polls": len(polls), "good": len(good), "invalid": out["invalid"], "errors": out["errors"]}
+    if not good:
+        d["reason"] = "no good answer"
+        return False, d
+    rtt_med, rtt_p95 = _quantile(rtts, 0.5), _quantile(rtts, 0.95)
+    cycle = poll_ms + rtt_med
+    active = out["end_ms"] - good[0][0]
+    starts = [p[0] for p in polls] + [out["end_ms"]]
+    ends = [out["start_ms"]] + [p[1] for p in polls]
+    max_idle = max(s0 - e0 for e0, s0 in zip(ends, starts))
+    answers = [p[1] for p in good] + [out["end_ms"]]
+    max_answer_gap = max(b - a for a, b in zip(answers, answers[1:])) if len(answers) > 1 else 0
+    expected = max(1, int(active // cycle) - slack_polls)
+    d.update({"rtt_median_ms": rtt_med, "rtt_p95_ms": rtt_p95, "cycle_ms": cycle, "active_ms": active,
+              "expected_min": expected, "max_idle_ms": max_idle, "idle_limit_ms": int(idle_factor * poll_ms),
+              "max_answer_gap_ms": max_answer_gap, "stale_ms": stale_ms})
+    reasons = []
+    if out["invalid"]:
+        reasons.append("invalid bodies")
+    if out["errors"]:
+        reasons.append("transport errors")
+    if rtt_p95 > rtt_limit_ms:
+        reasons.append("delayed responses (p95 %d ms > %d)" % (rtt_p95, rtt_limit_ms))
+    if max_idle > idle_factor * poll_ms:
+        reasons.append("stall: %d ms without a request > %d" % (max_idle, int(idle_factor * poll_ms)))
+    if max_answer_gap > stale_ms:
+        reasons.append("stale: %d ms between answers > %d" % (max_answer_gap, stale_ms))
+    if len(good) < expected:
+        reasons.append("missing updates (%d < %d)" % (len(good), expected))
+    d["reason"] = "; ".join(reasons) or "ok"
+    return not reasons, d
 
 
 # ---------------------------------------------------------------- real-socket modes (S0.3)
@@ -880,8 +949,8 @@ def connect_mode(hostport, seconds, send_dcc=True, dump=None, sock=None):
     c["upstream_refused"] = up.status == 502 and "x-pcf-code" not in up.headers
     c["unknown_path_404"] = rt.fetch("http://%s/nothing" % PHONE_IP).status == 404
     out = navlink_session(rt, seconds)
-    c["navlink_valid"] = out["invalid"] == 0 and out["errors"] == 0 and out["state_ok"] >= max(1, seconds - 3)
-    res.update({k: v for k, v in out.items()})
+    c["navlink_valid"], res["judge"] = judge_session(out)
+    res.update({k: v for k, v in out.items() if k != "polls"})
     res.update({"dcc": send_dcc, "bytes_up": rt.tx.bytes, "bytes_down": rt.bytes_in, "seconds_open": round(time.monotonic() - t_open, 1),
                 "retransmissions": sum(cn.retransmissions for cn in unit.stack.conns.values())})
     if dump:
@@ -960,11 +1029,13 @@ def main(argv=None):
         print(json.dumps({"link": sim.unit.link_state})); return 1
     props = sim.fetch("http://%s/app/properties?network_type=&access_token=&environment=PROD" % PHONE_IP)
     res = navlink_session(sim, a.seconds)
+    ok, res["judge"] = judge_session(res)
+    res.pop("polls")
     res.update({"link": sim.unit.link_state, "dcc_answered": sim.phone.dcc_seen,
                 "app_properties": parse_properties_xml(props.body) if props.status == 200 else props.error,
                 "bytes_up": sim.up.bytes, "bytes_down": sim.down.bytes})
     print(json.dumps(res, indent=1))
-    return 0 if res["invalid"] == 0 and res["errors"] == 0 else 1
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
