@@ -6,6 +6,8 @@
     <string name="mode_loopback">HTTP loopback</string>
     <string name="mode_pcf">PCF · VP2 virtuale (svil.)</string>
     <string name="mode_pcf_bridge">PCF · ponte TCP (svil.)</string>
+    <string name="mode_pcf_bt">PCF · Bluetooth (svil.)</string>
+    <string name="bt_permission_denied">Permesso Bluetooth negato: il collegamento PCF via Bluetooth non può partire.</string>
     <string name="section_preview">Anteprima schermo VP2 (400 × 240)</string>
     <string name="preview_note">Ciò che il VP2 virtuale disegnerebbe ora. Solo strumento di sviluppo; nulla viene inviato all\'auto.</string>
     <string name="lang_en">EN</string>

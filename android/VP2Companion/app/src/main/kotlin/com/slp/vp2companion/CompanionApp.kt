@@ -1,6 +1,10 @@
 package com.slp.vp2companion
 
+import android.Manifest
 import android.app.Application
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
@@ -45,8 +49,15 @@ class CompanionApp : Application() {
         osmandConnector.discover()
         val prefs = getSharedPreferences("companion", MODE_PRIVATE)
         val saved = TransportKind.values().firstOrNull { it.name == prefs.getString("transport", "") } ?: TransportKind.SIMULATOR
+        // S0.4: the RFCOMM server; opened by PcfTransport on each start, so a missing permission or Bluetooth off
+        // shows as a Failed transport that the connection manager retries.
+        engine.bluetoothAcceptor = {
+            if (!hasBluetoothPermission()) throw java.io.IOException("no BLUETOOTH_CONNECT permission")
+            val adapter = getSystemService(BluetoothManager::class.java)?.adapter ?: throw java.io.IOException("no Bluetooth adapter")
+            BluetoothLinkAcceptor(adapter)
+        }
         // PCF modes are development-only: restored in debug builds only.
-        useTransport(if (saved == TransportKind.PCF || saved == TransportKind.PCF_BRIDGE) { if (debuggable) saved else TransportKind.SIMULATOR } else saved)
+        useTransport(if (saved in PCF_MODES) { if (debuggable) saved else TransportKind.SIMULATOR } else saved)
         val savedSource = prefs.getString("source", Source.MOCK.name)
         useSource(if (savedSource == Source.OSMAND.name) Source.OSMAND else Source.MOCK)
         engine.run()
@@ -77,23 +88,54 @@ class CompanionApp : Application() {
     fun useTransport(kind: TransportKind) {
         engine.useTransport(kind)
         getSharedPreferences("companion", MODE_PRIVATE).edit().putString("transport", kind.name).apply()
+        updateService()
     }
+
+    fun hasBluetoothPermission() = Build.VERSION.SDK_INT < 31 ||
+        checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+    private val bluetoothSelected get() = engine.connection.transport.kind == TransportKind.PCF_BLUETOOTH
+
+    /**
+     * The foreground service runs while the OsmAnd source (docs/47 §5) or the PCF Bluetooth link (S0.4) is
+     * selected; with Bluetooth it also carries the connectedDevice type, which needs BLUETOOTH_CONNECT first.
+     */
+    fun updateService() {
+        if (!::source.isInitialized) return
+        val bt = bluetoothSelected && hasBluetoothPermission()
+        if (currentSource == Source.OSMAND || bt) {
+            try {
+                CompanionService.start(this, bluetooth = bt)
+            } catch (e: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException: process restarted in the background; the next launch retries.
+                engine.diagnostics.log(engine.clock.nowMs(), "foreground service not allowed now: ${e.javaClass.simpleName}")
+            }
+        } else CompanionService.stop(this)
+    }
+
+    /** S0.4 raw RFCOMM throughput test server (debug launch extra bttest=on|off). */
+    private var throughput: RfcommThroughputServer? = null
+
+    fun throughputTest(on: Boolean) {
+        val adapter = getSystemService(BluetoothManager::class.java)?.adapter
+        if (on && throughput == null && adapter != null && hasBluetoothPermission()) {
+            throughput = RfcommThroughputServer(adapter) { engine.diagnostics.log(engine.clock.nowMs(), it); Log.i("VP2T", it) }.also {
+                try { it.start() } catch (e: Exception) { engine.diagnostics.log(engine.clock.nowMs(), "rfcomm test: ${e.message}"); throughput = null }
+            }
+        } else if (!on) { throughput?.stop(); throughput = null }
+    }
+
+    private companion object { val PCF_MODES = setOf(TransportKind.PCF, TransportKind.PCF_BRIDGE, TransportKind.PCF_BLUETOOTH) }
 
     fun useSource(s: Source) {
         if (s == Source.OSMAND) {
             source.current = osmand
             osmandConnector.start()
-            try {
-                CompanionService.start(this)
-            } catch (e: IllegalStateException) {
-                // ForegroundServiceStartNotAllowedException: process restarted in the background; the next launch retries.
-                engine.diagnostics.log(engine.clock.nowMs(), "foreground service not allowed now: ${e.javaClass.simpleName}")
-            }
         } else {
-            CompanionService.stop(this)
             osmandConnector.stop()
             source.current = provider
         }
+        updateService()
         engine.diagnostics.log(engine.clock.nowMs(), "source ${s.name.lowercase()}")
         getSharedPreferences("companion", MODE_PRIVATE).edit().putString("source", s.name).apply()
     }

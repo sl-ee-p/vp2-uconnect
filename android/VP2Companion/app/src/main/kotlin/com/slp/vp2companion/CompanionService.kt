@@ -16,14 +16,19 @@ import android.os.IBinder
  * Measured on Android 16: with OsmAnd in front the app was frozen, and OsmAnd's synchronous navigation callback
  * into the frozen process made the system kill it ("Sync transaction while frozen"). The engine still lives in
  * CompanionApp; this service only holds the foreground state and shows that the companion is running.
- * Type specialUse: no location or Bluetooth permission is involved yet (the PCF transport will need connectedDevice).
+ * Type specialUse; plus connectedDevice while the S0.4 PCF Bluetooth link is selected (needs BLUETOOTH_CONNECT).
+ * S0.4: also runs while that link is selected, so the RFCOMM server survives the app going to the background.
  */
 class CompanionService : Service() {
     companion object {
         private const val CHANNEL = "companion"
         private const val NOTIFICATION_ID = 1
 
-        fun start(context: Context) = context.startForegroundService(Intent(context, CompanionService::class.java))
+        private const val EXTRA_BLUETOOTH = "bluetooth"
+
+        /** [bluetooth]: the PCF Bluetooth link is in use, so the service also carries the connectedDevice type (S0.4). */
+        fun start(context: Context, bluetooth: Boolean = false) =
+            context.startForegroundService(Intent(context, CompanionService::class.java).putExtra(EXTRA_BLUETOOTH, bluetooth))
         fun stop(context: Context) = context.stopService(Intent(context, CompanionService::class.java))
     }
 
@@ -41,7 +46,10 @@ class CompanionService : Service() {
             .setOngoing(true)
             .build()
         // The specialUse type exists from API 34; older systems take the untyped call.
-        if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        val bt = intent?.getBooleanExtra(EXTRA_BLUETOOTH, false) == true
+        if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+            if (bt) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0)
+        else if (bt) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         else startForeground(NOTIFICATION_ID, n)
         // Not sticky: after a kill the user reopens the app; a restart from the background is not allowed anyway.
         return START_NOT_STICKY

@@ -3,6 +3,7 @@
 // run() wraps it in a background loop for the app.
 package com.slp.navlink
 
+import com.slp.pcf.LinkAcceptor
 import com.slp.pcf.PipeAcceptor
 import com.slp.pcf.TcpLinkAcceptor
 import com.slp.pcf.VirtualVp2
@@ -167,8 +168,16 @@ class CompanionEngine(
     @Volatile private var running = false
 
     /**
+     * S0.4: the RFCOMM server for PCF_BLUETOOTH, supplied by the Android app (this module has no Android code).
+     * Called on every transport start; throwing IOException (Bluetooth off, permission missing) makes the transport
+     * Failed and the connection manager retries with backoff.
+     */
+    @Volatile var bluetoothAcceptor: (() -> LinkAcceptor)? = null
+
+    /**
      * Switch transport. The virtual VP2 is attached for SIMULATOR, LOOPBACK_HTTP and PCF when [virtualUnit] is true.
-     * PCF_BRIDGE waits for an external unit simulator on 127.0.0.1:[pcfBridgePort] (tools/pcf_sim.py --connect).
+     * PCF_BRIDGE waits for an external unit simulator on 127.0.0.1:[pcfBridgePort] (tools/pcf_sim.py --connect);
+     * PCF_BLUETOOTH waits on the RFCOMM server from [bluetoothAcceptor] (tools/pcf_sim.py --rfcomm).
      */
     @Synchronized
     fun useTransport(kind: TransportKind, virtualUnit: Boolean = true, httpPort: Int = 8765, pcfBridgePort: Int = 8766) {
@@ -192,6 +201,11 @@ class CompanionEngine(
                 connection.use(t)
                 if (virtualUnit) unit = VirtualUnit(NavLinkClient(), PcfUnitChannel(VirtualVp2(Vp2Config(hostPoll = true)), acceptor, faults, clock::nowMs))
             }
+            TransportKind.PCF_BLUETOOTH -> connection.use(
+                PcfTransport({ bluetoothAcceptor?.invoke() ?: throw java.io.IOException("Bluetooth not available") },
+                    kind = TransportKind.PCF_BLUETOOTH, clock = clock)
+                    .also { it.onEvent = { e -> diagnostics.log(clock.nowMs(), e) } },
+            )
             TransportKind.PCF_BRIDGE -> connection.use(
                 PcfTransport({ TcpLinkAcceptor(pcfBridgePort) }, kind = TransportKind.PCF_BRIDGE, clock = clock)
                     .also { it.onEvent = { e -> diagnostics.log(clock.nowMs(), e) } },

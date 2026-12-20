@@ -26,6 +26,7 @@ Run the demo:  python3 tools/pcf_sim.py --seconds 30
 Phase S0.3 adds real-socket modes for cross-checks against the Kotlin implementation (docs/54-55). The socket carries
 the raw RFCOMM byte stream (DCC text + SLIP) on 127.0.0.1 only; it is a development stand-in, never Bluetooth:
   --connect HOST:PORT   this unit side dials a phone endpoint (e.g. the companion's PCF bridge via adb forward)
+  --rfcomm ADDR[/CH]    the same over Bluetooth RFCOMM to the phone's PCF service (S0.4; channel by SDP lookup)
   --serve PORT          this phone side waits for a unit (e.g. the Kotlin virtual VP2)
   --slip-vectors N SEED deterministic SLIP test vectors (hex raw, tab, hex encoded) for the Kotlin codec
 """
@@ -33,9 +34,11 @@ import argparse
 import json
 import os
 import random
+import re
 import select
 import socket
 import struct
+import subprocess
 import sys
 import time
 from urllib.parse import urlsplit, parse_qs
@@ -810,11 +813,41 @@ class RealtimeLink:
         return ex
 
 
-def connect_mode(hostport, seconds, send_dcc=True, dump=None):
-    """Python virtual VP2 against a phone endpoint over a socket. Exit 0 only if every check passes."""
+PCF_UUID = "2AA1B750-4346-420E-80CF-8F38CE1AD163"
+
+
+def sdp_channel(addr, uuid=PCF_UUID):
+    """RFCOMM channel of the phone's PCF service record, looked up by UUID as the unit does (docs/49). Needs sdptool."""
+    out = subprocess.run(["sdptool", "search", "--bdaddr", addr, uuid], capture_output=True, text=True, timeout=30).stdout
+    m = re.search(r"Channel:\s*(\d+)", out)
+    if not m:
+        raise OSError("no SDP record for %s on %s" % (uuid, addr))
+    return int(m.group(1))
+
+
+def rfcomm_socket(spec):
+    """S0.4: ADDR or ADDR/CHANNEL -> connected RFCOMM socket (Linux/BlueZ). The link must be paired; BlueZ then encrypts."""
+    addr, _, ch = spec.partition("/")
+    channel = int(ch) if ch else sdp_channel(addr)
+    sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_STREAM, socket.BTPROTO_RFCOMM)
+    sock.settimeout(15)
+    sock.connect((addr, channel))
+    sock.settimeout(None)
+    return sock
+
+
+def tcp_socket(hostport):
     host, port = hostport.rsplit(":", 1)
     sock = socket.create_connection((host, int(port)), timeout=10)
     sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    return sock
+
+
+def connect_mode(hostport, seconds, send_dcc=True, dump=None, sock=None):
+    """Python virtual VP2 against a phone endpoint over a socket (TCP bridge or, with [sock], RFCOMM). Exit 0 only if every check passes."""
+    if sock is None:
+        sock = tcp_socket(hostport)
+    t_open = time.monotonic()
     rt = RealtimeLink(sock)
     unit = UnitClient(rt, send_dcc=send_dcc)
     unit.attach(rt.rx, rt.tx)
@@ -842,7 +875,7 @@ def connect_mode(hostport, seconds, send_dcc=True, dump=None):
     out = navlink_session(rt, seconds)
     c["navlink_valid"] = out["invalid"] == 0 and out["errors"] == 0 and out["state_ok"] >= max(1, seconds - 3)
     res.update({k: v for k, v in out.items()})
-    res.update({"dcc": send_dcc, "bytes_up": rt.tx.bytes, "bytes_down": rt.bytes_in,
+    res.update({"dcc": send_dcc, "bytes_up": rt.tx.bytes, "bytes_down": rt.bytes_in, "seconds_open": round(time.monotonic() - t_open, 1),
                 "retransmissions": sum(cn.retransmissions for cn in unit.stack.conns.values())})
     if dump:
         os.makedirs(dump, exist_ok=True)
@@ -902,12 +935,15 @@ def main(argv=None):
     ap.add_argument("--seconds", type=int, default=20)
     ap.add_argument("--no-dcc", action="store_true", help="unit skips the CLIENT/CLIENTSERVER exchange")
     ap.add_argument("--connect", metavar="HOST:PORT", help="unit side over a socket to a phone endpoint (S0.3)")
+    ap.add_argument("--rfcomm", metavar="ADDR[/CH]", help="unit side over Bluetooth RFCOMM to the phone (S0.4); channel from SDP if omitted")
     ap.add_argument("--serve", metavar="PORT", type=int, help="phone side on 127.0.0.1:PORT (S0.3)")
     ap.add_argument("--dump", metavar="DIR", help="with --connect: write result.json here")
     ap.add_argument("--slip-vectors", nargs=2, type=int, metavar=("N", "SEED"))
     a = ap.parse_args(argv)
     if a.slip_vectors:
         return slip_vectors(*a.slip_vectors)
+    if a.rfcomm:
+        return connect_mode(a.rfcomm, a.seconds, send_dcc=not a.no_dcc, dump=a.dump, sock=rfcomm_socket(a.rfcomm))
     if a.connect:
         return connect_mode(a.connect, a.seconds, send_dcc=not a.no_dcc, dump=a.dump)
     if a.serve is not None:

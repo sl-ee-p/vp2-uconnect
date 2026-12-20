@@ -215,4 +215,35 @@ class SessionTest {
         assertEquals(1, e.snapshot().connection.restarts)
         e.shutdown()
     }
+
+    @Test
+    fun pcfBluetoothFailsWithoutAcceptorThenServesThroughTheInjectedOne() {
+        // S0.4: the Android RFCOMM server is injected; until it exists (permission, Bluetooth off) the transport is
+        // Failed and the manager retries with backoff. A pipe stands in for the RFCOMM socket here.
+        val (e, _) = simEngine()
+        e.useTransport(TransportKind.PCF_BLUETOOTH)
+        val failed = e.snapshot().connection.transportStatus
+        assertTrue(failed.toString(), failed is TransportStatus.Failed && failed.toString().contains("Bluetooth not available"))
+        assertEquals(null, e.unit)
+        e.shutdown()
+        // Real time from here: the pcf-link thread and the unit's TCP timers run on the system clock.
+        val provider = MockRouteProvider(speedup = 20.0).also { it.start(MonoClock.SYSTEM.nowMs()) }
+        val rt = CompanionEngine(provider)
+        val acceptor = com.slp.pcf.PipeAcceptor()
+        rt.bluetoothAcceptor = { acceptor }
+        rt.useTransport(TransportKind.PCF_BLUETOOTH)
+        val st = rt.snapshot().connection.transportStatus
+        assertTrue(st.toString(), st is TransportStatus.Ready && st.detail.contains("listening"))
+        assertEquals(TransportKind.PCF_BLUETOOTH, rt.snapshot().connection.transport)
+        assertEquals(null, rt.unit)
+        // A unit dialling over the "RFCOMM" pipe is served by the unchanged stack.
+        val ch = PcfUnitChannel(com.slp.pcf.VirtualVp2(com.slp.pcf.Vp2Config(hostPoll = true)), acceptor)
+        val unit = VirtualUnit(NavLinkClient(), ch).also { it.client.start(rt.clock.nowMs()) }
+        rt.run(periodMs = 5)
+        val end = System.currentTimeMillis() + 10_000
+        while (unit.client.counters.accepted < 3 && System.currentTimeMillis() < end) { unit.step(rt.clock.nowMs()); Thread.sleep(10) }
+        assertTrue("unit received NavLink state over PCF_BLUETOOTH (${unit.client.counters.accepted})", unit.client.counters.accepted >= 3)
+        rt.shutdown()
+        unit.close()
+    }
 }

@@ -27,7 +27,7 @@ fun interface RequestHandler {
 }
 
 /** PCF = SLIP link to the in-process virtual VP2; PCF_BRIDGE = SLIP link over a local TCP socket (external simulator). */
-enum class TransportKind { SIMULATOR, LOOPBACK_HTTP, PCF, PCF_BRIDGE }
+enum class TransportKind { SIMULATOR, LOOPBACK_HTTP, PCF, PCF_BRIDGE, PCF_BLUETOOTH }
 
 sealed class TransportStatus {
     object Stopped : TransportStatus() { override fun toString() = "stopped" }

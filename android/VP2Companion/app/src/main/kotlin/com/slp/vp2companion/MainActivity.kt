@@ -51,6 +51,18 @@ class MainActivity : AppCompatActivity() {
         app.osmandConnector.recheck()
     }
 
+    /** S0.4: BLUETOOTH_CONNECT for the PCF Bluetooth mode; the mode is selected either way and retries until granted. */
+    private val bluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        engine.diagnostics.log(engine.clock.nowMs(), "bluetooth permission ${if (granted) "granted" else "denied"}")
+        if (granted) app.useTransport(TransportKind.PCF_BLUETOOTH)
+        else android.widget.Toast.makeText(this, R.string.bt_permission_denied, android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    private fun useBluetooth() {
+        app.useTransport(TransportKind.PCF_BLUETOOTH)
+        if (!app.hasBluetoothPermission()) bluetoothPermission.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+    }
+
     private val refresh = object : Runnable {
         override fun run() {
             update(engine.snapshot())
@@ -69,10 +81,12 @@ class MainActivity : AppCompatActivity() {
         val modes = findViewById<ChipGroup>(R.id.modeGroup)
         choice(modes, R.string.mode_simulator, engine.connection.transport.kind == TransportKind.SIMULATOR) { app.useTransport(TransportKind.SIMULATOR) }
         choice(modes, R.string.mode_loopback, engine.connection.transport.kind == TransportKind.LOOPBACK_HTTP) { app.useTransport(TransportKind.LOOPBACK_HTTP) }
-        // Development-only PCF modes (S0.3): SLIP/IPv4/TCP/HTTP to a virtual VP2 or to a PC simulator; never Bluetooth.
+        // Development-only PCF modes: SLIP/IPv4/TCP/HTTP to a virtual VP2 or a PC simulator (S0.3), or over an RFCOMM
+        // server that a test client dials (S0.4, docs/58). Never shown in release builds.
         if (app.debuggable) {
             choice(modes, R.string.mode_pcf, engine.connection.transport.kind == TransportKind.PCF) { app.useTransport(TransportKind.PCF) }
             choice(modes, R.string.mode_pcf_bridge, engine.connection.transport.kind == TransportKind.PCF_BRIDGE) { app.useTransport(TransportKind.PCF_BRIDGE) }
+            choice(modes, R.string.mode_pcf_bt, engine.connection.transport.kind == TransportKind.PCF_BLUETOOTH) { useBluetooth() }
         }
 
         val sources = findViewById<ChipGroup>(R.id.sourceGroup)
@@ -149,7 +163,8 @@ class MainActivity : AppCompatActivity() {
     /**
      * Debug builds only: lets adb drive the screen on phones that refuse injected taps (HyperOS), e.g.
      * `am start -n com.slp.vp2companion/.MainActivity --es source osmand --es transport http --es scroll status`.
-     * Extras: source=mock|osmand, transport=sim|http|pcf|pcfbridge, allow=true (opens OsmAnd's dialog), scroll=top|status|events.
+     * Extras: source=mock|osmand, transport=sim|http|pcf|pcfbridge|pcfbt, allow=true (opens OsmAnd's dialog), scroll=top|status|events,
+     * bttest=on|off (S0.4 raw RFCOMM throughput server, tools/rfcomm_throughput.py).
      */
     private fun handleDebugExtras(i: Intent?) {
         if (i == null || applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
@@ -162,6 +177,11 @@ class MainActivity : AppCompatActivity() {
             "http" -> app.useTransport(TransportKind.LOOPBACK_HTTP)
             "pcf" -> app.useTransport(TransportKind.PCF)
             "pcfbridge" -> app.useTransport(TransportKind.PCF_BRIDGE)
+            "pcfbt" -> useBluetooth()
+        }
+        when (i.getStringExtra("bttest")) {
+            "on" -> app.throughputTest(true)
+            "off" -> app.throughputTest(false)
         }
         if (i.getStringExtra("source") != null || i.getStringExtra("transport") != null) recreate()
         if (i.getBooleanExtra("allow", false)) requestOsmAndAccess()

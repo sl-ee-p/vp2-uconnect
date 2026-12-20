@@ -6,6 +6,8 @@
     <string name="mode_loopback">Loopback HTTP</string>
     <string name="mode_pcf">PCF · virtual VP2 (dev)</string>
     <string name="mode_pcf_bridge">PCF · TCP bridge (dev)</string>
+    <string name="mode_pcf_bt">PCF · Bluetooth (dev)</string>
+    <string name="bt_permission_denied">Bluetooth permission denied: the PCF Bluetooth link cannot start.</string>
     <string name="section_preview">VP2 dashboard preview (400 × 240)</string>
     <string name="preview_note">What the virtual VP2 would draw now. Development tool only; nothing is sent to the car.</string>
     <string name="lang_en">EN</string>
