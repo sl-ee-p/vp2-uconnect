@@ -94,3 +94,17 @@ configuration.
 5. If **nothing** appears in 2 minutes, remove the stick. Nothing is installed without a confirmation (INFERRED).
 6. Bring the stick back. It carries no logs, so the result is what the screen showed. A stage 2-style listing will later verify
    `\Applications\UConnectApp\PROG`.
+
+## Result (2026-12-20, owner in the car): **Uconnect LIVE installed**
+
+- Inserting the option B stick: "Caricamento Applicazioni – Attendere" ([photo](assets/live-install/01-caricamento-applicazioni.jpg)),
+  then "Installazione applicazioni effettuata." ([photo](assets/live-install/02-installazione-effettuata.jpg)).
+- The owner reports **Uconnect LIVE 5.18.2 now in the APPS menu**. No other effect reported.
+- **VERIFIED (DEVICE):** the app manager's official USB path (`\Hard Disk\Applications\*.cab` + signed `.amf`) installs the genuine host
+  on 12.00.24.01 with this unit's firmware.
+  - The firmware check passed.
+  - No explicit confirmation step was reported; the install ran on insertion (owner may confirm).
+- Not yet verified: that `\Applications\UConnectApp\PROG` now exists (expected; needs a listing stick); radio/BT/media unchanged (owner
+  to confirm); behaviour after an ignition cycle.
+- Consequence: the plugin host the HelloApp plan (doc 33) assumes now exists. It is the 5.18.2 version, so doc 33 G1 is effectively
+  met.

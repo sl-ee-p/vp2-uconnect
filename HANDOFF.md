@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-20, S1 Stage B2: first real PCF contact observed)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-20, Uconnect LIVE 5.18.2 installed via official USB path)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -88,6 +88,8 @@
 
 ## Not verified / not done
 
+- **LIVE host install (2026-12-20; [docs/67](docs/67-live-host-install-mechanism.md)):** owner-approved option B. Stick with the genuine signed `UConnectApp.CAB/.amf/.amf.sig/.png` in `\Applications\` → unit showed "Caricamento Applicazioni" then "Installazione applicazioni effettuata"; **Uconnect LIVE 5.18.2 in APPS** (owner). NOT yet verified: `\Applications\UConnectApp\PROG` exists; radio/BT/media unchanged; behaviour after ignition cycle. Stick (TC1 `/dev/sdb`, label VP2PROBE, flaky connector → use the 50 ms watcher to read) now holds the install files.
+- **HelloApp stages 1–2b ([docs/65](docs/65-helloapp-stage1-probe-stick.md), [66](docs/66-helloapp-stage2-listing.md)):** AutoLauncher works (`CMD.EXE /C` required for scripts, volume `\Hard Disk`); before the LIVE install there was no `\Applications\UConnectApp`. Owner accepted G7 in writing, waived G1; VP2UPDATE stick was wiped (package still in `~/research/vp2/dl/`).
 - **S1 Stage B2 (2026-12-20; [docs/64](docs/64-s1-stage-b2-first-pcf-contact.md)):** after an ignition cycle with Observe on, the VP2 SDP-searched, **connected RFCOMM 0.13 s later** and sent SLIP/IPv4 **TCP SYN 192.168.1.2:49155 → 192.168.1.100:50001** (MSS 966), retransmitted at 3 s; **no DCC**; redialled 0.8 s after our 10 s close; phone wrote 0 bytes. 192.168.1.100 = SWL MediaDetector/LT service server (SMB software-load share): **never answer it**; the 192.168.1.1:80 PCF assumption stays open. Owner to report head-unit display reaction.
 - **S1 Stage B (2026-12-20; [docs/63](docs/63-s1-stage-b-results.md)):** Observe ran 13:24:17–13:31:31 with the car connected; one phone BT off/on → HFP/A2DP reconnected, record re-registered on ch 8, but the car made **no** PCF SDP search (snoop) and **no** RFCOMM attempt (0 links); Media press triggers nothing. INFERRED: negative SDP result cached per session; a fresh ignition cycle with Observe already on is the next trigger to try. Owner to confirm no head-unit popups/radio OK. Raw logs: `~/research/vp2/s1b/`.
 - **S1 Stage A (2026-12-20, owner paired + btsnoop; [docs/62](docs/62-s1-stage-a-results.md)):** VERIFIED from HCI snoop: ~9 s after HFP connect the VP2 sends SDP ServiceSearchAttributeRequest for UUID 2AA1B750 (attr 0x0004) twice, 0.3 s apart; the phone answered empty (Observe off); no further search in ≥ 5 min. Owner still to confirm: call audio, radio, popups, main phone. PBAP/MAP were allowed at pairing (car read SMS store). Unknown LE bond "MC701007734" appeared. Raw logs/bugreports outside git: `~/research/vp2/s1a/` (VIN in car BT name, redacted in git).
@@ -121,6 +123,11 @@
 
 ## Next action (needs the owner's decision)
 
+-23. **NEXT (resume here):**
+   1. **Stage 2c listing** (read-only, same as doc 66; `tools/s2/autolaunch.py listing` with `dir /s "\Applications\UConnectApp"` + `HKLM`-free checks) to verify `\Applications\UConnectApp\PROG`, list existing `PLUG_*` folders and free space → closes G3. Owner also confirms radio/BT/media OK (G8 baseline).
+   2. Re-check HelloApp against the **installed** 5.18.2 host (doc 33 §2–3: target path, `PLUG_HelloApp` layout, ID 990100, avoid 400100/900100), decide G6 (`InitOnHMIThread`), build the **removal stick first** (G5, delete `.bin` first), then the install stick (G4) using `CMD.EXE /C "…\install.cmd"` (stage 1 form). Each stick = separate owner go.
+   3. Optional, now that LIVE exists: repeat S1 Observe after an ignition cycle to see whether the host now dials 192.168.1.1:80 over PCF (still **never answer 192.168.1.100/50001**, doc 64).
+   Use a different USB stick if possible (current one disconnects on TC1).
 -22. **(LIVE host)** [docs/67](docs/67-live-host-install-mechanism.md): UConnectApp 5.18.2 is `autoInstall=install` but gated (PLA flag ERG_VP2_PRELOADED_APPS + HMI confirm, firmware check 8.0.44.1, diag pre-loading routine). Options: A owner checks menus for a LIVE/Apps install prompt; B official signed USB install (`\Applications\*.cab` on stick). Needs decision.
 -21. **(HelloApp stage 1)** Owner approved + accepted risk (G7), waived G1. Probe stick prepared ([docs/65](docs/65-helloapp-stage1-probe-stick.md)); waiting for the stick in TC1 → `write_probe_stick.sh` → owner inserts in the car → read markers. Stage 2/3 follow only after a successful probe.
 -20. **(S1 Stage B2)** Proposed: 0.4.3 guarded answering mode (explicit never-answer guard for 192.168.1.100, answer only 192.168.1.1:80, 10-min cap, file log, stop control) + Pi rehearsal incl. SMD-style SYN; then an ignition-cycle car test. Each needs approval.
