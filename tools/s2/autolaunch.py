@@ -82,6 +82,33 @@ def probe_tree(cmd_exe, out):
     return lines
 
 
+# Stage 2 (docs/66): read-only listing of the unit, every output file goes to the stick. Only `dir` and `echo`.
+LIST_CMD = "\r\n".join([
+    'ECHO L_START > "\\Hard Disk\\AutoLaunch\\L0_START.TXT"',
+    'dir "\\" > "\\Hard Disk\\AutoLaunch\\L1_ROOT.TXT"',
+    'dir "\\Applications" > "\\Hard Disk\\AutoLaunch\\L2_APPS.TXT"',
+    'dir "\\Applications\\UConnectApp" > "\\Hard Disk\\AutoLaunch\\L3_UCAPP.TXT"',
+    'dir "\\Applications\\UConnectApp\\PROG" > "\\Hard Disk\\AutoLaunch\\L4_PROG.TXT"',
+    'dir /s "\\Applications\\UConnectApp\\PROG" > "\\Hard Disk\\AutoLaunch\\L5_PROG_S.TXT"',
+    'dir "\\Hard Disk" > "\\Hard Disk\\AutoLaunch\\L6_STICK.TXT"',
+    'ECHO L_DONE > "\\Hard Disk\\AutoLaunch\\L9_DONE.TXT"',
+]) + "\r\n"
+
+
+def listing_tree(cmd_exe, out):
+    data = Path(cmd_exe).read_bytes()
+    d = digest(data)
+    if d != CMD_12X:
+        raise SystemExit("CMD.EXE digest mismatch")
+    al = out / "AutoLaunch"
+    al.mkdir(parents=True, exist_ok=True)
+    (al / "CMD.EXE").write_bytes(data)
+    (al / "list.cmd").write_bytes(LIST_CMD.encode("ascii"))
+    l = line(d, 1, "\\Hard Disk\\AutoLaunch\\CMD.EXE", '/C "\\Hard Disk\\AutoLaunch\\list.cmd"')
+    (al / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
+    return [l]
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "digest":
@@ -94,6 +121,9 @@ def main():
         print("core = SHA-256 with standard IV: ok")
         print("12.x CMD.EXE custom digest:", got, "MATCH" if got == CMD_12X else "MISMATCH")
         sys.exit(0 if got == CMD_12X else 1)
+    elif cmd == "listing":
+        for l in listing_tree(sys.argv[2], Path(sys.argv[3])):
+            print(l)
     elif cmd == "probe":
         for l in probe_tree(sys.argv[2], Path(sys.argv[3])):
             print(l)
