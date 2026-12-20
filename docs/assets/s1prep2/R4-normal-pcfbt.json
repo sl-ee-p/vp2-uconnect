@@ -1,0 +1,42 @@
+{
+ "link": "UP",
+ "checks": {
+  "app_properties": true,
+  "gps": true,
+  "upstream_refused": true,
+  "unknown_path_404": true,
+  "navlink_valid": true
+ },
+ "judge": {
+  "polls": 20,
+  "good": 20,
+  "invalid": 0,
+  "errors": 0,
+  "rtt_median_ms": 44,
+  "rtt_p95_ms": 66,
+  "cycle_ms": 1044,
+  "active_ms": 20735,
+  "expected_min": 18,
+  "max_idle_ms": 999,
+  "idle_limit_ms": 1500,
+  "max_answer_gap_ms": 1059,
+  "stale_ms": 3000,
+  "reason": "ok"
+ },
+ "hello": 1,
+ "state_ok": 19,
+ "invalid": 0,
+ "errors": 0,
+ "rehello": 0,
+ "sessions": [
+  "7e2854ed"
+ ],
+ "poll_ms": 1000,
+ "start_ms": 207,
+ "end_ms": 20942,
+ "dcc": true,
+ "bytes_up": 8339,
+ "bytes_down": 8631,
+ "seconds_open": 20.9,
+ "retransmissions": 0
+}

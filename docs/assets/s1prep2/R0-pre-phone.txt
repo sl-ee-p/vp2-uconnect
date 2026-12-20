@@ -1,0 +1,57 @@
+## R0-pre  host_utc=2026-12-20T12:48:20.764Z  phone=2026-12-20T12:48:20Z
+## model / build
+M2101K6G
+23.2-20261126-NIGHTLY-sweet
+## companion
+    versionCode=6 minSdk=29 targetSdk=36
+    versionName=0.4.1
+        android.permission.BLUETOOTH_CONNECT: granted=true, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+## companion prefs
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="dcc_answer" value="true" />
+    <string name="source">MOCK</string>
+    <string name="transport">SIMULATOR</string>
+</map>
+## companion FGS
+none
+## keyguard
+    isKeyguardShowing=false
+## adapter / bonds / profiles
+  enabled: true
+  state: ON
+  ConnectionState: STATE_DISCONNECTED
+  State: ON
+  Bonded devices: 1
+    XX:XX:XX:XX:58:ED(Public ) => XX:XX:XX:XX:58:ED(Public ) [ DUAL ] [0x400000] [ACL BR/EDR:N LE:N] [ Encryption status(BR/EDR): null LE: null] raspberrypi
+        [BR/EDR UUIDs]: 0000110e-0000-1000-8000-00805f9b34fb 0000112d-0000-1000-8000-00805f9b34fb 
+## HFP (HeadsetService) / A2DP excerpts
+Profile: A2dpService
+  mActiveDevice: null
+  mMaxConnectedAudioDevices: 5
+  codecConfigPriorities:
+    SBC: 1001
+    AAC: 2001
+    aptX: 3001
+    aptX HD: 4001
+    LDAC: 5001
+    Opus: 1501
+  mA2dpOffloadEnabled: true
+  codecConfigOffloading:
+    {codecName:LDAC,mCodecType:4,mCodecPriority:0,mSampleRate:0x0(NONE),mBitsPerSample:0x0(NONE),mChannelMode:0x0(NONE),mCodecSpecific1:0,mCodecSpecific2:0,mCodecSpecific3:0,mCodecSpecific4:0}
+--
+Profile: HeadsetService
+  mMaxHeadsetConnections: 5
+  DefaultMaxHeadsetConnections: 5
+  mActiveDevice: null
+  isInbandRingingEnabled: true
+  isInbandRingingSupported: true
+  mInbandRingingRuntimeDisable: false
+  mAudioRouteAllowed: true
+  mVoiceRecognitionStarted: false
+  mVoiceRecognitionTimeoutEvent: null
+  mVirtualCallStarted: false
+  mDialingOutTimeoutEvent: null
+  mForceScoAudio: false
+## snoop setting
+
