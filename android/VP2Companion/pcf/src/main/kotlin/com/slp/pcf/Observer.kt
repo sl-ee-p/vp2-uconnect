@@ -62,6 +62,8 @@ class PcfObserver(
     @Volatile private var lastLogError = ""
     @Volatile private var current: ReadOnlyLink? = null
     @Volatile private var stopRequested = false
+    @Volatile private var stopWhy = "stopped by user"
+
     private var thread: Thread? = null
     private val finishLock = Any()
     var onEvent: (String) -> Unit = {}
@@ -79,6 +81,7 @@ class PcfObserver(
 
     /** Explicit stop: closes the current link and the server socket; the observer stays FINISHED. */
     fun stop(why: String = "stopped by user") {
+        stopWhy = why
         stopRequested = true
         current?.close()
         thread?.let { it.interrupt(); it.join(3000) }
@@ -102,7 +105,7 @@ class PcfObserver(
             finish("observer error: ${e.javaClass.simpleName}: ${e.message}")
             return
         }
-        finish("stopped by user")
+        finish(stopWhy)
     }
 
     private fun observe(n: Int, l: ReadOnlyLink, t0: Long) {
@@ -114,16 +117,16 @@ class PcfObserver(
         var got = 0L
         var why: String
         while (true) {
-            if (stopRequested) { why = "stopped by user"; break }
+            if (stopRequested) { why = stopWhy; break }
             val now = clock()
             val holdLeft = limits.holdMs - (now - start)
             val listenLeft = limits.maxListenMs - (now - t0)
             if (holdLeft <= 0) { why = "hold timeout ${limits.holdMs} ms"; break }
             if (listenLeft <= 0) { why = "listen limit reached"; break }
             val r = try { l.read(buf, minOf(100L, holdLeft, listenLeft).toInt()) } catch (e: IOException) {
-                why = if (stopRequested) "stopped by user" else "read error: ${e.message}"; break
+                why = if (stopRequested) stopWhy else "read error: ${e.message}"; break
             } catch (e: InterruptedException) {
-                why = "stopped by user"; break // stop() interrupts the thread; the CLOSE record is still written
+                why = stopWhy; break // stop() interrupts the thread; the CLOSE record is still written
             }
             if (r < 0) { why = "closed by peer"; break }
             if (r > 0) {

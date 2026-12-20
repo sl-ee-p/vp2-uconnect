@@ -118,8 +118,8 @@ class CompanionApp : Application() {
      * The foreground service runs while the OsmAnd source (docs/47 §5) or the PCF Bluetooth link (S0.4) is
      * selected; with Bluetooth it also carries the connectedDevice type, which needs BLUETOOTH_CONNECT first.
      */
-    fun updateService() {
-        if (!::source.isInitialized) return
+    fun updateService(): Boolean {
+        if (!::source.isInitialized) return false
         val bt = (bluetoothSelected || observing) && hasBluetoothPermission()
         if (currentSource == Source.OSMAND || bt) {
             try {
@@ -127,8 +127,23 @@ class CompanionApp : Application() {
             } catch (e: IllegalStateException) {
                 // ForegroundServiceStartNotAllowedException: process restarted in the background; the next launch retries.
                 engine.diagnostics.log(engine.clock.nowMs(), "foreground service not allowed now: ${e.javaClass.simpleName}")
+                return false
             }
-        } else CompanionService.stop(this)
+        } else stopServiceWhenSettled()
+        return true
+    }
+
+    /** Stop the service, but never while a start is still pending (see CompanionService.startPending). */
+    private fun stopServiceWhenSettled() {
+        main.removeCallbacks(deferredStop)
+        // Bounded: after 10 s (Android's own startForeground deadline) stop regardless.
+        val waiting = CompanionService.startPending && android.os.SystemClock.elapsedRealtime() - CompanionService.startRequestedAt < 10_000
+        if (waiting) main.postDelayed(deferredStop, 200) else CompanionService.stop(this)
+    }
+
+    private val deferredStop = Runnable {
+        val needed = currentSource == Source.OSMAND || ((bluetoothSelected || observing) && hasBluetoothPermission())
+        if (!needed) stopServiceWhenSettled()
     }
 
     /** S0.4 raw RFCOMM throughput test server (debug launch extra bttest=on|off). */
@@ -179,7 +194,14 @@ class CompanionApp : Application() {
                     }
                     observer = o
                     o.start()
-                    "observe: listening"
+                    // Without the foreground service a background process is frozen: the thread would not run, so
+                    // the hold and count limits would not be enforced while the stack still accepts links (seen in
+                    // rehearsal R0, docs/61). Refuse rather than listen unsupervised.
+                    if (!updateService()) {
+                        o.stop("refused: foreground service not running (open the app, then start)")
+                        updateService()
+                        "observe: refused, foreground service not allowed now (start from the open app)"
+                    } else "observe: listening"
                 } catch (e: java.io.IOException) { "observe: cannot listen: ${e.message}" }
             }
         }
@@ -189,8 +211,13 @@ class CompanionApp : Application() {
         return msg
     }
 
-    /** Called when the foreground service is destroyed: the observer must not outlive it silently. */
-    fun onServiceDestroyed() { if (observing) observer?.stop("service ended") }
+    /**
+     * Called when the foreground service is destroyed: the observer must not outlive it. Checked a moment later,
+     * because a destroy of an older instance can arrive after a new start (seen in rehearsal, docs/61).
+     */
+    fun onServiceDestroyed() {
+        main.postDelayed({ if (observing && !CompanionService.running && !CompanionService.startPending) observer?.stop("service ended") }, 500)
+    }
 
     private companion object { val PCF_MODES = setOf(TransportKind.PCF, TransportKind.PCF_BRIDGE, TransportKind.PCF_BLUETOOTH) }
 

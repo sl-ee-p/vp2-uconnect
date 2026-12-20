@@ -27,14 +27,31 @@ class CompanionService : Service() {
         private const val EXTRA_BLUETOOTH = "bluetooth"
 
         /** [bluetooth]: the PCF Bluetooth link is in use, so the service also carries the connectedDevice type (S0.4). */
-        fun start(context: Context, bluetooth: Boolean = false) =
+        fun start(context: Context, bluetooth: Boolean = false) {
             context.startForegroundService(Intent(context, CompanionService::class.java).putExtra(EXTRA_BLUETOOTH, bluetooth))
+            startRequestedAt = android.os.SystemClock.elapsedRealtime()
+            startPending = true
+        }
+        @Volatile var startRequestedAt = 0L
+            private set
+
+        /**
+         * S1-PREP-2 (docs/61): a start has been requested but onStartCommand (startForeground) has not run yet.
+         * Stopping in that window makes Android kill the app (ForegroundServiceDidNotStartInTimeException), so
+         * CompanionApp defers stops while this is set.
+         */
+        @Volatile var startPending = false
+            private set
+        /** Between onStartCommand and onDestroy. */
+        @Volatile var running = false
+            private set
         fun stop(context: Context) = context.stopService(Intent(context, CompanionService::class.java))
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        running = false
         (application as CompanionApp).onServiceDestroyed() // S1-PREP-2: no observing without the service
         super.onDestroy()
     }
@@ -56,6 +73,8 @@ class CompanionService : Service() {
             if (bt) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0)
         else if (bt) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         else startForeground(NOTIFICATION_ID, n)
+        running = true
+        startPending = false
         // Not sticky: after a kill the user reopens the app; a restart from the background is not allowed anyway.
         return START_NOT_STICKY
     }

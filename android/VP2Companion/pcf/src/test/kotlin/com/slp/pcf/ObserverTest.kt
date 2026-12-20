@@ -163,6 +163,18 @@ class ObserverTest {
         assertEquals(calls, acc.acceptCalls, "no accept after stop")
     }
 
+    @Test fun stopReasonIsRecordedAsGiven() {
+        val acc = Acceptor(); val sink = MemSink()
+        val o = PcfObserver(acc, sink, ObserveLimits(holdMs = 10_000))
+        o.start()
+        connect(acc)
+        waitFor { o.state == ObserverState.OBSERVING }
+        o.stop("service ended")
+        assertEquals("service ended", o.snapshot().reason)
+        assertTrue(sink.has("CLOSE #1 reason=service ended"))
+        assertTrue(sink.has("FINISH reason=service ended"))
+    }
+
     @Test fun stopBeforeStartPreventsStart() {
         val o = PcfObserver(Acceptor(), MemSink())
         o.stop("service ended")
