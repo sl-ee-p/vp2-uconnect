@@ -1,0 +1,19 @@
+
+    Directory of \preloadedApps
+
+01/01/06  12:16p                        1002 EMEA_Config.amf
+01/01/06  12:16p                         128 EMEA_Config.amf.sig
+01/01/06  12:16p                       13575 EMEA_Config.cab
+01/01/06  12:16p                        1928 UConnectApp.amf
+01/01/06  12:16p                         128 UConnectApp.amf.sig
+01/01/06  12:17p                     3000559 UConnectApp.CAB
+01/01/06  12:17p                         643 UConnectApp.png
+01/01/06  12:17p                        2415 UConnectApp_SC.png
+01/01/06  12:17p                        2670 UConnectApp_SCD.png
+01/01/06  12:17p                        1330 UpdateManager.amf
+01/01/06  12:17p                         128 UpdateManager.amf.sig
+01/01/06  12:17p                      457757 UpdateManager.CAB
+
+    Found 12 file(s). Total size 3482263 bytes.
+    1 Dir(s) 86781952 bytes free
+

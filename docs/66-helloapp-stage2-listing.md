@@ -55,3 +55,29 @@ Raw outputs: [`assets/helloapp-s2/`](assets/helloapp-s2/).
 - `list.cmd` = `ECHO` + `dir /s` of `\preloadedApps`, `\OVERTHEAIRAPPS`, `\NATIVEINSTALLATIONFILES`, `\Program Files`, `\CVTO`,
   `\Applications\Startup`, `\SSW`, `\RESFIAT` → `M1…M8.TXT`, with markers `M0_START` / `M9_DONE`.
 - Read-only; outputs go to the stick only; no `Auto/` folder.
+
+## Stage 2b result (2026-12-20; TC1 USB kept dropping the stick, read by a 50 ms watcher on insertion): script ran (M0 + M9)
+
+| Tree | Content |
+|---|---|
+| `\preloadedApps` | `UConnectApp.CAB` 3,000,559 B + `UConnectApp.amf` (+ `.sig`), `UpdateManager.CAB`/`.amf`, `EMEA_Config.cab`/`.amf`, 3 icons. Factory dates |
+| `\OVERTHEAIRAPPS`, `\Program Files`, `\Applications\Startup` | empty |
+| `\NATIVEINSTALLATIONFILES` | `nif.dummy` |
+| `\CVTO` | BT pairing `.REG` files (+ BACKUP_, written today), `ECODRIVE\CONFIG\*.xml`, `PCF\RegPCFDriverType0/1/2.REG`, `ECNR`, `Telephony` |
+| `\SSW` | `SYSCFGCONFIG`, `House\Svc_hist` |
+| `\RESFIAT` | `FiatLogo`, `FiatLogo_bw`, `resource.file` (33 MB) |
+
+Raw: [`assets/helloapp-s2b/`](assets/helloapp-s2b/).
+
+**VERIFIED:** the Uconnect LIVE host is present **only as the packed, signed CAB** in `\preloadedApps`. It is **not installed** (no
+`\Applications\UConnectApp`).
+
+**INFERRED:** the app manager installs it on first activation of Uconnect LIVE, which the owner never did. The empty `AppsLUM.reg` /
+`AppMgrSettings.reg` fit this.
+
+**Consequence:**
+- There is **no plugin host** on this unit today. A `PLUG_*` plugin anywhere would not be loaded.
+- Stage 3 stays NO-GO until the host exists.
+- The only non-invasive way to get it is the unit's own Uconnect LIVE activation. What that requires on 12.00.24.01 (official phone
+  app, account, online service, PCF link) is UNKNOWN. A static look at `UConnectApp.amf` / the app manager is the next off-car step.
+- Hand-extracting the CAB onto the unit is **not** proposed: it is an install that bypasses the app manager, with no recovery route.

@@ -1,0 +1,10 @@
+
+    Directory of \RESFIAT
+
+01/01/06  12:07p                       28932 FiatLogo
+01/01/06  12:07p                        3868 FiatLogo_bw
+01/01/06  12:08p                    33184855 resource.file
+
+    Found 3 file(s). Total size 33217655 bytes.
+    1 Dir(s) 86781952 bytes free
+

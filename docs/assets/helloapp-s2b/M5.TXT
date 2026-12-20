@@ -1,0 +1,159 @@
+
+    Directory of \CVTO
+
+01/01/06  12:07p    <DIR>                    ECNR
+01/01/06  12:07p    <DIR>                    ECODRIVE
+01/01/06  12:07p    <DIR>                    PCF
+12/17/26  10:00p    <DIR>                    Telephony
+12/17/26  10:00p                         104 EMPO.bin
+12/20/26  03:17p                     1604012 PDB1.bin
+12/20/26  03:51p                     1604012 PDB2.bin
+12/20/26  03:37p                     1604012 PDB3.bin
+12/20/26  03:17p                     1604012 PDB4.bin
+12/20/26  03:17p                     1604012 PDB5.bin
+12/20/26  03:51p                       23218 BTPairSvcDevices.REG
+12/20/26  03:51p                        1084 BTPairCoreSvcDevices.REG
+12/20/26  03:51p                        2202 SecurityBluetooth.REG
+12/20/26  03:37p                       23152 BACKUP_BTPairSvcDevices.REG
+12/20/26  03:37p                        1084 BACKUP_BTPairCoreSvcDevices.REG
+12/20/26  03:37p                        2202 BACKUP_SecurityBluetooth.REG
+
+    Found 16 file(s). Total size 8109970 bytes.
+
+    Directory of \CVTO\ECNR
+
+01/01/06  12:07p                        1400 VSPCfgFGA_00_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_20_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_20_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_21_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_21_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_28_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_28_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_28_02.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_29_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_29_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_29_02.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_29_03.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_2A_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_2A_02.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_2B_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_2B_02.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_2C_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_2C_02.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_2C_03.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_73_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_74_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_80_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_80_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_81_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_81_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_81_03.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_82_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_82_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_83_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_83_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_84_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_84_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_85_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_85_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_86_00_2.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_87_00_2.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_88_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_89_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_89_03.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8A_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8A_03.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8B_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8B_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8C_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8C_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8D_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8D_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8E_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8E_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_8F_02.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_90_02.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_93_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_94_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_95_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_95_03.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_9E_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_9F_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_D0_01_2.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_D0_03_2.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_DF_00.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_DF_01.bin
+01/01/06  12:07p                        1400 VSPCfgFGA_FF_00.bin
+
+    Found 62 file(s). Total size 86800 bytes.
+
+    Directory of \CVTO\ECODRIVE
+
+01/01/06  12:07p    <DIR>                    CONFIG
+01/01/06  12:07p    <DIR>                    IFIAT
+
+    Found 2 file(s). Total size 16384 bytes.
+
+    Directory of \CVTO\ECODRIVE\CONFIG
+
+01/01/06  12:07p                      134039 ecoDriveDataMap.xml
+01/01/06  12:07p                      128992 ecoDriveDataMap_Legacy.xml
+01/01/06  12:07p                      134039 ecoDriveDataMap_SDK.xml
+01/01/06  12:07p                      561967 ecoTripConfig.xml
+01/01/06  12:07p                        1619 ED.Application.Settings.dtd
+01/01/06  12:07p                        1404 ED.Application.Settings.xml
+12/17/26  10:00p                        4658 ecoDriveDataMapCache.bin
+
+    Found 7 file(s). Total size 966718 bytes.
+
+    Directory of \CVTO\ECODRIVE\IFIAT
+
+01/01/06  12:07p    <DIR>                    MARKERS
+12/17/26  10:00p    <DIR>                    ecoDrive
+
+    Found 2 file(s). Total size 16384 bytes.
+
+    Directory of \CVTO\ECODRIVE\IFIAT\MARKERS
+
+12/19/26  08:46p                         552 ecoDrive.dat
+
+    Found 1 file(s). Total size 552 bytes.
+
+    Directory of \CVTO\ECODRIVE\IFIAT\ecoDrive
+
+12/17/26  10:00p    <DIR>                    Data
+
+    Found 1 file(s). Total size 8192 bytes.
+
+    Directory of \CVTO\ECODRIVE\IFIAT\ecoDrive\Data
+
+12/20/26  04:06p                        2397 eddrm.024.009.ZAR940VINREDACTED.bin
+12/18/26  07:19p                       16672 edd.A0B2D54E-80B6-C836-6386-6E58E725218A_A.bin
+12/18/26  07:24p                        2687 edd.A8255F7A-07A9-3B26-F4EC-1034AE56B537_A.bin
+12/18/26  08:46p                        3132 edd.247ECA9C-5C7D-7BA6-E511-B21C560966BB_A.bin
+12/19/26  04:45p                        1689 edd.600BDE2A-6E36-4B35-E570-476369637B1C_A.bin
+12/19/26  08:46p                        5113 edd.B32A8659-445D-5C1C-14D1-64E021F8CE05_A.bin
+12/20/26  03:58p                          77 edd.BAE20801-84F4-D5BC-10B1-F3EF9BF21B48_A.bin
+12/20/26  04:06p                          74 edd.401F9A07-D3BF-23C3-6071-6021EE06FC67_A.bin
+
+    Found 8 file(s). Total size 31841 bytes.
+
+    Directory of \CVTO\PCF
+
+01/01/06  12:07p                         692 RegPCFDriverType0.REG
+01/01/06  12:07p                        1352 RegPCFDriverType1.REG
+01/01/06  12:07p                        1568 RegPCFDriverType2.REG
+
+    Found 3 file(s). Total size 3612 bytes.
+
+    Directory of \CVTO\Telephony
+
+12/17/26  10:00p                       47210 dialtone.wav
+12/17/26  10:00p                       16852 ring.wav
+
+    Found 2 file(s). Total size 64062 bytes.
+
+    Total Files Listed:
+        104 File(s) 9304515 bytes.
+        10 Dir(s) 86781952 bytes free
+

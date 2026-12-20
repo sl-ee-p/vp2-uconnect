@@ -1,0 +1,61 @@
+
+    Directory of \SSW
+
+01/01/06  12:07p    <DIR>                    SYSCFGCONFIG
+12/17/26  10:00p    <DIR>                    House
+
+    Found 2 file(s). Total size 20480 bytes.
+
+    Directory of \SSW\SYSCFGCONFIG
+
+01/01/06  12:07p                      159837 AVcarEQCfgCstFile.xml
+01/01/06  12:07p                       22718 AVCfgCstFile.xml
+01/01/06  12:07p                       16223 AVCfgMapFile.xml
+01/01/06  12:07p                        3106 CVTOCfgCstFile.xml
+01/01/06  12:07p                        3659 CVTOCfgMapFile.xml
+01/01/06  12:07p                          60 EcNrCfgCstFile.xml
+01/01/06  12:07p                        7437 EcNrFGA330CfgCstFile.xml
+01/01/06  12:07p                        1705 EcNrFGA330MapFile.xml
+01/01/06  12:07p                        7437 EcNrFGA334CfgCstFile.xml
+01/01/06  12:07p                        1705 EcNrFGA334MapFile.xml
+01/01/06  12:07p                        7437 EcNrFGA520CfgCstFile.xml
+01/01/06  12:07p                        1705 EcNrFGA520MapFile.xml
+01/01/06  12:07p                        7437 EcNrFGA636CfgCstFile.xml
+01/01/06  12:07p                        1705 EcNrFGA636MapFile.xml
+01/01/06  12:07p                        7437 EcNrFGA637CfgCstFile.xml
+01/01/06  12:07p                        1705 EcNrFGA637MapFile.xml
+01/01/06  12:07p                        7437 EcNrFGA940CfgCstFile.xml
+01/01/06  12:07p                        1705 EcNrFGA940MapFile.xml
+01/01/06  12:07p                        7437 EcNrFGA955CfgCstFile.xml
+01/01/06  12:07p                        1705 EcNrFGA955MapFile.xml
+01/01/06  12:07p                          60 EcNrMapFile.xml
+01/01/06  12:07p                        2175 EcNrMetaDataCfgCstFile.xml
+01/01/06  12:07p                         602 EcNrMetaDataMapFile.xml
+01/01/06  12:07p                        1095 FrontKeyIdMappingCfgMapFile.xml
+01/01/06  12:07p                        4152 HMICfgCstFile.xml
+01/01/06  12:07p                        4860 HMICfgMapFile.xml
+01/01/06  12:07p                        6334 SdarsPlatCfgCstFile.xml
+01/01/06  12:07p                        7178 SdarsPlatCfgMapFile.xml
+01/01/06  12:07p                        6048 SdarsProdCfgCstFile.xml
+01/01/06  12:07p                        6892 SdarsProdCfgMapFile.xml
+01/01/06  12:07p                       16127 SpeechCfgCstFile.xml
+01/01/06  12:07p                        9996 SpeechCfgMapFile.xml
+01/01/06  12:07p                      335827 SysCfgCstFile.xml
+01/01/06  12:07p                      394033 SysCfgMapCodingFile.xml
+01/01/06  12:07p                      475127 SysCfgMapFile.xml
+01/01/06  12:07p                       12189 VariantCfgCstFile.xml
+01/01/06  12:07p                       14172 VariantCfgMapFile.xml
+01/01/06  12:16p                        1168 FrontKeyIdMappingCfgCstFile.xml
+
+    Found 38 file(s). Total size 1567632 bytes.
+
+    Directory of \SSW\House
+
+12/17/26  10:00p    <DIR>                    Svc_hist
+
+    Found 1 file(s). Total size 4096 bytes.
+
+    Total Files Listed:
+        41 File(s) 1592208 bytes.
+        3 Dir(s) 86781952 bytes free
+

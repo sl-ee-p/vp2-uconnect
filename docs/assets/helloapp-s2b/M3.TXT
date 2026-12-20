@@ -1,0 +1,8 @@
+
+    Directory of \NATIVEINSTALLATIONFILES
+
+01/01/06  12:07p                          14 nif.dummy
+
+    Found 1 file(s). Total size 14 bytes.
+    1 Dir(s) 86781952 bytes free
+
