@@ -15,7 +15,11 @@ import com.slp.navlink.MockRouteProvider
 import com.slp.navlink.OsmAndProvider
 import com.slp.navlink.SwitchableProvider
 import com.slp.navlink.TransportKind
+import com.slp.pcf.BoundedFileSink
 import com.slp.pcf.DccMode
+import com.slp.pcf.ObserverState
+import com.slp.pcf.PcfObserver
+import java.io.File
 import java.time.LocalTime
 
 /**
@@ -83,13 +87,15 @@ class CompanionApp : Application() {
                 " unit=${u?.link}/${u?.freshness}/sid=${u?.sid}/seq=${u?.state?.seq}/age=${u?.dataAgeMs} inv=${s.unitCounters?.invalid} sess=${s.unitCounters?.sessionsStarted}" +
                 ((engine.connection.transport as? com.slp.navlink.PcfTransport)?.snapshot()?.let { p ->
                     " pcf=${p.state}/links=${p.linksAccepted}/drops=${p.linkDrops}/dcc=${p.dccAnswered}/dccmode=${p.sessionDcc}->${p.nextDcc}/in=${p.bytesIn}/out=${p.bytesOut} [${p.router}] [${p.ip}]"
-                } ?: ""))
+                } ?: "") +
+                (observer?.snapshot()?.let { o -> " obs=${o.state}/links=${o.links}/in=${o.bytesIn}/log=${o.logLines}/logerr=${o.logErrors}" } ?: ""))
             ui.postDelayed(this, 1000)
         }
     }
 
     /** Transport choice survives restarts (the PCF development modes only in debug builds, see onCreate). */
     fun useTransport(kind: TransportKind) {
+        if (kind == TransportKind.PCF_BLUETOOTH) observe(false) // both would hold the same UUID
         engine.useTransport(kind)
         getSharedPreferences("companion", MODE_PRIVATE).edit { putString("transport", kind.name) }
         updateService()
@@ -114,7 +120,7 @@ class CompanionApp : Application() {
      */
     fun updateService() {
         if (!::source.isInitialized) return
-        val bt = bluetoothSelected && hasBluetoothPermission()
+        val bt = (bluetoothSelected || observing) && hasBluetoothPermission()
         if (currentSource == Source.OSMAND || bt) {
             try {
                 CompanionService.start(this, bluetooth = bt)
@@ -136,6 +142,55 @@ class CompanionApp : Application() {
             }
         } else if (!on) { throughput?.stop(); throughput = null }
     }
+
+    /**
+     * S1-PREP-2 (docs/61): the observe-only PCF listener, debug builds only. A separate object from the PCF transport:
+     * it records what a peer sends on the PCF UUID and answers nothing. Deliberately never persisted, so a process or
+     * service restart leaves it off; a stopped or finished observer is never restarted (start makes a new one).
+     */
+    @Volatile var observer: PcfObserver? = null
+        private set
+    val observeLog get() = File(filesDir, "s1-observe.log")
+    val observing get() = observer?.state.let { it == ObserverState.LISTENING || it == ObserverState.OBSERVING }
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Start or stop observing; returns what happened (also logged). Refuses while the PCF Bluetooth mode holds the UUID. */
+    fun observe(on: Boolean): String {
+        val msg = when {
+            !debuggable -> "observe: debug builds only"
+            !on -> if (observing) { observer?.stop(); "observe: stopped by user" } else "observe: not running"
+            observing -> "observe: already running"
+            bluetoothSelected -> "observe: refused, PCF · Bluetooth holds the PCF UUID (switch to Simulator first)"
+            !hasBluetoothPermission() -> "observe: refused, no BLUETOOTH_CONNECT permission"
+            else -> {
+                val adapter = getSystemService(BluetoothManager::class.java)?.adapter
+                try {
+                    if (adapter == null) throw java.io.IOException("no Bluetooth adapter")
+                    var errors = 0L
+                    val o = PcfObserver(BluetoothLinkAcceptor(adapter), BoundedFileSink(observeLog))
+                    o.onEvent = { line ->
+                        Log.i("VP2O", line)
+                        engine.diagnostics.log(engine.clock.nowMs(), "observe: ${line.substringAfter(' ')}")
+                        main.post {
+                            val s = o.snapshot()
+                            if (s.logErrors != errors) { errors = s.logErrors; Log.w("VP2O", "LOG ERROR ($errors): ${s.lastLogError}"); engine.diagnostics.log(engine.clock.nowMs(), "observe LOG ERROR: ${s.lastLogError}") }
+                            if (s.state == ObserverState.FINISHED) updateService()
+                        }
+                    }
+                    observer = o
+                    o.start()
+                    "observe: listening"
+                } catch (e: java.io.IOException) { "observe: cannot listen: ${e.message}" }
+            }
+        }
+        Log.i("VP2O", msg)
+        engine.diagnostics.log(engine.clock.nowMs(), msg)
+        updateService()
+        return msg
+    }
+
+    /** Called when the foreground service is destroyed: the observer must not outlive it silently. */
+    fun onServiceDestroyed() { if (observing) observer?.stop("service ended") }
 
     private companion object { val PCF_MODES = setOf(TransportKind.PCF, TransportKind.PCF_BRIDGE, TransportKind.PCF_BLUETOOTH) }
 

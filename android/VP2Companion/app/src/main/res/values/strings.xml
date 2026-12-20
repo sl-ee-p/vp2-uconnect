@@ -11,6 +11,7 @@
     <string name="dcc_toggle" translatable="false">Answer DCC handshake (dev)</string>
     <string name="dcc_answer" translatable="false">answer</string>
     <string name="dcc_off" translatable="false">off</string>
+    <string name="observe_toggle" translatable="false">Observe PCF only (dev)</string>
     <string name="value_dcc" translatable="false">DCC mode: this link %1$s · next link %2$s</string>
     <string name="bt_permission_denied">Bluetooth permission denied: the PCF Bluetooth link cannot start.</string>
     <string name="section_preview">VP2 dashboard preview (400 × 240)</string>

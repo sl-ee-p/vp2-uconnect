@@ -67,6 +67,7 @@ class MainActivity : AppCompatActivity() {
     private val refresh = object : Runnable {
         override fun run() {
             update(engine.snapshot())
+            findViewById<ChipGroup>(R.id.faultGroup).findViewWithTag<Chip>("observe")?.let { if (it.isChecked != app.observing) it.isChecked = app.observing }
             ui.postDelayed(this, 250)
         }
     }
@@ -130,6 +131,12 @@ class MainActivity : AppCompatActivity() {
             isChecked = engine.pcfDccMode == DccMode.ANSWER_BEFORE_FRAMING
             setOnCheckedChangeListener { _, on -> app.setDccAnswer(on) }
         }
+        // S1-PREP-2, debug builds only: observe-only PCF listener (records, never answers). Synced in update().
+        if (app.debuggable) chip(faults, getString(R.string.observe_toggle), true).apply {
+            tag = "observe"
+            isChecked = app.observing
+            setOnClickListener { app.observe(isChecked) }
+        }
 
         val table = findViewById<TableLayout>(R.id.statusTable)
         for (label in intArrayOf(
@@ -172,7 +179,8 @@ class MainActivity : AppCompatActivity() {
      * Debug builds only: lets adb drive the screen on phones that refuse injected taps (HyperOS), e.g.
      * `am start -n com.slp.vp2companion/.MainActivity --es source osmand --es transport http --es scroll status`.
      * Extras: source=mock|osmand, transport=sim|http|pcf|pcfbridge|pcfbt, allow=true (opens OsmAnd's dialog), scroll=top|status|events,
-     * bttest=on|off (S0.4 raw RFCOMM throughput server, tools/rfcomm_throughput.py), dcc=on|off (S0.4.1, next PCF link).
+     * bttest=on|off (S0.4 raw RFCOMM throughput server, tools/rfcomm_throughput.py), dcc=on|off (S0.4.1, next PCF link),
+     * observe=start|stop (S1-PREP-2 observe-only PCF listener, never persisted).
      */
     private fun handleDebugExtras(i: Intent?) {
         if (i == null || applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
@@ -190,6 +198,10 @@ class MainActivity : AppCompatActivity() {
         when (i.getStringExtra("dcc")) {
             "on" -> app.setDccAnswer(true)
             "off" -> app.setDccAnswer(false)
+        }
+        when (i.getStringExtra("observe")) {
+            "start" -> app.observe(true)
+            "stop" -> app.observe(false)
         }
         when (i.getStringExtra("bttest")) {
             "on" -> app.throughputTest(true)
