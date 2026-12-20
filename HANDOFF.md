@@ -121,6 +121,7 @@
 
 ## Next action (needs the owner's decision)
 
+-21. **(HelloApp stage 1)** Owner approved + accepted risk (G7), waived G1. Probe stick prepared ([docs/65](docs/65-helloapp-stage1-probe-stick.md)); waiting for the stick in TC1 → `write_probe_stick.sh` → owner inserts in the car → read markers. Stage 2/3 follow only after a successful probe.
 -20. **(S1 Stage B2)** Proposed: 0.4.3 guarded answering mode (explicit never-answer guard for 192.168.1.100, answer only 192.168.1.1:80, 10-min cap, file log, stop control) + Pi rehearsal incl. SMD-style SYN; then an ignition-cycle car test. Each needs approval.
 -19. **(S1 Stage B)** *Done, no attempt seen.* Next (needs approval): repeat with Observe on **before** the first HFP connection of an ignition cycle (phone BT on + Observe on, then ignition on); else re-pair with Observe running; or stop/unpair.
 -18. **(S1 Stage A)** *Done.* Next: **Stage B** needs separate approval: start Observe in the open app, then trigger a new HFP connection (phone BT off/on); watch `files/s1-observe.log` + snoop. Owner: report normal-function checks from Stage A first.
