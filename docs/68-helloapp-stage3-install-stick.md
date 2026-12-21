@@ -248,3 +248,41 @@ Car steps:
 2. Wait 2 min (script), **leave it in**, open the Uconnect LIVE menu once.
 3. Ignition off with the stick still in, wait until the screen is dark (≈ 3 min; `CloseUCApp` → `SaveLog`, INFERRED).
 4. Remove the stick.
+
+**Stage 4 result (2026-12-21):** the script ran (G0–G9).
+- `DATA` holds only `UconnectApp.usersettings` (9 B): no `Logs`, no `LastActiveApps.bin`, no `Subscriptions.bin`.
+- `uconnectlogs\` stayed empty. **VERIFIED:** ignition off does not close the host cleanly, so `SaveLog` does not run.
+  `CloseUCApp` runs only on `WM_APPMGR_STOP_APP` from the app manager, or a dev-menu event.
+- `PLUG_HelloApp` is intact (6,144 + 220 B + icons). The raw outputs are in `assets/helloapp-s4/`.
+
+## 12. HelloApp 0.2, modelled on EcoDrive (owner: "use Efficient Drive as reference"); stage 5 stick written, NOT yet run
+
+Static comparison with the host and EcoDrive:
+- **Equivalent:** the assembly references (versions/tokens match EcoDrive/TuneIn), the CLR version (v2.0.50727), the
+  descriptor keys and the icon format (50×50 / 101×101 RGBA).
+- **Key 5 is the category** (`m_szCategory`), and no factory descriptor sets it.
+- **Menu path:** `InitializeApplicationsInfo` lists offline apps on first access. `CheckAppVisibility` hides any app not
+  added to `LastActiveApps` by `HandleSubscriptionForAlwaysAvailableApps`, and that needs a loaded instance.
+- **Boot path:** `LoadAppAssemblyInstance` (load, create, `Init`; exceptions caught, app dropped), then
+  `UpdateHomeForNotSubscriptionRelatedApps`. That loop calls `EnableLoadedApp` + **`InitOnHMIThread` with no catch**.
+  `Start` is called only by `LaunchApplication` (tap).
+- **Differences from EcoDrive:**
+  - 0.1 `Init` = `base.Init()` only; EcoDrive calls `PlugIn.Init` then `PlugIn.Start`.
+  - 0.1 `InitOnHMIThread` built the widget at boot, the G6 risk.
+  - 0.1 `ApplicationWidget` was null until then.
+
+**0.2 (`src/HelloApp/HelloApp.cs`, assembly `Hello2App`, version 0.2.0.0, `Hello2App.dll` `c2f8359c…9ddc`):**
+- `Init` calls `base.Init(); base.Start();`.
+- `InitOnHMIThread` is a no-op. The widget is created lazily in `ApplicationWidget`/`Start`.
+- Every override catches its own exceptions.
+- A `Trace` appends one line per step to `\Applications\UConnectApp\DATA\HelloTrace.txt` (capped at 16 KB) and, when a stick is
+  mounted, to `\Hard Disk\HelloTrace.txt`. If no trace appears, the assembly never got as far as the constructor.
+
+**Stage 5 stick** (`tools/s2/autolaunch.py install3`, `install3.cmd` `0f7d2713…`, `Autolaunch.txt` `da45b712…`):
+- Installs a **new** folder `PROG\PLUG_Hello2\` (`Hello2App.dll`, `PLUG_Hello2.bin` = the same descriptor bytes, 3 icons;
+  `.bin` last), so no file is overwritten.
+- Its only deletion is our own `PLUG_HelloApp\PLUG_HelloApp.bin`, so 0.1 (same ID) is no longer discovered. The 0.1 DLL is
+  left for later cleanup.
+- Outputs `K*.TXT`. The stick also has `uconnectlogs\`.
+
+The build script now takes `OUTNAME` (default `HelloApp.dll`, unchanged behaviour).

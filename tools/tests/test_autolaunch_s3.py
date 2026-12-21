@@ -16,7 +16,7 @@ def lines(script):
 
 class Labels(unittest.TestCase):
     def test_labels_unique_and_targets_exist(self):
-        for script in (al.INSTALL_CMD, al.REMOVE_CMD, al.INSTALL2_CMD):
+        for script in (al.INSTALL_CMD, al.REMOVE_CMD, al.INSTALL2_CMD, al.INSTALL3_CMD):
             labels = [l[1:] for l in lines(script) if l.startswith(":")]
             self.assertEqual(len(labels), len(set(labels)))
             for t in re.findall(r"goto (\w+)", script):
@@ -26,7 +26,7 @@ class Labels(unittest.TestCase):
 class NoFolderExistTests(unittest.TestCase):
     def test_if_exist_only_on_files(self):
         # docs/68 §9: CE CMD's IF EXIST is false for folders, so every tested path must end in a file name
-        for script in (al.INSTALL_CMD, al.REMOVE_CMD, al.INSTALL2_CMD):
+        for script in (al.INSTALL_CMD, al.REMOVE_CMD, al.INSTALL2_CMD, al.INSTALL3_CMD):
             for path in re.findall(r'if (?:not )?exist "([^"]+)"', script):
                 self.assertRegex(path, r"\.[A-Za-z]{3}$", path)
 
@@ -86,6 +86,23 @@ class Logs(unittest.TestCase):
                 self.assertTrue(l.split('" "')[1].startswith(al.G), l)
             for target in re.findall(r'> "([^"]+)"', l):
                 self.assertTrue(target.startswith(al.G), target)
+
+
+class Install3(unittest.TestCase):
+    def test_only_deletion_is_old_bin_and_guards_first(self):
+        ls = lines(al.INSTALL3_CMD)
+        dels = [l for l in ls if re.search(r"\bdel ", l)]
+        self.assertEqual(len(dels), 1)
+        self.assertTrue(dels[0].endswith('"%s"' % al.OLD_BIN))
+        first = next(i for i, l in enumerate(ls) if re.search(r"\b(del|md|copy) ", l))
+        guards = [i for i, l in enumerate(ls) if l.startswith("if ") and "goto abort_" in l and "old_bin" not in l]
+        self.assertTrue(max(guards) < first)
+
+    def test_new_files_only_in_plug2_bin_last(self):
+        copies = [l for l in lines(al.INSTALL3_CMD) if l.startswith("copy ")]
+        self.assertTrue(copies[-1].split('" "')[1].endswith('PLUG_Hello2.bin"' ) or 'PLUG_Hello2.bin"' in copies[-1])
+        for l in copies:
+            self.assertTrue(l.split('" "')[1].startswith(al.PLUG2), l)
 
 
 class Remove(unittest.TestCase):

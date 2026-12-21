@@ -20,28 +20,40 @@ using UConnect.Utility.PlugIn;
 using CButton = Continental.GUI.Widgets.Button;
 
 [assembly: AssemblyTitle("Hello plugin (research)")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 
 namespace HelloApp
 {
-    /// <summary>Plugin entry point. The descriptor's key 7 must be exactly "HelloApp.HelloPlugin".</summary>
+    /// <summary>
+    /// Plugin entry point. The descriptor's key 7 must be exactly "HelloApp.HelloPlugin".
+    /// 0.2 (docs/68 §12): shaped like the factory EcoDrivePlugIn, which the 5.18.2 host shows. Init calls base Init then
+    /// base Start. The widget is created lazily. No member lets an exception reach the host: in 0.1 a throw in
+    /// InitOnHMIThread (called at boot in a host loop without a catch) is the leading suspect for the missing tile.
+    /// Each step is traced (see Trace).
+    /// </summary>
     public sealed class HelloPlugin : PlugIn
     {
         private HelloWidget widget;
         private bool inFocus;
 
+        public HelloPlugin() { Trace.Write("ctor"); }
+
         // ---- abstract members of PlugIn (12.x): all overridden ----
-        public override Widget ApplicationWidget { get { return widget; } }
-        public override void UpdateLanguage() { }
-        public override void ApplicationGoTo(int where) { }
-        public override AppVisualInfo GetInfo() { return new AppVisualInfo(new WidgetData(), AppCode); }
-        public override void ApplicationExit() { }
+        public override Widget ApplicationWidget { get { EnsureWidget(); return widget; } }
+        public override void UpdateLanguage() { Trace.Write("UpdateLanguage"); }
+        public override void ApplicationGoTo(int where) { Trace.Write("ApplicationGoTo " + where.ToString()); }
+        public override AppVisualInfo GetInfo()
+        {
+            Trace.Write("GetInfo");
+            return new AppVisualInfo(new WidgetData(), AppCode);
+        }
+        public override void ApplicationExit() { Trace.Write("ApplicationExit"); }
         public override bool UpdateStarted() { return true; }
         public override bool UpdateFinished() { return true; }
-        public override void ManageHardBack() { CloseToMenu(); }
+        public override void ManageHardBack() { Trace.Write("ManageHardBack"); CloseToMenu(); }
         public override void PopupResponse(int code, int popupId) { }
-        public override void StartOperations() { }
-        public override void InitOnHMIThread() { EnsureWidget(); }
+        public override void StartOperations() { Trace.Write("StartOperations"); }
+        public override void InitOnHMIThread() { Trace.Write("InitOnHMIThread"); }   // no UI at boot (G6 no-op variant)
         protected override void OnMsgReceived(object sender, MsgEventArgs e) { }
 
         // ---- optional virtuals ----
@@ -53,22 +65,43 @@ namespace HelloApp
 
         public override void Init()
         {
-            base.Init();          // deliberately no UI, threads or I/O here
+            Trace.Write("Init appCode=" + AppCode.ToString());
+            try
+            {
+                base.Init();
+                base.Start();     // as EcoDrivePlugIn.Init does
+                Trace.Write("Init done");
+            }
+            catch (Exception ex) { Trace.Fail("Init", ex); }
         }
 
         public override void Start()
         {
-            base.Start();
-            EnsureWidget();
-            // Hand the screen to this plugin (argument meanings copied from the factory call pattern; unverified):
-            CommunicationEventArgs args = new CommunicationEventArgs(
-                AppCode, 1, (Continental.GUI.Resources.ImageResource)null, null, 0, CommunicationCode.Forward, null);
-            args.HardBackIsManagedByApp = true;
-            OnApplicationCommunication(this, args);
+            Trace.Write("Start");
+            try
+            {
+                base.Start();
+                EnsureWidget();
+                if (widget == null) return;
+                // Hand the screen to this plugin (argument meanings copied from the factory call pattern; unverified):
+                CommunicationEventArgs args = new CommunicationEventArgs(
+                    AppCode, 1, (Continental.GUI.Resources.ImageResource)null, null, 0, CommunicationCode.Forward, null);
+                args.HardBackIsManagedByApp = true;
+                OnApplicationCommunication(this, args);
+                Trace.Write("Start done");
+            }
+            catch (Exception ex) { Trace.Fail("Start", ex); }
         }
 
-        public override void Stop() { base.Stop(); }
-        public override void ReInit() { base.ReInit(); }
+        public override void Stop()
+        {
+            try { base.Stop(); } catch (Exception ex) { Trace.Fail("Stop", ex); }
+        }
+
+        public override void ReInit()
+        {
+            try { base.ReInit(); } catch (Exception ex) { Trace.Fail("ReInit", ex); }
+        }
 
         protected override void Dispose(bool disposing)
         {
@@ -86,19 +119,65 @@ namespace HelloApp
         // ---- helpers ----
         private void EnsureWidget()
         {
-            if (widget == null)
+            if (widget != null) return;
+            try
             {
                 widget = new HelloWidget(new EventHandler(OnCloseRequested));
+                Trace.Write("widget created");
             }
+            catch (Exception ex) { widget = null; Trace.Fail("EnsureWidget", ex); }
         }
 
         private void OnCloseRequested(object sender, EventArgs e) { CloseToMenu(); }
 
         private void CloseToMenu()
         {
-            OnApplicationCommunication(
-                this,
-                new CommunicationEventArgs(AppCode, CommunicationCode.Back, (PopupData)null));
+            try
+            {
+                OnApplicationCommunication(
+                    this,
+                    new CommunicationEventArgs(AppCode, CommunicationCode.Back, (PopupData)null));
+            }
+            catch (Exception ex) { Trace.Fail("CloseToMenu", ex); }
+        }
+    }
+
+    /// <summary>
+    /// Appends one line per lifecycle step to the plugin's DATA folder (the host's own data folder, PROG → DATA, at most
+    /// 16 KB) and, when a stick is mounted, to \Hard Disk\HelloTrace.txt. It never throws.
+    /// </summary>
+    internal static class Trace
+    {
+        private const string DataFile = "\\Applications\\UConnectApp\\DATA\\HelloTrace.txt";
+        private const string StickFile = "\\Hard Disk\\HelloTrace.txt";
+        private const long MaxBytes = 16 * 1024;
+
+        public static void Write(string line)
+        {
+            string text = DateTime.Now.ToString("yyMMdd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
+                + " " + line;
+            Append(DataFile, text);
+            if (System.IO.Directory.Exists("\\Hard Disk")) Append(StickFile, text);
+        }
+
+        public static void Fail(string where, Exception ex)
+        {
+            Write("EXC " + where + ": " + ex.GetType().FullName + ": " + ex.Message);
+            Write("   " + ex.StackTrace);
+        }
+
+        private static void Append(string path, string text)
+        {
+            try
+            {
+                System.IO.FileInfo fi = new System.IO.FileInfo(path);
+                if (fi.Exists && fi.Length > MaxBytes) return;
+                using (System.IO.StreamWriter w = new System.IO.StreamWriter(path, true))
+                {
+                    w.WriteLine(text);
+                }
+            }
+            catch (Exception) { }
         }
     }
 

@@ -1,0 +1,57 @@
+
+    Directory of \Hard Disk
+
+12/21/26  05:58p    <DIR>                    AutoLaunch
+12/21/26  05:58p    <DIR>                    uconnectlogs
+
+    Found 2 file(s). Total size 0 bytes.
+
+    Directory of \Hard Disk\AutoLaunch
+
+12/21/26  05:58p                       70656 CMD.EXE
+12/21/26  05:58p    <DIR>                    G
+12/21/26  05:58p                         134 Autolaunch.txt
+12/21/26  05:58p                         784 logs.cmd
+
+    Found 4 file(s). Total size 71574 bytes.
+
+    Directory of \Hard Disk\AutoLaunch\G
+
+12/21/26  05:58p    <DIR>                    PROGINI
+12/21/26  05:58p    <DIR>                    LOGS
+12/21/26  05:58p    <DIR>                    DATA
+12/21/26  08:03p                           9 G0_START.TXT
+12/21/26  08:03p                       26935 G1_UCAPP_S.TXT
+12/21/26  08:03p                         204 G2_DATA_S.TXT
+12/21/26  08:03p                           0 G3_STICK_S.TXT
+
+    Found 7 file(s). Total size 27148 bytes.
+
+    Directory of \Hard Disk\AutoLaunch\G\PROGINI
+
+12/21/26  05:58p                          21 README.TXT
+
+    Found 1 file(s). Total size 21 bytes.
+
+    Directory of \Hard Disk\AutoLaunch\G\LOGS
+
+12/21/26  05:58p                          21 README.TXT
+
+    Found 1 file(s). Total size 21 bytes.
+
+    Directory of \Hard Disk\AutoLaunch\G\DATA
+
+12/21/26  05:58p                          21 README.TXT
+
+    Found 1 file(s). Total size 21 bytes.
+
+    Directory of \Hard Disk\uconnectlogs
+
+12/21/26  05:58p                          30 README.TXT
+
+    Found 1 file(s). Total size 30 bytes.
+
+    Total Files Listed:
+        17 File(s) 98815 bytes.
+        7 Dir(s) 4000698368 bytes free
+

@@ -11,6 +11,7 @@ algorithm as described by the reference project, re-implemented here, not copied
   autolaunch.py install CMD.EXE PLUG OUTDIR write the stage-3 guarded HelloApp install tree (docs/68)
   autolaunch.py remove CMD.EXE OUTDIR       write the HelloApp removal tree (docs/68)
   autolaunch.py logs CMD.EXE OUTDIR         write the stage-4 read-only log collection tree (docs/68 §11)
+  autolaunch.py install3 CMD.EXE DLL PLUG OUT  write the stage-5 HelloApp 0.2 install tree (PLUG_Hello2, docs/68 §12)
   autolaunch.py install2 CMD.EXE PLUG OUT   write the stage-3c fixed install tree (docs/68 §8)
 Stdlib only."""
 import hashlib
@@ -313,6 +314,67 @@ def logs_tree(cmd_exe, out):
     return [l]
 
 
+# Stage 5 (docs/68 §12): HelloApp 0.2 (EcoDrive-shaped, traced) as a NEW folder PLUG_Hello2, so no file is overwritten and the
+# 0.1 DLL (possibly mapped by the running host) is not touched. The only deletion is our own PLUG_HelloApp.bin, which stops
+# discovery of 0.1 (same ID 990100) from the next start. Copies use the form proven in stage 3c (quoted full paths), .bin last.
+PLUG2 = PROG + "\\PLUG_Hello2"
+SRC2 = "\\Hard Disk\\AutoLaunch\\Hello2\\PLUG_Hello2"
+PAYLOAD2 = [
+    ("Hello2App.dll", None),   # hash set by install3_tree from the build
+    ("ICONS\\Hello.png", PAYLOAD[1][1]),
+    ("ICONS\\Hello_Disabled.png", PAYLOAD[2][1]),
+    ("ICONS\\Hello_MainImageDisabled.png", PAYLOAD[3][1]),
+    ("PLUG_Hello2.bin", PAYLOAD[4][1]),   # same descriptor bytes as PLUG_HelloApp.bin
+]
+OLD_BIN = PLUG + "\\PLUG_HelloApp.bin"
+INSTALL3_CMD = "\r\n".join(
+    ["@echo off",
+     f'ECHO K_START > "{OUT}K0_START.TXT"',
+     f'dir /s "{PROG}\\PLUG_Hello*" > "{OUT}K1_BEFORE.TXT"',
+     f'if not exist "{PROG}\\UConnectApp.exe" goto abort_no_host',
+     f'if not exist "{PROG}\\PLUG_TuneInApp\\PLUG_TuneInApp.bin" goto abort_layout'] +
+    [f'if not exist "{SRC2}\\{p}" goto abort_payload' for p, _ in PAYLOAD2] +
+    [f'if exist "{PLUG2}\\{p}" goto abort_exists' for p, _ in PAYLOAD2] +
+    [f'if exist "{OLD_BIN}" del /F "{OLD_BIN}"',
+     f'if exist "{OLD_BIN}" goto abort_old_bin',
+     f'md "{PLUG2}"',
+     f'md "{PLUG2}\\ICONS"'] +
+    [x for i, (p, _) in enumerate(PAYLOAD2, 1) for x in (
+        f'copy "{SRC2}\\{p}" "{PLUG2}\\{p}" > "{OUT}K{i}A.TXT"',
+        f'if not exist "{PLUG2}\\{p}" goto copy_failed')] +
+    [f'dir /s "{PROG}\\PLUG_Hello*" > "{OUT}K7_AFTER.TXT"'] +
+    _outcome("installed", "INSTALLED: PLUG_Hello2 complete, old PLUG_HelloApp.bin removed; ignition cycle to load", "K") +
+    _outcome("abort_no_host", "ABORTED, nothing changed: host files not found", "K") +
+    _outcome("abort_layout", "ABORTED, nothing changed: factory layout not found", "K") +
+    _outcome("abort_payload", "ABORTED, nothing changed: payload incomplete on the stick", "K") +
+    _outcome("abort_exists", "ABORTED, nothing changed: a PLUG_Hello2 file already exists", "K") +
+    _outcome("abort_old_bin", "ABORTED, nothing written: old PLUG_HelloApp.bin could not be deleted", "K") +
+    [":copy_failed", f'dir /s "{PROG}\\PLUG_Hello*" > "{OUT}K7_AFTER.TXT"'] +
+    _outcome("failed", "FAILED: a copy did not produce its file (no .bin unless all others exist)", "K") +
+    [":done", f'ECHO K_DONE > "{OUT}K_DONE.TXT"']) + "\r\n"
+
+
+def install3_tree(cmd_exe, dll, plug_dir, out):
+    """dll = the 0.2 Hello2App.dll build; plug_dir = the 0.1 payload folder (icons and descriptor, hash-checked)."""
+    plug_dir = Path(plug_dir)
+    _check_payload(plug_dir)
+    listing_tree(cmd_exe, out, INSTALL3_CMD)
+    al_dir = out / "AutoLaunch"
+    (al_dir / "list.cmd").rename(al_dir / "install3.cmd")
+    dst = al_dir / "Hello2" / "PLUG_Hello2"
+    (dst / "ICONS").mkdir(parents=True)
+    (dst / "Hello2App.dll").write_bytes(Path(dll).read_bytes())
+    for p, _ in PAYLOAD[1:4]:
+        (dst / p.replace("\\", "/")).write_bytes((plug_dir / p.replace("\\", "/")).read_bytes())
+    (dst / "PLUG_Hello2.bin").write_bytes((plug_dir / "PLUG_HelloApp.bin").read_bytes())
+    (out / "uconnectlogs").mkdir()
+    (out / "uconnectlogs" / "README.TXT").write_bytes(b"host ULogger snapshot target\r\n")
+    l = line(digest(Path(cmd_exe).read_bytes()), 1, "\\Hard Disk\\AutoLaunch\\CMD.EXE",
+             '/C "\\Hard Disk\\AutoLaunch\\install3.cmd"')
+    (al_dir / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
+    return [l]
+
+
 def remove_tree(cmd_exe, out):
     listing_tree(cmd_exe, out, REMOVE_CMD)
     (out / "AutoLaunch" / "list.cmd").rename(out / "AutoLaunch" / "remove.cmd")
@@ -345,6 +407,9 @@ def main():
             print(l)
     elif cmd == "install2":  # install2 CMD.EXE PLUG_DIR OUTDIR
         for l in install2_tree(sys.argv[2], sys.argv[3], Path(sys.argv[4])):
+            print(l)
+    elif cmd == "install3":  # install3 CMD.EXE HELLO2APP_DLL PLUG_DIR OUTDIR
+        for l in install3_tree(sys.argv[2], sys.argv[3], sys.argv[4], Path(sys.argv[5])):
             print(l)
     elif cmd == "logs":      # logs CMD.EXE OUTDIR
         for l in logs_tree(sys.argv[2], Path(sys.argv[3])):

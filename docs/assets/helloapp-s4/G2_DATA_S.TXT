@@ -1,0 +1,8 @@
+
+    Directory of \Applications\UConnectApp\DATA
+
+12/20/26  04:30p                           9 UconnectApp.usersettings
+
+    Found 1 file(s). Total size 9 bytes.
+    1 Dir(s) 82440192 bytes free
+

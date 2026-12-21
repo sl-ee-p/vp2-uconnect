@@ -13,5 +13,5 @@ for f in GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL GAC_SYSTEM_V3_5_0_0_CNEUTRAL_1.DLL
   args+=("-reference:$refs/$f")
 done
 # The assembly name is taken from the output file name, so the output must be called HelloApp.dll.
-mcs -noconfig -nostdlib+ -target:library -optimize+ -out:"$out/HelloApp.dll" "${args[@]}" "$src"
-sha256sum "$out/HelloApp.dll"
+mcs -noconfig -nostdlib+ -target:library -optimize+ -out:"$out/${OUTNAME:-HelloApp.dll}" "${args[@]}" "$src"
+sha256sum "$out/${OUTNAME:-HelloApp.dll}"

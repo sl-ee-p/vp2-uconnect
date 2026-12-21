@@ -1,0 +1,41 @@
+
+    Directory of \Hard Disk\AutoLaunch\G
+
+12/21/26  05:58p    <DIR>                    PROGINI
+12/21/26  05:58p    <DIR>                    LOGS
+12/21/26  05:58p    <DIR>                    DATA
+12/21/26  08:03p                           9 G0_START.TXT
+12/21/26  08:03p                       26935 G1_UCAPP_S.TXT
+12/21/26  08:03p                         204 G2_DATA_S.TXT
+12/21/26  08:03p                        1706 G3_STICK_S.TXT
+12/21/26  08:03p                           0 G4_COPY_DATA.TXT
+12/21/26  08:03p                           0 G5_COPY_LOGS.TXT
+12/21/26  08:03p                           0 G6_COPY_INI.TXT
+12/21/26  08:03p                           0 G8_G_S.TXT
+
+    Found 11 file(s). Total size 28854 bytes.
+
+    Directory of \Hard Disk\AutoLaunch\G\PROGINI
+
+12/21/26  05:58p                          21 README.TXT
+05/19/16  02:11p                         111 Markets.ini
+
+    Found 2 file(s). Total size 132 bytes.
+
+    Directory of \Hard Disk\AutoLaunch\G\LOGS
+
+12/21/26  05:58p                          21 README.TXT
+
+    Found 1 file(s). Total size 21 bytes.
+
+    Directory of \Hard Disk\AutoLaunch\G\DATA
+
+12/21/26  05:58p                          21 README.TXT
+12/20/26  04:30p                           9 UconnectApp.usersettings
+
+    Found 2 file(s). Total size 30 bytes.
+
+    Total Files Listed:
+        16 File(s) 29037 bytes.
+        4 Dir(s) 4000686080 bytes free
+
