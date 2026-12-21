@@ -23,6 +23,14 @@ class Labels(unittest.TestCase):
                 self.assertIn(t, labels)
 
 
+class NoFolderExistTests(unittest.TestCase):
+    def test_if_exist_only_on_files(self):
+        # docs/68 §9: CE CMD's IF EXIST is false for folders, so every tested path must end in a file name
+        for script in (al.INSTALL_CMD, al.REMOVE_CMD, al.INSTALL2_CMD):
+            for path in re.findall(r'if (?:not )?exist "([^"]+)"', script):
+                self.assertRegex(path, r"\.[A-Za-z]{3}$", path)
+
+
 class Install(unittest.TestCase):
     def test_guards_before_first_write(self):
         ls = lines(al.INSTALL_CMD)

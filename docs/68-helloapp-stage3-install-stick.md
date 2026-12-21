@@ -172,3 +172,21 @@ Differences from `install.cmd`:
 
 Car procedure: §4 B–E unchanged (insert, wait 2 min, remove, bring the stick back **before** the ignition cycle).
 Tests: `tools/tests/test_autolaunch_s3.py` (57 tool tests pass, 2 skipped).
+
+## 9. Stage 3c result (2026-12-21, unit clock 20:49): `J9_FAILED`, root cause found, no unit change
+
+Outputs: `J0_START`, `J1_PLUG_BEFORE`, `J7_PLUG_AFTER`, `J9_FAILED`, `J_DONE`; **no `J1A`/`J1C`… file at all**. So no `copy` ran.
+Raw: [`assets/helloapp-s3c/`](assets/helloapp-s3c/).
+
+`J1_PLUG_BEFORE` lists `PLUG_HelloApp\ICONS` as `<DIR>`, yet `if not exist "…\PLUG_HelloApp\ICONS" goto copy_failed` jumped.
+**VERIFIED: the 12.x CE `CMD.EXE` `IF EXIST` is false for an existing folder.** File tests work: the stage 3 host guards passed.
+Stage 3 failed the same way. Its I4 listing showed `ICONS` created, then the identical folder check jumped to `failed`. The
+"copy failed" reading of §7 is withdrawn: copy was never attempted. Unit unchanged since stage 3 (still the two empty folders).
+
+Fix (stick rewritten, verified):
+- `install2.cmd` `f7bb8e56…212b` uses plain `md` (on an existing folder it only prints "already exists") and has no folder test.
+  The per-file checks still catch a missing folder.
+- The removal script used folder tests too, so its `rd` would never have run. Now plain `rd` (`remove.cmd` `9af85782…7a5c`).
+- New test: every `if exist` in the scripts must name a file.
+
+`Autolaunch.txt` unchanged (`6abbc7cd…`). Car procedure §4 B–E as before.

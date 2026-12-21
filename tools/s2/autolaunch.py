@@ -121,6 +121,7 @@ def listing_tree(cmd_exe, out, script=None):
     return [l]
 
 
+# VERIFIED on the unit (docs/68 §9): the 12.x CE CMD.EXE "IF EXIST" is false for an existing folder; only test files.
 # Stage 3 (docs/68): guarded HelloApp install. The payload sits under \Hard Disk\AutoLaunch\HelloApp\ (never a stick folder
 # called Applications: that would trigger the app manager's USB install scan, docs/67). The script writes a before-listing
 # to the stick and installs only if the 5.18.2 host files are where the CAB puts them (_setup.xml InstallDir) and no
@@ -158,10 +159,9 @@ INSTALL_CMD = "\r\n".join(
      # payload complete on the stick
      ] + [f'if not exist "{SRC}\\{p}" goto abort_payload' for p, _ in PAYLOAD] +
     # never overwrite: any existing target aborts before the first write
-    [f'if exist "{PLUG}" goto abort_exists'] + [f'if exist "{PLUG}\\{p}" goto abort_exists' for p, _ in PAYLOAD] +
+    [f'if exist "{PLUG}\\{p}" goto abort_exists' for p, _ in PAYLOAD] +
     [f'md "{PLUG}"',
-     f'md "{PLUG}\\ICONS"',
-     f'if not exist "{PLUG}\\ICONS" goto copy_failed'] +
+     f'md "{PLUG}\\ICONS"'] +
     [x for p, _ in PAYLOAD for x in (f'copy "{SRC}\\{p}" "{PLUG}\\{p}"', "if errorlevel 1 goto copy_failed",
                                      f'if not exist "{PLUG}\\{p}" goto copy_failed')] +
     [f'dir /s "{PLUG}" > "{OUT}I4_PLUG_AFTER.TXT"',
@@ -185,15 +185,14 @@ REMOVE_CMD = "\r\n".join(
      f'if exist "{PLUG}\\PLUG_HelloApp.bin" del /F "{PLUG}\\PLUG_HelloApp.bin"',
      f'if exist "{PLUG}\\PLUG_HelloApp.bin" goto bin_left'] +
     [f'if exist "{PLUG}\\{p}" del /F "{PLUG}\\{p}"' for p, _ in PAYLOAD[:-1]] +
-    [f'if exist "{PLUG}\\ICONS" rd "{PLUG}\\ICONS"',
-     f'if exist "{PLUG}" rd "{PLUG}"',
+    [f'rd "{PLUG}\\ICONS"',
+     f'rd "{PLUG}"',
      f'dir "{PROG}" > "{OUT}R2_PROG_AFTER.TXT"',
      f'if exist "{PLUG}\\HelloApp.dll" goto dll_left',
-     f'if exist "{PLUG}" goto dir_left'] +
+     ] +
     _outcome("removed", "REMOVED: PLUG_HelloApp gone", "R") +
     _outcome("bin_left", "NOT REMOVED: PLUG_HelloApp.bin could not be deleted", "R") +
     _outcome("dll_left", "PARTIAL: .bin deleted, HelloApp.dll in use; restart the unit and insert this stick again", "R") +
-    _outcome("dir_left", "PARTIAL: files deleted, folder left; restart and insert again", "R") +
     [":done", f'ECHO R_DONE > "{OUT}R_DONE.TXT"']) + "\r\n"
 
 
@@ -253,9 +252,9 @@ INSTALL2_CMD = "\r\n".join(
      f'if not exist "{PROG}\\PLUG_TuneInApp\\PLUG_TuneInApp.bin" goto abort_layout'] +
     [f'if not exist "{SRC}\\{p}" goto abort_payload' for p, _ in PAYLOAD] +
     [f'if exist "{PLUG}\\{p}" goto abort_exists' for p, _ in PAYLOAD] +
-    [f'if not exist "{PLUG}" md "{PLUG}"',
-     f'if not exist "{PLUG}\\ICONS" md "{PLUG}\\ICONS"',
-     f'if not exist "{PLUG}\\ICONS" goto copy_failed'] +
+    # md on an existing folder only prints "already exists"; the per-file checks below catch a missing folder
+    [f'md "{PLUG}"',
+     f'md "{PLUG}\\ICONS"'] +
     [x for i, (p, _) in enumerate(PAYLOAD, 1) for x in _copy_forms(i, p)] +
     [f'dir /s "{PLUG}" > "{OUT}J7_PLUG_AFTER.TXT"'] +
     _outcome("installed", "INSTALLED: PLUG_HelloApp complete, restart the unit (ignition cycle) to load it", "J") +
