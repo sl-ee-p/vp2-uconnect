@@ -42,13 +42,10 @@ The original phase rules (A–E) are in [archive/00](archive/00-rules-and-scope.
 - **On hold (owner, 2026-12-21):** clean up the 0.1 leftovers (`PLUG_HelloApp\HelloApp.dll` + icons) with a removal stick, after a restart.
 - Write a `PLUG_Hello2` variant of the removal script and keep it ready.
 
-## Next steps (proposed; each needs a go)
+## Next steps
 
-1. Confirm the open items above (one car trip with the log stick: it collects `HelloTrace.txt`).
-2. **S2 local image loop**: a plugin that decodes and draws 400×240 JPEGs from its own folder and shows fps/decode time on
-   screen. It measures the drawing budget before any phone link.
-3. **PCF**: Observe after an ignition cycle with LIVE installed, then the guarded answering mode, then NavLink on the car
-   ([05](05-companion-and-pcf.md) §3).
+**M1 development pipeline is in progress** (PluginKit, `tools/vp2plug.py`, `data/unit-plugins.json`). Then M3 (PCF observe),
+M2 (performance plugin), M4 (navigation on the dash). Details and remaining tasks: [HANDOFF.md](../HANDOFF.md).
 
 ## Where things are
 

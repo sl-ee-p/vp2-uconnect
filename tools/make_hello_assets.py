@@ -111,4 +111,5 @@ def main():
     open(os.path.join(d, 'ICONS', 'Hello_MainImageDisabled.png'), 'wb').write(icon(101, True))
     print('wrote', d)
 
-main()
+if __name__ == '__main__':
+    main()

@@ -1,180 +1,29 @@
 // HelloApp.cs - minimal Uconnect LIVE plugin (12.00.24.01 host, LIVE 5.18.2, .NET CF 3.5).
 //
-// 0.2 RUNS ON THE OWNER'S UNIT (2026-12-21): tile in the LIVE menu, own screen, Tap counter (docs/02-plugin-guide.md).
-// Shaped like the factory EcoDrivePlugIn; no sockets, threads, P/Invoke, CAN, vehicle signals, Bluetooth or phone communication.
+// 0.2 RAN ON THE OWNER'S UNIT (2026-12-21): tile in the LIVE menu, own screen, Tap counter (docs/02-plugin-guide.md).
+// 0.3 is the same plugin on PluginKit's SafePlugin (src/PluginKit/SafePlugin.cs), which now holds the 0.2 rules.
+// No sockets, threads, P/Invoke, CAN, vehicle signals, Bluetooth or phone communication.
 //
-// Build: OUTNAME=Hello2App.dll tools/build_hello_mcs.sh <refs> <out>   (Mono mcs, 8 references from the 12.x package)
-// Install: tools/s2/autolaunch.py install3 (folder PLUG_Hello2, descriptor = build/PLUG_HelloApp/PLUG_HelloApp.bin bytes)
+// Build, stick, install: tools/vp2plug.py (metadata in plugin.json next to this file).
 
 using System;
 using System.Drawing;
-using System.Reflection;
 using Continental.GUI;
 using Continental.GUI.Widgets;
-using UConnect.Utility;
-using UConnect.Utility.PlugIn;
+using PluginKit;
 using CButton = Continental.GUI.Widgets.Button;
-
-[assembly: AssemblyTitle("Hello plugin (research)")]
-[assembly: AssemblyVersion("0.2.0.0")]
 
 namespace HelloApp
 {
-    /// <summary>
-    /// Plugin entry point. The descriptor's key 7 must be exactly "HelloApp.HelloPlugin".
-    /// 0.2 (docs/68 §12): shaped like the factory EcoDrivePlugIn, which the 5.18.2 host shows. Init calls base Init then
-    /// base Start. The widget is created lazily. No member lets an exception reach the host: in 0.1 a throw in
-    /// InitOnHMIThread (called at boot in a host loop without a catch) is the leading suspect for the missing tile.
-    /// Each step is traced (see Trace).
-    /// </summary>
-    public sealed class HelloPlugin : PlugIn
+    /// <summary>Plugin entry point. The descriptor's key 7 must be exactly "HelloApp.HelloPlugin".</summary>
+    public sealed class HelloPlugin : SafePlugin
     {
-        private HelloWidget widget;
-        private bool inFocus;
+        protected override string TraceName { get { return "Hello"; } }
 
-        public HelloPlugin() { Trace.Write("ctor"); }
-
-        // ---- abstract members of PlugIn (12.x): all overridden ----
-        public override Widget ApplicationWidget { get { EnsureWidget(); return widget; } }
-        public override void UpdateLanguage() { Trace.Write("UpdateLanguage"); }
-        public override void ApplicationGoTo(int where) { Trace.Write("ApplicationGoTo " + where.ToString()); }
-        public override AppVisualInfo GetInfo()
-        {
-            Trace.Write("GetInfo");
-            return new AppVisualInfo(new WidgetData(), AppCode);
-        }
-        public override void ApplicationExit() { Trace.Write("ApplicationExit"); }
-        public override bool UpdateStarted() { return true; }
-        public override bool UpdateFinished() { return true; }
-        public override void ManageHardBack() { Trace.Write("ManageHardBack"); CloseToMenu(); }
-        public override void PopupResponse(int code, int popupId) { }
-        public override void StartOperations() { Trace.Write("StartOperations"); }
-        public override void InitOnHMIThread() { Trace.Write("InitOnHMIThread"); }   // no UI at boot (G6 no-op variant)
-        protected override void OnMsgReceived(object sender, MsgEventArgs e) { }
-
-        // ---- optional virtuals ----
-        public override bool IsAppInFocus
-        {
-            get { return inFocus; }
-            set { inFocus = value; }
-        }
-
-        public override void Init()
-        {
-            Trace.Write("Init appCode=" + AppCode.ToString());
-            try
-            {
-                base.Init();
-                base.Start();     // as EcoDrivePlugIn.Init does
-                Trace.Write("Init done");
-            }
-            catch (Exception ex) { Trace.Fail("Init", ex); }
-        }
-
-        public override void Start()
-        {
-            Trace.Write("Start");
-            try
-            {
-                base.Start();
-                EnsureWidget();
-                if (widget == null) return;
-                // Hand the screen to this plugin (argument meanings copied from the factory call pattern; unverified):
-                CommunicationEventArgs args = new CommunicationEventArgs(
-                    AppCode, 1, (Continental.GUI.Resources.ImageResource)null, null, 0, CommunicationCode.Forward, null);
-                args.HardBackIsManagedByApp = true;
-                OnApplicationCommunication(this, args);
-                Trace.Write("Start done");
-            }
-            catch (Exception ex) { Trace.Fail("Start", ex); }
-        }
-
-        public override void Stop()
-        {
-            try { base.Stop(); } catch (Exception ex) { Trace.Fail("Stop", ex); }
-        }
-
-        public override void ReInit()
-        {
-            try { base.ReInit(); } catch (Exception ex) { Trace.Fail("ReInit", ex); }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing && widget != null)
-            {
-                widget.Dispose();
-                widget = null;
-            }
-            base.Dispose(disposing);
-        }
+        protected override Widget CreateWidget() { return new HelloWidget(CloseHandler); }
 
         /// <summary>Convention used by the factory plugins (e.g. DeezerApp); not seen being called by the 12.x host.</summary>
         public static string OnLoadInfo() { return "HelloApp.HelloPlugin"; }
-
-        // ---- helpers ----
-        private void EnsureWidget()
-        {
-            if (widget != null) return;
-            try
-            {
-                widget = new HelloWidget(new EventHandler(OnCloseRequested));
-                Trace.Write("widget created");
-            }
-            catch (Exception ex) { widget = null; Trace.Fail("EnsureWidget", ex); }
-        }
-
-        private void OnCloseRequested(object sender, EventArgs e) { CloseToMenu(); }
-
-        private void CloseToMenu()
-        {
-            try
-            {
-                OnApplicationCommunication(
-                    this,
-                    new CommunicationEventArgs(AppCode, CommunicationCode.Back, (PopupData)null));
-            }
-            catch (Exception ex) { Trace.Fail("CloseToMenu", ex); }
-        }
-    }
-
-    /// <summary>
-    /// Appends one line per lifecycle step to the plugin's DATA folder (the host's own data folder, PROG → DATA, at most
-    /// 16 KB) and, when a stick is mounted, to \Hard Disk\HelloTrace.txt. It never throws.
-    /// </summary>
-    internal static class Trace
-    {
-        private const string DataFile = "\\Applications\\UConnectApp\\DATA\\HelloTrace.txt";
-        private const string StickFile = "\\Hard Disk\\HelloTrace.txt";
-        private const long MaxBytes = 16 * 1024;
-
-        public static void Write(string line)
-        {
-            string text = DateTime.Now.ToString("yyMMdd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
-                + " " + line;
-            Append(DataFile, text);
-            if (System.IO.Directory.Exists("\\Hard Disk")) Append(StickFile, text);
-        }
-
-        public static void Fail(string where, Exception ex)
-        {
-            Write("EXC " + where + ": " + ex.GetType().FullName + ": " + ex.Message);
-            Write("   " + ex.StackTrace);
-        }
-
-        private static void Append(string path, string text)
-        {
-            try
-            {
-                System.IO.FileInfo fi = new System.IO.FileInfo(path);
-                if (fi.Exists && fi.Length > MaxBytes) return;
-                using (System.IO.StreamWriter w = new System.IO.StreamWriter(path, true))
-                {
-                    w.WriteLine(text);
-                }
-            }
-            catch (Exception) { }
-        }
     }
 
     /// <summary>400x240 screen: one text label, a tap counter, a Tap button and a Close button.</summary>

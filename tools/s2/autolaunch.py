@@ -15,6 +15,7 @@ algorithm as described by the reference project, re-implemented here, not copied
   autolaunch.py install2 CMD.EXE PLUG OUT   write the stage-3c fixed install tree (docs/68 §8)
 Stdlib only."""
 import hashlib
+import re
 import struct
 import sys
 from pathlib import Path
@@ -382,6 +383,127 @@ def remove_tree(cmd_exe, out):
              '/C "\\Hard Disk\\AutoLaunch\\remove.cmd"')
     (out / "AutoLaunch" / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
     return [l]
+
+
+# ---- M1 (docs/02 §6): generic, any-plugin script generators used by tools/vp2plug.py ----
+# Every rule learned on the unit is built in: test files only (IF EXIST is false for folders), unconditional md, quoted
+# full-path copy, every output to the stick, .bin last, nothing overwritten. The only deletions are .bin files (retire) or the
+# exact files of a folder being removed, and only inside folders that pass check_own_folder.
+FACTORY_FOLDERS = {"PLUG_DeezerApp", "PLUG_EcoDriveApp", "PLUG_FacebookApp", "PLUG_MyCarApp", "PLUG_NavigatorManager",
+                   "PLUG_ReutersApp", "PLUG_TuneInApp", "PLUG_TwitterApp"}
+COLLECT = OUT + "T"       # stick folder for collected traces and listings (created on the stick by the tree builder)
+
+
+def check_own_folder(folder):
+    if not re.fullmatch(r"PLUG_[A-Za-z0-9_]{1,40}", folder) or folder in FACTORY_FOLDERS:
+        raise ValueError(f"not an own plugin folder: {folder!r}")
+    return folder
+
+
+def _check_rel(rel):
+    if not re.fullmatch(r"(ICONS\\)?[A-Za-z0-9_.]{1,60}", rel) or ".." in rel:
+        raise ValueError(f"bad file name: {rel!r}")
+    return rel
+
+
+def collect_lines(tag):
+    """Read-only: copy every plugin trace and the PROG listing to the stick (T\\)."""
+    return [f'dir /s "{PROG}" > "{COLLECT}\\{tag}_PROG_S.TXT"',
+            f'dir "{DATA}" > "{COLLECT}\\{tag}_DATA.TXT"',
+            f'copy "{DATA}\\*Trace.txt" "{COLLECT}" > "{COLLECT}\\{tag}_COPY_TRACE.TXT"']
+
+
+def plugin_install_cmd(folder, files, retire_bins=()):
+    """files: relative names (\\ separators), the descriptor <folder>.bin last. retire_bins: own folders whose .bin to delete."""
+    check_own_folder(folder)
+    files = [_check_rel(f) for f in files]
+    if files[-1] != folder + ".bin" or files.count(folder + ".bin") != 1:
+        raise ValueError("the descriptor must be the last file")
+    retire = []
+    for r in retire_bins:
+        check_own_folder(r)
+        if r == folder:
+            raise ValueError("cannot retire the folder being installed")
+        retire.append(f"{PROG}\\{r}\\{r}.bin")
+    dst, src = f"{PROG}\\{folder}", f"\\Hard Disk\\AutoLaunch\\P\\{folder}"
+    o = OUT
+    L = ["@echo off",
+         f'ECHO N_START > "{o}N0_START.TXT"',
+         f'dir "{PROG}" > "{o}N1_PROG_BEFORE.TXT"',
+         f'if not exist "{PROG}\\UConnectApp.exe" goto abort_no_host',
+         f'if not exist "{PROG}\\PLUG_TuneInApp\\PLUG_TuneInApp.bin" goto abort_layout']
+    L += [f'if not exist "{src}\\{f}" goto abort_payload' for f in files]
+    L += [f'if exist "{dst}\\{f}" goto abort_exists' for f in files]
+    for b in retire:
+        L += [f'if exist "{b}" del /F "{b}"', f'if exist "{b}" goto abort_retire']
+    L += [f'md "{dst}"']
+    if any(f.startswith("ICONS\\") for f in files):
+        L += [f'md "{dst}\\ICONS"']
+    for i, f in enumerate(files, 1):
+        L += [f'copy "{src}\\{f}" "{dst}\\{f}" > "{o}N2_COPY{i}.TXT"', f'if not exist "{dst}\\{f}" goto copy_failed']
+    L += [f'dir /s "{dst}" > "{o}N7_AFTER.TXT"']
+    L += _outcome("installed", f"INSTALLED: {folder}", "N")
+    L += _outcome("abort_no_host", "ABORTED, nothing changed: host files not found", "N")
+    L += _outcome("abort_layout", "ABORTED, nothing changed: factory layout not found", "N")
+    L += _outcome("abort_payload", "ABORTED, nothing changed: payload incomplete on the stick", "N")
+    L += _outcome("abort_exists", f"ABORTED, nothing changed: a {folder} file already exists", "N")
+    L += _outcome("abort_retire", "ABORTED, nothing written: an old descriptor could not be deleted", "N")
+    L += [":copy_failed", f'dir /s "{dst}" > "{o}N7_AFTER.TXT"']
+    L += _outcome("failed", "FAILED: a copy did not produce its file (no .bin unless all others exist)", "N")
+    L += [":done"] + collect_lines("N") + [f'ECHO N_DONE > "{o}N_DONE.TXT"']
+    return "\r\n".join(L) + "\r\n"
+
+
+def plugin_remove_cmd(folder, files):
+    """Delete the descriptor first (stops discovery), then the listed files, then the empty folders (rd without /S)."""
+    check_own_folder(folder)
+    files = [_check_rel(f) for f in files]
+    d = f"{PROG}\\{folder}"
+    b = f"{d}\\{folder}.bin"
+    rest = [f for f in files if f != folder + ".bin"]
+    o = OUT
+    L = ["@echo off",
+         f'ECHO X_START > "{o}X0_START.TXT"',
+         f'dir /s "{d}" > "{o}X1_BEFORE.TXT"',
+         f'if exist "{b}" del /F "{b}"',
+         f'if exist "{b}" goto bin_left']
+    L += [f'if exist "{d}\\{f}" del /F "{d}\\{f}"' for f in rest]
+    if any(f.startswith("ICONS\\") for f in files):
+        L += [f'rd "{d}\\ICONS"']
+    L += [f'rd "{d}"', f'dir "{PROG}" > "{o}X2_PROG_AFTER.TXT"']
+    L += [f'if exist "{d}\\{f}" goto file_left' for f in rest]
+    L += _outcome("removed", f"REMOVED: {folder} (no listed file left)", "X")
+    L += _outcome("bin_left", "NOT REMOVED: the descriptor could not be deleted", "X")
+    L += _outcome("file_left", "PARTIAL: descriptor deleted (not loaded at next start), a file is in use; restart and run again", "X")
+    L += [":done"] + collect_lines("X") + [f'ECHO X_DONE > "{o}X_DONE.TXT"']
+    return "\r\n".join(L) + "\r\n"
+
+
+def plugin_logs_cmd():
+    o = OUT
+    L = ["@echo off", f'ECHO G_START > "{o}G0_START.TXT"',
+         f'copy "{DATA}\\*.*" "{COLLECT}" > "{COLLECT}\\G_COPY_DATA.TXT"',
+         f'copy "{DATA}\\Logs\\*.*" "{COLLECT}" > "{COLLECT}\\G_COPY_LOGS.TXT"']
+    L += collect_lines("G") + [f'ECHO G_DONE > "{o}G9_DONE.TXT"']
+    return "\r\n".join(L) + "\r\n"
+
+
+def script_tree(cmd_exe, out, name, script):
+    """Stick tree: AutoLaunch\\CMD.EXE + <name>.cmd + Autolaunch.txt, T\\ (collection) and \\uconnectlogs\\."""
+    data = Path(cmd_exe).read_bytes()
+    d = digest(data)
+    if d != CMD_12X:
+        raise SystemExit("CMD.EXE digest mismatch")
+    al = Path(out) / "AutoLaunch"
+    (al / "T").mkdir(parents=True)
+    (al / "T" / "README.TXT").write_bytes(b"collected traces and listings\r\n")
+    (al / "CMD.EXE").write_bytes(data)
+    (al / f"{name}.cmd").write_bytes(script.encode("ascii"))
+    l = line(d, 1, "\\Hard Disk\\AutoLaunch\\CMD.EXE", f'/C "\\Hard Disk\\AutoLaunch\\{name}.cmd"')
+    (al / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
+    (Path(out) / "uconnectlogs").mkdir()
+    (Path(out) / "uconnectlogs" / "README.TXT").write_bytes(b"host ULogger snapshot target\r\n")
+    return l
 
 
 def main():

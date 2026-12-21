@@ -1,0 +1,36 @@
+{
+ "_comment": "What is on the unit under \\Applications\\UConnectApp\\PROG beyond factory + LIVE. Updated by tools/vp2plug.py readback; edit by hand only with evidence. states: active (descriptor present, loaded), retired (descriptor deleted, files left), removed.",
+ "folders": [
+  {
+   "folder": "PLUG_HelloApp",
+   "name": "Hello",
+   "version": "0.1.0",
+   "state": "retired",
+   "files": {
+    "HelloApp.dll": "17aeba95f42c66fb5cd1b059afa09e3a67c9d98115bf33c1de2a54f9469b47af",
+    "ICONS\\Hello.png": "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09",
+    "ICONS\\Hello_Disabled.png": "40601a2e5a6e468307f82bc8f4c6ceb06b6748791eefe4bd70eed2135a2cf757",
+    "ICONS\\Hello_MainImageDisabled.png": "09a402d366af423f39e5c6908e9871f36d8049e5812d0ab0045fb356c8bdc207",
+    "PLUG_HelloApp.bin": "e7940cd52049252e7bb2eb3f49576f66c7ea29d358343e5826a6170b314eb835"
+   },
+   "installed": "2026-12-21",
+   "evidence": "J7 listing (archive/68 \u00a710); .bin deleted by stage 5 (K1/K7)"
+  },
+  {
+   "folder": "PLUG_Hello2",
+   "name": "Hello",
+   "version": "0.2.0",
+   "state": "active",
+   "files": {
+    "Hello2App.dll": "c2f8359cbb754f5fc1659547a82e58eca49acc6d7a05f54f5438270edf5e9ddc",
+    "ICONS\\Hello.png": "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09",
+    "ICONS\\Hello_Disabled.png": "40601a2e5a6e468307f82bc8f4c6ceb06b6748791eefe4bd70eed2135a2cf757",
+    "ICONS\\Hello_MainImageDisabled.png": "09a402d366af423f39e5c6908e9871f36d8049e5812d0ab0045fb356c8bdc207",
+    "PLUG_Hello2.bin": "e7940cd52049252e7bb2eb3f49576f66c7ea29d358343e5826a6170b314eb835"
+   },
+   "installed": "2026-12-21",
+   "evidence": "K7 listing, HelloTrace.txt, owner: works"
+  }
+ ],
+ "pending": null
+}

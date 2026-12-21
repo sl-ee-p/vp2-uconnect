@@ -1,0 +1,13 @@
+{
+  "name": "Hello",
+  "version": "0.3.0",
+  "id": 990100,
+  "class": "HelloApp.HelloPlugin",
+  "menu_letter": "F",
+  "rgb": [255, 140, 0],
+  "pronunciation": ["Hello", "Hello"],
+  "icon_base": "Hello",
+  "icons_dir": "build/PLUG_HelloApp/ICONS",
+  "sources": ["src/HelloApp/HelloApp.cs"],
+  "title": "Hello plugin (research)"
+}
