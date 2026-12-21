@@ -8,6 +8,8 @@ algorithm as described by the reference project, re-implemented here, not copied
   autolaunch.py digest FILE                 print the launcher digest of FILE
   autolaunch.py selftest CMD.EXE            check against the published 12.x CMD.EXE digest (docs/04)
   autolaunch.py probe CMD.EXE OUTDIR        write the stage-1 probe tree (stick-only writes) into OUTDIR
+  autolaunch.py install CMD.EXE PLUG OUTDIR write the stage-3 guarded HelloApp install tree (docs/68)
+  autolaunch.py remove CMD.EXE OUTDIR       write the HelloApp removal tree (docs/68)
 Stdlib only."""
 import hashlib
 import struct
@@ -118,6 +120,116 @@ def listing_tree(cmd_exe, out, script=None):
     return [l]
 
 
+# Stage 3 (docs/68): guarded HelloApp install. The payload sits under \Hard Disk\AutoLaunch\HelloApp\ (never a stick folder
+# called Applications: that would trigger the app manager's USB install scan, docs/67). The script writes a before-listing
+# to the stick and installs only if the 5.18.2 host files are where the CAB puts them (_setup.xml InstallDir) and no
+# PLUG_HelloApp file exists yet. Nothing is overwritten. The descriptor .bin is copied last, so a partial copy is never
+# discovered by the loader (INFERRED, docs/33 §8). Outputs: I*.TXT on the stick; exactly one I9_*.TXT names the outcome.
+PROG = "\\Applications\\UConnectApp\\PROG"
+PLUG = PROG + "\\PLUG_HelloApp"
+SRC = "\\Hard Disk\\AutoLaunch\\HelloApp\\PLUG_HelloApp"
+OUT = "\\Hard Disk\\AutoLaunch\\"
+# (relative path, SHA-256); the .bin must stay last.
+PAYLOAD = [
+    ("HelloApp.dll", "17aeba95f42c66fb5cd1b059afa09e3a67c9d98115bf33c1de2a54f9469b47af"),
+    ("ICONS\\Hello.png", "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09"),
+    ("ICONS\\Hello_Disabled.png", "40601a2e5a6e468307f82bc8f4c6ceb06b6748791eefe4bd70eed2135a2cf757"),
+    ("ICONS\\Hello_MainImageDisabled.png", "09a402d366af423f39e5c6908e9871f36d8049e5812d0ab0045fb356c8bdc207"),
+    ("PLUG_HelloApp.bin", "e7940cd52049252e7bb2eb3f49576f66c7ea29d358343e5826a6170b314eb835"),
+]
+
+
+def _outcome(label, text, prefix="I"):
+    return [f":{label}", f'ECHO {text} > "{OUT}{prefix}9_{label.upper()}.TXT"', "goto done"]
+
+
+INSTALL_CMD = "\r\n".join(
+    ["@echo off",
+     f'ECHO I_START > "{OUT}I0_START.TXT"',
+     f'dir "\\" > "{OUT}I1_ROOT.TXT"',
+     f'dir "{PROG}" > "{OUT}I2_PROG_BEFORE.TXT"',
+     f'dir /s "{PROG}" > "{OUT}I3_PROG_S_BEFORE.TXT"',
+     # host present where the CAB installs it, factory plugin layout as expected
+     f'if not exist "{PROG}\\UConnectApp.exe" goto abort_no_host',
+     f'if not exist "{PROG}\\UConnect.Utility.dll" goto abort_no_host',
+     f'if not exist "{PROG}\\PLUG_TuneInApp\\PLUG_TuneInApp.bin" goto abort_layout',
+     f'if not exist "{PROG}\\PLUG_TuneInApp\\TuneInApp.dll" goto abort_layout',
+     # payload complete on the stick
+     ] + [f'if not exist "{SRC}\\{p}" goto abort_payload' for p, _ in PAYLOAD] +
+    # never overwrite: any existing target aborts before the first write
+    [f'if exist "{PLUG}" goto abort_exists'] + [f'if exist "{PLUG}\\{p}" goto abort_exists' for p, _ in PAYLOAD] +
+    [f'md "{PLUG}"',
+     f'md "{PLUG}\\ICONS"',
+     f'if not exist "{PLUG}\\ICONS" goto copy_failed'] +
+    [x for p, _ in PAYLOAD for x in (f'copy "{SRC}\\{p}" "{PLUG}\\{p}"', "if errorlevel 1 goto copy_failed",
+                                     f'if not exist "{PLUG}\\{p}" goto copy_failed')] +
+    [f'dir /s "{PLUG}" > "{OUT}I4_PLUG_AFTER.TXT"',
+     f'dir "\\" > "{OUT}I5_ROOT_AFTER.TXT"'] +
+    _outcome("installed", "INSTALLED: PLUG_HelloApp written, restart the unit (ignition cycle) to load it") +
+    _outcome("abort_no_host", "ABORTED, nothing written: UConnectApp.exe or UConnect.Utility.dll not in " + PROG) +
+    _outcome("abort_layout", "ABORTED, nothing written: factory PLUG_TuneInApp layout not found in " + PROG) +
+    _outcome("abort_payload", "ABORTED, nothing written: payload incomplete on the stick") +
+    _outcome("abort_exists", "ABORTED, nothing written: PLUG_HelloApp or one of its files already exists") +
+    # reached after md: the unit may hold a partial PLUG_HelloApp without .bin (not discovered); use the removal stick
+    [":copy_failed", f'dir /s "{PLUG}" > "{OUT}I4_PLUG_AFTER.TXT"'] +
+    _outcome("failed", "FAILED during copy: partial PLUG_HelloApp may exist, use the removal stick") +
+    [":done", f'ECHO I_DONE > "{OUT}I_DONE.TXT"']) + "\r\n"
+
+# Removal (docs/33 §8, G5): .bin first (stops discovery), then the rest; a DLL held by a running host may refuse deletion,
+# so the script is safe to run again after a restart. Touches nothing outside PLUG_HelloApp. Outputs: R*.TXT on the stick.
+REMOVE_CMD = "\r\n".join(
+    ["@echo off",
+     f'ECHO R_START > "{OUT}R0_START.TXT"',
+     f'dir /s "{PLUG}" > "{OUT}R1_PLUG_BEFORE.TXT"',
+     f'if exist "{PLUG}\\PLUG_HelloApp.bin" del /F "{PLUG}\\PLUG_HelloApp.bin"',
+     f'if exist "{PLUG}\\PLUG_HelloApp.bin" goto bin_left'] +
+    [f'if exist "{PLUG}\\{p}" del /F "{PLUG}\\{p}"' for p, _ in PAYLOAD[:-1]] +
+    [f'if exist "{PLUG}\\ICONS" rd "{PLUG}\\ICONS"',
+     f'if exist "{PLUG}" rd "{PLUG}"',
+     f'dir "{PROG}" > "{OUT}R2_PROG_AFTER.TXT"',
+     f'if exist "{PLUG}\\HelloApp.dll" goto dll_left',
+     f'if exist "{PLUG}" goto dir_left'] +
+    _outcome("removed", "REMOVED: PLUG_HelloApp gone", "R") +
+    _outcome("bin_left", "NOT REMOVED: PLUG_HelloApp.bin could not be deleted", "R") +
+    _outcome("dll_left", "PARTIAL: .bin deleted, HelloApp.dll in use; restart the unit and insert this stick again", "R") +
+    _outcome("dir_left", "PARTIAL: files deleted, folder left; restart and insert again", "R") +
+    [":done", f'ECHO R_DONE > "{OUT}R_DONE.TXT"']) + "\r\n"
+
+
+def _check_payload(plug_dir):
+    for p, want in PAYLOAD:
+        got = hashlib.sha256((plug_dir / p.replace("\\", "/")).read_bytes()).hexdigest()
+        if got != want:
+            raise SystemExit(f"payload {p}: {got} != {want}")
+
+
+def install_tree(cmd_exe, plug_dir, out):
+    """plug_dir = folder with HelloApp.dll, PLUG_HelloApp.bin and ICONS/ (hash-checked against PAYLOAD)."""
+    plug_dir = Path(plug_dir)
+    _check_payload(plug_dir)
+    listing_tree(cmd_exe, out, INSTALL_CMD)
+    (out / "AutoLaunch" / "list.cmd").rename(out / "AutoLaunch" / "install.cmd")
+    l = line(digest(Path(cmd_exe).read_bytes()), 1, "\\Hard Disk\\AutoLaunch\\CMD.EXE",
+             '/C "\\Hard Disk\\AutoLaunch\\install.cmd"')
+    (out / "AutoLaunch" / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
+    dst = out / "AutoLaunch" / "HelloApp" / "PLUG_HelloApp"
+    for p, _ in PAYLOAD:
+        t = dst / p.replace("\\", "/")
+        t.parent.mkdir(parents=True, exist_ok=True)
+        t.write_bytes((plug_dir / p.replace("\\", "/")).read_bytes())
+    _check_payload(dst)
+    return [l]
+
+
+def remove_tree(cmd_exe, out):
+    listing_tree(cmd_exe, out, REMOVE_CMD)
+    (out / "AutoLaunch" / "list.cmd").rename(out / "AutoLaunch" / "remove.cmd")
+    l = line(digest(Path(cmd_exe).read_bytes()), 1, "\\Hard Disk\\AutoLaunch\\CMD.EXE",
+             '/C "\\Hard Disk\\AutoLaunch\\remove.cmd"')
+    (out / "AutoLaunch" / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
+    return [l]
+
+
 def main():
     cmd = sys.argv[1]
     if cmd == "digest":
@@ -135,6 +247,12 @@ def main():
             print(l)
     elif cmd == "listing2":
         for l in listing_tree(sys.argv[2], Path(sys.argv[3]), LIST2_CMD):
+            print(l)
+    elif cmd == "install":   # install CMD.EXE PLUG_DIR OUTDIR
+        for l in install_tree(sys.argv[2], sys.argv[3], Path(sys.argv[4])):
+            print(l)
+    elif cmd == "remove":    # remove CMD.EXE OUTDIR
+        for l in remove_tree(sys.argv[2], Path(sys.argv[3])):
             print(l)
     elif cmd == "probe":
         for l in probe_tree(sys.argv[2], Path(sys.argv[3])):

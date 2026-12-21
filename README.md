@@ -63,6 +63,7 @@ Research project: can custom software run on the original Continental **Uconnect
 | [docs/65-helloapp-stage1-probe-stick.md](docs/65-helloapp-stage1-probe-stick.md) | HelloApp stage 1: stick-only AutoLauncher probe (3 CMD.EXE argument forms), stick writer, car steps |
 | [docs/66-helloapp-stage2-listing.md](docs/66-helloapp-stage2-listing.md) | HelloApp stage 2/2b: read-only listings; no \\Applications\\UConnectApp, LIVE host only as CAB in \\preloadedApps |
 | [docs/67-live-host-install-mechanism.md](docs/67-live-host-install-mechanism.md) | Why LIVE is not installed: app-manager PLA/USB/OTA install paths, gates, options A/B |
+| [docs/68-helloapp-stage3-install-stick.md](docs/68-helloapp-stage3-install-stick.md) | HelloApp stage 3: guarded install stick (checks PROG, no overwrite, .bin last), removal stick, car procedure; prepared, not executed |
 | [android/VP2Companion/](android/VP2Companion/README.md) | Android companion code (Kotlin): `pcf` link stack + `navlink` core + `app` |
 | [navlink/](navlink/README.md) | NavLink code: portable core, tests, simulator, mock-ups |
 | [src/HelloApp/HelloApp.cs](src/HelloApp/HelloApp.cs) | Hello World plugin source (compiles with `mcs`, never run) |

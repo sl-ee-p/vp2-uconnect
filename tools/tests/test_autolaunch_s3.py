@@ -1,0 +1,60 @@
+"""Static checks of the stage-3 HelloApp install/removal scripts (docs/68). Stdlib unittest."""
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "s2"))
+import autolaunch as al  # noqa: E402
+
+WRITES = re.compile(r'^(md|copy|del|rd)\b', re.I)
+
+
+def lines(script):
+    return [l for l in script.split("\r\n") if l]
+
+
+class Labels(unittest.TestCase):
+    def test_labels_unique_and_targets_exist(self):
+        for script in (al.INSTALL_CMD, al.REMOVE_CMD):
+            labels = [l[1:] for l in lines(script) if l.startswith(":")]
+            self.assertEqual(len(labels), len(set(labels)))
+            for t in re.findall(r"goto (\w+)", script):
+                self.assertIn(t, labels)
+
+
+class Install(unittest.TestCase):
+    def test_guards_before_first_write(self):
+        ls = lines(al.INSTALL_CMD)
+        first = next(i for i, l in enumerate(ls) if WRITES.match(l))
+        guards = [i for i, l in enumerate(ls) if l.startswith("if ") and "goto abort" in l]
+        self.assertTrue(guards and max(guards) < first)
+
+    def test_only_targets_plug_dir_and_no_overwrite(self):
+        for l in lines(al.INSTALL_CMD):
+            if WRITES.match(l):
+                self.assertNotRegex(l, r'^(del|rd)', l)
+                self.assertIn(al.PLUG, l.split('" "')[-1] if l.lower().startswith("copy") else l)
+            if ">" in l:
+                self.assertIn('> "\\Hard Disk\\AutoLaunch\\', l)
+
+    def test_descriptor_copied_last(self):
+        copies = [l for l in lines(al.INSTALL_CMD) if l.lower().startswith("copy")]
+        self.assertTrue(copies[-1].endswith('PLUG_HelloApp.bin"'))
+        self.assertEqual(len(copies), len(al.PAYLOAD))
+
+    def test_payload_never_under_applications_on_stick(self):
+        self.assertNotIn("\\Hard Disk\\Applications", al.INSTALL_CMD)
+
+
+class Remove(unittest.TestCase):
+    def test_bin_deleted_first_and_scope(self):
+        dels = [l for l in lines(al.REMOVE_CMD) if re.search(r"\b(del|rd) ", l)]
+        self.assertIn("PLUG_HelloApp.bin", dels[0])
+        for l in dels:
+            self.assertIn(al.PLUG, l)
+            self.assertNotIn("/S", l.upper().split('"')[-1] + l.upper().split('"')[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,119 @@
+# 68 — HelloApp stage 3: guarded install stick (prepared, NOT executed)
+
+2026-12-21. Target: the owner's VP2 on 12.00.24.01 with Uconnect LIVE 5.18.2 (installed via the official USB path, doc 67).
+Scope: HelloApp only. No CAN, no vehicle data, no firmware change, nothing outside `PLUG_HelloApp`.
+
+## 1. Install path: what is known
+
+| Claim | Evidence | Label |
+|---|---|---|
+| The 5.18.2 CAB installs to `\Applications\UConnectApp\PROG` | `_setup.xml` of the CAB: `parm name="InstallDir" value="\Applications\UConnectApp\PROG"` | CONFIRMED (package) |
+| The CAB the owner installed is that CAB | stick files = package manifest hashes (doc 67) | CONFIRMED |
+| Factory plugins are `PROG\PLUG_<Name>\PLUG_<Name>.bin` + `<Name>.dll` + `ICONS\` | CAB tree: 8 `PLUG_*` folders (Deezer, EcoDrive, Facebook, MyCar, NavigatorManager, Reuters, TuneIn, Twitter) | CONFIRMED (package) |
+| `\Applications\UConnectApp\PROG` exists **on the unit** | not read since the LIVE install (stage 2 showed it absent *before* it) | **UNVERIFIED** |
+| The app manager honoured the CAB's InstallDir | — | INFERRED |
+
+ID 990100 clashes with no factory descriptor (300200, 100100, 200100, 100200, 400100, 300100, 200300, 200200).
+
+Because the path is unverified on the unit, the install script **checks it first and aborts without writing** if it differs
+(§3). The before-listing it writes to the stick answers step 1 whatever the outcome.
+
+## 2. Build
+
+- `tools/build_hello_mcs.sh ~/research/vp2/phaseZ/refs OUT`: `HelloApp.dll` 6,144 B, SHA-256 `17aeba95…47af`, identical to
+  Phases F/G/Z (source `1d30e767…5038` unchanged).
+- Reference `UConnect.Utility.dll` (`895acf51…b64d`) = the file in the installed 5.18.2 CAB tree, so the build is against the
+  installed host's assembly (by hash identity, not read from the unit).
+- Compiler: Mono `mcs`, not Microsoft `csc` (unchanged caveat).
+- Source kept as tested: `InitOnHMIThread()` still builds the widget at host start (G6 not changed, see §6).
+
+## 3. The stick (`VP2PROBE`, TC1 `/dev/sdb`, written and verified on a read-only mount)
+
+Built by `tools/s2/autolaunch.py install` (tree also in `~/research/vp2/stick-install/`); static checks in
+`tools/tests/test_autolaunch_s3.py`.
+
+| File | SHA-256 |
+|---|---|
+| `AutoLaunch/Autolaunch.txt` | `bc699056…0a52` |
+| `AutoLaunch/CMD.EXE` (unit's own 12.x, launcher digest `d00e2ff5…`) | `c1469764…3155` |
+| `AutoLaunch/install.cmd` | `a55d9e66…990b` |
+| `AutoLaunch/HelloApp/PLUG_HelloApp/HelloApp.dll` | `17aeba95…47af` |
+| `…/PLUG_HelloApp.bin` | `e7940cd5…b835` |
+| `…/ICONS/Hello.png`, `Hello_Disabled.png`, `Hello_MainImageDisabled.png` | `c49159ea…`, `40601a2e…`, `09a402d3…` |
+
+Launcher line (stage 1 form): `d00e2ff5…|1|\Hard Disk\AutoLaunch\CMD.EXE|/C "\Hard Disk\AutoLaunch\install.cmd"`.
+No `Auto/` and **no `Applications/` folder** on the stick (that would trigger the app manager's install scan).
+
+`install.cmd` order:
+1. Writes `I0_START`, `I1_ROOT` (`dir \`, free space), `I2_PROG_BEFORE`, `I3_PROG_S_BEFORE` (`dir /s PROG`) to the stick.
+2. Guards, all before any write to the unit; each failure jumps to an `I9_ABORT_*.TXT` marker:
+   - `PROG\UConnectApp.exe` and `PROG\UConnect.Utility.dll` exist, else `I9_ABORT_NO_HOST`;
+   - `PROG\PLUG_TuneInApp\PLUG_TuneInApp.bin` and `TuneInApp.dll` exist, else `I9_ABORT_LAYOUT`;
+   - all five payload files are on the stick, else `I9_ABORT_PAYLOAD`;
+   - neither `PLUG_HelloApp` nor any of its five files exists, else `I9_ABORT_EXISTS` (**no overwrite**).
+3. `md PLUG_HelloApp`, `md ICONS`; copy DLL and icons, **descriptor `.bin` last**, each followed by `if errorlevel` and
+   `if not exist` checks (on failure: `I4_PLUG_AFTER` + `I9_FAILED`).
+4. `I4_PLUG_AFTER` (`dir /s PLUG_HelloApp`), `I5_ROOT_AFTER`, `I9_INSTALLED`; always `I_DONE`.
+
+Writes to the unit: only the folder `\Applications\UConnectApp\PROG\PLUG_HelloApp\` (2 folders, 5 files, ≈ 7 KB). Nothing
+is deleted or overwritten. Inserting it a second time aborts with `I9_ABORT_EXISTS` (and overwrites the stick's own `I*` logs).
+
+**Removal stick (G5), prepared, NOT written:** `tools/s2/autolaunch.py remove` → `~/research/vp2/stick-remove/`
+(`remove.cmd` `b30b9ad8…d3bc`, `Autolaunch.txt` `6aae5a3d…3160`). Deletes `PLUG_HelloApp.bin` first, then the DLL and icons,
+then the empty folders (`rd` without `/S`); outputs `R*.TXT`. A DLL held by the running host may refuse deletion →
+`R9_DLL_LEFT`: restart and insert again. Rewriting the stick takes about 2 minutes on TC1. *Untested on the unit.*
+
+## 4. Car procedure (owner; only after an explicit "proceed")
+
+**A. Baseline (before inserting, G8).** Engine running or unit on a charger. Check and note: FM radio plays, a Bluetooth
+phone connects (call or A2DP audio), USB/media player works, Uconnect LIVE appears in APPS. Photograph the APPS screen.
+
+**B. Install.**
+1. Unit on and idle at the home screen. Insert the stick. The media screen may show "nessun file multimediale trovato"; that
+   is normal (stage 1).
+2. Wait **2 minutes**, touch nothing, then remove the stick. Photograph any message.
+3. If anything unexpected appears (popup, reboot, freeze), remove the stick at once and note the time.
+
+**C. Read the result before going further.** Bring the stick back to TC1. I read `I9_*.TXT` and the listings:
+- `I9_INSTALLED`: continue with D.
+- `I9_ABORT_*`: nothing was written. I report what the listing shows; no guessing, no retry.
+- `I9_FAILED` or no `I9_*`: removal stick next.
+
+**D. Load (after the stick is read).**
+1. Full ignition cycle: ignition off, open and close the driver's door, wait until the screen is fully off (≈ 2–3 min),
+   ignition on. The host discovers plugins at start.
+2. **First observe without tapping** (≈ 5 min): does the unit boot normally, does the home screen appear, does a "Hello"
+   tile appear in the Uconnect LIVE / APPS menu? This tests discovery and `InitOnHMIThread` at start.
+3. If stable: open **Hello**. Expected: dark blue screen, white "Hello from a custom plugin", orange "Taps: 0", buttons
+   **Tap** (counter +1) and **Close** (back to the menu). Photograph each step, also after 3 taps.
+4. Press Close, then the hardware back key once from the Hello screen.
+
+**E. Regression check:** repeat A (radio, BT call/audio, media, LIVE menu). Then a second ignition cycle and a quick re-check.
+
+**F. Logs.** The install leaves its logs on the stick. The host's own log location on the unit is UNKNOWN. After D/E,
+I can prepare a read-only stage 4 stick (`dir` of `PLUG_HelloApp` and a search for `*.log`/`*.txt` under
+`\Applications\UConnectApp` and `\Temp`). It needs a separate go.
+
+**Stop conditions:** boot loop, no home screen, radio/BT/media not working, repeated popups. Then use the removal stick
+(rewrite it on TC1, insert, wait 2 min, restart, insert again if `R9_DLL_LEFT`). If the unit does not boot far enough for the
+AutoLauncher, **no documented recovery exists** (doc 33 §8; G7 accepted by the owner).
+
+## 5. Gates (doc 33 §9)
+
+| Gate | State |
+|---|---|
+| G1 host 5.18.2 | met (doc 67) |
+| G2 launcher form | met (stage 1) |
+| G3 PROG listing | **open**: done by the install script's before-listing, with automatic abort on mismatch |
+| G4 plugin stick, hash-checked | met (this doc) |
+| G5 removal stick | prepared and reviewed, not written (one stick only) |
+| G6 `InitOnHMIThread` | **open**: tested source kept (widget built at host start) |
+| G7 no verified recovery | accepted by the owner (stage 1) |
+| G8 baseline | **open**: step A |
+
+## 6. Owner decisions before "proceed"
+
+1. **G6:** keep the tested build (widget created when the host starts), or switch to a no-op `InitOnHMIThread` (widget only
+   on tap; new hash, re-checked)? The no-op variant runs less code at boot and is the more cautious choice.
+2. **G3 in one or two trips:** the guarded install checks and lists before writing. The fully separate route is a read-only
+   listing first (stage 2c), then the install, with two car visits and two stick rewrites.

@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-20, Uconnect LIVE 5.18.2 installed via official USB path)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-21, HelloApp stage 3 install stick prepared, not executed)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -123,6 +123,7 @@
 
 ## Next action (needs the owner's decision)
 
+-24. **NEXT (resume here): HelloApp stage 3, waiting for the owner's "proceed"** ([docs/68](docs/68-helloapp-stage3-install-stick.md)). Stick `VP2PROBE` (TC1 `/dev/sdb`) now holds the **guarded install** (`install.cmd` `a55d9e66…`): it lists `PROG` to the stick, aborts without writing unless `PROG\UConnectApp.exe`, `UConnect.Utility.dll` and `PLUG_TuneInApp\*.bin/.dll` exist and no `PLUG_HelloApp` file exists, then copies 5 files with the `.bin` last. The LIVE install files that were on the stick are in `~/research/vp2/stick-liveusb/`. Removal tree ready in `~/research/vp2/stick-remove/` (not written). Owner decides G6 (no-op `InitOnHMIThread`?) and one vs two trips (G3); then doc 68 §4 A–E; read `I9_*.TXT` on TC1 (50 ms watcher) before the ignition cycle. Install path on the unit still UNVERIFIED (CAB InstallDir = `\Applications\UConnectApp\PROG`, CONFIRMED for the package only).
 -23. **NEXT (resume here):**
    1. **Stage 2c listing** (read-only, same as doc 66; `tools/s2/autolaunch.py listing` with `dir /s "\Applications\UConnectApp"` + `HKLM`-free checks) to verify `\Applications\UConnectApp\PROG`, list existing `PLUG_*` folders and free space → closes G3. Owner also confirms radio/BT/media OK (G8 baseline).
    2. Re-check HelloApp against the **installed** 5.18.2 host (doc 33 §2–3: target path, `PLUG_HelloApp` layout, ID 990100, avoid 400100/900100), decide G6 (`InitOnHMIThread`), build the **removal stick first** (G5, delete `.bin` first), then the install stick (G4) using `CMD.EXE /C "…\install.cmd"` (stage 1 form). Each stick = separate owner go.
