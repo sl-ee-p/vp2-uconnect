@@ -10,6 +10,7 @@ algorithm as described by the reference project, re-implemented here, not copied
   autolaunch.py probe CMD.EXE OUTDIR        write the stage-1 probe tree (stick-only writes) into OUTDIR
   autolaunch.py install CMD.EXE PLUG OUTDIR write the stage-3 guarded HelloApp install tree (docs/68)
   autolaunch.py remove CMD.EXE OUTDIR       write the HelloApp removal tree (docs/68)
+  autolaunch.py logs CMD.EXE OUTDIR         write the stage-4 read-only log collection tree (docs/68 §11)
   autolaunch.py install2 CMD.EXE PLUG OUT   write the stage-3c fixed install tree (docs/68 §8)
 Stdlib only."""
 import hashlib
@@ -278,6 +279,40 @@ def install2_tree(cmd_exe, plug_dir, out):
     return [l]
 
 
+# Stage 4 (docs/68 §11): why is Hello not in the LIVE menu? Read-only on the unit: only dir and copy FROM the unit TO the stick.
+# The host's ULogger keeps an in-memory log (PrintLog: "Exception on LoadFrom", "ctor not found", "... will not be active") and
+# SaveLog writes it as snapshot_*.log to \hard disk\uconnectlogs when that folder exists (CloseUCApp); TransferToUsb moves
+# DATA\Logs\*.log there (DebugSettings only). The stick therefore also carries an empty uconnectlogs folder (with a marker file).
+DATA = "\\Applications\\UConnectApp\\DATA"
+G = OUT + "G\\"
+LOGS_CMD = "\r\n".join(
+    ["@echo off",
+     f'ECHO G_START > "{G}G0_START.TXT"',
+     f'dir /s "\\Applications\\UConnectApp" > "{G}G1_UCAPP_S.TXT"',
+     f'dir /s "{DATA}" > "{G}G2_DATA_S.TXT"',
+     f'dir /s "\\Hard Disk" > "{G}G3_STICK_S.TXT"',
+     f'copy "{DATA}\\*.*" "{G}DATA" > "{G}G4_COPY_DATA.TXT"',
+     f'copy "{DATA}\\Logs\\*.*" "{G}LOGS" > "{G}G5_COPY_LOGS.TXT"',
+     f'copy "{PROG}\\*.ini" "{G}PROGINI" > "{G}G6_COPY_INI.TXT"',
+     f'dir /s "{OUT}G" > "{G}G8_G_S.TXT"',
+     f'ECHO G_DONE > "{G}G9_DONE.TXT"']) + "\r\n"
+
+
+def logs_tree(cmd_exe, out):
+    listing_tree(cmd_exe, out, LOGS_CMD)
+    al_dir = out / "AutoLaunch"
+    (al_dir / "list.cmd").rename(al_dir / "logs.cmd")
+    for d in ("G/DATA", "G/LOGS", "G/PROGINI"):
+        (al_dir / d).mkdir(parents=True)
+        (al_dir / d / "README.TXT").write_bytes(b"stage 4 copy target\r\n")
+    (out / "uconnectlogs").mkdir()
+    (out / "uconnectlogs" / "README.TXT").write_bytes(b"host ULogger snapshot target\r\n")
+    l = line(digest(Path(cmd_exe).read_bytes()), 1, "\\Hard Disk\\AutoLaunch\\CMD.EXE",
+             '/C "\\Hard Disk\\AutoLaunch\\logs.cmd"')
+    (al_dir / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
+    return [l]
+
+
 def remove_tree(cmd_exe, out):
     listing_tree(cmd_exe, out, REMOVE_CMD)
     (out / "AutoLaunch" / "list.cmd").rename(out / "AutoLaunch" / "remove.cmd")
@@ -310,6 +345,9 @@ def main():
             print(l)
     elif cmd == "install2":  # install2 CMD.EXE PLUG_DIR OUTDIR
         for l in install2_tree(sys.argv[2], sys.argv[3], Path(sys.argv[4])):
+            print(l)
+    elif cmd == "logs":      # logs CMD.EXE OUTDIR
+        for l in logs_tree(sys.argv[2], Path(sys.argv[3])):
             print(l)
     elif cmd == "remove":    # remove CMD.EXE OUTDIR
         for l in remove_tree(sys.argv[2], Path(sys.argv[3])):

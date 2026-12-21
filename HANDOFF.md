@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-21, HelloApp installed on the unit; load test pending)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-21, Hello installed but not shown; log stick written)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -123,7 +123,8 @@
 
 ## Next action (needs the owner's decision)
 
--28. **NEXT (resume here): HelloApp INSTALLED on the unit** ([docs/68 §10](docs/68-helloapp-stage3-install-stick.md)); 5 files, sizes match. Next: owner ignition cycle → 5 min untouched → Hello tile in LIVE/APPS → open (dark blue screen, "Hello from a custom plugin", Taps, Tap/Close) → radio/BT/media check; photos. If it misbehaves: write `~/research/vp2/stick-remove` (`remove.cmd` 9af85782…).
+-29. **NEXT (resume here): Hello NOT in the LIVE menu** (only Uconnect LIVE + Efficient Drive; [docs/68 §11](docs/68-helloapp-stage3-install-stick.md)). Static: offline plugins load with no ID check; load failures are only logged (ULogger, snapshot to `\hard disk\uconnectlogs` on CloseUCApp). Stage 4 read-only log stick written (`logs.cmd`, `uconnectlogs\` folder). Owner: insert with ignition on, 2 min, open LIVE menu, ignition off with stick in, wait dark, remove → read `G\*`, `uconnectlogs\*`.
+-28. **(done)** HelloApp INSTALLED on the unit ([docs/68 §10](docs/68-helloapp-stage3-install-stick.md)); 5 files, sizes match. Next: owner ignition cycle → 5 min untouched → Hello tile in LIVE/APPS → open (dark blue screen, "Hello from a custom plugin", Taps, Tap/Close) → radio/BT/media check; photos. If it misbehaves: write `~/research/vp2/stick-remove` (`remove.cmd` 9af85782…).
 -27. **(done)** corrected stage 3c stick written (`install2.cmd` `f7bb8e56…`; [docs/68 §9](docs/68-helloapp-stage3-install-stick.md)). Stages 3 and 3c failed because CE `IF EXIST` is false for folders (VERIFIED), not because of copy; folder tests removed. Owner runs it in the car, returns stick → watcher (`/tmp/s3watch.sh` on TC1, set OUT) → read `J9_*` before the ignition cycle.
 -26. **(superseded)** stage 3c fixed install stick written ([docs/68 §8](docs/68-helloapp-stage3-install-stick.md)), `install2.cmd` `5bc8232f…`: accepts the empty folder, 4 copy forms per file with logged output, `.bin` last. Owner inserts it in the car (2 min), returns the stick to TC1 → read `J9_*` with the 50 ms watcher (`/tmp/s3watch.sh` on TC1, edit OUT) before the ignition cycle.
 -25. **(stage 3 result)** stage 3 ran → `I9_FAILED`** ([docs/68 §7](docs/68-helloapp-stage3-install-stick.md)). PROG exists as expected (G3 met); `md` worked, first `copy` (HelloApp.dll) produced nothing (cause unknown, output not captured; hypothesis: quoted source path with a space). Unit now has empty `PROG\PLUG_HelloApp\ICONS\`, no .bin. Proposed: stage 3b stick-only copy-form diagnostic with redirected output, then cleanup or fixed install (current script aborts on the existing folder). Owner to report unit behaviour after the next ignition cycle.

@@ -205,3 +205,46 @@ All sizes equal the payload. Free space went from 82,522,112 B to 82,493,440 B. 
 
 The stick still holds `install2.cmd`. Re-inserting it is harmless (`J9_ABORT_EXISTS`, nothing written). The removal tree
 (`remove.cmd` `9af85782…`) is ready to write on request.
+
+## 11. Load test (2026-12-21, owner, 19:56 on the unit): **Hello not shown**
+
+The Uconnect LIVE menu lists only "Uconnect LIVE" (the services popup "Scopri i servizi connessi di Uconnect LIVE") and
+**"Efficient Drive"** (EcoDrive). Its settings page has Info aggiornamento / Informazioni generali / Notifiche. There is no
+"Hello" entry, and none of the online plugins (TuneIn, Deezer, …) appear either. Photos: [`assets/helloapp-s4/`](assets/helloapp-s4/).
+
+**Static reading of the 5.18.2 host (`UConnectApp.exe`, `UConnect.Utility.dll`):**
+- `PluginEnumerator.DiscoverInstalledPlugins`: `PROG\PLUG_*` → `<dir>.bin` → `*app.dll`/`*manager.dll`. HelloApp matches.
+- `PresenterController.LoadAlwaysAvailablePluginAssemblies` loads every discovered `APP` whose `NetworkAccessRequired` is
+  false, **without any ID check**. EcoDrive and Hello both qualify (key 2 = `False`).
+- `LoadAppAssemblyInstance`: `Assembly.LoadFrom`, `GetType(key 7)`, `Activator.CreateInstance`, `set_AppColor`,
+  `set_AppCode(PluginID)`, `Init()`. Every failure is caught and only logged:
+  - "Exception on LoadFrom:" / "Exception on GetTypes:";
+  - "ctor not found";
+  - "Exception on <name> Init method. The app will not be active" / "… loading phase. The app will not be active".
+- `HandleSubscriptionForAlwaysAvailableApps` then activates the loaded offline instances (`AppCode == PluginID`) and adds
+  them to `LastActiveApps.bin`.
+- **INFERRED:** Hello was discovered but failed in one of these load steps, or later while building the menu entry. Which
+  one is UNKNOWN.
+
+**Where the reason is written:**
+- `ULogger.PrintLog` keeps an in-memory log.
+- `ULogger.SaveLog` (called from `CloseUCApp`) writes `snapshot_*.log` to `\hard disk\uconnectlogs` **if that folder exists
+  on the stick**.
+- Crash logs go to `\Applications\UConnectApp\DATA\Logs` (`GetDataFolderPath` = PROG → DATA).
+- `TransferToUsb` (moves `*.log` to the stick) is gated by `DebugSettings.ini` `enableusbtransferlogs` and is not used here.
+
+### Stage 4 stick (written, read-only on the unit)
+
+`tools/s2/autolaunch.py logs`. `logs.cmd` runs:
+- `dir /s` of `\Applications\UConnectApp`, `DATA` and the stick;
+- `copy` of `DATA\*.*`, `DATA\Logs\*.*` and `PROG\*.ini` **to the stick**;
+- outputs `AutoLaunch\G\G*.TXT`.
+
+The stick also has an empty `\uconnectlogs\` folder for the host's `SaveLog`. The unit is only read; the test checks that every
+`copy` destination and redirect is on the stick.
+
+Car steps:
+1. Ignition on, wait for the home screen, insert the stick.
+2. Wait 2 min (script), **leave it in**, open the Uconnect LIVE menu once.
+3. Ignition off with the stick still in, wait until the screen is dark (≈ 3 min; `CloseUCApp` → `SaveLog`, INFERRED).
+4. Remove the stick.

@@ -78,6 +78,16 @@ class Install2(unittest.TestCase):
                 self.assertTrue(target.startswith("\\Hard Disk\\AutoLaunch\\"), target)
 
 
+class Logs(unittest.TestCase):
+    def test_read_only_on_unit(self):
+        for l in lines(al.LOGS_CMD):
+            self.assertNotRegex(l, r"(?i)^(md|del|rd|move|ren)\b")
+            if l.lower().startswith("copy"):
+                self.assertTrue(l.split('" "')[1].startswith(al.G), l)
+            for target in re.findall(r'> "([^"]+)"', l):
+                self.assertTrue(target.startswith(al.G), target)
+
+
 class Remove(unittest.TestCase):
     def test_bin_deleted_first_and_scope(self):
         dels = [l for l in lines(al.REMOVE_CMD) if re.search(r"\b(del|rd) ", l)]
