@@ -1,0 +1,21 @@
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_HelloApp
+
+12/21/26  07:41p    <DIR>                    ICONS
+12/21/26  05:49p                        6144 HelloApp.dll
+12/21/26  05:49p                         220 PLUG_HelloApp.bin
+
+    Found 3 file(s). Total size 14556 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_HelloApp\ICONS
+
+12/21/26  05:49p                         185 Hello.png
+12/21/26  05:49p                         188 Hello_Disabled.png
+12/21/26  05:49p                         318 Hello_MainImageDisabled.png
+
+    Found 3 file(s). Total size 691 bytes.
+
+    Total Files Listed:
+        6 File(s) 15247 bytes.
+        2 Dir(s) 82493440 bytes free
+

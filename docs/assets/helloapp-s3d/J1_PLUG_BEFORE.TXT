@@ -1,0 +1,8 @@
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_HelloApp
+
+12/21/26  07:41p    <DIR>                    ICONS
+
+    Found 1 file(s). Total size 4096 bytes.
+    1 Dir(s) 82522112 bytes free
+

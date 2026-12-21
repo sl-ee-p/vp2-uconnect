@@ -190,3 +190,18 @@ Fix (stick rewritten, verified):
 - New test: every `if exist` in the scripts must name a file.
 
 `Autolaunch.txt` unchanged (`6abbc7cd…`). Car procedure §4 B–E as before.
+
+## 10. Corrected stage 3c result (2026-12-21): **`J9_INSTALLED`**
+
+Every file went in with form A (quoted full paths, the original stage 3 form). The `J<n>A.TXT` outputs are empty (CE `copy`
+prints nothing on success); `J1_OK`…`J5_OK` are all present. `J7_PLUG_AFTER`:
+- `PLUG_HelloApp\HelloApp.dll` 6,144 B and `PLUG_HelloApp.bin` 220 B;
+- `ICONS\Hello.png` 185 B, `Hello_Disabled.png` 188 B, `Hello_MainImageDisabled.png` 318 B.
+
+All sizes equal the payload. Free space went from 82,522,112 B to 82,493,440 B. Raw: [`assets/helloapp-s3d/`](assets/helloapp-s3d/).
+
+**VERIFIED:** the plugin files are in `\Applications\UConnectApp\PROG\PLUG_HelloApp\` on the unit.
+**NOT YET VERIFIED:** discovery/load after an ignition cycle, the Hello tile, the test screen, and the normal functions.
+
+The stick still holds `install2.cmd`. Re-inserting it is harmless (`J9_ABORT_EXISTS`, nothing written). The removal tree
+(`remove.cmd` `9af85782…`) is ready to write on request.
