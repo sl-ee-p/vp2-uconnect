@@ -4,6 +4,12 @@ This is the working recipe. **HelloApp 0.2 runs on the owner's VP2** (12.00.24.0
 LIVE menu, opens, and its Tap button updates the counter (owner, 2026-12-21). Everything marked **VERIFIED** was seen on the unit.
 **STATIC** means read from the 5.18.2 host code, not observed. History and evidence: [03-device-log.md](03-device-log.md).
 
+> **Plugins vs top-level APPS entries:** A Uconnect LIVE plugin (`PROG\PLUG_*`) runs **in-process inside `UConnectApp.exe`**
+> and can only appear inside the Uconnect LIVE submenu — it has no descriptor key or API to register in the factory **APPS**
+> menu. The factory APPS menu (`MorePlusAppMgrMain`, `AppSCButton1..5`) is managed separately by Windows CE **AppManager**
+> (`CVTOAPPMANAGERDRV.DLL`, `HKLM\Applications`, `HKLM\Application_Manifests`) and launches standalone `.exe` processes. See
+> [06-appmanager-reverse-engineering.md](06-appmanager-reverse-engineering.md).
+
 ## 1. Prerequisites
 
 | Need | How | State |
@@ -34,13 +40,27 @@ LIVE menu, opens, and its Tap button updates the counter (owner, 2026-12-21). Ev
 
 ## 3. Build
 
+**Standard route (M1):** derive from [SafePlugin](../src/PluginKit/SafePlugin.cs), add a `plugin.json` next to the source, and run
+[tools/vp2plug.py](../tools/vp2plug.py):
+
+```bash
+python3 tools/vp2plug.py build src/HelloApp          # compiles PluginKit + sources → ~/research/vp2/plugins/<Name>/<ver>/
+python3 tools/vp2plug.py install src/HelloApp        # build + stick tree in ~/research/vp2/sticks/ (add --write to send to TC1)
+python3 tools/vp2plug.py status                      # show data/unit-plugins.json
+```
+
+Per-version folder/assembly names (`PLUG_<Name>_v<M>_<m>_<p>`, `<Name>_v<M>_<m>_<p>App.dll`) ensure an old DLL still mapped by the
+running host can never shadow a new build. Install scripts retire the plugin's previous active folder by deleting only its `.bin`.
+
+**Manual / legacy build (used for 0.1 and 0.2):**
+
 ```bash
 OUTNAME=Hello2App.dll bash tools/build_hello_mcs.sh ~/research/vp2/phaseZ/refs OUT_DIR   # OUTNAME defaults to HelloApp.dll
 ```
 
 - **Flags**: `-noconfig -nostdlib+ -target:library -optimize+` with the 8 references. Output: CLR v2.0.50727, CF 3.5
   references with the same versions and tokens as EcoDrive/TuneIn (checked).
-- **Determinism**: `mcs` is deterministic: 0.1 `HelloApp.dll` = `17aeba95…`, 0.2 `Hello2App.dll` = `c2f8359c…`.
+- **Determinism**: `mcs` is deterministic: 0.1 `HelloApp.dll` = `17aeba95…`, 0.2 `Hello2App.dll` = `c2f8359c…`, 0.3 `Hello_v0_3_0App.dll` = `a57d301a…`.
 - **What the host reads**: only key 7, the type's full name. The assembly/file name is free as long as it matches `*app.dll`.
 
 ## 4. How the host loads and shows a plugin (STATIC, 5.18.2; explains every failure we hit)
@@ -92,14 +112,21 @@ Also (STATIC, from archive/35):
   the unit's own `CMD.EXE` is copied onto the stick.
 - The launcher keeps a `COUNT` file in `AutoLaunch\`.
 
-**Stick builders** (`tools/s2/autolaunch.py`; static checks in `tools/tests/test_autolaunch_s3.py`):
+**Standard CLI (`tools/vp2plug.py`, M1 — offline-tested, not yet run on the car):**
+- `vp2plug.py install PLUGIN_DIR [--write]` — builds and generates a guarded install tree retiring previous active folders of the same plugin (`N9_*.TXT`), and copies `DATA\*Trace.txt` + `PROG` listing to `AutoLaunch\T\`.
+- `vp2plug.py remove FOLDER [--write]` — removes an own folder tracked in `data/unit-plugins.json` (`X9_*.TXT`).
+- `vp2plug.py logs [--write]` — read-only trace/DATA/listing collection (`G9_*.TXT`).
+- `vp2plug.py readback [--minutes N]` — watches TC1, copies the stick back, prints outcomes/traces, and updates `data/unit-plugins.json` only when the outcome marker confirms the pending op.
+
+**Legacy / standalone stick builders** (`tools/s2/autolaunch.py`; static checks in `tools/tests/test_autolaunch_s3.py` and `tools/tests/test_vp2plug.py`):
 
 | Command | Stick | Status |
 |---|---|---|
-| `install3 CMD.EXE DLL PLUG OUT` | **current installer**: new `PLUG_Hello2`, `.bin` last, deletes only the old `PLUG_HelloApp.bin` | VERIFIED working |
+| `install3 CMD.EXE DLL PLUG OUT` | **proven HelloApp 0.2 installer**: new `PLUG_Hello2`, `.bin` last, deletes only the old `PLUG_HelloApp.bin` | VERIFIED working |
 | `install2` | install into `PLUG_HelloApp` with four copy forms | VERIFIED (form A used) |
 | `logs CMD.EXE OUT` | read-only: `dir` of the host tree, copies `DATA\*`, `DATA\Logs\*`, `PROG\*.ini` to the stick | VERIFIED |
-| `remove CMD.EXE OUT` | removal: `.bin` first, then the DLL, icons and empty folders | **untested; targets `PLUG_HelloApp` only** |
+| `remove-hello2 CMD.EXE OUT` | **prepared removal for `PLUG_Hello2` + obsolete `PLUG_HelloApp`**: deletes both `.bin` files first, then listed files, plain `rd`, collects traces to `T\` (`Y9_*.TXT`) | **offline-tested only; never executed** |
+| `remove CMD.EXE OUT` | legacy removal: targets `PLUG_HelloApp` only | **untested** |
 | `probe`, `listing`, `listing2` | stage 1/2 probes | VERIFIED |
 
 **Writing a stick:** run `tools/s2/write_probe_stick.sh /dev/sdX TREE --yes` on TC1. It refuses non-USB or > 256 GB devices,
@@ -142,7 +169,10 @@ another port or stick.
 ## 8. Removal and recovery
 
 - **Removal:** delete the `.bin` first; discovery needs it. Then delete the DLL after a restart, because a loaded DLL may be
-  locked. `remove.cmd` does this for `PLUG_HelloApp`. A `PLUG_Hello2` variant is not written yet.
+  locked. Two removal scripts are prepared (neither executed on the unit yet):
+  - `autolaunch.py remove-hello2 CMD.EXE OUT` (`REMOVE_HELLO2_ALL_CMD`) — deletes `PLUG_Hello2.bin` and `PLUG_HelloApp.bin` first, then the listed DLLs/icons of both `PLUG_Hello2` and obsolete `PLUG_HelloApp`, then plain `rd` (no `/S`), outputting `Y9_*.TXT`.
+  - `vp2plug.py remove FOLDER` — removes any single own folder tracked in `data/unit-plugins.json` (`X9_*.TXT`).
+  - Legacy `autolaunch.py remove` targets `PLUG_HelloApp` only.
 - **Recovery:** if a plugin stopped the unit from booting far enough to run the AutoLauncher, **no recovery route is known**.
   The owner accepted this risk (G7, archive/33).
 

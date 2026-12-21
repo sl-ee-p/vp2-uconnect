@@ -488,6 +488,66 @@ def plugin_logs_cmd():
     return "\r\n".join(L) + "\r\n"
 
 
+def plugin_remove_multi_cmd(targets):
+    """Remove multiple own plugin folders in one script.
+
+    targets: sequence of (folder, files) pairs. Every descriptor (<folder>.bin) is deleted first before any DLL/icon
+    so discovery stops cleanly even if a loaded DLL is locked by the running host. Refuses factory folders and only
+    issues plain `rd` (no /S) and file-only `IF EXIST` checks. Does NOT touch anything outside the named own folders.
+    """
+    if not targets:
+        raise ValueError("no targets given")
+    checked = []
+    seen = set()
+    for folder, files in targets:
+        check_own_folder(folder)
+        if folder in seen:
+            raise ValueError(f"duplicate folder: {folder!r}")
+        seen.add(folder)
+        cfiles = [_check_rel(f) for f in files]
+        checked.append((folder, cfiles))
+    o = OUT
+    L = ["@echo off",
+         f'ECHO Y_START > "{o}Y0_START.TXT"',
+         f'dir "{PROG}" > "{o}Y1_PROG_BEFORE.TXT"']
+    for folder, _ in checked:
+        L += [f'dir /s "{PROG}\\{folder}" > "{o}Y1_{folder}_BEFORE.TXT"']
+    # Phase 1: delete all descriptors first and abort before deleting DLLs/icons if any descriptor remains.
+    for folder, _ in checked:
+        b = f"{PROG}\\{folder}\\{folder}.bin"
+        L += [f'if exist "{b}" del /F "{b}"', f'if exist "{b}" goto bin_left']
+    # Phase 2: delete remaining listed files, then empty folders (plain rd, no /S).
+    leftovers = []
+    for folder, cfiles in checked:
+        d = f"{PROG}\\{folder}"
+        rest = [f for f in cfiles if f != folder + ".bin"]
+        L += [f'if exist "{d}\\{f}" del /F "{d}\\{f}"' for f in rest]
+        if any(f.startswith("ICONS\\") for f in cfiles):
+            L += [f'rd "{d}\\ICONS"']
+        L += [f'rd "{d}"']
+        leftovers.extend((d, f) for f in rest)
+    L += [f'dir "{PROG}" > "{o}Y2_PROG_AFTER.TXT"']
+    for d, f in leftovers:
+        L += [f'if exist "{d}\\{f}" goto file_left']
+    names = ", ".join(folder for folder, _ in checked)
+    L += _outcome("removed", f"REMOVED: {names} (no listed file left)", "Y")
+    L += _outcome("bin_left", "NOT REMOVED: a descriptor could not be deleted", "Y")
+    L += _outcome("file_left", "PARTIAL: descriptors deleted (not loaded at next start), a file is in use; restart and run again", "Y")
+    L += [":done"] + collect_lines("Y") + [f'ECHO Y_DONE > "{o}Y_DONE.TXT"']
+    return "\r\n".join(L) + "\r\n"
+
+
+# Prepared (NOT executed on device, NO stick written): removes active HelloApp 0.2 (PLUG_Hello2) and obsolete 0.1 leftovers
+# (PLUG_HelloApp). Build tree only when explicitly approved: `autolaunch.py remove-hello2 CMD.EXE OUTDIR`.
+HELLO2_AND_01_TARGETS = [
+    ("PLUG_Hello2", ["Hello2App.dll", "ICONS\\Hello.png", "ICONS\\Hello_Disabled.png",
+                     "ICONS\\Hello_MainImageDisabled.png", "PLUG_Hello2.bin"]),
+    ("PLUG_HelloApp", ["HelloApp.dll", "ICONS\\Hello.png", "ICONS\\Hello_Disabled.png",
+                       "ICONS\\Hello_MainImageDisabled.png", "PLUG_HelloApp.bin"]),
+]
+REMOVE_HELLO2_ALL_CMD = plugin_remove_multi_cmd(HELLO2_AND_01_TARGETS)
+
+
 def script_tree(cmd_exe, out, name, script):
     """Stick tree: AutoLaunch\\CMD.EXE + <name>.cmd + Autolaunch.txt, T\\ (collection) and \\uconnectlogs\\."""
     data = Path(cmd_exe).read_bytes()
@@ -539,6 +599,8 @@ def main():
     elif cmd == "remove":    # remove CMD.EXE OUTDIR
         for l in remove_tree(sys.argv[2], Path(sys.argv[3])):
             print(l)
+    elif cmd == "remove-hello2":  # remove-hello2 CMD.EXE OUTDIR (prepares script tree only; never touches a USB stick)
+        print(script_tree(sys.argv[2], Path(sys.argv[3]), "remove_hello2", REMOVE_HELLO2_ALL_CMD))
     elif cmd == "probe":
         for l in probe_tree(sys.argv[2], Path(sys.argv[3])):
             print(l)

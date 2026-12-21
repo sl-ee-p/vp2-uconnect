@@ -20,7 +20,9 @@ firmware that lives outside this folder.
 | `xf_parse.py HTML OUT.json` | Phase K: parse a saved public XenForo thread page into posts (author, post id/number, date, vehicle badge, text, quotes, links); stdlib only; reads local files, never contacts the forum |
 | `xf_search_parse.py HTML` | Phase L: list the result rows (URL, title, author, snippet) of a saved public XenForo search-results page; reads local files only |
 | `build_hello_mcs.sh REFS_DIR OUT_DIR` | Compile `HelloApp.cs` with Mono `mcs` against the 8 extracted 12.x references; `OUTNAME=Hello2App.dll` sets the output name (refs and output stay outside the project) |
-| `s2/autolaunch.py` | AutoLauncher digest + stick-tree builders: `probe`, `listing`, `install`/`install2`/`install3` (current), `logs` (read-only collection), `remove` ([docs/02](../docs/02-plugin-guide.md) §6) |
+| `vp2plug.py` | M1 plugin pipeline: `build`, `install [--write]`, `remove FOLDER [--write]`, `logs [--write]`, `write TREE`, `readback [--minutes N]`, `status`; compiles `src/PluginKit/SafePlugin.cs` + plugin sources, generates versioned `PLUG_<Name>_v<M>_<m>_<p>` stick trees, updates `data/unit-plugins.json` on confirmed readback |
+| `s2/autolaunch.py` | AutoLauncher digest + stick-tree builders: `probe`, `listing`, `install`/`install2`/`install3` (proven 0.2), `logs`, `remove` (0.1 only), `remove-hello2` (`PLUG_Hello2` + 0.1 leftovers, offline-tested only); plus generic M1 generators `plugin_install_cmd`, `plugin_remove_cmd`, `plugin_remove_multi_cmd`, `plugin_logs_cmd`, `script_tree` ([docs/02](../docs/02-plugin-guide.md) §6) |
+| `tests/test_vp2plug.py` | Unit tests for `vp2plug.py` (descriptor byte identity, naming/validation, script safety invariants, `remove-hello2`, `apply_pending`, optional `mcs` build) |
 | `s2/write_probe_stick.sh DEV TREE [--yes]` | Run on TC1: wipe a USB stick, FAT32 `VP2PROBE`, copy a tree, verify every file by hash |
 | `make_hello_assets.py OUT_DIR` / `--selftest DIR` | Generate the Hello descriptor + icons; re-encode factory descriptors byte-for-byte as a format test |
 
