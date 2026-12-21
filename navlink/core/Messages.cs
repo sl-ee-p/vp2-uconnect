@@ -1,4 +1,4 @@
-// NavLink v1 message model and validation (docs/20-navlink-v1-spec.md).
+// NavLink v1 message model and validation (docs/archive/20-navlink-v1-spec.md).
 using System;
 using System.Text;
 

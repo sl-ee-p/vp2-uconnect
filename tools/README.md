@@ -19,7 +19,9 @@ firmware that lives outside this folder.
 | `il_constants.py enums ASM TYPE…` / `il ASM [TYPE::METHOD]` | Phase G: numeric values of enum members from the Constant table (nested names as `Outer/Inner`); minimal read-only IL disassembler with resolved call targets and `ldc.*` literals |
 | `xf_parse.py HTML OUT.json` | Phase K: parse a saved public XenForo thread page into posts (author, post id/number, date, vehicle badge, text, quotes, links); stdlib only; reads local files, never contacts the forum |
 | `xf_search_parse.py HTML` | Phase L: list the result rows (URL, title, author, snippet) of a saved public XenForo search-results page; reads local files only |
-| `build_hello_mcs.sh REFS_DIR OUT_DIR` | Phase F: compile `HelloApp.cs` with Mono `mcs` against the 8 extracted 12.x references (refs and output stay outside the project; builds only) |
+| `build_hello_mcs.sh REFS_DIR OUT_DIR` | Compile `HelloApp.cs` with Mono `mcs` against the 8 extracted 12.x references; `OUTNAME=Hello2App.dll` sets the output name (refs and output stay outside the project) |
+| `s2/autolaunch.py` | AutoLauncher digest + stick-tree builders: `probe`, `listing`, `install`/`install2`/`install3` (current), `logs` (read-only collection), `remove` ([docs/02](../docs/02-plugin-guide.md) §6) |
+| `s2/write_probe_stick.sh DEV TREE [--yes]` | Run on TC1: wipe a USB stick, FAT32 `VP2PROBE`, copy a tree, verify every file by hash |
 | `make_hello_assets.py OUT_DIR` / `--selftest DIR` | Generate the Hello descriptor + icons; re-encode factory descriptors byte-for-byte as a format test |
 
 Notes and limits:

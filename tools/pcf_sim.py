@@ -23,7 +23,7 @@ labels each choice:
 
 Run the demo:  python3 tools/pcf_sim.py --seconds 30
 
-Phase S0.3 adds real-socket modes for cross-checks against the Kotlin implementation (docs/54-55). The socket carries
+Phase S0.3 adds real-socket modes for cross-checks against the Kotlin implementation (docs/archive/54-55). The socket carries
 the raw RFCOMM byte stream (DCC text + SLIP) on 127.0.0.1 only; it is a development stand-in, never Bluetooth:
   --connect HOST:PORT   this unit side dials a phone endpoint (e.g. the companion's PCF bridge via adb forward)
   --rfcomm ADDR[/CH]    the same over Bluetooth RFCOMM to the phone's PCF service (S0.4; channel by SDP lookup)

@@ -97,8 +97,8 @@ configuration.
 
 ## Result (2026-12-20, owner in the car): **Uconnect LIVE installed**
 
-- Inserting the option B stick: "Caricamento Applicazioni – Attendere" ([photo](assets/live-install/01-caricamento-applicazioni.jpg)),
-  then "Installazione applicazioni effettuata." ([photo](assets/live-install/02-installazione-effettuata.jpg)).
+- Inserting the option B stick: "Caricamento Applicazioni – Attendere" ([photo](../assets/live-install/01-caricamento-applicazioni.jpg)),
+  then "Installazione applicazioni effettuata." ([photo](../assets/live-install/02-installazione-effettuata.jpg)).
 - The owner reports **Uconnect LIVE 5.18.2 now in the APPS menu**. No other effect reported.
 - **VERIFIED (DEVICE):** the app manager's official USB path (`\Hard Disk\Applications\*.cab` + signed `.amf`) installs the genuine host
   on 12.00.24.01 with this unit's firmware.

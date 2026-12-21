@@ -1,14 +1,10 @@
-// HelloApp.cs - minimal Uconnect LIVE plugin for research (design target: 12.00.24.01 host, .NET CF 3.5).
+// HelloApp.cs - minimal Uconnect LIVE plugin (12.00.24.01 host, LIVE 5.18.2, .NET CF 3.5).
 //
-// NOT COMPILED, NOT RUN, NOT INSTALLED. Every call below was checked by hand against the typed signatures decoded from the
-// 12.x assemblies (see docs/11-hello-world-design.md, "signature check"). No sockets, threads, P/Invoke, CAN, vehicle signals,
-// Bluetooth or phone communication. Written from the API facts, not from the PhoneMirror source.
+// 0.2 RUNS ON THE OWNER'S UNIT (2026-12-21): tile in the LIVE menu, own screen, Tap counter (docs/02-plugin-guide.md).
+// Shaped like the factory EcoDrivePlugIn; no sockets, threads, P/Invoke, CAN, vehicle signals, Bluetooth or phone communication.
 //
-// Build (when a compiler is available), from a directory with the extracted references:
-//   csc /noconfig /nostdlib+ /target:library /optimize+ /out:HelloApp.dll
-//       /reference:<mscorlib 3.5 CE> /reference:<System> /reference:<System.Drawing> /reference:<System.Windows.Forms>
-//       /reference:<Microsoft.WindowsCE.Forms> /reference:<Continental.ConfigurationLibrary> /reference:<Continental.GUI>
-//       /reference:<UConnect.Utility> HelloApp.cs
+// Build: OUTNAME=Hello2App.dll tools/build_hello_mcs.sh <refs> <out>   (Mono mcs, 8 references from the 12.x package)
+// Install: tools/s2/autolaunch.py install3 (folder PLUG_Hello2, descriptor = build/PLUG_HelloApp/PLUG_HelloApp.bin bytes)
 
 using System;
 using System.Drawing;

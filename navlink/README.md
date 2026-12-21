@@ -1,8 +1,8 @@
 # NavLink v1: phone-assisted navigation prototype (off-device only)
 
-The phone computes navigation; the VP2 shows the next manoeuvre. Specification: [docs/20](../docs/20-navlink-v1-spec.md).
-Prototype and test results: [docs/21](../docs/21-navlink-prototype.md). UI: [docs/22](../docs/22-navigation-ui-design.md).
-Android side (design only): [docs/23](../docs/23-android-endpoint-design.md).
+The phone computes navigation; the VP2 shows the next manoeuvre. Specification: [docs/20](../docs/archive/20-navlink-v1-spec.md).
+Prototype and test results: [docs/21](../docs/archive/21-navlink-prototype.md). UI: [docs/22](../docs/archive/22-navigation-ui-design.md).
+Android side (design only): [docs/23](../docs/archive/23-android-endpoint-design.md).
 
 **Nothing here has been run on, installed on or connected to a head unit.** The portable core has no Continental dependency.
 

@@ -40,7 +40,7 @@ Car steps: as in stage 1 (insert during normal operation, ≈ 2 min, remove; pul
 - `\Hard Disk`: `AutoLaunch` only, 4.0 GB free.
 - No `COUNT` file this time: it is created only when a line uses `%COUNT%` (INFERRED).
 
-Raw outputs: [`assets/helloapp-s2/`](assets/helloapp-s2/).
+Raw outputs: [`assets/helloapp-s2/`](../assets/helloapp-s2/).
 
 **Consequence:**
 - The install target of doc 33 (`\Applications\UConnectApp\PROG\PLUG_HelloApp`, taken from the reference and our package reading) does
@@ -67,7 +67,7 @@ Raw outputs: [`assets/helloapp-s2/`](assets/helloapp-s2/).
 | `\SSW` | `SYSCFGCONFIG`, `House\Svc_hist` |
 | `\RESFIAT` | `FiatLogo`, `FiatLogo_bw`, `resource.file` (33 MB) |
 
-Raw: [`assets/helloapp-s2b/`](assets/helloapp-s2b/).
+Raw: [`assets/helloapp-s2b/`](../assets/helloapp-s2b/).
 
 **VERIFIED:** the Uconnect LIVE host is present **only as the packed, signed CAB** in `\preloadedApps`. It is **not installed** (no
 `\Applications\UConnectApp`).

@@ -1,0 +1,41 @@
+# 05 — Phone link: NavLink, VP2 Companion and the PCF Bluetooth channel
+
+This track is separate from the plugin work. The goal is to show phone navigation (or later images) on the VP2. The phone part
+and the protocol are built and tested off-car. **Nothing has been sent to the car yet.**
+
+## 1. Pieces
+
+| Piece | Where | State |
+|---|---|---|
+| **NavLink v1** protocol (turn/distance/street JSON over HTTP) | `navlink/` (spec, C# core + harness, simulator, mock-ups; `./run_tests.sh`) | off-device, tested (archive/20–23) |
+| **VP2 Companion** Android app | `android/VP2Companion/` (Kotlin: `navlink`, `pcf`, `app`) | **0.4.2** (versionCode 7) |
+| PCF simulator | `tools/pcf_sim.py` (SLIP/IPv4/TCP/HTTP, `--rfcomm`, `--connect`) | tested (`tools/tests/`) |
+
+VP2 Companion status (archive/44–61):
+- Takes real OsmAnd navigation via AIDL V2. Runs as a specialUse FGS and survives 33 min of screen-off Doze.
+- Own PCF stack: SLIP, minimal IPv4/ICMP/TCP, HTTP/1.1, router, DCC answer.
+- Debug modes: PCF virtual, TCP bridge, Bluetooth RFCOMM server (UUID 2AA1B750), and **Observe** (listens and logs, never
+  writes).
+- Verified on emulator API 36, the spare Redmi (LineageOS) and the Pi as the "unit". Deadlock D1 was fixed in 0.3.1.
+
+## 2. PCF facts
+
+| Fact | Evidence |
+|---|---|
+| The unit is the RFCOMM **client** (COM8, UUID 2AA1B750), triggered by HFP; framing is **SLIP** over RAS "direct" null-modem | STATIC (archive/49) |
+| ~9 s after HFP connects, the VP2 SDP-searches 2AA1B750 (twice), once per session | **VERIFIED** (archive/62) |
+| A fresh ignition cycle is needed to re-trigger the search | **VERIFIED** (archive/63, 64) |
+| After connecting it sends a SLIP/TCP SYN **192.168.1.2:49155 → 192.168.1.100:50001**, no DCC; redials 0.8 s after close | **VERIFIED** (archive/64) |
+| 192.168.1.100:50001 = SWL MediaDetector / LT trace server (SMB software-load share) | STATIC. **Hard rule: never answer it** |
+| The LIVE plugin API reaches the phone through `BasicPcfConnection` (HTTP to 192.168.1.1:80, `x-pcf-*` headers) | STATIC; never seen on the link yet |
+| Throughput: RFCOMM phone → Pi ≈ 225 kB/s; the car's link is unmeasured. Projection estimate ≈ 1–5 fps | test / estimate (archive/40, 58) |
+
+## 3. Next steps on this track (each needs an owner go)
+
+1. Repeat Observe after an ignition cycle, now that LIVE is installed: does the host also dial **192.168.1.1:80**?
+2. A guarded answering mode (0.4.3) that answers only 192.168.1.1:80, with an explicit never-answer guard for .100, rehearsed on
+   the Pi first.
+3. Then a NavLink plugin on the unit. The plugin route is now proven ([02](02-plugin-guide.md)).
+
+Roadmap: S1 plugin loads (**done**) → S2 local image loop → S3 PCF link and throughput → S4 NavLink in the car → S5+ images and
+projection experiments (archive/42; options A/B/C in archive/38).

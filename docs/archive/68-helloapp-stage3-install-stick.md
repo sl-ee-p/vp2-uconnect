@@ -121,7 +121,7 @@ AutoLauncher, **no documented recovery exists** (doc 33 §8; G7 accepted by the 
 ## 7. Result (2026-12-21, owner in the car; stick read on TC1 by the 50 ms watcher after a USB -71 drop): **I9_FAILED, partial**
 
 Owner: nothing visible on the screen. Stick files unchanged (all 8 hashes re-checked). Script outputs (unit clock 20:41,
-all in the same minute): `I0_START`, `I1`, `I2`, `I3`, `I4_PLUG_AFTER`, `I9_FAILED`, `I_DONE`. Raw: [`assets/helloapp-s3/`](assets/helloapp-s3/).
+all in the same minute): `I0_START`, `I1`, `I2`, `I3`, `I4_PLUG_AFTER`, `I9_FAILED`, `I_DONE`. Raw: [`assets/helloapp-s3/`](../assets/helloapp-s3/).
 
 **VERIFIED on the unit:**
 - `\Applications\UConnectApp\PROG` exists, created 12/20/26 16:30 by the LIVE install. **Step 1 / G3 answered: the path is as
@@ -176,7 +176,7 @@ Tests: `tools/tests/test_autolaunch_s3.py` (57 tool tests pass, 2 skipped).
 ## 9. Stage 3c result (2026-12-21, unit clock 20:49): `J9_FAILED`, root cause found, no unit change
 
 Outputs: `J0_START`, `J1_PLUG_BEFORE`, `J7_PLUG_AFTER`, `J9_FAILED`, `J_DONE`; **no `J1A`/`J1C`… file at all**. So no `copy` ran.
-Raw: [`assets/helloapp-s3c/`](assets/helloapp-s3c/).
+Raw: [`assets/helloapp-s3c/`](../assets/helloapp-s3c/).
 
 `J1_PLUG_BEFORE` lists `PLUG_HelloApp\ICONS` as `<DIR>`, yet `if not exist "…\PLUG_HelloApp\ICONS" goto copy_failed` jumped.
 **VERIFIED: the 12.x CE `CMD.EXE` `IF EXIST` is false for an existing folder.** File tests work: the stage 3 host guards passed.
@@ -198,7 +198,7 @@ prints nothing on success); `J1_OK`…`J5_OK` are all present. `J7_PLUG_AFTER`:
 - `PLUG_HelloApp\HelloApp.dll` 6,144 B and `PLUG_HelloApp.bin` 220 B;
 - `ICONS\Hello.png` 185 B, `Hello_Disabled.png` 188 B, `Hello_MainImageDisabled.png` 318 B.
 
-All sizes equal the payload. Free space went from 82,522,112 B to 82,493,440 B. Raw: [`assets/helloapp-s3d/`](assets/helloapp-s3d/).
+All sizes equal the payload. Free space went from 82,522,112 B to 82,493,440 B. Raw: [`assets/helloapp-s3d/`](../assets/helloapp-s3d/).
 
 **VERIFIED:** the plugin files are in `\Applications\UConnectApp\PROG\PLUG_HelloApp\` on the unit.
 **NOT YET VERIFIED:** discovery/load after an ignition cycle, the Hello tile, the test screen, and the normal functions.
@@ -210,7 +210,7 @@ The stick still holds `install2.cmd`. Re-inserting it is harmless (`J9_ABORT_EXI
 
 The Uconnect LIVE menu lists only "Uconnect LIVE" (the services popup "Scopri i servizi connessi di Uconnect LIVE") and
 **"Efficient Drive"** (EcoDrive). Its settings page has Info aggiornamento / Informazioni generali / Notifiche. There is no
-"Hello" entry, and none of the online plugins (TuneIn, Deezer, …) appear either. Photos: [`assets/helloapp-s4/`](assets/helloapp-s4/).
+"Hello" entry, and none of the online plugins (TuneIn, Deezer, …) appear either. Photos: [`assets/helloapp-s4/`](../assets/helloapp-s4/).
 
 **Static reading of the 5.18.2 host (`UConnectApp.exe`, `UConnect.Utility.dll`):**
 - `PluginEnumerator.DiscoverInstalledPlugins`: `PROG\PLUG_*` → `<dir>.bin` → `*app.dll`/`*manager.dll`. HelloApp matches.

@@ -31,7 +31,7 @@ INFERRED, UNKNOWN.
 | Head unit | 12.00.24.01 (DEVICE, doc 32). After that update the owner had to **re-pair** the main phone; music works; **calls, radio, CD after update not reported** | doc 32 §1 |
 | Emulator | not used | — |
 
-Snapshots: [`assets/s1/prep/`](assets/s1/prep/).
+Snapshots: [`assets/s1/prep/`](../assets/s1/prep/).
 
 ## 2. What the code does today and why it is not fit for first contact
 
@@ -173,7 +173,7 @@ Also stop on any phone-side `FATAL`/`ANR`, or on `VP2O` showing a **write**. A w
 | `tools/s1/phone_capture.sh` | live logcat capture, UTC, no buffer clearing |
 | `tools/s1/grep_evidence.sh` | separates HFP/A2DP lines from SDP/RFCOMM/PCF lines offline |
 | `tools/s1/pi_snapshot.sh` | read-only Pi BT state (never unblocks) — dry-run done today |
-| Test log template | [`assets/s1/test-log-template.md`](assets/s1/test-log-template.md) (events, HFP/A2DP/PCF state columns, normal-function checks, stop record) |
+| Test log template | [`assets/s1/test-log-template.md`](../assets/s1/test-log-template.md) (events, HFP/A2DP/PCF state columns, normal-function checks, stop record) |
 | Pi | **Role is limited.** Its onboard controller cannot sniff the phone ↔ car BR/EDR link, and it sits wired at home, so it is **not an in-car observer**. Its use: **bench rehearsal R** of C1 before the car. The Pi acts as the unit: it connects to `pcfobs` and sends DCC `CLIENT` and SLIP bytes, and we check that the phone logs and writes 0 bytes, closes at 10 s, stops after 3 accepts, and that the SDP record disappears. R needs the Pi's Bluetooth **unblocked, so it needs your separate approval**, then re-blocking |
 | Owner's phone camera | photos of the unit screen (pairing, popups, device list) |
 

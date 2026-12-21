@@ -1,0 +1,17 @@
+
+    Directory of \Applications\UConnectApp\PROG
+
+12/21/26  07:41p    <DIR>                    PLUG_HelloApp
+
+    Found 1 file(s). Total size 8192 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_HelloApp
+
+12/21/26  05:49p                         220 PLUG_HelloApp.bin
+
+    Found 1 file(s). Total size 220 bytes.
+
+    Total Files Listed:
+        2 File(s) 8412 bytes.
+        2 Dir(s) 82485248 bytes free
+

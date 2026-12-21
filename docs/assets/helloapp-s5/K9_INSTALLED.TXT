@@ -1,0 +1,1 @@
+INSTALLED: PLUG_Hello2 complete, old PLUG_HelloApp.bin removed; ignition cycle to load

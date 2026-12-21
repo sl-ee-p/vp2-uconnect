@@ -1,9 +1,9 @@
 # VP2 Companion (Android) — Phase S0.3: phone-side PCF link (offline)
 
 Phone-side NavLink v1 software for the Uconnect VP2 project. **Nothing here connects to a car, a head unit or Bluetooth**: the PCF transport (S0.3, docs 53–55) runs over an in-process pipe or a
-127.0.0.1 TCP bridge only. Architecture and results: [docs/44](../../docs/44-phase-S0-android-companion.md), [docs/45](../../docs/45-phase-S0-test-results.md),
-open questions: [docs/46](../../docs/46-phase-S0-open-questions.md); OsmAnd integration (S0.1): [docs/47](../../docs/47-phase-S0.1-osmand-integration.md),
-[docs/48](../../docs/48-phase-S0.1-test-results.md).
+127.0.0.1 TCP bridge only. Architecture and results: [docs/44](../../docs/archive/44-phase-S0-android-companion.md), [docs/45](../../docs/archive/45-phase-S0-test-results.md),
+open questions: [docs/46](../../docs/archive/46-phase-S0-open-questions.md); OsmAnd integration (S0.1): [docs/47](../../docs/archive/47-phase-S0.1-osmand-integration.md),
+[docs/48](../../docs/archive/48-phase-S0.1-test-results.md).
 
 ```sh
 export JAVA_HOME=$HOME/dev/jdk17

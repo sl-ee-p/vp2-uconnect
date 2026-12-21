@@ -126,7 +126,7 @@ Phone: 0.4.2 installed, not paired with the car (only bond: `raspberrypi`), Simu
 | R7 | 10 min listening (one peer-close link at the start, then idle) | FINISH exactly 600 s after START; SDP record gone; foreground service ended |
 | — | Pi `btmon` capture over all runs | phone → Pi RFCOMM frames on every observer channel (12, 14, 15, 16, 29, 30) are **empty credit frames only**; the only phone data frames are on ch 18 (R4, normal mode, expected) and the multiplexer control channel |
 
-Evidence: [`assets/s1prep2/`](assets/s1prep2/) (Pi JSON per link, observe log, phone snapshots, emulator screenshots). The Pi `btmon`
+Evidence: [`assets/s1prep2/`](../assets/s1prep2/) (Pi JSON per link, observe log, phone snapshots, emulator screenshots). The Pi `btmon`
 capture stays on the Pi (`~/vp2-s04/s1p2/btmon.snoop`).
 
 ## 6. Tests and checks
@@ -137,7 +137,7 @@ capture stays on the Pi (`~/vp2-s04/s1p2/btmon.snoop`).
 | Kotlin `:navlink` | 69/69 |
 | C# NavLink / Python NavLink / tools | 46 / 24 / 48 (2 skipped) |
 | Lint | 0 errors; PluralsCandidate (unchanged, needs an Italian plurals change) + 2 GradleDependency (activity-ktx 1.13.1, lifecycle 2.11.1 newly released upstream; not upgraded in this milestone) |
-| Emulator (API 36) | broadcast start/status/double start/stop; one-shot; process restart → off; refused while PCF · Bluetooth; chip follows the state and stops on tap ([01](assets/s1prep2/01-observe-chip-emulator.png), [02](assets/s1prep2/02-observe-chip-on-emulator.png)); PCF bridge regression with `pcf_sim --connect`: navlink_valid, DCC on |
+| Emulator (API 36) | broadcast start/status/double start/stop; one-shot; process restart → off; refused while PCF · Bluetooth; chip follows the state and stops on tap ([01](../assets/s1prep2/01-observe-chip-emulator.png), [02](../assets/s1prep2/02-observe-chip-on-emulator.png)); PCF bridge regression with `pcf_sim --connect`: navlink_valid, DCC on |
 
 APK **0.4.2, versionCode 7**, debug, SHA-256 `1c11886f4a81e4359beae5a552da0d4238f4a8b299a55e69b9d491e7c6d5e4be` (installed on the phone, built from `9309b80`). A rebuild from the same commit (`79a77142…2582`) has byte-identical zip entries; only the container/signing differs (as in doc 60 §1). The first 0.4.2 build `685f3006…d416` (`21f8bd7`, before the fixes) is superseded.
 

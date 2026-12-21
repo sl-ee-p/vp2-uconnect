@@ -1,0 +1,7 @@
+261221 20:13:41 ctor
+261221 20:13:41 Init appCode=990100
+261221 20:13:41 Init done
+261221 20:13:42 InitOnHMIThread
+261221 20:13:56 Start
+261221 20:13:57 widget created
+261221 20:13:57 Start done

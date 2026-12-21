@@ -1,0 +1,46 @@
+# 03 — Device log: every contact with the car and head unit
+
+Chronological. **Result** uses: VERIFIED (seen on the unit or in data from it), OWNER (owner's observation), FAILED. The detailed
+write-up of each step is the linked archive doc; raw outputs are in `docs/assets/` and `~/research/vp2/`.
+
+## Unit
+
+- 2016 Alfa Romeo Giulietta, Continental Uconnect VP2 5" (non-nav, EURO, BT/FM/AM/CD, no DAB). This is the owner's daily car;
+  treat it with the stricter rules.
+- Before: baseline 11.02.00.00, LIVE 5.9.6, Update Manager 5.4.1, TPI 5214, HW 0.0.3.1, FW 0.0.0.2.
+- **Now:** 12.00.24.01, Uconnect LIVE **5.18.2**, HelloApp 0.2 installed.
+
+## Log
+
+| Date | Step | What was done | Result | Doc |
+|---|---|---|---|---|
+| 2026-12-17 | Firmware update | Owner ran the official-format 12.00.24.01 package from a verified stick (456/456 files by hash, 49 signatures OK) | OWNER: success; engineering menu 12.00.24.01; BT had to be re-paired; BT music OK | archive/32 |
+| 2026-12-20 | S1 Stage A | Spare phone paired with the car (HFP), btsnoop on, PCF service not advertised | VERIFIED: ~9 s after HFP connects, the VP2 SDP-searches UUID 2AA1B750 twice, then never again in that session | archive/62 |
+| 2026-12-20 | S1 Stage B | Observe-only PCF listener on, BT toggled | No new search, 0 links (negative result cached per session, INFERRED) | archive/63 |
+| 2026-12-20 | S1 Stage B2 | Observe on **before** an ignition cycle | VERIFIED: the VP2 connected RFCOMM and sent SLIP/TCP SYN 192.168.1.2:49155 → **192.168.1.100:50001** (SWL MediaDetector/LT server: **never answer**); redials 0.8 s after close | archive/64 |
+| 2026-12-20 | HelloApp stage 1 | AutoLauncher probe stick (stick-only writes, 3 argument forms) | VERIFIED: launcher active, volume `\Hard Disk`, digest gate accepts `d00e2ff5…`, `CMD.EXE /C` works, no `/C` fails | archive/65 |
+| 2026-12-20 | Stage 2 / 2b | Read-only `dir` listing stick | VERIFIED: no `\Applications\UConnectApp`; the LIVE host exists only as the signed CAB in `\preloadedApps` (never activated) | archive/66 |
+| 2026-12-20 | LIVE install | Official USB app path: genuine signed `UConnectApp.CAB/.amf/.amf.sig/.png` in `\Applications\` on the stick | OWNER: "Installazione applicazioni effettuata"; Uconnect LIVE 5.18.2 in APPS | archive/67 |
+| 2026-12-21 | Stage 3 install | Guarded `install.cmd`: listing, host/layout guards, `md`, copy | FAILED (`I9_FAILED`). VERIFIED: `PROG` exists with the 8 factory plugins, 82.6 MB free. Stopped at `if not exist "<folder>"`; no copy ran. Left 2 empty folders | archive/68 §7 |
+| 2026-12-21 | Stage 3c | `install2.cmd`: accepts the empty folder, four copy forms | FAILED (`J9_FAILED`), same folder test. **Root cause VERIFIED: CE `IF EXIST` is false for folders** | archive/68 §9 |
+| 2026-12-21 | Stage 3c corrected | Folder tests removed | VERIFIED `J9_INSTALLED`: 5 files of HelloApp 0.1 in `PLUG_HelloApp`, sizes match | archive/68 §10 |
+| 2026-12-21 | 0.1 load test | Owner opened the LIVE menu | OWNER: only "Uconnect LIVE" + "Efficient Drive"; **no Hello** (photos `assets/helloapp-s4/`) | archive/68 §11 |
+| 2026-12-21 | Stage 4 logs | Read-only stick: `dir` + copy `DATA\*` to the stick, empty `uconnectlogs\`, ignition off with the stick in | VERIFIED: `DATA` = only `UconnectApp.usersettings`; no host log (ignition off does not call `SaveLog`) | archive/68 §11 |
+| 2026-12-21 | **Stage 5: HelloApp 0.2** | EcoDrive-shaped plugin in a new folder `PLUG_Hello2`; old `PLUG_HelloApp.bin` deleted | **OWNER: WORKS.** Hello appears in the LIVE menu, opens, Tap raises the counter. No ignition cycle needed (LIVE took longer to open, then Hello was there). VERIFIED: `K9_INSTALLED`, old `.bin` gone; plugin trace: ctor/Init 20:13:41 (same minute as the install), InitOnHMIThread, Start on tap, widget created, no exception (`assets/helloapp-s5/`) | [02](02-plugin-guide.md) |
+
+## What is on the unit now (beyond factory + LIVE)
+
+| Path | Content | Evidence |
+|---|---|---|
+| `\Applications\UConnectApp\PROG\PLUG_Hello2\` | `Hello2App.dll` (0.2), `PLUG_Hello2.bin`, `ICONS\` ×3 | VERIFIED (K7 listing, trace) |
+| `\Applications\UConnectApp\PROG\PLUG_HelloApp\` | 0.1 `HelloApp.dll` + `ICONS\` ×3; `.bin` deleted by stage 5 | VERIFIED (K1/K7) |
+| `\Applications\UConnectApp\DATA\HelloTrace.txt` | 0.2 step trace (≤ 16 KB) | expected (the stick copy was read) |
+
+## Lessons
+
+1. Run **read-only probes before any write**, and send **every** command's output to the stick. The silent `copy` in stage 3
+   cost a car trip.
+2. On CE, **test files, never folders**.
+3. When the host drops a plugin silently, **copy a factory plugin's shape** (EcoDrive) and **trace inside the plugin**. The
+   host's own log is not reachable at ignition off.
+4. Each stick result was read **before** the next ignition cycle. Keep doing that.

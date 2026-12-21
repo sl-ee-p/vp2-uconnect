@@ -29,7 +29,7 @@ Raw request (packet #658):
 02 0220 2400 | 2000 4d00 | 06 0000 001b 35 11 1c 2aa1b750 4346 420e 80cf 8f38ce1ad163 0ff8 35 03 09 0004 00
 ACL h=2      | L2CAP len=32 cid=0x004d | SDP SSAReq tid=0 plen=27 pattern{UUID128 PCF} maxbytes attrs{0x0004} cont=0
 ```
-Full extract: [`assets/s1a/pcf-sdp-packets.txt`](assets/s1a/pcf-sdp-packets.txt) (made with `tools/s1/snoop_find_uuid.py`).
+Full extract: [`assets/s1a/pcf-sdp-packets.txt`](../assets/s1a/pcf-sdp-packets.txt) (made with `tools/s1/snoop_find_uuid.py`).
 
 ### What this shows, and what not
 

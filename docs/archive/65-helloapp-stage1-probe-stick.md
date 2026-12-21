@@ -83,7 +83,7 @@ for ≈ 2 min. Nothing else was reported.
 | *(no `P2.TXT`)* | — | line 2 failed: `CMD.EXE "<script>"` without `/C` does **not** run the script |
 | `AutoLaunch/P3.TXT` | `P3_SCRIPT_WITH_SLASH_C\r\n` | line 3 ran: `CMD.EXE /C "<script>"` works |
 
-The original 4 files are unchanged (hashes re-checked). Copies of the 3 result files: [`assets/helloapp-s1/`](assets/helloapp-s1/).
+The original 4 files are unchanged (hashes re-checked). Copies of the 3 result files: [`assets/helloapp-s1/`](../assets/helloapp-s1/).
 
 **VERIFIED on the unit (12.00.24.01):**
 - the AutoLauncher service is active and processes a stick inserted during normal operation;

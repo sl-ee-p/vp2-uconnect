@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S0.4 raw RFCOMM throughput against the companion's test server (debug extra bttest=on, docs/58).
+"""S0.4 raw RFCOMM throughput against the companion's test server (debug extra bttest=on, docs/archive/58).
 
 Runs on a Linux/BlueZ host paired with the phone (here: the Raspberry Pi). Measures bulk transfer both ways
 on a plain RFCOMM socket, without SLIP/IP/TCP, so it is an upper bound for the PCF link on the same radios. It says
