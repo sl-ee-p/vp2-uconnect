@@ -20,11 +20,10 @@
 
 ## Not verified
 
-- Radio, BT and media after the install; behaviour after a full ignition cycle; the Close and hardware-back paths.
 - `remove.cmd` has never run, and it covers `PLUG_HelloApp` only.
 
 ## Next
 
-1. One car trip: regression checks (radio/BT/media, ignition cycle, Close/back) with the `logs` stick in, to collect `DATA\HelloTrace.txt`.
-2. Cleanup stick for the 0.1 leftovers in `PLUG_HelloApp`; a removal variant for `PLUG_Hello2`.
+1. Owner: everything works on the unit. Cleanup of the 0.1 leftovers is ON HOLD.
+2. Next milestones: see the proposal in the session (M1 pipeline, M2 benchmark plugin, M3 PCF observe with LIVE, M4 NavLink).
 3. Then S2 (local image loop plugin) or the PCF track ([docs/05](docs/05-companion-and-pcf.md) §3). Owner decides.

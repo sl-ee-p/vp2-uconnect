@@ -38,9 +38,8 @@ The original phase rules (A–E) are in [archive/00](archive/00-rules-and-scope.
 
 ## Open items
 
-- **Verify after the 0.2 install:** FM radio, BT call/audio, USB media; behaviour after a full ignition cycle; the Close
-  button and the hardware back key in Hello.
-- **Clean up** the 0.1 leftovers (`PLUG_HelloApp\HelloApp.dll` + icons) with a removal stick, after a restart.
+- ~~Regression after the 0.2 install~~: **owner reports everything works on the unit** (2026-12-21).
+- **On hold (owner, 2026-12-21):** clean up the 0.1 leftovers (`PLUG_HelloApp\HelloApp.dll` + icons) with a removal stick, after a restart.
 - Write a `PLUG_Hello2` variant of the removal script and keep it ready.
 
 ## Next steps (proposed; each needs a go)

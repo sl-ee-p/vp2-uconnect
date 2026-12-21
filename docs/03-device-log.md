@@ -28,6 +28,8 @@ write-up of each step is the linked archive doc; raw outputs are in `docs/assets
 | 2026-12-21 | Stage 4 logs | Read-only stick: `dir` + copy `DATA\*` to the stick, empty `uconnectlogs\`, ignition off with the stick in | VERIFIED: `DATA` = only `UconnectApp.usersettings`; no host log (ignition off does not call `SaveLog`) | archive/68 §11 |
 | 2026-12-21 | **Stage 5: HelloApp 0.2** | EcoDrive-shaped plugin in a new folder `PLUG_Hello2`; old `PLUG_HelloApp.bin` deleted | **OWNER: WORKS.** Hello appears in the LIVE menu, opens, Tap raises the counter. No ignition cycle needed (LIVE took longer to open, then Hello was there). VERIFIED: `K9_INSTALLED`, old `.bin` gone; plugin trace: ctor/Init 20:13:41 (same minute as the install), InitOnHMIThread, Start on tap, widget created, no exception (`assets/helloapp-s5/`) | [02](02-plugin-guide.md) |
 
+| 2026-12-21 | Regression | Owner checked the unit after 0.2 | OWNER: everything works | — |
+
 ## What is on the unit now (beyond factory + LIVE)
 
 | Path | Content | Evidence |
