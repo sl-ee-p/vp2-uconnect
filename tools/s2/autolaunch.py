@@ -10,6 +10,7 @@ algorithm as described by the reference project, re-implemented here, not copied
   autolaunch.py probe CMD.EXE OUTDIR        write the stage-1 probe tree (stick-only writes) into OUTDIR
   autolaunch.py install CMD.EXE PLUG OUTDIR write the stage-3 guarded HelloApp install tree (docs/68)
   autolaunch.py remove CMD.EXE OUTDIR       write the HelloApp removal tree (docs/68)
+  autolaunch.py install2 CMD.EXE PLUG OUT   write the stage-3c fixed install tree (docs/68 §8)
 Stdlib only."""
 import hashlib
 import struct
@@ -221,6 +222,63 @@ def install_tree(cmd_exe, plug_dir, out):
     return [l]
 
 
+# Stage 3c (docs/68 §8): fixed install after stage 3's first copy produced nothing (cause not captured). Accepts the empty
+# PLUG_HelloApp\ICONS left by stage 3, still never overwrites a file. Per file it tries up to four copy forms, stopping at the
+# first that makes the file appear: A quoted full paths (stage 3 form), C cd into the source folder + quoted relative name
+# (reference installer form), D same unquoted, E cd into the destination folder + relative destination. Every attempt's
+# output goes to the stick (C and E also redirect stderr, in case 2> is not parsed). The .bin is copied only when the other
+# four files exist. Outputs: J*.TXT; exactly one J9_*.TXT names the outcome.
+def _copy_forms(i, rel):
+    src, dst = f"{SRC}\\{rel}", f"{PLUG}\\{rel}"
+    sdir, name = (src.rsplit("\\", 1)[0], rel.rsplit("\\", 1)[-1])
+    ddir = dst.rsplit("\\", 1)[0]
+    log = f"{OUT}J{i}"
+    nxt = f"next_{i}"
+    out = []
+    for form, cmd in (("A", f'copy "{src}" "{dst}" > "{log}A.TXT"'),
+                      ("C", f'cd "{sdir}"\r\ncopy "{name}" "{dst}" > "{log}C.TXT" 2> "{log}CE.TXT"'),
+                      ("D", f'cd "{sdir}"\r\ncopy {name} "{dst}" > "{log}D.TXT"'),
+                      ("E", f'cd "{ddir}"\r\ncopy "{src}" "{name}" > "{log}E.TXT" 2> "{log}EE.TXT"')):
+        out += [f'if exist "{dst}" goto {nxt}', cmd]
+    out += [f'if not exist "{dst}" goto copy_failed', f":{nxt}", f'ECHO ok > "{log}_OK.TXT"']
+    return "\r\n".join(out).split("\r\n")
+
+
+INSTALL2_CMD = "\r\n".join(
+    ["@echo off",
+     f'ECHO J_START > "{OUT}J0_START.TXT"',
+     f'dir /s "{PLUG}" > "{OUT}J1_PLUG_BEFORE.TXT"',
+     f'if not exist "{PROG}\\UConnectApp.exe" goto abort_no_host',
+     f'if not exist "{PROG}\\UConnect.Utility.dll" goto abort_no_host',
+     f'if not exist "{PROG}\\PLUG_TuneInApp\\PLUG_TuneInApp.bin" goto abort_layout'] +
+    [f'if not exist "{SRC}\\{p}" goto abort_payload' for p, _ in PAYLOAD] +
+    [f'if exist "{PLUG}\\{p}" goto abort_exists' for p, _ in PAYLOAD] +
+    [f'if not exist "{PLUG}" md "{PLUG}"',
+     f'if not exist "{PLUG}\\ICONS" md "{PLUG}\\ICONS"',
+     f'if not exist "{PLUG}\\ICONS" goto copy_failed'] +
+    [x for i, (p, _) in enumerate(PAYLOAD, 1) for x in _copy_forms(i, p)] +
+    [f'dir /s "{PLUG}" > "{OUT}J7_PLUG_AFTER.TXT"'] +
+    _outcome("installed", "INSTALLED: PLUG_HelloApp complete, restart the unit (ignition cycle) to load it", "J") +
+    _outcome("abort_no_host", "ABORTED, nothing written: host files not in " + PROG, "J") +
+    _outcome("abort_layout", "ABORTED, nothing written: factory PLUG_TuneInApp layout not found", "J") +
+    _outcome("abort_payload", "ABORTED, nothing written: payload incomplete on the stick", "J") +
+    _outcome("abort_exists", "ABORTED, nothing written: a PLUG_HelloApp file already exists", "J") +
+    [":copy_failed", f'dir /s "{PLUG}" > "{OUT}J7_PLUG_AFTER.TXT"'] +
+    _outcome("failed", "FAILED: a file could not be copied in any form; no .bin unless all others exist", "J") +
+    [":done", f'ECHO J_DONE > "{OUT}J_DONE.TXT"']) + "\r\n"
+
+
+def install2_tree(cmd_exe, plug_dir, out):
+    install_tree(cmd_exe, plug_dir, out)
+    al_dir = out / "AutoLaunch"
+    (al_dir / "install.cmd").unlink()
+    (al_dir / "install2.cmd").write_bytes(INSTALL2_CMD.encode("ascii"))
+    l = line(digest(Path(cmd_exe).read_bytes()), 1, "\\Hard Disk\\AutoLaunch\\CMD.EXE",
+             '/C "\\Hard Disk\\AutoLaunch\\install2.cmd"')
+    (al_dir / "Autolaunch.txt").write_bytes((l + "\r\n").encode("ascii"))
+    return [l]
+
+
 def remove_tree(cmd_exe, out):
     listing_tree(cmd_exe, out, REMOVE_CMD)
     (out / "AutoLaunch" / "list.cmd").rename(out / "AutoLaunch" / "remove.cmd")
@@ -250,6 +308,9 @@ def main():
             print(l)
     elif cmd == "install":   # install CMD.EXE PLUG_DIR OUTDIR
         for l in install_tree(sys.argv[2], sys.argv[3], Path(sys.argv[4])):
+            print(l)
+    elif cmd == "install2":  # install2 CMD.EXE PLUG_DIR OUTDIR
+        for l in install2_tree(sys.argv[2], sys.argv[3], Path(sys.argv[4])):
             print(l)
     elif cmd == "remove":    # remove CMD.EXE OUTDIR
         for l in remove_tree(sys.argv[2], Path(sys.argv[3])):

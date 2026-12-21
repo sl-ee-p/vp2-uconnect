@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect research (updated 2026-12-21, HelloApp stage 3 ran: PROG verified, copy failed, 2 empty folders left)
+# HANDOFF — VP2 Uconnect research (updated 2026-12-21, HelloApp stage 3c fixed install stick written)
 
 ## Evidence labels and source classes (canonical legend: docs/14 §0)
 
@@ -123,7 +123,8 @@
 
 ## Next action (needs the owner's decision)
 
--25. **NEXT (resume here): stage 3 ran → `I9_FAILED`** ([docs/68 §7](docs/68-helloapp-stage3-install-stick.md)). PROG exists as expected (G3 met); `md` worked, first `copy` (HelloApp.dll) produced nothing (cause unknown, output not captured; hypothesis: quoted source path with a space). Unit now has empty `PROG\PLUG_HelloApp\ICONS\`, no .bin. Proposed: stage 3b stick-only copy-form diagnostic with redirected output, then cleanup or fixed install (current script aborts on the existing folder). Owner to report unit behaviour after the next ignition cycle.
+-26. **NEXT (resume here): stage 3c fixed install stick written** ([docs/68 §8](docs/68-helloapp-stage3-install-stick.md)), `install2.cmd` `5bc8232f…`: accepts the empty folder, 4 copy forms per file with logged output, `.bin` last. Owner inserts it in the car (2 min), returns the stick to TC1 → read `J9_*` with the 50 ms watcher (`/tmp/s3watch.sh` on TC1, edit OUT) before the ignition cycle.
+-25. **(stage 3 result)** stage 3 ran → `I9_FAILED`** ([docs/68 §7](docs/68-helloapp-stage3-install-stick.md)). PROG exists as expected (G3 met); `md` worked, first `copy` (HelloApp.dll) produced nothing (cause unknown, output not captured; hypothesis: quoted source path with a space). Unit now has empty `PROG\PLUG_HelloApp\ICONS\`, no .bin. Proposed: stage 3b stick-only copy-form diagnostic with redirected output, then cleanup or fixed install (current script aborts on the existing folder). Owner to report unit behaviour after the next ignition cycle.
 -24. **(stage 3 prep)** HelloApp stage 3, waiting for the owner's "proceed" ([docs/68](docs/68-helloapp-stage3-install-stick.md)). Stick `VP2PROBE` (TC1 `/dev/sdb`) now holds the **guarded install** (`install.cmd` `a55d9e66…`): it lists `PROG` to the stick, aborts without writing unless `PROG\UConnectApp.exe`, `UConnect.Utility.dll` and `PLUG_TuneInApp\*.bin/.dll` exist and no `PLUG_HelloApp` file exists, then copies 5 files with the `.bin` last. The LIVE install files that were on the stick are in `~/research/vp2/stick-liveusb/`. Removal tree ready in `~/research/vp2/stick-remove/` (not written). Owner decides G6 (no-op `InitOnHMIThread`?) and one vs two trips (G3); then doc 68 §4 A–E; read `I9_*.TXT` on TC1 (50 ms watcher) before the ignition cycle. Install path on the unit still UNVERIFIED (CAB InstallDir = `\Applications\UConnectApp\PROG`, CONFIRMED for the package only).
 -23. **NEXT (resume here):**
    1. **Stage 2c listing** (read-only, same as doc 66; `tools/s2/autolaunch.py listing` with `dir /s "\Applications\UConnectApp"` + `HKLM`-free checks) to verify `\Applications\UConnectApp\PROG`, list existing `PLUG_*` folders and free space → closes G3. Owner also confirms radio/BT/media OK (G8 baseline).

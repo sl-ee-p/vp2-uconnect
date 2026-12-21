@@ -146,3 +146,29 @@ media are normal after the next ignition cycle.
    each to a file on the stick, with output redirected to the stick. It answers the copy form without writing to the unit.
 2. Then either clean up (removal stick: `rd` of the two empty folders) or a fixed install. A fixed install must accept the
    existing empty `PLUG_HelloApp`: the current script aborts with `I9_ABORT_EXISTS` if run again, by design.
+
+## 8. Stage 3c: fixed install stick (owner: "make it work"; written 2026-12-21, NOT yet run)
+
+`tools/s2/autolaunch.py install2` → `~/research/vp2/stick-install2/`, written to `VP2PROBE` and verified by hash on a read-only
+mount. The stage 3 stick's outputs are kept in `~/research/vp2/s3-readback/` and `assets/helloapp-s3/`.
+
+| File | SHA-256 |
+|---|---|
+| `AutoLaunch/Autolaunch.txt` (`…/C "\Hard Disk\AutoLaunch\install2.cmd"`) | `6abbc7cd…c544` |
+| `AutoLaunch/install2.cmd` | `5bc8232f…67b6` |
+| `CMD.EXE` and the 5 payload files | unchanged (§3) |
+
+Differences from `install.cmd`:
+- It accepts the existing empty `PLUG_HelloApp\ICONS` (`md` only if missing). It still aborts if any of the 5 target files
+  already exists (no overwrite).
+- Per file it tries up to four copy forms and stops at the first one that makes the file appear:
+  - A: quoted full paths (the stage 3 form);
+  - C: `cd` into the source folder, then a quoted relative name (the reference installer's form);
+  - D: the same, unquoted;
+  - E: `cd` into the destination folder, then a relative destination.
+- Every attempt's stdout goes to `J<n><form>.TXT` on the stick; C and E also capture stderr (`J<n>CE`, `J<n>EE`).
+- `J<n>_OK.TXT` marks each file done. The `.bin` (n = 5) is reached only after files 1–4 exist.
+- `J7_PLUG_AFTER.TXT` holds the final `dir /s`. Exactly one `J9_*.TXT` names the outcome; `J_DONE` is always written.
+
+Car procedure: §4 B–E unchanged (insert, wait 2 min, remove, bring the stick back **before** the ignition cycle).
+Tests: `tools/tests/test_autolaunch_s3.py` (57 tool tests pass, 2 skipped).

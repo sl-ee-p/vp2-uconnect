@@ -16,7 +16,7 @@ def lines(script):
 
 class Labels(unittest.TestCase):
     def test_labels_unique_and_targets_exist(self):
-        for script in (al.INSTALL_CMD, al.REMOVE_CMD):
+        for script in (al.INSTALL_CMD, al.REMOVE_CMD, al.INSTALL2_CMD):
             labels = [l[1:] for l in lines(script) if l.startswith(":")]
             self.assertEqual(len(labels), len(set(labels)))
             for t in re.findall(r"goto (\w+)", script):
@@ -45,6 +45,29 @@ class Install(unittest.TestCase):
 
     def test_payload_never_under_applications_on_stick(self):
         self.assertNotIn("\\Hard Disk\\Applications", al.INSTALL_CMD)
+
+
+class Install2(unittest.TestCase):
+    def test_guards_before_first_write_and_no_delete(self):
+        ls = lines(al.INSTALL2_CMD)
+        first = next(i for i, l in enumerate(ls) if re.search(r"\b(md|copy) ", l))
+        guards = [i for i, l in enumerate(ls) if l.startswith("if ") and "goto abort" in l]
+        self.assertTrue(guards and max(guards) < first)
+        self.assertNotRegex(al.INSTALL2_CMD, r"(?im)^\s*(if .*\s)?(del|rd) ")
+
+    def test_every_copy_skipped_if_target_exists_and_bin_last(self):
+        ls = lines(al.INSTALL2_CMD)
+        copies = [i for i, l in enumerate(ls) if l.startswith("copy ")]
+        bin_copies = [i for i in copies if "PLUG_HelloApp.bin" in ls[i]]
+        self.assertTrue(min(bin_copies) > max(i for i in copies if i not in bin_copies))
+        for i in copies:   # the guard is the nearest "if exist <dst> goto next_" above (cd lines between)
+            j = max(k for k in range(i) if ls[k].startswith("if exist") and "goto next_" in ls[k])
+            self.assertLess(i - j, 3)
+
+    def test_outputs_only_to_stick(self):
+        for l in lines(al.INSTALL2_CMD):
+            for target in re.findall(r'2?> "([^"]+)"', l):
+                self.assertTrue(target.startswith("\\Hard Disk\\AutoLaunch\\"), target)
 
 
 class Remove(unittest.TestCase):
