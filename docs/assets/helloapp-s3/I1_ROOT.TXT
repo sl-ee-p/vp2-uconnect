@@ -1,0 +1,25 @@
+
+    Directory of \
+
+01/01/98  01:00p    <DIR>                    Network
+01/01/98  01:00p    <DIR>                    SpeechSrc
+01/01/98  01:00p    <DIR>                    Hard Disk
+01/01/06  12:02p    <DIR>                    Documents and Settings
+01/01/06  12:07p    <DIR>                    APPLICATIONS
+01/01/06  12:07p    <DIR>                    CVTO
+01/01/06  12:07p    <DIR>                    NATIVEINSTALLATIONFILES
+01/01/06  12:07p    <DIR>                    OVERTHEAIRAPPS
+01/01/06  12:07p    <DIR>                    RESFIAT
+01/01/06  12:07p    <DIR>                    SSW
+01/01/06  12:07p    <DIR>                    WINDOWS
+01/01/06  12:16p    <DIR>                    preloadedApps
+01/01/06  12:17p    <DIR>                    SWL_keys
+12/17/26  09:59p    <DIR>                    Temp
+12/17/26  09:59p    <DIR>                    Program Files
+12/17/26  09:59p    <DIR>                    My Documents
+12/17/26  10:00p    <DIR>                    NAV
+12/17/26  10:00p    <DIR>                    MediaCache
+
+    Found 18 file(s). Total size 159744 bytes.
+    1 Dir(s) 82587648 bytes free
+

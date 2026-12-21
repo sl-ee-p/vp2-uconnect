@@ -1,0 +1,43 @@
+
+    Directory of \Applications\UConnectApp\PROG
+
+12/20/26  04:30p    <DIR>                    PLUG_DeezerApp
+12/20/26  04:30p    <DIR>                    PLUG_EcoDriveApp
+12/20/26  04:30p    <DIR>                    PLUG_FacebookApp
+12/20/26  04:30p    <DIR>                    PLUG_MyCarApp
+12/20/26  04:30p    <DIR>                    PLUG_ReutersApp
+12/20/26  04:30p    <DIR>                    PLUG_TuneInApp
+12/20/26  04:30p    <DIR>                    PLUG_TwitterApp
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    es
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    nl
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    tr
+12/20/26  04:30p    <DIR>                    PLUG_NavigatorManager
+12/20/26  04:30p    <DIR>                    uninstall
+12/20/26  04:30p    <DIR>                    WavFiles
+12/20/26  04:30p    <DIR>                    EnvUrls
+04/15/16  03:07p                      139264 protobuf-net.dll
+04/15/16  03:07p                      285184 Newtonsoft.Json.Compact.dll
+05/19/16  02:11p                          42 Setup.cfg
+05/19/16  02:13p                       52224 UConnect.AudioService.dll
+05/19/16  02:13p                      119808 UConnect.Controls.dll
+05/19/16  02:13p                       14336 UConnect.UpdateSvc.dll
+05/19/16  02:13p                      247296 UConnect.Utility.dll
+05/19/16  02:13p                      226816 UConnectApp.exe
+12/20/26  02:24p                         643 UConnectApp.png
+05/19/16  02:14p                          22 UConnectApp.ver
+12/20/26  02:24p                        2415 UConnectApp_SC.png
+12/20/26  02:24p                        2670 UConnectApp_SCD.png
+05/19/16  02:11p                         111 Markets.ini
+05/19/16  02:11p                        2059 Licence.txt
+05/19/16  02:11p                         394 Notice.txt
+04/15/16  03:07p                       13824 PcfAuthCS.dll
+
+    Found 36 file(s). Total size 1270948 bytes.
+    1 Dir(s) 82587648 bytes free
+

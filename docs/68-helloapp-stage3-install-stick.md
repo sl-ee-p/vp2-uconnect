@@ -117,3 +117,32 @@ AutoLauncher, **no documented recovery exists** (doc 33 §8; G7 accepted by the 
    on tap; new hash, re-checked)? The no-op variant runs less code at boot and is the more cautious choice.
 2. **G3 in one or two trips:** the guarded install checks and lists before writing. The fully separate route is a read-only
    listing first (stage 2c), then the install, with two car visits and two stick rewrites.
+
+## 7. Result (2026-12-21, owner in the car; stick read on TC1 by the 50 ms watcher after a USB -71 drop): **I9_FAILED, partial**
+
+Owner: nothing visible on the screen. Stick files unchanged (all 8 hashes re-checked). Script outputs (unit clock 20:41,
+all in the same minute): `I0_START`, `I1`, `I2`, `I3`, `I4_PLUG_AFTER`, `I9_FAILED`, `I_DONE`. Raw: [`assets/helloapp-s3/`](assets/helloapp-s3/).
+
+**VERIFIED on the unit:**
+- `\Applications\UConnectApp\PROG` exists, created 12/20/26 16:30 by the LIVE install. **Step 1 / G3 answered: the path is as
+  expected.** It holds the 8 factory `PLUG_*` folders (incl. `PLUG_NavigatorManager`), `UConnectApp.exe` 226,816 B,
+  `UConnect.Utility.dll` 247,296 B, the shared DLLs, `uninstall`, `WavFiles`, `EnvUrls`.
+- Free space on `\`: 82,587,648 B before.
+- All guards passed (host, TuneIn layout, payload, nothing pre-existing).
+- `md` works in `PROG`: the unit now has **`PROG\PLUG_HelloApp\ICONS\`, both folders empty**.
+- The **first `copy` (`HelloApp.dll`) produced no file**, so the script went to `copy_failed`. No DLL, no icons and
+  **no descriptor `.bin`** reached the unit.
+
+**Cause: UNKNOWN.** `copy` output was not redirected, so CMD's message (`Cannot open %s`, `Cannot copy %s to %s`, …) is lost.
+Hypothesis (INFERRED): the 12.x CE `copy` does not handle a quoted source path containing a space (`\Hard Disk\…`). The
+reference installer does `cd` into the source folder first and copies by relative name, which may be why.
+
+**Unit state now:** two empty folders added; nothing else changed. With no `.bin`, the loader should not see a plugin
+(INFERRED; how it treats a `PLUG_*` folder without a descriptor is UNKNOWN). Owner to confirm that LIVE/APPS, radio, BT and
+media are normal after the next ignition cycle.
+
+**Next (each needs a go):**
+1. Stage 3b diagnostic, stick-only writes: the same `copy` in three forms (full quoted path, `cd` + relative name, 8.3 name),
+   each to a file on the stick, with output redirected to the stick. It answers the copy form without writing to the unit.
+2. Then either clean up (removal stick: `rd` of the two empty folders) or a fixed install. A fixed install must accept the
+   existing empty `PLUG_HelloApp`: the current script aborts with `I9_ABORT_EXISTS` if run again, by design.

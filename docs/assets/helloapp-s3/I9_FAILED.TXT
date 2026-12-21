@@ -1,0 +1,1 @@
+FAILED during copy: partial PLUG_HelloApp may exist, use the removal stick

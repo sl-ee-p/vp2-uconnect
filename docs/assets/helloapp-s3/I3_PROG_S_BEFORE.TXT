@@ -1,0 +1,705 @@
+
+    Directory of \Applications\UConnectApp\PROG
+
+12/20/26  04:30p    <DIR>                    PLUG_DeezerApp
+12/20/26  04:30p    <DIR>                    PLUG_EcoDriveApp
+12/20/26  04:30p    <DIR>                    PLUG_FacebookApp
+12/20/26  04:30p    <DIR>                    PLUG_MyCarApp
+12/20/26  04:30p    <DIR>                    PLUG_ReutersApp
+12/20/26  04:30p    <DIR>                    PLUG_TuneInApp
+12/20/26  04:30p    <DIR>                    PLUG_TwitterApp
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    es
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    nl
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    tr
+12/20/26  04:30p    <DIR>                    PLUG_NavigatorManager
+12/20/26  04:30p    <DIR>                    uninstall
+12/20/26  04:30p    <DIR>                    WavFiles
+12/20/26  04:30p    <DIR>                    EnvUrls
+04/15/16  03:07p                      139264 protobuf-net.dll
+04/15/16  03:07p                      285184 Newtonsoft.Json.Compact.dll
+05/19/16  02:11p                          42 Setup.cfg
+05/19/16  02:13p                       52224 UConnect.AudioService.dll
+05/19/16  02:13p                      119808 UConnect.Controls.dll
+05/19/16  02:13p                       14336 UConnect.UpdateSvc.dll
+05/19/16  02:13p                      247296 UConnect.Utility.dll
+05/19/16  02:13p                      226816 UConnectApp.exe
+12/20/26  02:24p                         643 UConnectApp.png
+05/19/16  02:14p                          22 UConnectApp.ver
+12/20/26  02:24p                        2415 UConnectApp_SC.png
+12/20/26  02:24p                        2670 UConnectApp_SCD.png
+05/19/16  02:11p                         111 Markets.ini
+05/19/16  02:11p                        2059 Licence.txt
+05/19/16  02:11p                         394 Notice.txt
+04/15/16  03:07p                       13824 PcfAuthCS.dll
+
+    Found 36 file(s). Total size 1270948 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp
+
+12/20/26  04:30p    <DIR>                    ICONS
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    es
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    nl
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    tr
+05/19/16  02:14p                      332288 DeezerApp.dll
+04/15/16  03:07p                         225 PLUG_DeezerApp.bin
+12/20/26  04:33p    <DIR>                    LastPlayingInfo
+
+    Found 13 file(s). Total size 418529 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\ICONS
+
+04/15/16  03:07p                         297 Deezer.png
+04/15/16  03:07p                         303 Deezer_Disabled.png
+04/15/16  03:07p                        1104 Deezer_MainImageDisabled.png
+
+    Found 3 file(s). Total size 1704 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\de
+
+05/19/16  02:14p                       10240 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 10240 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\en
+
+05/19/16  02:14p                        9728 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 9728 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\es
+
+05/19/16  02:14p                       10240 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 10240 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\fr
+
+05/19/16  02:14p                       10240 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 10240 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\it
+
+05/19/16  02:14p                       10240 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 10240 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\nl
+
+05/19/16  02:14p                       10240 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 10240 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\pl
+
+05/19/16  02:14p                       10240 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 10240 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\pt
+
+05/19/16  02:14p                       10240 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 10240 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_DeezerApp\tr
+
+05/19/16  02:14p                       10240 DeezerApp.resources.dll
+
+    Found 1 file(s). Total size 10240 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp
+
+12/20/26  04:30p    <DIR>                    ICONS
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    es
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    nl
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    tr
+04/15/16  03:07p                         106 ecoConfig.settings
+05/19/16  02:13p                      218624 EcoDriveApp.dll
+04/15/16  03:07p                       12288 Continental.EcoDriveService.dll
+04/15/16  03:07p                         252 PLUG_EcoDriveApp.bin
+
+    Found 14 file(s). Total size 313190 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\ICONS
+
+04/15/16  03:07p                         580 ecoDrive.png
+04/15/16  03:07p                         627 ecoDrive_Disabled.png
+04/15/16  03:07p                        3811 ecoDrive_MainImageDisabled.png
+04/15/16  03:07p                         677 efficientDrive.png
+04/15/16  03:07p                         777 efficientDrive_Disabled.png
+04/15/16  03:07p                        9471 efficientDrive_MainImageDisabled.png
+
+    Found 6 file(s). Total size 15943 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\de
+
+05/19/16  02:13p                        5632 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\en
+
+05/19/16  02:13p                        5632 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\es
+
+05/19/16  02:13p                        5632 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\fr
+
+05/19/16  02:13p                        6144 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\it
+
+05/19/16  02:13p                        6144 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\nl
+
+05/19/16  02:13p                        5632 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\pl
+
+05/19/16  02:13p                        5632 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\pt
+
+05/19/16  02:13p                        6144 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_EcoDriveApp\tr
+
+05/19/16  02:13p                        6144 EcoDriveApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp
+
+12/20/26  04:30p    <DIR>                    ICONS
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    tr
+12/20/26  04:30p    <DIR>                    es
+12/20/26  04:30p    <DIR>                    nl
+05/19/16  02:14p                       69632 FbCheckInApp.dll
+05/19/16  02:10p                         197 PLUG_FacebookApp.bin
+
+    Found 12 file(s). Total size 151749 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\ICONS
+
+04/15/16  03:07p                         464 Facebook.png
+04/15/16  03:07p                         484 Facebook_Disabled.png
+04/15/16  03:07p                        1193 Facebook_MainImageDisabled.png
+
+    Found 3 file(s). Total size 2141 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\en
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\it
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\de
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\fr
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\pt
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\pl
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\tr
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\es
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_FacebookApp\nl
+
+05/19/16  02:14p                        5632 FbCheckInApp.resources.dll
+
+    Found 1 file(s). Total size 5632 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp
+
+12/20/26  04:30p    <DIR>                    ICONS
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    es
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    nl
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    tr
+05/19/16  02:13p                      162816 MyCarApp.dll
+04/15/16  03:07p                         173 myCarConfig.settings
+04/15/16  03:07p                         227 PLUG_MyCarApp.bin
+
+    Found 13 file(s). Total size 245136 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\ICONS
+
+04/15/16  03:07p                         704 myCar.png
+04/15/16  03:07p                         782 myCar_Disabled.png
+04/15/16  03:07p                        2346 myCar_MainImageDisabled.png
+
+    Found 3 file(s). Total size 3832 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\de
+
+05/19/16  02:13p                        6144 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\en
+
+05/19/16  02:13p                        6144 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\es
+
+05/19/16  02:13p                        6144 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\fr
+
+05/19/16  02:13p                        6656 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6656 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\it
+
+05/19/16  02:13p                        6144 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\nl
+
+05/19/16  02:13p                        6144 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\pl
+
+05/19/16  02:13p                        6144 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\pt
+
+05/19/16  02:13p                        6144 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_MyCarApp\tr
+
+05/19/16  02:13p                        6144 MyCarApp.resources.dll
+
+    Found 1 file(s). Total size 6144 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp
+
+12/20/26  04:30p    <DIR>                    ICONS
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    tr
+12/20/26  04:30p    <DIR>                    es
+12/20/26  04:30p    <DIR>                    nl
+05/19/16  02:13p                       78848 ReutersApp.dll
+04/15/16  03:07p                         236 PLUG_ReutersApp.bin
+
+    Found 12 file(s). Total size 161004 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\ICONS
+
+04/15/16  03:07p                        1512 Reuters.png
+04/15/16  03:07p                        1604 Reuters_Disabled.png
+04/15/16  03:07p                        5196 Reuters_MainImageDisabled.png
+
+    Found 3 file(s). Total size 8312 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\en
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\it
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\fr
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\de
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\pl
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\pt
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\tr
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\es
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_ReutersApp\nl
+
+05/19/16  02:13p                        4608 ReutersApp.resources.dll
+
+    Found 1 file(s). Total size 4608 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp
+
+12/20/26  04:30p    <DIR>                    ICONS
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    tr
+12/20/26  04:30p    <DIR>                    nl
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    es
+04/15/16  03:07p                         234 PLUG_TuneInApp.bin
+05/19/16  02:14p                      196096 TuneInApp.dll
+04/15/16  03:07p                       13824 PcfAuthCS.dll
+
+    Found 13 file(s). Total size 292074 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\ICONS
+
+04/15/16  03:07p                         543 TuneIn.png
+04/15/16  03:07p                         572 TuneIn_Disabled.png
+04/15/16  03:07p                        1661 TuneIn_MainImageDisabled.png
+
+    Found 3 file(s). Total size 2776 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\en
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\it
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\de
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\pl
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\pt
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\tr
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\nl
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\fr
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TuneInApp\es
+
+05/19/16  02:14p                        5120 TuneInApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp
+
+12/20/26  04:30p    <DIR>                    ICONS
+12/20/26  04:30p    <DIR>                    de
+12/20/26  04:30p    <DIR>                    en
+12/20/26  04:30p    <DIR>                    es
+12/20/26  04:30p    <DIR>                    fr
+12/20/26  04:30p    <DIR>                    it
+12/20/26  04:30p    <DIR>                    nl
+12/20/26  04:30p    <DIR>                    pl
+12/20/26  04:30p    <DIR>                    pt
+12/20/26  04:30p    <DIR>                    tr
+04/15/16  03:07p                         249 PLUG_TwitterApp.bin
+05/19/16  02:14p                       75264 TwitterApp.dll
+
+    Found 12 file(s). Total size 157433 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\ICONS
+
+04/15/16  03:07p                         844 Twitter.png
+04/15/16  03:07p                         908 Twitter_Disabled.png
+04/15/16  03:07p                        1475 Twitter_MainImageDisabled.png
+
+    Found 3 file(s). Total size 3227 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\de
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\en
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\es
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\fr
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\it
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\nl
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\pl
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\pt
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_TwitterApp\tr
+
+05/19/16  02:14p                        5120 TwitterApp.resources.dll
+
+    Found 1 file(s). Total size 5120 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\de
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8192 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14336 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\en
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8192 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14336 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\es
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8192 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14336 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\fr
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8704 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14848 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\it
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8192 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14336 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\nl
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8192 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14336 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\pl
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8192 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14336 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\pt
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8704 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14848 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\tr
+
+05/19/16  02:13p                        6144 UConnect.Utility.resources.dll
+05/19/16  02:13p                        8192 UConnectApp.resources.dll
+
+    Found 2 file(s). Total size 14336 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\PLUG_NavigatorManager
+
+05/19/16  02:13p                       24064 NavigatorManager.dll
+04/15/16  03:07p                          60 PLUG_NavigatorManager.bin
+
+    Found 2 file(s). Total size 24124 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\uninstall
+
+05/19/16  02:11p                        1336 uninstall.amf
+05/19/16  02:11p                        1344 uninstall.CAB
+05/19/16  02:11p                         128 uninstall.amf.sig
+
+    Found 3 file(s). Total size 2808 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\WavFiles
+
+04/15/16  03:07p                       42218 at.wav
+04/15/16  03:07p                       47718 hash.wav
+
+    Found 2 file(s). Total size 89936 bytes.
+
+    Directory of \Applications\UConnectApp\PROG\EnvUrls
+
+04/15/16  03:07p                         937 DEV1_urls.ini
+04/15/16  03:07p                         945 INT1_urls.ini
+04/15/16  03:07p                         945 INT_PI_urls.ini
+04/15/16  03:07p                         969 PRE_PROD_urls.ini
+04/15/16  03:07p                         946 PROD_urls.ini
+04/15/16  03:07p                         945 SIT1_urls.ini
+04/15/16  03:07p                         945 SIT2_urls.ini
+04/15/16  03:07p                         945 SYS1_urls.ini
+
+    Found 8 file(s). Total size 7577 bytes.
+
+    Total Files Listed:
+        245 File(s) 3687003 bytes.
+        91 Dir(s) 82587648 bytes free
+
