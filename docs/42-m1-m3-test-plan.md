@@ -1,0 +1,98 @@
+# 42 — M1/M3 car test plan (DRAFT, awaiting owner approval)
+
+*2026-12-22. Nothing here has been run. No stick is written and no device is touched until the owner gives the matching go.*
+
+**Questions**
+- **M1:** does the plugin pipeline work on the unit: install, reload after an ignition cycle, navigation, removal?
+- **M3:** with LIVE installed, does the unit try to reach the phone at `192.168.1.1:80`?
+
+## 1. Approvals (each is separate)
+
+| Go | Allows | Writes to the unit? |
+|---|---|---|
+| **A** | Build 0.3.0 and write the install stick on TC1 | No |
+| **B** | Session 1: install HelloApp 0.3.0 | Yes: new folder `PLUG_Hello_v0_3_0`; deletes `PLUG_Hello2.bin` |
+| **C** | Session 2: ignition cycle, M3 listening, screen checks. Also writing the rollback stick on TC1 | No (rollback R1 only if needed) |
+| **D** | Session 3: remove the retired `PLUG_Hello2` (lifts the cleanup hold for this folder only) | Yes: deletes our own old files |
+
+**Decisions needed first**
+1. **Observe time.** Observe closes each link after 10 s and stops after 3 links, about 32 s in total. LIVE may start later than that, so
+   silence would prove nothing. **Recommended:** approve a small companion change (one long hold of about 3 minutes, still zero bytes sent),
+   rehearsed on the Pi. Without it, only a positive M3 result counts.
+2. **USB:** a reliable stick or TC1 port.
+3. **Phone:** the test Redmi is assumed (already paired, companion 0.4.2).
+
+## 2. Rules for every session
+
+- Car parked, handbrake on, normal battery. No updates, no other USB sticks.
+- Never answer `192.168.1.100` or port 50001. The phone sends **no** data in M3.
+- Read each stick on TC1 **before** the next ignition-on.
+- **Stop at once** if the unit reboots by itself, the screen stays black, radio/Bluetooth/camera misbehave, or an update screen appears.
+- 0.3.0 looks the same as 0.2, and 0.2 may stay in memory until a restart. So the real checks are in session 2, not session 1.
+
+## 3. Session 1 — install (go A, then go B)
+
+| # | Action | Expected result | Failure condition | Rollback |
+|---|---|---|---|---|
+| 1.1 | Dev box: `vp2plug.py install src/HelloApp --write` | DLL hash `a57d301a…`; every file on the stick verified | Different hash, or write/verify error | None needed: unit untouched. Stop |
+| 1.2 | Unit on, home screen. Check radio, Bluetooth audio and LIVE | All normal | Anything already wrong | None needed. Stop, do not install |
+| 1.3 | Insert the stick, wait 2 min, remove it | Unit stays usable; "nessun file multimediale" is normal | Reboot, freeze or black screen | Remove the stick, then R3 |
+| 1.4 | Open APPS → Uconnect LIVE once | LIVE opens; a Hello tile may be 0.2, 0.3 or both | LIVE does not open | Do not retry. Read the stick, then R1 |
+| 1.5 | Ignition off. `vp2plug.py readback` on TC1 | `N9_INSTALLED.TXT`; `N7_AFTER` lists 5 files; state file updated | `N9_ABORT_*`, `N9_FAILED` or no marker | See R2. **No session 2** |
+
+## 4. Between sessions (go C)
+
+| # | Action | Expected result | Failure condition | Rollback |
+|---|---|---|---|---|
+| 2.0 | Write the **rollback stick**: `vp2plug.py remove PLUG_Hello_v0_3_0 --write`. Carry it **unplugged** | Verified stick ready before 0.3.0 is loaded from a clean start | Write/verify error | Unit untouched. No session 2 without this stick |
+
+## 5. Session 2 — ignition cycle, M3, then screen checks (go C)
+
+| # | Action | Expected result | Failure condition | Rollback |
+|---|---|---|---|---|
+| 2.1 | Unit fully off. Phone: Bluetooth off, companion open, Observe ready | Observe can be started; car still paired | Pairing lost or Observe refuses | Unit untouched. Postpone |
+| 2.2 | Phone Bluetooth on, start Observe, then ignition on | Unit boots normally; the phone connects; Observe logs a link | Unit does not boot normally | R3 |
+| 2.3 | **M3:** leave the phone alone until Observe finishes | See §6. `bytesOut=0` throughout | `bytesOut` above 0, or an update screen on the unit | R4 at once |
+| 2.4 | Open LIVE → Hello. Photograph the screen | Hello loads after the cycle. The photo shows whether LIVE's top bar stays | No tile, or LIVE does not open | No tile: harmless, record it. LIVE broken: R1 |
+| 2.5 | Tap 5 times | Counter shows 5 | No reaction or wrong count | Press RADIO; if stuck, R1 |
+| 2.6 | On-screen **Close**, reopen; hardware **Back**, reopen | Both return to the LIVE menu; Hello reopens each time | Stuck screen or LIVE closes | Press RADIO; if stuck, R1 |
+| 2.7 | From Hello press **RADIO**, then return to it | Radio opens at once; Hello can be reopened and draws correctly. Record where it returns and the counter | Radio does not open, or Hello stays blank | Press RADIO/MEDIA; if stuck, R1 |
+| 2.8 | Check radio, Bluetooth audio, USB, phone screen, camera if fitted | All normal | Any new fault | R1, then re-check |
+
+## 6. Reading the M3 result
+
+| Observe log | Verdict | Next |
+|---|---|---|
+| SYN to `192.168.1.1:80` | **Positive.** LIVE uses the link | Plan guarded answering on the Pi (M4) |
+| Only `192.168.1.100:50001`, with LIVE confirmed running during the hold | **Negative for this run** | Investigate PCF off-car; no more navigation work yet |
+| Only `.100:50001`, short 10 s holds, or LIVE start time unknown | **Inconclusive** | Repeat with the longer hold |
+| No link at all | **Inconclusive** | Check the phone and Observe start order; repeat needs a new go |
+
+M3 does not measure speed. M1 and M3 pass or fail independently.
+
+## 7. Session 3 — prove removal (go D, only after session 2 passes)
+
+| # | Action | Expected result | Failure condition | Rollback |
+|---|---|---|---|---|
+| 3.1 | Dev box: `vp2plug.py remove PLUG_Hello2 --write` | Tree names only `PLUG_Hello2`; stick verified | Any other folder named, or write error | Unit untouched. Stop |
+| 3.2 | Unit on, insert the stick, wait 2 min, remove it | Unit normal | Reboot, freeze or black screen | Remove the stick, then R3 |
+| 3.3 | Open LIVE → Hello | 0.3.0 still works | Hello or LIVE broken | R1 |
+| 3.4 | Ignition off, `readback` | `X9_REMOVED.TXT`; `X2_PROG_AFTER` has no `PLUG_Hello2`; trace shows `ManageHardBack` from 2.6 | `X9_FILE_LEFT` (file in use), `X9_BIN_LEFT` or no marker | Deleted files are not restored (0.2 can be rebuilt). `FILE_LEFT` is harmless; a repeat needs a new go |
+
+The `PLUG_HelloApp` 0.1 leftovers stay untouched unless the owner includes them.
+
+## 8. Rollback procedures
+
+| ID | When | Procedure | Result and limits |
+|---|---|---|---|
+| **R1** | 0.3.0 misbehaves but the unit runs | Insert the rollback stick (2.0) for 2 min, remove it, ignition off, `readback` | Deletes the 0.3.0 descriptor first, so it is not loaded next time. `X9_FILE_LEFT` is likely while LIVE holds the DLL; harmless. Ends with **no** Hello app, not with 0.2. **This script type has never run on the unit** |
+| **R2** | Install did not confirm | Do nothing more in the car. Read `N9_*` and `N7_AFTER` first | `ABORT_*`: no new files; but 0.2's descriptor may already be gone, so Hello may vanish. `FAILED`: the descriptor is copied last, so a partial copy should not load. The remove tool refuses a folder that readback did not record |
+| **R3** | Unit freezes or does not boot | Remove any stick, ignition off, wait for shutdown, one normal restart. If it recovers, R1 | **If it still does not boot there is no proven recovery.** Do not insert an update stick or keep retrying; stop and decide together |
+| **R4** | Anything odd during M3 | Stop Observe, phone Bluetooth off | Nothing was written to the unit. An ignition cycle clears the session |
+
+If 0.3.0 breaks LIVE in session 1, before the rollback stick exists: leave LIVE closed, use the radio normally, prepare R1 at home.
+
+## 9. Pass criteria
+
+- **M1 passes** when 1.5, 2.4–2.8, 3.3 and 3.4 all give the expected result. The visible area only needs recording, not a set value.
+- **Remaining risk:** low but not zero. Plugin installs have worked once; removal and clean-start reload have not been proven.
