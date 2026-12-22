@@ -8,7 +8,7 @@ and the protocol are built and tested off-car. **Nothing has been sent to the ca
 | Piece | Where | State |
 |---|---|---|
 | **NavLink v1** protocol (turn/distance/street JSON over HTTP) | `navlink/` (spec, C# core + harness, simulator, mock-ups; `./run_tests.sh`) | off-device, tested (archive/20–23) |
-| **VP2 Companion** Android app | `android/VP2Companion/` (Kotlin: `navlink`, `pcf`, `app`) | **0.4.2** (versionCode 7) |
+| **VP2 Companion** Android app | `android/VP2Companion/` (Kotlin: `navlink`, `pcf`, `app`) | **0.4.3** (versionCode 8): Observe holds one link for 3 minutes. Built and JVM-tested; last version run on a phone: 0.4.2 |
 | PCF simulator | `tools/pcf_sim.py` (SLIP/IPv4/TCP/HTTP, `--rfcomm`, `--connect`) | tested (`tools/tests/`) |
 
 VP2 Companion status (archive/44–61):
@@ -33,7 +33,7 @@ VP2 Companion status (archive/44–61):
 ## 3. Next steps on this track (each needs an owner go)
 
 1. Repeat Observe after an ignition cycle, now that LIVE is installed: does the host also dial **192.168.1.1:80**?
-2. A guarded answering mode (0.4.3) that answers only 192.168.1.1:80, with an explicit never-answer guard for .100, rehearsed on
+2. A guarded answering mode (0.5.0) that answers only 192.168.1.1:80, with an explicit never-answer guard for .100, rehearsed on
    the Pi first.
 3. Then a NavLink plugin on the unit. The plugin route is now proven ([02](02-plugin-guide.md)).
 

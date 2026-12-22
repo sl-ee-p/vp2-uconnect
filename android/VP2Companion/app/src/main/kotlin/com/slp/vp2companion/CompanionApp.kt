@@ -17,6 +17,7 @@ import com.slp.navlink.SwitchableProvider
 import com.slp.navlink.TransportKind
 import com.slp.pcf.BoundedFileSink
 import com.slp.pcf.DccMode
+import com.slp.pcf.ObserveLimits
 import com.slp.pcf.ObserverState
 import com.slp.pcf.PcfObserver
 import java.io.File
@@ -182,7 +183,7 @@ class CompanionApp : Application() {
                 try {
                     if (adapter == null) throw java.io.IOException("no Bluetooth adapter")
                     var errors = 0L
-                    val o = PcfObserver(BluetoothLinkAcceptor(adapter), BoundedFileSink(observeLog))
+                    val o = PcfObserver(BluetoothLinkAcceptor(adapter), BoundedFileSink(observeLog), ObserveLimits.CAR)
                     o.onEvent = { line ->
                         Log.i("VP2O", line)
                         engine.diagnostics.log(engine.clock.nowMs(), "observe: ${line.substringAfter(' ')}")

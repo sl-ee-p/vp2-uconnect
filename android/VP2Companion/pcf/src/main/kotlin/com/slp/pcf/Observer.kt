@@ -23,7 +23,14 @@ class ObserveLimits(
     val maxListenMs: Long = 600_000,
     /** Inbound bytes hex-dumped per link; beyond that only counts are recorded. */
     val hexBytesPerLink: Int = 2048,
-)
+    /** Finish for good after one link was held for the full [holdMs]; links the peer closes earlier do not count. */
+    val endAfterFullHold: Boolean = false,
+) {
+    companion object {
+        /** M3 car run (docs/42): one 3-minute hold, because the LIVE host may start long after the link comes up. */
+        val CAR = ObserveLimits(holdMs = 180_000, endAfterFullHold = true)
+    }
+}
 
 /** IDLE → LISTENING → FINISHED. FINISHED is terminal: a stopped observer never listens again (a new one must be made). */
 enum class ObserverState { IDLE, LISTENING, OBSERVING, FINISHED }
@@ -97,7 +104,8 @@ class PcfObserver(
                 val l = acceptor.accept(minOf(200L, left).toInt()) ?: continue
                 if (stopRequested) { try { l.close() } catch (_: IOException) {}; break }
                 links++
-                observe(links, ReadOnlyLink(l), t0)
+                val heldFully = observe(links, ReadOnlyLink(l), t0)
+                if (heldFully && limits.endAfterFullHold) { finish("limit: held ${limits.holdMs} ms"); return }
                 if (links >= limits.maxLinks) { finish("limit: ${limits.maxLinks} links"); return }
             }
         } catch (_: InterruptedException) {
@@ -108,7 +116,8 @@ class PcfObserver(
         finish(stopWhy)
     }
 
-    private fun observe(n: Int, l: ReadOnlyLink, t0: Long) {
+    /** Returns true if the link was held for the full [ObserveLimits.holdMs]. */
+    private fun observe(n: Int, l: ReadOnlyLink, t0: Long): Boolean {
         current = l
         state = ObserverState.OBSERVING
         val start = clock()
@@ -116,12 +125,13 @@ class PcfObserver(
         val buf = ByteArray(4096)
         var got = 0L
         var why: String
+        var heldFully = false
         while (true) {
             if (stopRequested) { why = stopWhy; break }
             val now = clock()
             val holdLeft = limits.holdMs - (now - start)
             val listenLeft = limits.maxListenMs - (now - t0)
-            if (holdLeft <= 0) { why = "hold timeout ${limits.holdMs} ms"; break }
+            if (holdLeft <= 0) { why = "hold timeout ${limits.holdMs} ms"; heldFully = true; break }
             if (listenLeft <= 0) { why = "listen limit reached"; break }
             val r = try { l.read(buf, minOf(100L, holdLeft, listenLeft).toInt()) } catch (e: IOException) {
                 why = if (stopRequested) stopWhy else "read error: ${e.message}"; break
@@ -141,6 +151,7 @@ class PcfObserver(
         current = null
         record("CLOSE #$n reason=$why bytesIn=$got bytesOut=0 durationMs=${clock() - start}")
         if (state == ObserverState.OBSERVING) state = ObserverState.LISTENING
+        return heldFully
     }
 
     private fun finish(why: String) {

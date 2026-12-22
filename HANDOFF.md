@@ -33,11 +33,12 @@ seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-g
 result, failure condition and rollback. Three points that are easy to miss:
 
 - Judge HelloApp 0.3.0 only **after** the ignition cycle: it looks like 0.2, and 0.2 may stay loaded until a restart.
-- Observe listens for about 32 s in total. Silence is **inconclusive** unless the hold is made longer.
+- Companion **0.4.3** holds one Observe link for 3 minutes (0.4.2: 3 × 10 s, too short to prove silence). It is built and JVM-tested, but
+  **not installed or rehearsed**. The future answering build is now called **0.5.0**.
 - The rollback stick must exist before the ignition cycle.
 
-**Needed from the owner first:** did HelloApp 0.2 cover LIVE's top bar; lift the cleanup hold or not; a reliable USB port or stick (the TC1
-port is flaky); a go; which phone.
+**On hold: no access to the car for now (owner, 2026-12-22).** Settled: longer Observe hold; current stick and TC1 port. **Open:** which phone
+(not the test Redmi), then the Pi rehearsal on it; whether HelloApp 0.2 covered LIVE's top bar; goes A–D.
 
 ## After that
 

@@ -15,12 +15,14 @@
 | **C** | Session 2: ignition cycle, M3 listening, screen checks. Also writing the rollback stick on TC1 | No (rollback R1 only if needed) |
 | **D** | Session 3: remove the retired `PLUG_Hello2` (lifts the cleanup hold for this folder only) | Yes: deletes our own old files |
 
-**Decisions needed first**
-1. **Observe time.** Observe closes each link after 10 s and stops after 3 links, about 32 s in total. LIVE may start later than that, so
-   silence would prove nothing. **Recommended:** approve a small companion change (one long hold of about 3 minutes, still zero bytes sent),
-   rehearsed on the Pi. Without it, only a positive M3 result counts.
-2. **USB:** a reliable stick or TC1 port.
-3. **Phone:** the test Redmi is assumed (already paired, companion 0.4.2).
+**Preparation status (2026-12-22)** — the car is not available for now, so no session is scheduled.
+
+| Item | Status |
+|---|---|
+| Longer Observe hold | Approved and built: companion **0.4.3** holds one link for 3 minutes, then stops for good. It still sends nothing. JVM-tested; **not installed or rehearsed on a phone yet** |
+| Phone | **Open.** Not the test Redmi (owner). The chosen phone needs 0.4.3, pairing with the car, and the rehearsal below |
+| Pi rehearsal | **Open**, on the chosen phone: link held about 180 s, 0 bytes received by the Pi, no record advertised afterwards |
+| USB | Current stick and TC1 port (owner). The port drops the stick, so a failed write or verify means stop and re-seat, never use it anyway |
 
 ## 2. Rules for every session
 
@@ -50,9 +52,9 @@
 
 | # | Action | Expected result | Failure condition | Rollback |
 |---|---|---|---|---|
-| 2.1 | Unit fully off. Phone: Bluetooth off, companion open, Observe ready | Observe can be started; car still paired | Pairing lost or Observe refuses | Unit untouched. Postpone |
+| 2.1 | Unit fully off. Phone: Bluetooth off, companion 0.4.3 open, Pi rehearsal passed | Observe can be started; car paired | Not paired or Observe refuses | Unit untouched. Postpone |
 | 2.2 | Phone Bluetooth on, start Observe, then ignition on | Unit boots normally; the phone connects; Observe logs a link | Unit does not boot normally | R3 |
-| 2.3 | **M3:** leave the phone alone until Observe finishes | See §6. `bytesOut=0` throughout | `bytesOut` above 0, or an update screen on the unit | R4 at once |
+| 2.3 | **M3:** leave the phone alone until Observe finishes (3 minutes on one link; 10 minutes at most). About 1 minute in, open APPS → LIVE to confirm that LIVE is running, and note the time | See §6. `bytesOut=0` throughout | `bytesOut` above 0, or an update screen on the unit | R4 at once |
 | 2.4 | Open LIVE → Hello. Photograph the screen | Hello loads after the cycle. The photo shows whether LIVE's top bar stays | No tile, or LIVE does not open | No tile: harmless, record it. LIVE broken: R1 |
 | 2.5 | Tap 5 times | Counter shows 5 | No reaction or wrong count | Press RADIO; if stuck, R1 |
 | 2.6 | On-screen **Close**, reopen; hardware **Back**, reopen | Both return to the LIVE menu; Hello reopens each time | Stuck screen or LIVE closes | Press RADIO; if stuck, R1 |
@@ -65,7 +67,7 @@
 |---|---|---|
 | SYN to `192.168.1.1:80` | **Positive.** LIVE uses the link | Plan guarded answering on the Pi (M4) |
 | Only `192.168.1.100:50001`, with LIVE confirmed running during the hold | **Negative for this run** | Investigate PCF off-car; no more navigation work yet |
-| Only `.100:50001`, short 10 s holds, or LIVE start time unknown | **Inconclusive** | Repeat with the longer hold |
+| Only `.100:50001`, and the hold ended early or LIVE was not seen running | **Inconclusive** | Repeat needs a new go |
 | No link at all | **Inconclusive** | Check the phone and Observe start order; repeat needs a new go |
 
 M3 does not measure speed. M1 and M3 pass or fail independently.

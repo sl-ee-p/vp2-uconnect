@@ -68,7 +68,7 @@ flowchart LR
   - `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`.
   - `INTERNET` used *only* for local `127.0.0.1` diagnostic loopback socket; no external internet traffic.
 - **Doze & Screen-Off Survival (CONFIRMED, Device Bench):** Verified running `CompanionService` (`foregroundServiceType="specialUse|connectedDevice"`) on LineageOS Redmi hardware for **33 minutes** of screen-off Doze without dropping OsmAnd updates (deadlock D1 fixed in v0.3.1).
-- **Safety Guard Required for v0.4.3 (Before Answering Live Car):** Must enforce an explicit destination-IP allowlist answering **only `192.168.1.1:80`** and silently dropping **`192.168.1.100` / port `50001`** (Hard Rule #6), rehearsed against the Pi first.
+- **Safety Guard Required for v0.5.0 (Before Answering Live Car):** Must enforce an explicit destination-IP allowlist answering **only `192.168.1.1:80`** and silently dropping **`192.168.1.100` / port `50001`** (Hard Rule #6), rehearsed against the Pi first.
 
 ---
 

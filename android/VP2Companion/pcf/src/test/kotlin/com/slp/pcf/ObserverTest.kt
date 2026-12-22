@@ -135,6 +135,30 @@ class ObserverTest {
         assertFalse(sink.has("ACCEPT #4")); assertEquals(0, late.writes)
     }
 
+    @Test fun oneFullHoldEndsObservationForGood() {
+        val acc = Acceptor(); val sink = MemSink()
+        val o = PcfObserver(acc, sink, ObserveLimits(holdMs = 300, endAfterFullHold = true))
+        o.start()
+        val (_, early) = connect(acc)
+        early.write(byteArrayOf(1)); Thread.sleep(50); early.close() // the unit drops the first link: keep listening
+        waitFor { sink.has("CLOSE #1 reason=closed by peer") }
+        assertFalse(acc.closed)
+        val (spy, unit) = connect(acc)
+        unit.write(dccAndHttp)
+        waitFor { o.state == ObserverState.FINISHED }
+        assertEquals("limit: held 300 ms", o.snapshot().reason)
+        assertTrue(acc.closed); assertTrue(spy.closed)
+        assertEquals(0, spy.writes); assertEquals(0, drain(unit))
+        connect(acc); Thread.sleep(300)
+        assertFalse(sink.has("ACCEPT #3"))
+    }
+
+    @Test fun carLimitsHoldThreeMinutesOnce() {
+        val c = ObserveLimits.CAR
+        assertEquals(180_000L, c.holdMs); assertTrue(c.endAfterFullHold)
+        assertEquals(3, c.maxLinks); assertEquals(600_000L, c.maxListenMs)
+    }
+
     @Test fun totalListenLimitStopsListeningAndCutsAnActiveLink() {
         val acc = Acceptor(); val sink = MemSink()
         val o = PcfObserver(acc, sink, ObserveLimits(holdMs = 10_000, maxListenMs = 600))

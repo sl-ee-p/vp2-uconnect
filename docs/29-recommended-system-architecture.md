@@ -35,7 +35,7 @@ Because **both** a Uconnect LIVE plugin and a standalone AppManager `.exe` targe
 
 ```mermaid
 flowchart TB
-    subgraph Phone["Android Phone — VP2 Companion (Kotlin, v0.4.3+)"]
+    subgraph Phone["Android Phone — VP2 Companion (Kotlin, v0.5.0+)"]
         OSM["OsmAnd (AIDL V2)<br/>[Future: Nav SDK / NotifListener]"]
         NLE["NavLink v1 Engine<br/>Maneuver, Distance, Street, ETA, Status<br/>+ Optional Static 400x240/200x160 Map Tile"]
         PCF["Guarded PCF Stack (SLIP / IPv4 / TCP / HTTP)<br/>ALLOW ONLY 192.168.1.1:80<br/>DROP 192.168.1.100 & port 50001"]
@@ -94,8 +94,8 @@ flowchart TB
 
 | Phase | Deliverable | Host Mode | Key Risk Gate |
 |---|---|---|---|
-| **Phase 1 (Offline)** | Decompress `default.hv`/`ceconfig.h` (`image_0019.bin`); disassemble `BL_get_nofBootfailure` & `RM::handleSDKEvent`; build guarded `VP2Companion 0.4.3` (`192.168.1.1:80` allowlist) and rehearse on Pi. | Offline | Zero device risk |
+| **Phase 1 (Offline)** | Decompress `default.hv`/`ceconfig.h` (`image_0019.bin`); disassemble `BL_get_nofBootfailure` & `RM::handleSDKEvent`; build guarded `VP2Companion 0.5.0` (`192.168.1.1:80` allowlist) and rehearse on Pi. | Offline | Zero device risk |
 | **Phase 2 (Passive Car — M3 + Reg Readback)** | (a) Passive Observe ignition cycle with LIVE 5.18.2 installed to confirm `192.168.1.1:80` SYN; (b) Read-only stick copying `\Applications\*.reg` + `dir /s \Applications`. | Read-only | Explicit owner go; zero writes to unit |
 | **Phase 3 (LIVE Plugin — M1 + M2)** | Deploy `HelloApp 0.3` via `vp2plug.py` (verify Back/Close/ignition cycle), then M2 benchmark plugin (local JPEG/PNG decode fps, `GlobalMemoryStatus`, touch coords, read-only `IMediaPlayer`/`IUserSettings` probe). | Adapter 1 (`PLUG_*`) | Writes strictly inside `PROG\PLUG_*` |
-| **Phase 4 (LIVE Navigation — M4)** | Deploy `VP2Nav` (Adapter 1 + `NavLink.Core` + OsmAnd via guarded Companion 0.4.3): parked replay, then passenger road test; add optional 2–5 s static map tile only if the M2 decode and measured throughput budgets allow. | Adapter 1 (`PLUG_*`) | Proven plugin rollback (`.bin` delete) |
+| **Phase 4 (LIVE Navigation — M4)** | Deploy `VP2Nav` (Adapter 1 + `NavLink.Core` + OsmAnd via guarded Companion 0.5.0): parked replay, then passenger road test; add optional 2–5 s static map tile only if the M2 decode and measured throughput budgets allow. | Adapter 1 (`PLUG_*`) | Proven plugin rollback (`.bin` delete) |
 | **Phase 5 (Direct APPS Shortcut — Optional)** | Wrap proven `VP2Dashboard.UI` in Adapter 2 (`VP2Dash.exe`, `AutoStart=0`) on `AppSCButton2..5`. | Adapter 2 (AppManager) | Live `.reg` schema verified + two-layer rollback + explicit owner lift of Rule #5 |

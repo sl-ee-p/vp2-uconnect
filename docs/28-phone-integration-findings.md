@@ -65,4 +65,4 @@
 
 1. **M3 (Passive Observe with LIVE 5.18.2 installed):** Confirm whether the VP2 now sends TCP SYN to **`192.168.1.1:80`** after an ignition cycle, and whether `UNIMODEM` sends `"CLIENT"` before the first SLIP `0xC0` byte.
 2. **Real-car WinCE TCP parameters:** Observe SYN options (MSS, window size, retransmission cadence) from the live unit to verify exact compatibility with `android/VP2Companion/pcf/Tcp.kt`.
-3. **Post-M3 (Only after M3 succeeds and guarded v0.4.3 is rehearsed on Pi):** Measure real-car PCF throughput (idle vs during A2DP music), verify zero host error popups when `/app/properties` returns `status=0` and external URLs are refused, and verify behavior across an HFP voice call.
+3. **Post-M3 (Only after M3 succeeds and guarded v0.5.0 is rehearsed on Pi):** Measure real-car PCF throughput (idle vs during A2DP music), verify zero host error popups when `/app/properties` returns `status=0` and external URLs are refused, and verify behavior across an HFP voice call.
