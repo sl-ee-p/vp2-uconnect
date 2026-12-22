@@ -19,9 +19,9 @@
 
 | Item | Status |
 |---|---|
-| Longer Observe hold | Approved and built: companion **0.4.3** holds one link for 3 minutes, then stops for good. It still sends nothing. JVM-tested; **not installed or rehearsed on a phone yet** |
-| Phone | **Open.** Not the test Redmi (owner). The chosen phone needs 0.4.3, pairing with the car, and the rehearsal below |
-| Pi rehearsal | **Open**, on the chosen phone: link held about 180 s, 0 bytes received by the Pi, no record advertised afterwards |
+| Longer Observe hold | **Done:** companion **0.4.4** holds one link for 3 minutes, then stops for good. It sends nothing |
+| Phone | **Test Redmi** (owner). 0.4.4 installed; still paired with the car and the Pi |
+| Pi rehearsal | **Passed** on the Redmi, locked and dozing (§10) |
 | USB | Current stick and TC1 port (owner). The port drops the stick, so a failed write or verify means stop and re-seat, never use it anyway |
 
 ## 2. Rules for every session
@@ -52,8 +52,8 @@
 
 | # | Action | Expected result | Failure condition | Rollback |
 |---|---|---|---|---|
-| 2.1 | Unit fully off. Phone: Bluetooth off, companion 0.4.3 open, Pi rehearsal passed | Observe can be started; car paired | Not paired or Observe refuses | Unit untouched. Postpone |
-| 2.2 | Phone Bluetooth on, start Observe, then ignition on | Unit boots normally; the phone connects; Observe logs a link | Unit does not boot normally | R3 |
+| 2.1 | Unit fully off. Phone: Bluetooth off, companion 0.4.4 open | Observe can be started; car paired | Not paired or Observe refuses | Unit untouched. Postpone |
+| 2.2 | Phone Bluetooth on, tap **Observe PCF only (dev)** in the open app, then ignition on within a few minutes | Unit boots normally; the phone connects; Observe logs a link | Unit does not boot normally | R3 |
 | 2.3 | **M3:** leave the phone alone until Observe finishes (3 minutes on one link; 10 minutes at most). About 1 minute in, open APPS → LIVE to confirm that LIVE is running, and note the time | See §6. `bytesOut=0` throughout | `bytesOut` above 0, or an update screen on the unit | R4 at once |
 | 2.4 | Open LIVE → Hello. Photograph the screen | Hello loads after the cycle. The photo shows whether LIVE's top bar stays | No tile, or LIVE does not open | No tile: harmless, record it. LIVE broken: R1 |
 | 2.5 | Tap 5 times | Counter shows 5 | No reaction or wrong count | Press RADIO; if stuck, R1 |
@@ -98,3 +98,13 @@ If 0.3.0 breaks LIVE in session 1, before the rollback stick exists: leave LIVE 
 
 - **M1 passes** when 1.5, 2.4–2.8, 3.3 and 3.4 all give the expected result. The visible area only needs recording, not a set value.
 - **Remaining risk:** low but not zero. Plugin installs have worked once; removal and clean-start reload have not been proven.
+
+## 10. Pi rehearsal record (2026-12-22, Redmi locked, the Pi playing the unit)
+
+| Run | Build | Result |
+|---|---|---|
+| 1 | 0.4.3 | **Failed.** The Pi ended the link at 200 s; the phone had counted only 70 s and was still listening. 0 bytes sent. Cause: the timer used `System.nanoTime()`, which stops in deep sleep, and nothing kept the phone awake. 0.4.2 used the same clock |
+| 2 | 0.4.4 | **Passed.** An early drop by the Pi was tolerated; the next link was closed by the phone at 180.02 s; 0 bytes received by the Pi; service record gone; foreground service and wake lock released; no crash |
+
+Fix in 0.4.4: `SystemClock.elapsedRealtime()` plus a wake lock held only while observing, with its own expiry. Afterwards the Pi's Bluetooth
+was blocked again, as before. Raw logs are outside the repo (they contain device addresses).

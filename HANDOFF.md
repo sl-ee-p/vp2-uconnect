@@ -33,12 +33,11 @@ seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-g
 result, failure condition and rollback. Three points that are easy to miss:
 
 - Judge HelloApp 0.3.0 only **after** the ignition cycle: it looks like 0.2, and 0.2 may stay loaded until a restart.
-- Companion **0.4.3** holds one Observe link for 3 minutes (0.4.2: 3 × 10 s, too short to prove silence). It is built and JVM-tested, but
-  **not installed or rehearsed**. The future answering build is now called **0.5.0**.
-- The rollback stick must exist before the ignition cycle.
+- Companion **0.4.4** holds one Observe link for 3 minutes (0.4.2: 3 × 10 s, too short to prove silence). Rehearsed on the locked Redmi against
+  the Pi: passed. The future answering build is called **0.5.0**.
 
-**On hold: no access to the car for now (owner, 2026-12-22).** Settled: longer Observe hold; current stick and TC1 port. **Open:** which phone
-(not the test Redmi), then the Pi rehearsal on it; whether HelloApp 0.2 covered LIVE's top bar; goes A–D.
+**On hold: no access to the car for now (owner, 2026-12-22).** Settled: longer Observe hold, test Redmi, current stick and TC1 port. All
+off-car preparation that needs no stick is done. **Open:** goes A–D. Whether HelloApp covers LIVE's top bar will come from the session 2 photo.
 
 ## After that
 
@@ -47,6 +46,8 @@ result, failure condition and rollback. Three points that are easy to miss:
 - **Before M2 (code, not started):**
   - `SafePlugin` guards lifecycle overrides only. Add guards for paint, clicks, timers and threads.
   - `PluginTrace` stops for good once its file reaches 16 KB, and 0.2 and 0.3 share `HelloTrace.txt`. M2 results need their own file.
+- **Before M4 (code, not started):** the answering PCF stack and NavLink engine also use `System.nanoTime()`, which stops while the phone sleeps.
+  Check their timeouts on a locked phone (same defect as Observe 0.4.3, docs/42 §10).
 - **M4 — navigation on the dash:** guarded phone answer mode (only `192.168.1.1:80`, Pi rehearsal first), then a throughput test, then the
   NavLink plugin. Voice over phone A2DP is probably silent while listening to FM; factory TTS is the candidate fix.
 - **Rule questions for the owner:** Rule #1 (motion state, `ECO1:`, `Proxi`/`Powernet*`, VIN) and Rule #5 (folder names other than

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Needed only to open the loopback (127.0.0.1) HTTP socket; nothing talks to the internet. -->
+    <!-- Observe only (docs/42): keeps its time limits running while the phone is locked. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- S0.1: foreground service only while the OsmAnd source is selected (docs/47 §5). Install-time, no prompt. -->

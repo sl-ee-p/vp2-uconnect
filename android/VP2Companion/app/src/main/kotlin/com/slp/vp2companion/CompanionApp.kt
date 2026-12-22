@@ -8,6 +8,7 @@ import android.os.Build
 import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.edit
 import com.slp.navlink.CompanionEngine
@@ -183,14 +184,21 @@ class CompanionApp : Application() {
                 try {
                     if (adapter == null) throw java.io.IOException("no Bluetooth adapter")
                     var errors = 0L
-                    val o = PcfObserver(BluetoothLinkAcceptor(adapter), BoundedFileSink(observeLog), ObserveLimits.CAR)
+                    val limits = ObserveLimits.CAR
+                    // elapsedRealtime, not nanoTime: nanoTime stops in deep sleep, so a dozing phone held a link past
+                    // its limit (docs/42 rehearsal 1). The wake lock keeps the limits on time; it expires by itself.
+                    val o = PcfObserver(BluetoothLinkAcceptor(adapter), BoundedFileSink(observeLog), limits,
+                        clock = android.os.SystemClock::elapsedRealtime)
+                    val awake = getSystemService(PowerManager::class.java)
+                        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vp2companion:observe")
+                        .apply { setReferenceCounted(false); acquire(limits.maxListenMs + 30_000) }
                     o.onEvent = { line ->
                         Log.i("VP2O", line)
                         engine.diagnostics.log(engine.clock.nowMs(), "observe: ${line.substringAfter(' ')}")
                         main.post {
                             val s = o.snapshot()
                             if (s.logErrors != errors) { errors = s.logErrors; Log.w("VP2O", "LOG ERROR ($errors): ${s.lastLogError}"); engine.diagnostics.log(engine.clock.nowMs(), "observe LOG ERROR: ${s.lastLogError}") }
-                            if (s.state == ObserverState.FINISHED) updateService()
+                            if (s.state == ObserverState.FINISHED) { if (awake.isHeld) awake.release(); updateService() }
                         }
                     }
                     observer = o

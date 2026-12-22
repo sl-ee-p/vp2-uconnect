@@ -19,7 +19,7 @@ and tested off-car, aiming at phone navigation on the VP2 display.
 | Uconnect LIVE host | 5.18.2, installed via the official signed USB app path | [04](04-firmware-and-platform.md) §3 |
 | **Custom plugin** | **HelloApp 0.2 runs on the unit** (menu tile, screen, Tap counter). Not checked: visible area, Back, Close, reload after an ignition cycle | [02](02-plugin-guide.md) |
 | Install method | AutoLauncher stick → unit's own `CMD.EXE /C script`, builders in `tools/s2/autolaunch.py` | [02](02-plugin-guide.md) §6 |
-| Phone side | VP2 Companion 0.4.3 (built, not yet on a phone; OsmAnd → NavLink, own PCF stack, RFCOMM, Observe); no data sent to the car | [05](05-companion-and-pcf.md) |
+| Phone side | VP2 Companion 0.4.4 (on the test Redmi; OsmAnd → NavLink, own PCF stack, RFCOMM, Observe); no data sent to the car | [05](05-companion-and-pcf.md) |
 | PCF link | VP2 dials RFCOMM after an ignition cycle and sends SYN to 192.168.1.100:50001 (never answered) | [05](05-companion-and-pcf.md) §2 |
 
 ## Hard rules (binding unless the owner lifts one in writing)

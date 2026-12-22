@@ -63,7 +63,7 @@ If another doc disagrees with this section, this section wins. Labels used from 
 
 | Decision | Needed for |
 |---|---|
-| Did HelloApp cover LIVE's top bar? | Screen layout |
+| ~~Did HelloApp cover LIVE's top bar?~~ Owner does not remember; the session 2 photo will show it | Screen layout |
 | Lift the cleanup hold, so removal can be tested on the retired `PLUG_Hello2` | M1 |
 | Reliable USB port or stick, and a go for the car session | M1 |
 | Rule #1: may our code read motion state, `ECO1:`, `Proxi`/`Powernet*` or VIN? | Before using any of them |
