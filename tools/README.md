@@ -25,6 +25,7 @@ firmware that lives outside this folder.
 | `tests/test_vp2plug.py` | Unit tests for `vp2plug.py` (descriptor byte identity, naming/validation, script safety invariants, `remove-hello2`, `apply_pending`, optional `mcs` build) |
 | `s2/write_probe_stick.sh DEV TREE [--yes]` | Run on TC1: wipe a USB stick, FAT32 `VP2PROBE`, copy a tree, verify every file by hash |
 | `make_hello_assets.py OUT_DIR` / `--selftest DIR` | Generate the Hello descriptor + icons; re-encode factory descriptors byte-for-byte as a format test |
+| `vp2_platform_audit.py <xip\|resfile\|hmi> FILE…` | Read-only offline parser for WinCE multi-XIP `ROMHDR` regions (`image_0019.bin`, `image_000b.bin`, `image_000a.bin`), `RESFIAT/resource.file` 5-section headers, and `HS_VP2HMI.DLL` screen/event inventories (stdlib only; tested in `tools/tests/test_vp2_platform_audit.py`) |
 
 Notes and limits:
 - The IL scanners are heuristic (byte patterns for `ldstr`/`call`); treat results as pointers, not proof.

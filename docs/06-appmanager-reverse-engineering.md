@@ -1,5 +1,9 @@
 # 06 — AppManager reverse engineering: top-level VP2 APPS menu (12.00.24.01)
 
+> **Evidence note (review 2026-12-22):** this is offline research. Unless a line says *Device*, *DEVICE* or *VERIFIED*, read
+> "CONFIRMED" and "STRONG" here as **STATIC** (found in the code), not as behaviour seen on the unit. "SAFE" and "PROVEN" are not
+> hardware test results either. Current truth: [24 §0](24-evidence-and-unknowns.md).
+
 *Created 2026-12-21. Static, read-only analysis only. No device contact, no registry writes, no standalone test executable, no patches.*
 
 This document traces how the factory VP2 **APPS** screen (`MorePlusAppMgrMain`) discovers, lists, and launches standalone
@@ -173,7 +177,7 @@ Directly dumped from `CVTOAPPMANAGERDRV.DLL` at `0x10067280`–`0x100673cc` (12 
 
 > **Table-index note:** `HS_VP2HMI.DLL` `getSCLabelAndPositionFromRegistry` passes indices `0x17` (23 = `AppSCLabel`) and `0x18` (24 = `AppSCPosition`), which matches the table index above exactly. Note also the firmware typo **`RequiredCoutryCode`** (missing `n`).
 >
-> **Property serializer (`0x1002f324`, Confirmed):** `0x1002f324` is a **28-entry ARM jump table** (`cmp r3, #0x1b; bhi`) dispatching on manifest index `0..27` to convert each struct field into a byte buffer. `writeAppProperties` (`0x1002fd1c`–`0x1002fdf0`) then calls `RegSetValueEx` (`0x100351f8`) with `dwType = [table_entry + 0]` (`1` = `REG_SZ`, `3` = `REG_BINARY`, `4` = `REG_DWORD`) and `lpValueName = [table_entry + 4]`. Helper `0x1002e300` serializes fixed arrays: `AppSWI` (3 × 4 B = 12 B), `AppBIPID` (18 × 4 B = 72 B), `ConflictingApps` (320 × 2 B = 640 B).
+> **Property serializer (`0x1002f324`, Confirmed):** `0x1002f324` is a **28-entry ARM jump table** (`cmp r3, #0x1b; bhi`) dispatching on manifest index `0..27` to convert each struct field into a byte buffer. `writeAppProperties` (`0x1002fd1c`–`0x1002fdf0`) then calls `RegSetValueEx` (`0x100351f8`) with `dwType = [table_entry + 0]` (`1` = `REG_SZ`, `3` = `REG_BINARY`, `4` = `REG_DWORD`) and `lpValueName = [table_entry + 4]`. Helper `0x1002e300` serializes fixed arrays: `AppSWI` (3 × 4 B = 12 B), `AppBIPID` (18 × 4 B = 72 B), `ConflictingApps` (320 × 2 B = 640 B). *Later disassembly gives serialised sizes of 3, 18 and 320 B ([25](25-standalone-app-implementation-spec.md) §4.3); 12/72/640 are the table's buffer sizes. Only a live `.reg` can settle it.*
 >
 > **`AppLabel` and `AppSCLabel` binary format (`0x100344f8` size calc + `0x10034b50`–`0x10034cc0` serializer, Confirmed):**
 > ```text
