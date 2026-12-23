@@ -63,4 +63,4 @@ off-car preparation that needs no stick is done. **Open:** goes A–D. Whether H
 ## Not verified
 
 - On the unit: `vp2plug.py`, HelloApp 0.3.0, `M2Bench` (`PLUG_HelloM2Bench_v0_1_0`), the deep-sleep clock fix in `VP2Companion` (needs locked-phone Pi rehearsal + car test), and every removal script. The full list is in [docs/24 §0](docs/24-evidence-and-unknowns.md).
-- Verified off-car (2026-12-23): `tools/tests/` (82 run: 80 passed, 2 optional Pillow tests skipped, 0 failed), `navlink/run_tests.sh` (46 C# + 24 Python = 70/70 passed), `android/VP2Companion/` Gradle (`:pcf` 69/69 + `:navlink` 73/73 = 142/142 passed, `:app:compileDebugKotlin` green), and independent binary/hive/IL audit of `docs/43–55`.
+- Verified off-car (review, 2026-12-23): `tools/tests/` 93 (91 passed, 2 optional Pillow tests skipped), `navlink/run_tests.sh` 70/70, Gradle `:pcf` 69/69 + `:navlink` 73/73 and `:app:compileDebugKotlin`. How docs 43–55 were checked, and what was not re-derived: [docs/24 §1.4](docs/24-evidence-and-unknowns.md).

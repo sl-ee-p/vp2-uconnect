@@ -107,11 +107,31 @@ If another doc disagrees with this section, this section wins. Labels used from 
 | **Complete static map of every remaining firmware binary & interoperability contracts:** all 27 fragment `install_script.txt` directives (48 variant scripts), `EBoot` (`image_0002.bin`), `TestOS` (`image_000a.bin`), `SWL OS` & 59 `\WINDOWS\*.EXE` binaries, SSW core (`SLS0:` PowerGraph, `RTP1:` PIC SPI2, `NOH0:`, `IDS1:`/`TSD1:`/`ILM1:`, `ERG1:` 4-store backing, K2L `ACS1:`/`K2LUGW`), all 21 `HS_*` bridges, `LCM::` 4 secret combos, VPBE/OSD/`ADV7180`/`entVideoAppCE` EGL RVC, TomTom NAV (`4010108`), `HTTPD` (TCP 80/443, anonymous `/` & `/Release`, `SSW_EMREGWEBEDITOR` ISAPI), `SMSC9500` USB-Ethernet (`160.48.199.99`), `ssw_DiagServer` (AUTOSAR UDS/PROXI, static only), all 8 shipped LIVE `PLUG_*` plugins, and consolidated byte-level `resource.file` / plugin-host / PCF / Giulietta 940 SysCfg contracts | Complete XIP + NAND + CAB + hive static analysis ([48](48-complete-firmware-and-binary-inventory.md)–[55](55-interoperability-formats-and-plugin-contract.md)) |
 
 ### 1.3 Confirmed by Offline Reproducible Tests (TEST)
-- `tools/tests/` (**82 Python unit tests**, verified 2026-12-23: 80 passed, 2 optional Pillow tests skipped, 0 failed): AutoLauncher script invariants, `vp2plug.py` build/state/report pipeline (incl. `HelloApp 0.3.0` & `M2Bench` `PLUG_HelloM2Bench_v0_1_0` CF 3.5 Mono builds + runtime `SafePlugin`/`PluginTrace` harness), `pcf_sim.py` SLIP/IPv4/TCP/HTTP/fault injection, `frame_budget.py`, `navlink_probe.py`, `vp2_platform_audit.py`.
+- `tools/tests/` (**93 Python unit tests**, re-run in the review 2026-12-23: 91 passed, 2 optional Pillow tests skipped, 0 failed; the 2 real-firmware extractor tests run only where the private package is present): XIP decompression (`wince_xip_extract.py`), AutoLauncher script invariants, `vp2plug.py` build/state/report pipeline (incl. `HelloApp 0.3.0` & `M2Bench` `PLUG_HelloM2Bench_v0_1_0` CF 3.5 Mono builds + runtime `SafePlugin`/`PluginTrace` harness), `pcf_sim.py` SLIP/IPv4/TCP/HTTP/fault injection, `frame_budget.py`, `navlink_probe.py`, `vp2_platform_audit.py`.
 - `navlink/run_tests.sh` (verified 2026-12-23): **46 C# core tests (Mono)** + **24 Python simulator/HTTP tests** = **70/70 passed**.
 - `android/VP2Companion/` (verified 2026-12-23 via Gradle `--offline --rerun-tasks`): **69 `:pcf` + 73 `:navlink` = 142/142 Kotlin JVM tests passed** + `:app:compileDebugKotlin` green (including 8 new `SleepClockTest` cases verifying `SystemClock::elapsedRealtime`/`elapsedRealtimeNanos` injection across deep sleep), plus prior 33 min real-phone Doze survival + Pi RFCOMM bench tests (S0.1–S0.4.1; new deep-sleep fix still needs locked-phone Pi rehearsal before M4).
 
 ---
+
+### 1.4 Review of docs 43–55 (2026-12-23)
+
+How the Gemini docs 43–55 were checked, so later work knows what rests on what:
+
+- **Re-derived independently (STATIC, confirmed):** the six registry hives (own LZX decoder, identical bytes for all 16 + 23 XIP
+  files; 100% of keys reachable once the LZX E8 translation is undone), BT warm baud, HTTPD/TELNETD/FTPD, TCP/IP, LayerManager,
+  NOH/RTP/SLS and `SMSC9500` values, CertMod/LVMod/`RequireCertMod` absence, all-zero `devauth*.dat`, the `BL_FallbackEval`
+  6×5 table bytes, `DeleteFolder` target strings, the SWL media detector strings, fragment/script counts, `resource.file`
+  (2,928 bitmaps, 24 fonts), `ManageStatusBar` IL, the GAC registrations, EcoDrive's CAN imports, the 8 factory plugins.
+- **Completed in the review:** the full `AppPluginEvent` `DirCode` map (doc 55 §2.2) and the ERG addresses and package defaults
+  of `CVTOCfg`, `HMICfg`, `VariantCfg` and `EcNrFGA940` (doc 55 §4.2–4.4).
+- **Identifier sweep:** every identifier in backticks in docs 43–55 (~3,000) was searched in the whole package and the LIVE/UM
+  trees (ASCII and UTF-16). 25 are absent: 4 by design (the CertMod names the docs say are missing), the rest are Windows SDK
+  struct/field names, our own code names, or labels for disassembled code (`KernelNB0`, `origBootMode`, `SkinItem`). One was
+  wrong and is fixed (`OccurrenceCount`, doc 53).
+- **Not re-derived:** instruction-level details (function addresses, the meaning of each bootloader table column, the
+  `DeleteFolder` action per path, the SMB handshake order), DSP/MCU internals, secret-menu key combos, UDS flows and the 4,660
+  constant values. Treat them as Gemini's STATIC reading. Docs 45/55 cite Gemini's working files (`il_ucapp_all.txt`,
+  `re_step4.txt`, …); they were not kept.
 
 ## 2. Strongly Supported & Hypotheses
 
