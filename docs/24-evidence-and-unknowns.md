@@ -113,25 +113,35 @@ If another doc disagrees with this section, this section wins. Labels used from 
 
 ---
 
-### 1.4 Review of docs 43–55 (2026-12-23)
+### 1.4 Verification of the Gemini docs 06–41 and 43–55 (2026-12-23)
 
-How the Gemini docs 43–55 were checked, so later work knows what rests on what:
+Every claim type that can be checked against the 12.00.24.01 package was checked mechanically; the rest was checked by
+hand at the points the plan depends on. Static only: none of this is behaviour seen on the unit.
 
-- **Re-derived independently (STATIC, confirmed):** the six registry hives (own LZX decoder, identical bytes for all 16 + 23 XIP
-  files; 100% of keys reachable once the LZX E8 translation is undone), BT warm baud, HTTPD/TELNETD/FTPD, TCP/IP, LayerManager,
-  NOH/RTP/SLS and `SMSC9500` values, CertMod/LVMod/`RequireCertMod` absence, all-zero `devauth*.dat`, the `BL_FallbackEval`
-  6×5 table bytes, `DeleteFolder` target strings, the SWL media detector strings, fragment/script counts, `resource.file`
-  (2,928 bitmaps, 24 fonts), `ManageStatusBar` IL, the GAC registrations, EcoDrive's CAN imports, the 8 factory plugins.
-- **Completed in the review:** the full `AppPluginEvent` `DirCode` map (doc 55 §2.2) and the ERG addresses and package defaults
-  of `CVTOCfg`, `HMICfg`, `VariantCfg` and `EcNrFGA940` (doc 55 §4.2–4.4).
-- **Identifier sweep:** every identifier in backticks in docs 43–55 (~3,000) was searched in the whole package and the LIVE/UM
-  trees (ASCII and UTF-16). 25 are absent: 4 by design (the CertMod names the docs say are missing), the rest are Windows SDK
-  struct/field names, our own code names, or labels for disassembled code (`KernelNB0`, `origBootMode`, `SkinItem`). One was
-  wrong and is fixed (`OccurrenceCount`, doc 53).
-- **Not re-derived:** instruction-level details (function addresses, the meaning of each bootloader table column, the
-  `DeleteFolder` action per path, the SMB handshake order), DSP/MCU internals, secret-menu key combos, UDS flows and the 4,660
-  constant values. Treat them as Gemini's STATIC reading. Docs 45/55 cite Gemini's working files (`il_ucapp_all.txt`,
-  `re_step4.txt`, …); they were not kept.
+| Claim type | Checked | Result |
+|---|---:|---|
+| File sizes and export counts in tables and text | 156 | all correct |
+| Identifiers in backticks (names of files, functions, keys, strings) | ~7,400 | present in the firmware, except our own code names, Windows/Android SDK names, design proposals and Gemini's labels for disassembled code; 4 wrong names fixed (`OccurrenceCount`, `WM_MEDIA_STREAM_NEW_*_STATE`, `IOCC_AM_CONFIRM_APP_ACTIONS`, and two IOCTL names that are labels) |
+| `Name = value` (enum members, registry values) | 252 + 113 by enum type | all correct; enum prefixes are often dropped (`IDLE` for `PCF_DEVICE_CONNECTION_STATE_IDLE`) |
+| `WM_*` message table (doc 47) and per-assembly constant counts | 115 | all correct after the name fix |
+| GAC sizes, P/Invoke counts, type counts (doc 54) | 22 rows | sizes and P/Invoke counts correct; class vs enum/struct split fixed in 6 rows |
+| Hex/decimal pairs | 36 | all consistent |
+| Addresses inside the cited PE file | 262 | in range; 29 more were cited against the hosting process, all re-checked in the right DLL |
+| Quoted firmware log strings | 67 + 21 | present (21 live in a DLL other than the one named); the rest are diagram labels, placeholders or examples |
+| ARM instructions at cited addresses | 15 + bootloader | all correct; one wrong address fixed (start-retry `cmp r0, #3` is at `0x100432d4`, docs 25/35) |
+| Registry hives, bootloader table, `resource.file` | full | re-derived with our own tools (`wince_xip_extract.py`); font header words `w3`/`w5` in doc 55 were wrong in all 24 rows and are fixed |
+
+**Re-derived by hand (load-bearing):** signature checks are reachable only from `USBScan`/`OTAScan`/`PLAScan`, not from
+launch or monitoring (direct calls, 6 levels; calls through function pointers not traced); the `dam_initThread` import
+gate; the `DAM1:` IOCTL map (doc 30); the `ConflictingApps` sizes (320 B written into a 640 B buffer); the `0x11012`
+handler's missing bounds check; the `AppPluginEvent` map and ERG defaults (doc 55); the secret-menu dispatch (doc 50);
+image headers of the DSP, jingle and EBoot images.
+
+**Still Gemini's reading only:** what each code path *means* beyond the instructions quoted (e.g. the meaning of each
+bootloader table column, the order of the SWL/SMB handshake, `DeleteFolder`'s action per path), DSP/MCU protocol
+details, UDS service flows, and constant values in prose that are not written as `Name = value`. Docs 45/55 cite
+Gemini's working files (`il_ucapp_all.txt`, `re_step4.txt`, …), which were not kept. The check scripts are outside the
+repository because they read the private package.
 
 ## 2. Strongly Supported & Hypotheses
 

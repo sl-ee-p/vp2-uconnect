@@ -23,6 +23,9 @@
 
 Disassembled directly from `DAM_IOControl` (`0x10028c9c`–`0x1002a410`: jump tables at `0x10028d38` and `0x10029b08`, plus explicit comparisons at `0x10029ae0`, `0x10029fcc`, and `0x1002a1b8`) (**CONFIRMED**):
 
+*(Review 2026-12-23: every code→handler address was re-derived from `DAM_IOControl`'s jump table and `cmp` chain; the names come from each handler's own log string. Codes `0x45` and `0x100` log no name, so their names are labels. `0x16` logs `IOCC_AM_GET_APPLIST, Failed to get speech List!`, a copy-paste in the firmware's own log text.)*
+
+
 | IOCTL | Handler VA | Name / Log Identifier | Exposed to Managed App? | Purpose |
 |---:|---|---|---|---|
 | `0x01` | `0x10028d7c` | `IOCC_AM_REGISTER_FE` | No (HMI internal) | Registers `hWnd` + front-end type (`IcvtoAppMonitor::registerHmiFe`) |
@@ -39,7 +42,7 @@ Disassembled directly from `DAM_IOControl` (`0x10028c9c`–`0x1002a410`: jump ta
 | `0x18` / `0x19` | `0x100299b0` / `0x10029994` | `IOCC_AM_GET_APPSCLIST` | No (HMI/native) | Returns up to 5 APPS-menu shortcuts (`0x454` B × 5) |
 | `0x1A` | `0x10029298` | `IOCC_AM_GET_APPMONITORINGSTATUS` | No (HMI/native) | Queries overall AppManager operational state |
 | `0x1C` | `0x10029394` | `IOCC_AM_SELECT_APP_ACTIONS` | No (HMI/native) | Selects install/update/deinstall action (`eAppCmd`) for `AppID` |
-| `0x1D` | `0x10029428` | `IOCC_AM_CONFIRM_APP_ACTION` | No (HMI/native) | Confirms pending action (`confirmAppAction`) |
+| `0x1D` | `0x10029428` | `IOCC_AM_CONFIRM_APP_ACTIONS` | No (HMI/native) | Confirms pending action (`confirmAppAction`) |
 | `0x1E` | `0x1002945c` | *(internal monitor call)* | No | Internal AppMonitor control |
 | `0x1F` / `0x23` | `0x10029a50` / `0x10029a6c` | `IOCC_AM_APP_WATCHDOG_DEREGISTRATION` | **Yes** (`DeregisterWatchdog`) | Disables per-app watchdog for `hWnd` |
 | `0x20` | `0x10029550` | `IOCC_AM_APP_REGISTRATION` | **Yes** (`RegisterToAppManager`) | Registers `(hWnd, tcAppName)` as active; cancels `StartTimeout` |
@@ -59,8 +62,8 @@ Disassembled directly from `DAM_IOControl` (`0x10028c9c`–`0x1002a410`: jump ta
 | `0x42` | `0x1002a0c8` | `IOCC_AM_OTA_GET_APPMGR_STATE` | **Yes** (`AppOTAMgmt.appMgrState`) | Returns AppManager state `uint32` |
 | `0x43` | `0x1002a070` | `IOCC_AM_OTA_GET_APPMGR_INSTALL_ERROR` | **Yes** (`AppOTAMgmt.appMgrInstallationError`) | Returns last install error `uint32` |
 | `0x44` | `0x10029ff8` | `IOCC_AM_OTA_GET_APPMGR_REMAINING_FLASH` | **Yes** (`AppOTAMgmt.appTotalFlashLeft`) | Returns remaining app flash quota `uint32` |
-| `0x45` | `0x1002a19c` | `IOCC_AM_OTA_START_UPDATE` | **Yes** (`AppOTAMgmt.startOTAUpdate`) | Triggers signed OTA scan/install |
-| `0x100` | `0x1002a374` | `IOCC_AM_DIAG_SOFTWARE_INVENTORY` | No (Diag) | Returns 100-byte (`0x64`) UDS software inventory (`AppSWI` table) |
+| `0x45` | `0x1002a19c` | *(label; no firmware name)* `OTA_START_UPDATE` | **Yes** (`AppOTAMgmt.startOTAUpdate`) | Triggers signed OTA scan/install |
+| `0x100` | `0x1002a374` | *(label; no firmware name)* `DIAG_SOFTWARE_INVENTORY` | No (Diag) | Returns 100-byte (`0x64`) UDS software inventory (`AppSWI` table) |
 | `0x101`–`0x102` | `0x1002a368` / `0x1002a350` | `IOCC_AM_DIAG_*` | No (Diag) | Diagnostic app queries/reset |
 | `0x10000` | `0x1002a1f4` | `IOCC_AM_DIAG_UPDATE_CONFIGURATION` | No (Diag) | Diagnostic configuration update (334-byte check) |
 

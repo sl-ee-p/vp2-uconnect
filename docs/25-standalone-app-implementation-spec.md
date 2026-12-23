@@ -132,7 +132,7 @@ Disassembly of `UpdateManager.exe::Program::Main` (169 B IL) and `CVTOAPPMGRFENA
 4. **Optional Watchdog (`DAM1:` IOCTL `0x22`):**
    - `UpdateManager.exe` **never** calls `RegisterWatchdog` (**CONFIRMED**), showing watchdog registration is opt-in.
    - `UConnectApp.exe` calls `AppLifecycle.RegisterWatchdog(hwnd, 65535)` and refreshes every `10,000 ms` on a `System.Windows.Forms.Timer`.
-   - On watchdog timeout, AppManager terminates the process and retries up to **`2` times** (`0x1003e91c: mov lr, #2` → `[entry, #0x5c]`, decremented at `0x1003e8d8`). On start timeout, AppManager retries up to **`3` times** (`0x10043238: cmp r0, #3`).
+   - On watchdog timeout, AppManager terminates the process and retries up to **`2` times** (`0x1003e91c: mov lr, #2` → `[entry, #0x5c]`, decremented at `0x1003e8d8`). On start timeout, AppManager retries up to **`3` times** (`0x100432d4: cmp r0, #3; bhs`).
 5. **Configure GUI & Message Pump:**
    - `ApplicationManager.StartParameters = args;` (`"AUTO"` or `"MANUAL"` passed by `createAppProcess`).
    - `ApplicationManager.RegisterAppWndProc(OnWndProc);` — handle **`WM_APPMGR_STOP_APP (0x0604)`** by cleanly closing the screen.
