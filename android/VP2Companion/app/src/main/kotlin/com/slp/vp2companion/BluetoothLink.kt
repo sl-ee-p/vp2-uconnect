@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothServerSocket
 import android.bluetooth.BluetoothSocket
+import android.os.SystemClock
 import com.slp.pcf.ByteLink
 import com.slp.pcf.LinkAcceptor
 import java.io.IOException
@@ -124,7 +125,11 @@ class BluetoothByteLink(private val socket: BluetoothSocket) : ByteLink {
  * sends n bytes, starting right after the line), `QUIT`. Results go to [log].
  */
 @SuppressLint("MissingPermission")
-class RfcommThroughputServer(private val adapter: BluetoothAdapter, private val log: (String) -> Unit) {
+class RfcommThroughputServer(
+    private val adapter: BluetoothAdapter,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+    private val log: (String) -> Unit,
+) {
     companion object { val TEST_UUID: UUID = UUID.fromString("6F1C0B2E-5A57-4C1B-9E0B-5032AF0D7A01") }
 
     @Volatile private var server: BluetoothServerSocket? = null
@@ -165,23 +170,23 @@ class RfcommThroughputServer(private val adapter: BluetoothAdapter, private val 
             when (parts[0]) {
                 "SINK" -> {
                     var left = n
-                    var t0 = 0L
+                    var t0 = -1L
                     while (left > 0) {
                         val r = input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
                         if (r < 0) return
-                        if (t0 == 0L) t0 = System.nanoTime()
+                        if (t0 < 0L) t0 = clock()
                         left -= r
                     }
-                    val ms = (System.nanoTime() - t0) / 1_000_000
+                    val ms = if (t0 < 0L) 0L else (clock() - t0).coerceAtLeast(0L)
                     out.write("OK $ms\n".toByteArray()); out.flush()
                     log("rfcomm test: received $n B in $ms ms")
                 }
                 "SOURCE" -> {
-                    val t0 = System.nanoTime()
+                    val t0 = clock()
                     var left = n
                     while (left > 0) { val k = minOf(buf.size.toLong(), left).toInt(); out.write(buf, 0, k); left -= k }
                     out.flush()
-                    log("rfcomm test: sent $n B in ${(System.nanoTime() - t0) / 1_000_000} ms (phone side, buffered)")
+                    log("rfcomm test: sent $n B in ${(clock() - t0).coerceAtLeast(0L)} ms (phone side, buffered)")
                 }
                 "QUIT" -> return
                 else -> { out.write("ERR\n".toByteArray()); out.flush() }

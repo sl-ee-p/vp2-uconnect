@@ -182,6 +182,7 @@ class PcfTransport(
     private val acceptorFactory: () -> LinkAcceptor,
     val config: PcfConfig = PcfConfig(),
     override val kind: TransportKind = TransportKind.PCF,
+    /** Monotonic ms clock; Android callers must inject `MonoClock(SystemClock::elapsedRealtime)`. */
     private val clock: MonoClock = MonoClock.SYSTEM,
     /** DCC mode for each NEW link (S0.4.1 debug toggle); an active link keeps the mode it started with. */
     private val dccMode: () -> DccMode = { config.dccMode },
@@ -231,6 +232,7 @@ class PcfUnitChannel(
     val vp2: VirtualVp2,
     private val acceptor: PipeAcceptor,
     private val faults: FaultSettings = FaultSettings(),
+    /** Monotonic ms clock; Android callers must inject `SystemClock::elapsedRealtime`. */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val requestTimeoutMs: Long = ClientConfig().requestTimeoutMs.toLong(),
     val redialMs: Long = 2000,

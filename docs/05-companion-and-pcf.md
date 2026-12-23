@@ -8,7 +8,7 @@ and the protocol are built and tested off-car. **Nothing has been sent to the ca
 | Piece | Where | State |
 |---|---|---|
 | **NavLink v1** protocol (turn/distance/street JSON over HTTP) | `navlink/` (spec, C# core + harness, simulator, mock-ups; `./run_tests.sh`) | off-device, tested (archive/20–23) |
-| **VP2 Companion** Android app | `android/VP2Companion/` (Kotlin: `navlink`, `pcf`, `app`) | **0.4.4** (versionCode 9): Observe holds one link for 3 minutes; rehearsed on the Redmi against the Pi ([42](42-m1-m3-test-plan.md) §10) |
+| **VP2 Companion** Android app | `android/VP2Companion/` (Kotlin: `navlink`, `pcf`, `app`) | **0.4.5** (versionCode 10, source only): 0.4.4 plus `SystemClock.elapsedRealtime` for the PCF answering stack, NavLink and the RFCOMM throughput test (`nanoTime` stops in deep sleep); 142 JVM tests pass; **not built, installed or rehearsed**. **0.4.4** (versionCode 9, on the Redmi): Observe holds one link for 3 minutes; rehearsed against the Pi ([42](42-m1-m3-test-plan.md) §10) |
 | PCF simulator | `tools/pcf_sim.py` (SLIP/IPv4/TCP/HTTP, `--rfcomm`, `--connect`) | tested (`tools/tests/`) |
 
 VP2 Companion status (archive/44–61):

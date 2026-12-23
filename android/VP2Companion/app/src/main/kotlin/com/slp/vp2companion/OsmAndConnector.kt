@@ -65,7 +65,7 @@ class OsmAndConnector(
     @Volatile private var active = false
     private var bound = false
     private var callbackId = -1L
-    private var lastRegisterTry = 0L
+    private var lastRegisterTry = -1L
     private var rebindIndex = 0
     private var navAllowed = false
     private var locationAllowed = false
@@ -92,7 +92,7 @@ class OsmAndConnector(
             worker.post {
                 api = IOsmAndAidlInterface.Stub.asInterface(binder)
                 callbackId = -1
-                lastRegisterTry = 0
+                lastRegisterTry = -1L
                 navAllowed = false
                 locationAllowed = false
                 refusalLogged = false
@@ -136,7 +136,7 @@ class OsmAndConnector(
             val a = api ?: return
             try {
                 val now = clock.nowMs()
-                if (callbackId < 0 && now - lastRegisterTry >= REREGISTER_MS) {
+                if (callbackId < 0 && (lastRegisterTry < 0 || now - lastRegisterTry >= REREGISTER_MS)) {
                     lastRegisterTry = now
                     val params = ANavigationUpdateParams().apply { setSubscribeToUpdates(true) }
                     callbackId = a.registerForNavigationUpdates(params, callback)
@@ -208,7 +208,7 @@ class OsmAndConnector(
 
     /** After the permission dialog: try registering again at once. */
     fun recheck() = worker.post {
-        lastRegisterTry = 0
+        lastRegisterTry = -1L
         worker.removeCallbacks(poll)
         worker.post(poll)
     }

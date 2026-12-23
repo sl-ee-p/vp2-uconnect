@@ -20,7 +20,7 @@
 | Item | Status |
 |---|---|
 | Longer Observe hold | **Done:** companion **0.4.4** holds one link for 3 minutes, then stops for good. It sends nothing |
-| Phone | **Test Redmi** (owner). 0.4.4 installed; still paired with the car and the Pi |
+| Phone | **Test Redmi** (owner). 0.4.4 installed; still paired with the car and the Pi. Keep 0.4.4 for M3: 0.4.5 changes only the answering, NavLink and throughput paths, and is not rehearsed |
 | Pi rehearsal | **Passed** on the Redmi, locked and dozing (§10) |
 | USB | Current stick and TC1 port (owner). The port drops the stick, so a failed write or verify means stop and re-seat, never use it anyway |
 

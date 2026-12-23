@@ -63,6 +63,10 @@ def load_meta(plugin_dir):
         raise SystemExit(f"id {meta['id']} is reserved")
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*\.[A-Za-z_][A-Za-z0-9_]*", meta["class"]):
         raise SystemExit("class: Namespace.Type")
+    if "display_name" in meta:
+        dn = meta["display_name"]
+        if not isinstance(dn, str) or not dn.strip() or len(dn) > 32:
+            raise SystemExit("display_name: non-empty string up to 32 chars")
     return meta
 
 
@@ -79,8 +83,9 @@ def names(meta):
 def descriptor_fields(meta):
     b = meta["icon_base"]
     r, g, bl = meta["rgb"]
-    p1, p2 = meta.get("pronunciation", [meta["name"], meta["name"]])
-    return [(0, meta["name"]), (1, str(meta["id"])), (2, "False"),
+    label = meta.get("display_name", meta["name"])
+    p1, p2 = meta.get("pronunciation", [label, label])
+    return [(0, label), (1, str(meta["id"])), (2, "False"),
             (3, f"\\\\ICONS\\\\{b}_Disabled.png"), (4, f"\\\\ICONS\\\\{b}.png"),
             (6, "APP"), (7, meta["class"]), (8, meta["menu_letter"]),
             (9, str(r)), (10, str(g)), (11, str(bl)),
@@ -109,6 +114,30 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def generate_icon(size, disabled, rgb):
+    """Generate a deterministic rounded-square RGBA PNG icon (own data only) when icons_dir is omitted."""
+    r0, g0, b0 = (int(rgb[0]), int(rgb[1]), int(rgb[2]))
+    fg = (255, 255, 255, 255) if not disabled else (175, 175, 175, 255)
+    bg = (r0, g0, b0, 255) if not disabled else (105, 105, 105, 255)
+    rad = size * 0.18
+
+    def inside(x, y):
+        cx = min(max(x, rad), size - 1 - rad)
+        cy = min(max(y, rad), size - 1 - rad)
+        return (x - cx) ** 2 + (y - cy) ** 2 <= rad * rad
+
+    def painter(x, y):
+        if not inside(x, y):
+            return (0, 0, 0, 0)
+        u, v = x / size, y / size
+        b1 = (0.20 <= u <= 0.34) and (0.56 <= v <= 0.78)
+        b2 = (0.43 <= u <= 0.57) and (0.40 <= v <= 0.78)
+        b3 = (0.66 <= u <= 0.80) and (0.24 <= v <= 0.78)
+        return fg if (b1 or b2 or b3) else bg
+
+    return desc.png(size, size, painter)
+
+
 # ---------------------------------------------------------------- build
 def build(plugin_dir):
     meta = load_meta(plugin_dir)
@@ -130,7 +159,10 @@ def build(plugin_dir):
         raise SystemExit("mcs failed:\n" + r.stdout + r.stderr)
     (pd / binf).write_bytes(desc.encode(descriptor_fields(meta)))
     for n, size in icon_files(meta):
-        data = (ROOT / meta["icons_dir"] / n).read_bytes()
+        if meta.get("icons_dir"):
+            data = (ROOT / meta["icons_dir"] / n).read_bytes()
+        else:
+            data = generate_icon(size[0], "Disabled" in n, meta["rgb"])
         if png_size(data) != size:
             raise SystemExit(f"{n}: {png_size(data)} != {size}")
         (pd / "ICONS" / n).write_bytes(data)
@@ -268,7 +300,12 @@ def report(local):
     print("outcome:", ", ".join(marks) or "NO OUTCOME MARKER (script did not finish or did not run)")
     for m in marks:
         print("  ", (local / "AutoLaunch" / m).read_text(errors="replace").strip())
-    traces = sorted(set(local.glob("*Trace.txt")) | set((local / "AutoLaunch" / "T").glob("*Trace.txt")))
+    traces = sorted(
+        set(local.glob("*Trace.txt"))
+        | set(local.glob("*Trace.txt.prev"))
+        | set((local / "AutoLaunch" / "T").glob("*Trace.txt"))
+        | set((local / "AutoLaunch" / "T").glob("*Trace.txt.prev"))
+    )
     for t in traces:
         print(f"--- {t.relative_to(local)} (last 15 lines)")
         print("\n".join(t.read_text(errors="replace").splitlines()[-15:]))

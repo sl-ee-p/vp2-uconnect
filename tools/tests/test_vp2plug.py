@@ -1,10 +1,16 @@
-"""Tests for tools/vp2plug.py and generic M1 AutoLauncher script builders (including PLUG_Hello2 + 0.1 removal)."""
+"""Tests for tools/vp2plug.py, PluginKit (SafePlugin/PluginTrace), M2Bench, and M1 AutoLauncher script builders."""
+import io
 import json
+import os
 import re
 import shutil
+import struct
+import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -214,6 +220,276 @@ class BuildTest(unittest.TestCase):
                                  (ROOT / "build" / "PLUG_HelloApp" / "PLUG_HelloApp.bin").read_bytes())
             finally:
                 vp2plug.OUT_ROOT = orig_out
+
+    @unittest.skipUnless(shutil.which("mcs") and vp2plug.REFS.exists(), "mcs or refs not available")
+    def test_build_m2bench_into_temp_dir(self):
+        with tempfile.TemporaryDirectory() as td:
+            orig_out = vp2plug.OUT_ROOT
+            vp2plug.OUT_ROOT = Path(td)
+            try:
+                meta, out, rec = vp2plug.build(ROOT / "src" / "M2Bench")
+                folder = rec["folder"]
+                self.assertEqual(folder, "PLUG_HelloM2Bench_v0_1_0")
+                self.assertTrue(folder.startswith("PLUG_Hello"), "Hard Rule #5 requires PLUG_Hello* folder prefix")
+                self.assertIn("HelloM2Bench_v0_1_0App.dll", rec["files"])
+                bin_bytes = (out / folder / (folder + ".bin")).read_bytes()
+                fields = dict(desc.decode(bin_bytes))
+                self.assertEqual(fields[0], "M2Bench")
+                self.assertEqual(fields[1], "990200")
+                self.assertEqual(fields[2], "False")
+                self.assertEqual(fields[7], "M2Bench.M2BenchPlugin")
+                # Generated icons have exact required RGBA dimensions
+                self.assertEqual(vp2plug.png_size((out / folder / "ICONS" / "M2Bench.png").read_bytes()), (50, 50))
+                self.assertEqual(vp2plug.png_size((out / folder / "ICONS" / "M2Bench_Disabled.png").read_bytes()), (50, 50))
+                self.assertEqual(vp2plug.png_size((out / folder / "ICONS" / "M2Bench_MainImageDisabled.png").read_bytes()), (101, 101))
+            finally:
+                vp2plug.OUT_ROOT = orig_out
+
+
+class M2BenchMetadataAndSafetyTests(unittest.TestCase):
+    def test_m2bench_metadata_and_rule5_naming(self):
+        meta = vp2plug.load_meta(ROOT / "src" / "M2Bench")
+        hello_meta = vp2plug.load_meta(ROOT / "src" / "HelloApp")
+        folder, dll, binf = vp2plug.names(meta)
+        self.assertEqual(folder, "PLUG_HelloM2Bench_v0_1_0")
+        self.assertTrue(folder.startswith("PLUG_Hello"))
+        self.assertEqual(al.check_own_folder(folder), folder)
+        self.assertEqual(dll, "HelloM2Bench_v0_1_0App.dll")
+        self.assertEqual(binf, "PLUG_HelloM2Bench_v0_1_0.bin")
+        self.assertEqual(vp2plug.payload_files(meta)[-1], binf)
+        self.assertNotIn(int(meta["id"]), vp2plug.RESERVED_IDS)
+        self.assertNotEqual(int(meta["id"]), int(hello_meta["id"]))
+        fields = dict(vp2plug.descriptor_fields(meta))
+        self.assertEqual(fields[0], "M2Bench")
+        self.assertEqual(fields[7], "M2Bench.M2BenchPlugin")
+        self.assertEqual(desc.decode(desc.encode(vp2plug.descriptor_fields(meta))), vp2plug.descriptor_fields(meta))
+
+    def test_m2bench_and_pluginkit_have_zero_can_vehicle_or_cache_leak_calls(self):
+        forbidden = [
+            "VehicleBus", "VehicleFunctions", "EcoDrive", "ECO1:", "DCAN1:", "VAC1:", "DSR1:",
+            "IProxi", "IPowernet", "IAmFmTuner", "IMediaPlayer", "SetSignalValue", "GetSignalValue",
+            "GetCarInMotionState", "LoadImageToCache", "hs_changeImgResource",
+        ]
+        for rel in ("src/PluginKit/SafePlugin.cs", "src/M2Bench/M2BenchApp.cs"):
+            src = (ROOT / rel).read_text()
+            code_lines = [l.split("//", 1)[0] for l in src.splitlines()]
+            code = "\n".join(code_lines)
+            for tok in forbidden:
+                self.assertNotIn(tok, code, f"forbidden token {tok!r} found in {rel}")
+
+    def test_report_finds_active_and_rotated_prev_traces(self):
+        with tempfile.TemporaryDirectory() as td:
+            local = Path(td)
+            (local / "AutoLaunch" / "T").mkdir(parents=True)
+            (local / "AutoLaunch" / "G9_DONE.TXT").write_text("G_DONE\n")
+            (local / "AutoLaunch" / "T" / "M2BenchTrace.txt").write_text("261223 12:00:01 line-new\n")
+            (local / "AutoLaunch" / "T" / "M2BenchTrace.txt.prev").write_text("261223 12:00:00 line-prev\n")
+            orig_state = vp2plug.STATE
+            state_path = local / "state.json"
+            state_path.write_text(json.dumps({"folders": [], "pending": None}))
+            vp2plug.STATE = state_path
+            try:
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    vp2plug.report(local)
+                out = buf.getvalue()
+                self.assertIn("M2BenchTrace.txt", out)
+                self.assertIn("M2BenchTrace.txt.prev", out)
+                self.assertIn("line-new", out)
+                self.assertIn("line-prev", out)
+            finally:
+                vp2plug.STATE = orig_state
+
+
+def _verify_png_bytes(tc, data, expected_w, expected_h):
+    tc.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+    pos = 8
+    ihdr = None
+    idat = bytearray()
+    seen_iend = False
+    while pos < len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        ctype = data[pos + 4:pos + 8]
+        chunk = data[pos + 8:pos + 8 + length]
+        crc_got = struct.unpack(">I", data[pos + 8 + length:pos + 12 + length])[0]
+        crc_want = zlib.crc32(ctype + chunk) & 0xFFFFFFFF
+        tc.assertEqual(crc_got, crc_want, f"bad CRC in chunk {ctype!r}")
+        if ctype == b"IHDR":
+            ihdr = struct.unpack(">IIBBBBB", chunk)
+        elif ctype == b"IDAT":
+            idat.extend(chunk)
+        elif ctype == b"IEND":
+            seen_iend = True
+        pos += 12 + length
+    tc.assertTrue(seen_iend)
+    tc.assertIsNotNone(ihdr)
+    tc.assertEqual(ihdr[:2], (expected_w, expected_h))
+    raw = zlib.decompress(bytes(idat))
+    tc.assertEqual(len(raw), (1 + expected_w * 3) * expected_h)
+
+
+class PluginKitRuntimeTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("mcs") and shutil.which("mono") and vp2plug.REFS.exists(),
+                         "mcs, mono, or refs not available")
+    def test_plugintrace_isolation_rotation_guards_and_png_builder(self):
+        harness = r'''
+using System;
+using System.IO;
+using System.Threading;
+using Continental.GUI;
+using PluginKit;
+using M2Bench;
+
+public class Harness
+{
+    public static int Main(string[] args)
+    {
+        string dataDir = args[0];
+        string stickDir = args[1];
+        string missingDir = args[2];
+        string outDir = args[3];
+
+        // 1. Isolation: Hello 0.2, Hello 0.3.0, and M2Bench write distinct trace files
+        PluginTrace t02 = new PluginTrace("Hello", null, 200, dataDir, missingDir);
+        PluginTrace t03 = new PluginTrace("Hello", "v0_3_0", 200, dataDir, missingDir);
+        PluginTrace tm2 = new PluginTrace("M2Bench", null, 200, dataDir, stickDir);
+
+        if (t02.FileName != "HelloTrace.txt") return 10;
+        if (t03.FileName != "Hello_v0_3_0Trace.txt") return 11;
+        if (tm2.FileName != "M2BenchTrace.txt") return 12;
+
+        t02.Write("from-02");
+        t03.Write("from-03");
+
+        // Missing stick dir must NOT be created
+        if (Directory.Exists(missingDir)) return 13;
+
+        // 2. Rotation: write 30 lines (~35 bytes each -> > 1000 bytes) with 200-byte limit
+        for (int i = 0; i < 30; i++)
+        {
+            tm2.Write("bench-line-" + i.ToString("00") + "-payload");
+        }
+
+        // Unwritable/missing data dir must never throw
+        PluginTrace tbad = new PluginTrace("../bad.name", "1.2", 128, missingDir, missingDir);
+        tbad.Write("should-not-throw");
+        tbad.Fail("null-ex", null);
+
+        // 3. Exception guards: paint, events, WinForms timer, threading timer, background thread
+        PluginTrace tg = new PluginTrace("GuardTest", null, 16384, dataDir, missingDir);
+        SafePlugin.GuardPaint(tg, "paint-ex", (GraphicsContext)null, new SafePaintAction(ThrowPaint));
+        SafePlugin.GuardPaint(tg, "paint-act", new SafeAction(ThrowAction));
+
+        EventHandler ev = SafePlugin.GuardEvent(tg, "btn-click", new EventHandler(ThrowEvent));
+        ev(null, EventArgs.Empty);
+        SafePlugin.GuardEvent(tg, "inline-evt", new SafeAction(ThrowAction));
+
+        EventHandler wfTick = SafePlugin.GuardTimer(tg, "wf-timer", new EventHandler(ThrowEvent));
+        wfTick(null, EventArgs.Empty);
+        TimerCallback thTick = SafePlugin.GuardTimer(tg, "th-timer", new TimerCallback(ThrowTimer));
+        thTick(null);
+        SafePlugin.GuardTimer(tg, "inline-timer", new SafeAction(ThrowAction));
+
+        Thread bg = SafePlugin.RunSafeThread(tg, "bg-thread", new ThreadStart(ThrowAction));
+        if (bg == null) return 20;
+        if (!bg.Join(5000)) return 21;
+
+        Thread bg2 = SafePlugin.RunSafeThread(tg, "bg-state", new SafeStateAction(ThrowState), "ctx");
+        if (bg2 == null) return 22;
+        if (!bg2.Join(5000)) return 23;
+
+        // 4. Synthetic PNG builder verification (FileStream: CF 3.5 lacks File.WriteAllBytes)
+        WriteBytes(Path.Combine(outDir, "p64.png"), SyntheticImages.BuildRgbPng(64, 64));
+        WriteBytes(Path.Combine(outDir, "p190.png"), SyntheticImages.BuildRgbPng(190, 160));
+        return 0;
+    }
+
+    private static void WriteBytes(string path, byte[] data)
+    {
+        using (FileStream fs = new FileStream(path, FileMode.Create, FileAccess.Write))
+        {
+            fs.Write(data, 0, data.Length);
+        }
+    }
+
+    private static void ThrowPaint(GraphicsContext gfx) { throw new InvalidOperationException("paint boom"); }
+    private static void ThrowAction() { throw new ApplicationException("action boom"); }
+    private static void ThrowEvent(object s, EventArgs e) { throw new ArgumentException("event boom"); }
+    private static void ThrowTimer(object state) { throw new InvalidOperationException("timer boom"); }
+    private static void ThrowState(object state) { throw new InvalidOperationException("state boom " + state); }
+}
+'''
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            data_dir = tdp / "data"
+            stick_dir = tdp / "stick"
+            missing_dir = tdp / "missing_stick"
+            out_dir = tdp / "out"
+            mono_refs = tdp / "refs"
+            for d in (data_dir, stick_dir, out_dir, mono_refs):
+                d.mkdir()
+            # Copy non-mscorlib/System CF assemblies by short name so desktop Mono uses its own mscorlib/System
+            ref_map = {
+                "GAC_SYSTEM.DRAWING_V3_5_0_0_CNEUTRAL_1.DLL": "System.Drawing.dll",
+                "GAC_SYSTEM.WINDOWS.FORMS_V3_5_0_0_CNEUTRAL_1.DLL": "System.Windows.Forms.dll",
+                "GAC_MICROSOFT.WINDOWSCE.FORMS_V3_5_0_0_CNEUTRAL_1.DLL": "Microsoft.WindowsCE.Forms.dll",
+                "GAC_CONTINENTAL.CONFIGURATIONLIBRARY_V1_0_0_0_CNEUTRAL_1.DLL": "Continental.ConfigurationLibrary.dll",
+                "GAC_CONTINENTAL.GUI_V1_0_0_0_CNEUTRAL_1.DLL": "Continental.GUI.dll",
+                "UConnect.Utility.dll": "UConnect.Utility.dll",
+            }
+            for src_name, dst_name in ref_map.items():
+                shutil.copy2(vp2plug.REFS / src_name, mono_refs / dst_name)
+
+            harness_cs = tdp / "Harness.cs"
+            harness_exe = tdp / "Harness.exe"
+            harness_cs.write_text(harness)
+            refs = [f"-reference:{vp2plug.REFS / f}" for f in vp2plug.REF_FILES]
+            cmd = [
+                "mcs", "-langversion:ISO-2", "-noconfig", "-nostdlib+", "-target:exe", f"-out:{harness_exe}",
+            ] + refs + [
+                str(ROOT / "src" / "PluginKit" / "SafePlugin.cs"),
+                str(ROOT / "src" / "M2Bench" / "M2BenchApp.cs"),
+                str(harness_cs),
+            ]
+            c = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(c.returncode, 0, f"mcs harness failed:\n{c.stdout}\n{c.stderr}")
+
+            env = dict(os.environ)
+            env["MONO_PATH"] = str(mono_refs)
+            r = subprocess.run(["mono", str(harness_exe), str(data_dir), str(stick_dir), str(missing_dir), str(out_dir)],
+                               capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, f"mono harness failed (rc={r.returncode}):\n{r.stdout}\n{r.stderr}")
+
+            # Isolation checks
+            self.assertIn("from-02", (data_dir / "HelloTrace.txt").read_text())
+            self.assertNotIn("from-03", (data_dir / "HelloTrace.txt").read_text())
+            self.assertIn("from-03", (data_dir / "Hello_v0_3_0Trace.txt").read_text())
+            self.assertNotIn("from-02", (data_dir / "Hello_v0_3_0Trace.txt").read_text())
+            self.assertFalse(missing_dir.exists())
+
+            # Rotation checks on both data_dir and stick_dir
+            for base in (data_dir, stick_dir):
+                cur = base / "M2BenchTrace.txt"
+                prev = base / "M2BenchTrace.txt.prev"
+                self.assertTrue(cur.exists(), f"missing {cur}")
+                self.assertTrue(prev.exists(), f"missing {prev}")
+                self.assertLessEqual(cur.stat().st_size, 200)
+                self.assertLessEqual(prev.stat().st_size, 200)
+                cur_text = cur.read_text()
+                prev_text = prev.read_text()
+                self.assertIn("bench-line-29-payload", cur_text)
+                self.assertNotIn("bench-line-00-payload", prev_text)
+                self.assertIn("bench-line-", prev_text)
+
+            # Guard checks: every throwing callback was caught and traced
+            guard_text = (data_dir / "GuardTestTrace.txt").read_text()
+            for tag in ("paint-ex", "paint-act", "btn-click", "inline-evt",
+                        "wf-timer", "th-timer", "inline-timer", "bg-thread", "bg-state"):
+                self.assertIn(f"EXC {tag}:", guard_text)
+
+            # Synthetic PNG checks
+            _verify_png_bytes(self, (out_dir / "p64.png").read_bytes(), 64, 64)
+            _verify_png_bytes(self, (out_dir / "p190.png").read_bytes(), 190, 160)
 
 
 if __name__ == "__main__":

@@ -35,10 +35,14 @@ If another doc disagrees with this section, this section wins. Labels used from 
 
 - Apps draw through the factory HMI and only while focused, so no passive overlay on Radio or Media.
 - AppManager offers up to five APPS shortcuts and has no signature check at launch. A standalone EXE is a credible later route.
-- Radio, media, audio, phone and TTS libraries contain real-looking backends. Radio and media have no shipped callers.
-- LIVE should contact `192.168.1.1:80` at boot, with no account needed.
-- The bootloader has a `BL_FallbackEval` → `BM_SWL` code path.
+- WinCE 6.0 OS code-signing / Trust Model (`CertMod.dll`/`LVMod.dll`/`RequireCertMod`) is absent from `image_0019.bin` (`ceconfig.h`, `boot.hv`, `default.hv`, `nk.exe`); `devauthkey.dat`/`devauthsig.dat` are all zeros ([43](43-wince-xip-hives-and-boot-configuration.md)). Still unverified on the live unit.
+- Bluetooth CSR H4 UART warm baud is `3,250,000 bps` (`3.25 Mbps`, `coldbaud=115200`, `MapSCOOverPCM=1`) on `COM3:` in `mainos/default.hv`; `TcpWindowSize = 32768`; `HTTPD` is enabled (`Order 8`) while `TELNETD`/`FTPD` are disabled (`Flags=4`) ([43](43-wince-xip-hives-and-boot-configuration.md)). Real-car PCF throughput remains unmeasured.
+- `UConnectApp.MainView::ManageStatusBar(int h)` hides LIVE's `400×36` top bar when `h == 240` (`Y=0..239`) unless a popup is visible (the bar then takes `CurrentPopup.Visible`), and shows it when `h != 240` (`Y=36..239`) ([45](45-hmi-graphics-resource-file-and-live-host-internals.md)). Still confirm visually on the session-2 photo.
+- Radio, media, audio, phone and TTS libraries contain real-looking backends (`AMFM_SKD_API`, `ENTMEDIANATIVESDK`, `ENTAUDIOSDK_API`, SVOX `HS_TTSACCESSWRAPPER` with `CONNECTION_TYPE_NAV`). Radio and media have no shipped callers. `CVTOECODRIVESDK.DLL` (`ECO1:`) calls `ssw_VecAccAddEventNotification` (`ProdVehicleAccess` / `DCAN1:` CAN vehicle access), confirming `ECO1:` is CAN-backed; it also contains a CAN write path (`ssw_VehicleNetworkSendSignal`) ([46](46-native-subsystems-speech-dsp-mcu-and-syscfg.md)).
+- LIVE should contact `192.168.1.1:80` at boot, with no account needed; `SSW_SWLMEDIADETECTOR.DLL` proves `192.168.1.100:50001` is `SWLInfoServer` requesting an SMB share name (`SWL_SHARE`) for network flashing — directly backing Hard Rule #6 ([44](44-bootloaders-swl-recovery-and-autolauncher.md)).
+- The bootloader (`image_0001.bin`) `BL_FallbackEval` computes `FallbackLevel = nofBootFailure >> 1` into a 6×5 table (`0x802001e8`: `0–1 → STD`, `2–3 → SWL`, `4–5 → SWLB`, `6–7 → STD`, `8+ → SLEEP` + `BM_SWL`), and `DeleteFolder.exe` (`image_000b.bin`) only touches 7 `\MMC_Card\*` dirs, `\MMC_Card\Art\Cars`, and `DABAPPDEVICEDRIVER_DTC.DLL` (not `\Applications\`) ([44](44-bootloaders-swl-recovery-and-autolauncher.md)). Live recovery behaviour remains unproven — never rely on it.
 - `HMI1:` `0x11012` overrides images in RAM with no bounds checks: do not call.
+- All 21 `Continental.*` GAC assemblies (4,660 enum/constant definitions, full `WM_*` table `0x0600`–`0x0BA0`) and all 24 `\ResFiat\resource.file` font metrics are completely mapped ([45](45-hmi-graphics-resource-file-and-live-host-internals.md), [47](47-complete-gac-enum-and-wm-message-reference.md)).
 
 ### INFERRED (assumptions)
 
@@ -49,15 +53,15 @@ If another doc disagrees with this section, this section wins. Labels used from 
 
 ### UNKNOWN
 
-- HelloApp's visible area: did LIVE's top bar stay on screen?
+- HelloApp's actual visible area on the unit (statically `MainView::ManageStatusBar(240)` hides the 36 px top bar while no popup is visible; still confirm on the session-2 photo).
 - Back, Close, leaving with a bezel key and returning; focus after a call or the camera.
 - Whether our plugin loads again after a full ignition cycle.
 - Whether any removal script works on the unit.
-- Whether LIVE really contacts `192.168.1.1:80`; warm Bluetooth baud; PCF throughput. **No fps figure for map images is supported.**
+- Whether LIVE really contacts `192.168.1.1:80`; real-car PCF throughput & A2DP contention (warm Bluetooth UART baud is `3.25 Mbps` statically in `default.hv`, but live throughput is unmeasured). **No fps figure for map images is supported.**
 - Frame rate, image decode time and free memory.
 - Side effects of every radio/media call, and TTS from our plugin.
-- Whether the unit runs an unsigned EXE, and which APPS slots are free.
-- Bootloader recovery behaviour. **No recovery route is proven** if the unit stops booting before AutoLauncher starts.
+- Whether the unit runs an unsigned EXE in practice (WinCE `CertMod`/`LVMod` is absent statically in `image_0019.bin`, but unverified on the live unit), and which APPS slots are free.
+- Bootloader recovery behaviour on the live unit. **No recovery route is proven** if the unit stops booting before AutoLauncher starts.
 
 ### Owner decisions pending
 
@@ -91,16 +95,21 @@ If another doc disagrees with this section, this section wins. Labels used from 
 | **167.18 MB WinCE OS RAM window** (`0x81950000`–`0x8C07E000`) | `image_0019.bin` `ROMHDR` |
 | **Unified Native HMI (`HS_VP2HMI.DLL`, 5.22 MB, 917 FSM screens, `HMI1:`)** hosted in `HS_VP2HSSERVICES.EXE`, using **CAFE Graphics (`CafeGraphics565_8`)** over VPBE `OSDWIN0/1` & `eCLIB_server` (`ECS1:`) | `HS_VP2HMI.DLL`, `LAYERMANAGERPROXY.DLL`, `image_0019.bin` |
 | **Managed `Continental.GUI` proxies drawing through `HMI1:`** via `HS_CAFEGRAPHICSACCESSDLL.DLL` (`BeginDraw`…`FinishDraw`), focus via `HS_APPFOCUSMANAGERDLL.DLL`, resource access via `HS_RESOURCEACCESSDLL.DLL` (`0x11012`/`0x11013`) | PE imports/exports + ARM disassembly + `GAC_CONTINENTAL.GUI` metadata |
-| **`\ResFiat\resource.file` (33.18 MB) 5-section binary format:** 732+ bitmaps (`400×240` RGB565), 24 pre-rasterized fonts (matching `ContiFontTypes.Fonts`), 18 language tables, 17 skins, metadata | `tools/vp2_platform_audit.py resfile` + `HS_VP2HMI.DLL` `ResourceLoader`/`SS::` strings |
+| **`\ResFiat\resource.file` (33.18 MB) 5-section binary format:** 2,928 bitmaps (`400×240` RGB565 etc.), 24 pre-rasterized fonts (matching `ContiFontTypes.Fonts`), 18 language tables, 17 skins, metadata | `tools/vp2_platform_audit.py resfile` + `HS_VP2HMI.DLL` `ResourceLoader`/`SS::` strings |
 | **Giulietta 940 front-bezel key map (`front_cst_000E.xml`):** 11 active keys, slot 8 = `0x0E` (MORE/APPS) | `40101a0/FrontVersionMappings/front_cst_000E.xml` |
 | **AppManager (`CVTOAPPMANAGERDRV.DLL`):** 5 shortcuts max (`AppSCButton1..5`), `CreateProcessW` on `\Applications\<Name>\PROG\<Name>.exe`, RSA/SHA-1 checks only in `USBScan`/`OTAScan`/`PLAScan`, `dam_initThread` skips `.reg` import if `HKLM\Applications` exists, 28-entry serializer table & `AppLabel`/`AppSCLabel` binary format | ARM disassembly (`06-appmanager-reverse-engineering.md`) |
 | **PCF framing is RFC 1055 SLIP (`RASFP_Slip`), unit `192.168.1.2`, gateway `192.168.1.1`, route `/27`, HTTP proxy mode** | `CVTOPCFLINKSRV.DLL` (`0x100079a4`), `RegPCFDriverType1.REG`, `UConnect.Utility.dll` |
-| **Audio/Media/Radio uses K2L ACS/MOST FBlocks + Microsoft AutoMedia `MEDIACORE.DLL` + `ENTMEDIAAPP.DLL` + `HS_RADPICODE.DLL` (7.75 MB)** | PE imports + strings across `ENTMEDIAAPP`, `MEDIACORE`, `AMFM_SKD_API`, `HS_VP2HMI` |
+| **Audio/Media/Radio uses K2L ACS/MOST FBlocks + NXP Dirana (`RadioAppDeviceDriver`) + Microsoft AutoMedia `MEDIACORE.DLL` + `ENTMEDIAAPP.DLL` + 4 C64x+ DSP `ADE*` codecs** *(correction: `HS_RADPICODE.DLL` 7.75 MB has 1 export `GetStationNameForDynVocab` and is purely an RDS PI-code/SiriusXM ASR vocabulary table, not a radio/media engine)* | PE imports/exports + XIP disassembly across `ENTMEDIAAPP`, `MEDIACORE`, `RadioAppDeviceDriver`, `HS_RADPICODE`, `ADE*` ([50](50-hs-radpicode-hmi-internals-display-stack-and-secret-menus.md), [51](51-entertainment-audio-radio-media-and-dsp-codecs.md)) |
+| **WinCE 6.0 XIP LZX-16 compression + all 6 `MIKE` (`FSREGHIVE`) hives decompressed & parsed (100% of keys/values):** `COM3:` CSR H4 warm baud `3,250,000 bps` (`coldbaud=115200`, `MapSCOOverPCM=1`), OS `CertMod`/`LVMod` absent, 24 `ProcGroup` hosts, full `Order 1..8960` driver boot order (`HCD1=4096`, `ALA1=4280`, `BPM1=4865`, `SPC1=5120`, `PCF1/PCM1=8630/8631`, `DAM1=8640`), `HTTPD` on / `TELNETD`+`FTPD` off, `SwapOSDLayers=1`, `UseCafeFlush=1`, NAND `Part01=\NAND Flash` & `Part02=\SpeechSrc` | `image_0019.bin` (`kernel.dll` `0x3834c`), `image_000b.bin`, `boot.hv`/`default.hv`/`user.hv`, `ceconfig.h`, `initobj.dat`, `devauthkey.dat` ([43](43-wince-xip-hives-and-boot-configuration.md)) |
+| **SecBL `BL_FallbackEval` 6×5 table (`0x802001e8`, `nofBootFailure >> 1`), `DeleteFolder.exe` exact scope (7 `\MMC_Card\*` dirs + `Art\Cars` + `DABAPPDEVICEDRIVER_DTC.DLL`, does NOT delete `\Applications\`), `SSW_SWLMEDIADETECTOR.DLL` `192.168.1.100:50001` = `SWLInfoServer` (`SWL_SHARE`)** | ARM disassembly of `image_0001.bin`, `image_000b.bin` (`DeleteFolder.exe`), `SSW_SWLMEDIADETECTOR.DLL`, `SSW_AUTOLAUNCHER.DLL` ([44](44-bootloaders-swl-recovery-and-autolauncher.md)) |
+| **`HS_CAFEGRAPHICSACCESSDLL` (`0x11000`–`0x11009`) → `HS_VP2HMI` 17-entry `0x11000`–`0x11010` jump table (`0x10131420`, dispatch `0x10131404`), all 24 `resource.file` font metrics, and `UConnectApp.MainView::ManageStatusBar(240)` topbar visibility rule (`400×36`) + full managed host IL (`UConnectApp`, `UConnect.Utility`, `UConnect.Controls`, `UConnect.AudioService`, `PcfAuthCS`, `UpdateManager`)** | ARM disassembly + `\ResFiat\resource.file` binary decode + CLR IL disassembly ([45](45-hmi-graphics-resource-file-and-live-host-internals.md)) |
+| **All 9 native SDK backend DLLs audited (`CVTOECODRIVESDK` calls `ProdVehicleAccess`/`DCAN1:` CAN `ssw_VecAccAddEventNotification`; SVOX `HS_TTSACCESSWRAPPER` supports `CONNECTION_TYPE_NAV`), `HS_VP2SPC.DLL` (`SPC1:`), C64x+ DSP (`image_0008.bin`), Jingles MP3 bank (`image_0016.bin`), dual-MCU (`HC08` `0x0100/0117` + `78K0R` `0x8000/8017`), `SysCfgConfig` (504 `ERG_*` keys, 72 compact coding), and all 4,660 constants + complete API/P/Invoke surface across the 22 Continental-key GAC assemblies (21 `Continental.*` + `P2PMessageQueue`) (`WM_*` `0x0600`–`0x0BA0`)** | Native DLLs, firmware blobs, `SSW/SYSCFGCONFIG`, and CLR metadata across the 22 Continental-key GAC DLLs ([46](46-native-subsystems-speech-dsp-mcu-and-syscfg.md), [47](47-complete-gac-enum-and-wm-message-reference.md), [48](48-complete-firmware-and-binary-inventory.md), [54](54-live-plugins-and-complete-gac-api-reference.md)) |
+| **Complete static map of every remaining firmware binary & interoperability contracts:** all 27 fragment `install_script.txt` directives (48 variant scripts), `EBoot` (`image_0002.bin`), `TestOS` (`image_000a.bin`), `SWL OS` & 59 `\WINDOWS\*.EXE` binaries, SSW core (`SLS0:` PowerGraph, `RTP1:` PIC SPI2, `NOH0:`, `IDS1:`/`TSD1:`/`ILM1:`, `ERG1:` 4-store backing, K2L `ACS1:`/`K2LUGW`), all 21 `HS_*` bridges, `LCM::` 4 secret combos, VPBE/OSD/`ADV7180`/`entVideoAppCE` EGL RVC, TomTom NAV (`4010108`), `HTTPD` (TCP 80/443, anonymous `/` & `/Release`, `SSW_EMREGWEBEDITOR` ISAPI), `SMSC9500` USB-Ethernet (`160.48.199.99`), `ssw_DiagServer` (AUTOSAR UDS/PROXI, static only), all 8 shipped LIVE `PLUG_*` plugins, and consolidated byte-level `resource.file` / plugin-host / PCF / Giulietta 940 SysCfg contracts | Complete XIP + NAND + CAB + hive static analysis ([48](48-complete-firmware-and-binary-inventory.md)–[55](55-interoperability-formats-and-plugin-contract.md)) |
 
 ### 1.3 Confirmed by Offline Reproducible Tests (TEST)
-- `tools/tests/` (**75 Python unit tests**; re-run after the review on the dev box: 73 passed, 2 skipped, 0 failed): AutoLauncher script invariants, `vp2plug.py` build/state pipeline, `pcf_sim.py` SLIP/IPv4/TCP/HTTP/fault injection, `frame_budget.py`, `navlink_probe.py`, `vp2_platform_audit.py`.
-- `navlink/run_tests.sh`: **46 C# core tests (Mono)** + **24 Python simulator/HTTP tests** = 70/70 passed (Gemini's report; not re-run in the review).
-- `android/VP2Companion/`: **69 `:navlink` + 50 `:pcf` = 119 Kotlin JVM tests** + 33 min real-phone Doze survival + Pi RFCOMM bench tests (previously verified in S0.1–S0.4.1).
+- `tools/tests/` (**82 Python unit tests**, verified 2026-12-23: 80 passed, 2 optional Pillow tests skipped, 0 failed): AutoLauncher script invariants, `vp2plug.py` build/state/report pipeline (incl. `HelloApp 0.3.0` & `M2Bench` `PLUG_HelloM2Bench_v0_1_0` CF 3.5 Mono builds + runtime `SafePlugin`/`PluginTrace` harness), `pcf_sim.py` SLIP/IPv4/TCP/HTTP/fault injection, `frame_budget.py`, `navlink_probe.py`, `vp2_platform_audit.py`.
+- `navlink/run_tests.sh` (verified 2026-12-23): **46 C# core tests (Mono)** + **24 Python simulator/HTTP tests** = **70/70 passed**.
+- `android/VP2Companion/` (verified 2026-12-23 via Gradle `--offline --rerun-tasks`): **69 `:pcf` + 73 `:navlink` = 142/142 Kotlin JVM tests passed** + `:app:compileDebugKotlin` green (including 8 new `SleepClockTest` cases verifying `SystemClock::elapsedRealtime`/`elapsedRealtimeNanos` injection across deep sleep), plus prior 33 min real-phone Doze survival + Pi RFCOMM bench tests (S0.1–S0.4.1; new deep-sleep fix still needs locked-phone Pi rehearsal before M4).
 
 ---
 
@@ -122,19 +131,19 @@ If another doc disagrees with this section, this section wins. Labels used from 
 ### Missing / Unavailable Artifacts
 1. **Original `11.02.00.00` firmware package & LIVE `5.9.6` binaries:** Not publicly archived; Fiat server offline (historically irrelevant now that unit runs `12.00.24.01` + LIVE `5.18.2`).
 2. **Live unit `\Applications\*.reg` exports (`AppsRegSave_1/2.reg`, `AppsLUM.reg`, `AppMgrSettings.reg`, `WceloadRegSave.reg`) post-LIVE install:** Never read since LIVE 5.18.2 was installed; required to see exact factory bytes for `AppSWI`/`AppBIPID`/`ConflictingApps` and occupied `AppSCPosition` slots.
-3. **Decompressed XIP ROM files (`boot.hv`, `default.hv`, `user.hv`, `ceconfig.h`, `initobj.dat`):** Present inside `image_0019.bin` but compressed with WinCE `CECompress`; decompressing them offline would reveal `HKLM\Init`, `HKLM\Drivers\BuiltIn`, and warm Bluetooth UART `baud` statically.
+3. ~~**Decompressed XIP ROM files (`boot.hv`, `default.hv`, `user.hv`, `ceconfig.h`, `initobj.dat`):**~~ **RESOLVED OFFLINE (2026-12-23):** Decompressed via LZX-16 and parsed 100% of all 6 hives (`mainos` + `swlos`) plus `ceconfig.h`, `initobj.dat`, and `devauthkey.dat` — see [43-wince-xip-hives-and-boot-configuration.md](43-wince-xip-hives-and-boot-configuration.md).
 4. **Live `UConnectApp.exe` host logs (`snapshot_*.log`):** Never obtained because ignition-off does not trigger `SaveLog`.
 5. **13.x firmware binaries & vendor SDK headers/documentation:** Intentionally excluded (Hard Rule #2 / #7).
 
 ### Key Technical Unknowns
 1. **Does `UConnectApp.exe` (now installed) dial `192.168.1.1:80` over PCF after an ignition cycle?**
-2. **Bluetooth H4 UART warm `baud` rate and real-car PCF throughput** (idle vs. concurrent A2DP music).
+2. **Real-car PCF throughput** (idle vs. concurrent A2DP music). *(Warm BT H4 UART `baud` is now **STATIC**-proven as `3,250,000 bps` on `COM3:` in `mainos/default.hv`, doc [43](43-wince-xip-hives-and-boot-configuration.md), but actual end-to-end throughput on the car remains `UNKNOWN`.)*
 3. **Real CPU clock, free physical RAM, and 400×240 JPEG/PNG decode & draw frame rate** on the DRA44x.
-4. **Whether WinCE `CreateProcessW` enforces OS-level code signing** on unsigned `.exe` binaries under `\Applications\`.
-5. **Hardware-back (`ManageHardBack`), Close button, and post-ignition-cycle behavior** of `HelloApp 0.2`.
+4. **Live-unit verification of unsigned `.exe` execution under `\Applications\`.** *(OS-level `CertMod.dll`/`LVMod.dll`/`RequireCertMod` is now **STATIC**-proven absent/disabled in `image_0019.bin`, doc [43](43-wince-xip-hives-and-boot-configuration.md), but must still be verified on the live unit.)*
+5. **Hardware-back (`ManageHardBack`), Close button, actual visible area (topbar), and post-ignition-cycle behavior** of `HelloApp 0.2`. *(Topbar rule is **STATIC**-proven in `MainView::ManageStatusBar`, doc [45](45-hmi-graphics-resource-file-and-live-host-internals.md); live unit confirmation pending.)*
 6. **Whether `remove-hello2` / `vp2plug.py remove` succeeds cleanly on the live unit** (offline-tested only).
 7. **Effect of an active HFP voice call** on an open PCF SLIP session.
-8. **Exact target directory deleted by `DeleteFolder.exe`** during firmware re-flash (whether `PLUG_*` survives a re-flash).
+8. **Live-unit confirmation of whether `PLUG_*` survives a full firmware re-flash.** *(`DeleteFolder.exe` in `image_000b.bin` is now **STATIC**-proven to touch only `\MMC_Card\*` nav dirs and `DABAPPDEVICEDRIVER_DTC.DLL`, not `\Applications\`, doc [44](44-bootloaders-swl-recovery-and-autolauncher.md), though full SWL flash scripts are never tested per Hard Rule #2.)*
 
 ---
 
@@ -147,7 +156,7 @@ All live-device experiments require a fresh explicit owner go (Hard Rule #4) and
 
 | Priority | Experiment | Type & Risk | Value / Question Answered |
 |---:|---|---|---|
-| **1 (Offline)** | **Decompress `default.hv`, `boot.hv`, `ceconfig.h` from `image_0019.bin`** + disassemble `image_0001.bin` `BL_get_nofBootfailure` & `HS_VP2HMI.DLL` `RM::handleSDKEvent` | **Offline Static — ZERO risk** | Reveals exact `HKLM\Init` boot order, BT warm `baud` rate, LayerManager registry defaults, bootloader recovery threshold, and `ChangeImgRes` scope without touching the car. |
+| **1 (Offline — DONE 2026-12-23)** | ~~Decompress `default.hv`, `boot.hv`, `ceconfig.h` from `image_0019.bin` + disassemble `image_0001.bin` `BL_get_nofBootfailure` & `HS_VP2HMI.DLL` `RM::handleSDKEvent`~~ **Completed statically across the entire software stack** in [docs 43–55](43-wince-xip-hives-and-boot-configuration.md) | **Offline Static — ZERO risk** | Completed: 100% of WinCE hives, SecBL/EBoot/TestOS/SWLOS/dual-MCU/DSP/27 fragments, SSW core & K2L ACS, `HS_RADPICODE` + 21 `HS_*` bridges + secret combos + display/RVC, entertainment/DSP codecs, BT/PCF/iAP/`HTTPD`/`SMSC9500`, CAN/UDS (`ssw_DiagServer`, static only), all 8 LIVE plugins, the 22 Continental-key GAC assemblies + 4,660 constants, and byte-level `resource.file`/plugin-host/PCF/940 SysCfg contracts. |
 | **2 (Car — Read-Only)** | **M3: PCF Observe with LIVE 5.18.2 installed** (1 ignition cycle, phone in Observe mode — listen only, never writes) | **Passive BT — Minimal risk** | Confirms whether `UConnectApp.exe` now sends TCP SYN to `192.168.1.1:80` (blocking gate for NavLink M4). |
 | **3 (Car — Read-Only)** | **Read-only AutoLauncher stick copying `\Applications\*.reg` + `dir /s \Applications`** | **Read-only USB — Minimal risk** | Captures live post-LIVE AppManager registry schema, real `AppSWI`/`AppBIPID` bytes, and free `AppSCPosition` slots (`2..5`). |
 | **4 (Car — Own Plugin)** | **M1: First `vp2plug.py` cycle (`HelloApp 0.3` on `PluginKit`) + verify hardware Back & Close + optional cleanup of 0.1 leftovers (`remove-hello2`)** | **Write to `PLUG_Hello*` only — Low risk** | Validates the automated versioned build/install/readback/removal pipeline and verifies hardware Back & ignition-cycle survival. |

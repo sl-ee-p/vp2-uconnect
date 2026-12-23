@@ -56,6 +56,7 @@ class PcfObserver(
     private val acceptor: LinkAcceptor,
     private val sink: ObserveSink,
     private val limits: ObserveLimits = ObserveLimits(),
+    /** Monotonic ms clock for hold/listen limits; Android callers must inject `SystemClock::elapsedRealtime`. */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val wallClock: () -> Long = System::currentTimeMillis,
 ) {

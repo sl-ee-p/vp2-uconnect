@@ -11,8 +11,8 @@ android {
         // 29: owner phones run Android 11+ (API 30) and 16 (API 36); 29 keeps the emulator images usable.
         minSdk = 29
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.4.4"
+        versionCode = 10
+        versionName = "0.4.5"
     }
 
     buildTypes {

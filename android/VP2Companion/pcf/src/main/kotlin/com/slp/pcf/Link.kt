@@ -60,7 +60,7 @@ class PipeLink private constructor(
 
     override fun read(buf: ByteArray, timeoutMs: Int): Int {
         leftover?.let { return drain(it, buf) }
-        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+        val deadline = clock() + timeoutMs.coerceAtLeast(0)
         while (true) {
             // FIFO with non-decreasing delivery times (one writer per direction), so only the head matters.
             val head = rx.peek()
@@ -70,7 +70,7 @@ class PipeLink private constructor(
                 return drain(head.second, buf)
             }
             if (head == null && state.closed) return -1
-            if (System.nanoTime() >= deadline) return 0
+            if (clock() >= deadline) return 0
             Thread.sleep(1)
         }
     }
@@ -98,7 +98,11 @@ class PipeLink private constructor(
     val isClosed get() = state.closed
 
     companion object {
-        /** Two connected ends: `first` = unit side, `second` = phone side. Faults apply to what each end writes. */
+        /**
+         * Two connected ends: `first` = unit side, `second` = phone side. Faults apply to what each end writes.
+         * [clock] is a monotonic ms clock (Android callers must pass `SystemClock::elapsedRealtime`, since
+         * `System.nanoTime()` stops in deep sleep).
+         */
         fun pair(clock: () -> Long = { System.nanoTime() / 1_000_000 }): Pair<PipeLink, PipeLink> {
             val a2b = LinkedBlockingQueue<Pair<Long, ByteArray>>()
             val b2a = LinkedBlockingQueue<Pair<Long, ByteArray>>()
@@ -182,6 +186,7 @@ class PcfLinkService(
     private val acceptor: LinkAcceptor,
     val config: PcfConfig,
     val router: PcfRouter,
+    /** Monotonic ms clock; Android callers must inject `SystemClock::elapsedRealtime` (`nanoTime()` stops in Doze). */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val random: Random = Random.Default,
     private val tickMs: Int = 10,
@@ -222,7 +227,7 @@ class PcfLinkService(
 
     private fun loop() {
         val buf = ByteArray(4096)
-        var lastAcceptCheck = 0L
+        var lastAcceptCheck = Long.MIN_VALUE
         while (running) {
             try {
                 val cur = link
@@ -232,7 +237,7 @@ class PcfLinkService(
                     continue
                 }
                 val now = clock()
-                if (now - lastAcceptCheck >= 200) {
+                if (lastAcceptCheck == Long.MIN_VALUE || now - lastAcceptCheck >= 200) {
                     lastAcceptCheck = now
                     acceptor.accept(1)?.let { l -> synchronized(this) { endLink("replaced by a new link"); begin(l) }; continue }
                 }

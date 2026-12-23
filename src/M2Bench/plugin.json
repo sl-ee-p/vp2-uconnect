@@ -1,0 +1,13 @@
+{
+  "name": "HelloM2Bench",
+  "display_name": "M2Bench",
+  "version": "0.1.0",
+  "id": 990200,
+  "class": "M2Bench.M2BenchPlugin",
+  "menu_letter": "M",
+  "rgb": [32, 168, 208],
+  "pronunciation": ["M2Bench", "M2Bench"],
+  "icon_base": "M2Bench",
+  "sources": ["src/M2Bench/M2BenchApp.cs"],
+  "title": "M2a rendering, memory and input benchmark (read-only)"
+}

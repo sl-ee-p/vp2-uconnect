@@ -50,6 +50,60 @@ class TestVp2PlatformAudit(unittest.TestCase):
         self.assertEqual(regs[0]["va_base"], va_base)
         self.assertEqual(regs[0]["modules"], [("nk.exe", 4096)])
 
+    def test_parse_resource_fonts_synthetic(self):
+        # Section 3 (fonts) with 2 font entries: 4-byte count + 2*(id, rel_off) + 2*24-byte headers
+        rel0 = 4 + 2 * 8
+        rel1 = rel0 + 24
+        hdr0 = struct.pack("<IIIIII", 14, 256, 0x10, 0x18, 0, 0)
+        hdr1 = struct.pack("<IIIIII", 22, 300, 0x14, 0x18, 0, 0)
+        sec3 = struct.pack("<IIIII", 2, 0, rel0, 1, rel1) + hdr0 + hdr1
+        off3 = 8 + 8
+        blob = struct.pack("<IIII", 0x33, 1, 3, off3) + sec3
+        fonts = vpa.parse_resource_fonts(blob)
+        self.assertEqual(len(fonts), 2)
+        self.assertEqual(fonts[0]["height"], 14)
+        self.assertEqual(fonts[0]["num_glyphs"], 256)
+        self.assertEqual(fonts[1]["height"], 22)
+        self.assertEqual(fonts[1]["num_glyphs"], 300)
+
+    def test_parse_wince_hive_synthetic(self):
+        # Build a minimal valid WinCE MIKE ('EKIM') hive with HKLM\Test -> DWORD baud=3250000 + external SZ
+        buf = bytearray(0x1000)
+        buf[8:12] = b"EKIM"
+
+        def add_rec(rtype, rec_id, payload):
+            hdr = struct.pack("<III", (rtype << 28) | len(payload), 0, rec_id)
+            pad = (-len(payload)) & 3
+            buf.extend(hdr + payload + b"\x00" * pad)
+
+        # Root 0xB: 7 DWORD slots (0x1C bytes), slot[1]=HKCU -> key 0x11, slot[2]=HKLM -> key 0x10
+        add_rec(0xB, 0, struct.pack("<7I", 0, 0xC0000011, 0xC0000010, 0, 0, 0, 0))
+        # Key 0x10: "Test", first_val = 0xD0000020
+        kname = "Test".encode("utf-16le")
+        add_rec(0xC, 0x10, struct.pack("<IIII", 0, 0, 0xD0000020, 4) + kname)
+        add_rec(0xC, 0x11, struct.pack("<IIII", 0, 0, 0, 12) + "ControlPanel".encode("utf-16le"))
+        # Value 0x20: inline DWORD "baud" = 3250000, next_val = 0xD0000021
+        vname1 = "baud".encode("utf-16le")
+        add_rec(0xD, 0x20, struct.pack("<IHHH", 0xD0000021, 4, 4, 4) + vname1 + struct.pack("<I", 3250000))
+        # Value 0x21: external REG_SZ "dll" -> external record 0x30
+        vname2 = "dll".encode("utf-16le")
+        ext_val = "ssw_bthcsruart.dll\x00".encode("utf-16le")
+        add_rec(0xD, 0x21, struct.pack("<IHHH", 0, 1, len(ext_val), 3) + vname2 + struct.pack("<I", 0xE0000030))
+        # External payload record 0x30
+        add_rec(0xE, 0x30, ext_val)
+
+        res = vpa.parse_wince_hive(bytes(buf))
+        self.assertEqual(res["key_count"], 2)
+        self.assertEqual(res["value_count"], 2)
+        self.assertEqual(res["external_hits"], 1)
+        self.assertEqual(res["external_misses"], 0)
+        self.assertEqual(res["keys"][0], ("HKCU\\ControlPanel", []))
+        self.assertEqual(res["keys"][1][0], "HKLM\\Test")
+        self.assertEqual(
+            res["keys"][1][1],
+            [("baud", "REG_DWORD", 3250000), ("dll", "REG_SZ", "ssw_bthcsruart.dll")],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

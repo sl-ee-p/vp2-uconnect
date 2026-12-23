@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect (2026-12-22)
+# HANDOFF — VP2 Uconnect (2026-12-23)
 
 **Read first:** [docs/01-status.md](docs/01-status.md) (state, hard rules), [docs/24 §0](docs/24-evidence-and-unknowns.md) (what is
 seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-guide.md) (recipe).
@@ -6,9 +6,15 @@ seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-g
 ## Where we are
 
 - **HelloApp 0.2 runs on the unit** (`PROG\PLUG_Hello2`): tile, screen, touch. Record: [docs/03](docs/03-device-log.md).
-- **M1 off-car work is done:** `src/PluginKit/SafePlugin.cs`, HelloApp 0.3.0, `tools/vp2plug.py`, `remove-hello2`, tests. HelloApp 0.3.0 is
-  **not installed**.
-- **Docs 06–41 (Gemini, 2026-12-21)** are offline research. A review on 2026-12-22 corrected overstated claims and kept the findings.
+- **Off-car code (2026-12-23, Gemini; reviewed the same day): built and tested off-car only, nothing installed:**
+  - `src/PluginKit/SafePlugin.cs`: guards for paint, events, timers and threads (`GuardPaint`, `GuardEvent`, `GuardTimer`,
+    `RunSafeThread`); `PluginTrace` per plugin/version (`Hello_v0_3_0Trace.txt`, `M2BenchTrace.txt`), rotating to `.prev` at 16 KB.
+    Collection sticks now copy the `.prev` files too.
+  - HelloApp 0.3.0 on these guards; `src/M2Bench/` (`PLUG_HelloM2Bench_v0_1_0`, ID 990200): read-only M2a benchmark, ready for after M1/M3.
+  - VP2 Companion **0.4.5** (source only): `SystemClock.elapsedRealtime` for the PCF answering stack, NavLink and the throughput test.
+    Not built, installed or rehearsed. The Redmi keeps the rehearsed **0.4.4** for M3. **M4 itself is not started.**
+  - `tools/wince_xip_extract.py` (decompresses XIP files, LZX + E8 translation) and `vp2_platform_audit.py hive` (root names fixed).
+- **Docs 06–41 (2026-12-21, reviewed 2026-12-22) and docs 43–55 (Gemini, 2026-12-23, reviewed 2026-12-23)** are offline static research. 43–55 map the 12.00.24.01 + LIVE 5.18.2 stack: registry hives (reproducible with the tools above), bootloader and SWL, HMI and resource.file, native SDKs, drivers, BT/PCF/HTTPD, CAN/UDS (static only), the LIVE plugins and GAC APIs, and the plugin contract ([55](docs/55-interoperability-formats-and-plugin-contract.md)). The review re-derived the hives, bootloader table, DeleteFolder/SWL strings, resource.file counts and the top-bar IL; the rest of 46–54 was sampled. All **STATIC** until seen on the unit.
 - No device contact since HelloApp 0.2 and the owner's check.
 - **Public repo:** https://github.com/sl-ee-p/vp2-uconnect. History was rewritten before publishing: VIN and Bluetooth addresses redacted,
   `archive/15` (third-party forum posts) left out. **Before every push, check new stick listings and logs for the VIN and MACs.**
@@ -24,7 +30,8 @@ seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-g
 | Graphics | Draw in one persistent widget; never cache changing images (no single-image eviction); cache is flushed on focus loss | STATIC | [33](docs/33-graphics-and-multimedia-performance.md), [41](docs/41-ui-performance-and-rendering-constraints.md) |
 | PCF | LIVE should poll `192.168.1.1:80` from boot; polling only, no push | STATIC; unseen on the car | [28](docs/28-phone-integration-findings.md), [32](docs/32-pcf-protocol-deep-analysis.md) |
 | APPS shortcut (standalone EXE) | Credible later route. Needs a live `.reg` readback, unsigned-EXE proof, two-layer rollback (live HKLM + `.reg`) and a Rule #5 change | STATIC | [06](docs/06-appmanager-reverse-engineering.md), [25](docs/25-standalone-app-implementation-spec.md), [30](docs/30-appmanager-complete-reference.md) |
-| Recovery | Bootloader fallback exists in code only. **Do not rely on it** | STATIC, behaviour UNKNOWN | [35](docs/35-failure-isolation-and-recovery.md) |
+| Recovery | Bootloader fallback (`BL_FallbackEval` 6×5 table) and `DeleteFolder.exe` scope decoded in code only. **Do not rely on it** | STATIC, behaviour UNKNOWN | [35](docs/35-failure-isolation-and-recovery.md), [44](docs/44-bootloaders-swl-recovery-and-autolauncher.md) |
+| Full static software map | CSR BT warm baud `3.25 Mbps`, OS `CertMod`/`LVMod` absent (unsigned EXE likely runs: INFERRED), `HTTPD` on TCP 80/443 (`/`=`\windows\`), `MainView` hides the 36 px top bar when `h == 240` and no popup is visible, `ECO1:` reads **and can send** CAN signals (`ProdVehicleAccess`/`DCAN1:`), `HS_RADPICODE` is an RDS ASR lookup table, dual-MCU (`HC08`+`78K0R`), all 8 LIVE plugins and the 22 Continental-key GAC assemblies mapped, plus byte-level `resource.file`/plugin-host/PCF/940 SysCfg contracts | STATIC; unverified on the unit | [43](docs/43-wince-xip-hives-and-boot-configuration.md)–[55](docs/55-interoperability-formats-and-plugin-contract.md) |
 | Forbidden call | `HMI1:` `0x11012` (`hs_changeImgResource`): no bounds checks in the factory HMI | STATIC | [31](docs/31-hmi-extension-point-catalogue.md) |
 
 ## Next milestone: finish M1 on the car, with M3 on the same ignition cycle
@@ -41,13 +48,12 @@ off-car preparation that needs no stick is done. **Open:** goes A–D. Whether H
 
 ## After that
 
-- **M2a — rendering:** draw and decode times, free memory, knob and hard keys, focus loss and return.
+- **M2a — rendering:** read-only benchmark plugin (`src/M2Bench/`, `PLUG_HelloM2Bench_v0_1_0`) built and verified off-car; ready after M1/M3 to measure draw and decode times, free memory, knob and hard keys, focus loss and return on the unit.
 - **M2b — factory services:** parked, one API at a time, simplest first.
-- **Before M2 (code, not started):**
-  - `SafePlugin` guards lifecycle overrides only. Add guards for paint, clicks, timers and threads.
-  - `PluginTrace` stops for good once its file reaches 16 KB, and 0.2 and 0.3 share `HelloTrace.txt`. M2 results need their own file.
-- **Before M4 (code, not started):** the answering PCF stack and NavLink engine also use `System.nanoTime()`, which stops while the phone sleeps.
-  Check their timeouts on a locked phone (same defect as Observe 0.4.3, docs/42 §10).
+- **Before M2 (code — DONE off-car 2026-12-23, untested on unit):**
+  - `SafePlugin` now guards paint, clicks/events, timers, and threads (`GuardPaint`, `GuardEvent`, `GuardTimer`, `RunSafeThread`).
+  - `PluginTrace` now rotates on size limit (`.prev`), isolates files per plugin/version (`Hello_v0_3_0Trace.txt`, `M2BenchTrace.txt`), and is collected by `vp2plug.py report`.
+- **Before M4 (code — DONE off-car 2026-12-23, untested on locked phone/Pi/car):** answering PCF stack (`:pcf`), NavLink engine (`:navlink`), and `:app` (`CompanionApp`, `BluetoothLink`, `OsmAndConnector`) now use injectable elapsed-realtime clocks (`SystemClock::elapsedRealtime` / `elapsedRealtimeNanos`) instead of `System.nanoTime()`, backed by 8 new `SleepClockTest` JVM tests. Still rehearse on locked phone against Pi before M4 car test.
 - **M4 — navigation on the dash:** guarded phone answer mode (only `192.168.1.1:80`, Pi rehearsal first), then a throughput test, then the
   NavLink plugin. Voice over phone A2DP is probably silent while listening to FM; factory TTS is the candidate fix.
 - **Rule questions for the owner:** Rule #1 (motion state, `ECO1:`, `Proxi`/`Powernet*`, VIN) and Rule #5 (folder names other than
@@ -56,6 +62,5 @@ off-car preparation that needs no stick is done. **Open:** goes A–D. Whether H
 
 ## Not verified
 
-- On the unit: `vp2plug.py`, HelloApp 0.3.0 and every removal script. The full list is in [docs/24 §0](docs/24-evidence-and-unknowns.md).
-- In the review: the Python tests were re-run (75 run, 2 skipped, 0 failed). NavLink (70/70) and Android tests were **not** re-run. Gemini's
-  disassembly was spot-checked, not repeated.
+- On the unit: `vp2plug.py`, HelloApp 0.3.0, `M2Bench` (`PLUG_HelloM2Bench_v0_1_0`), the deep-sleep clock fix in `VP2Companion` (needs locked-phone Pi rehearsal + car test), and every removal script. The full list is in [docs/24 §0](docs/24-evidence-and-unknowns.md).
+- Verified off-car (2026-12-23): `tools/tests/` (82 run: 80 passed, 2 optional Pillow tests skipped, 0 failed), `navlink/run_tests.sh` (46 C# + 24 Python = 70/70 passed), `android/VP2Companion/` Gradle (`:pcf` 69/69 + `:navlink` 73/73 = 142/142 passed, `:app:compileDebugKotlin` green), and independent binary/hive/IL audit of `docs/43–55`.

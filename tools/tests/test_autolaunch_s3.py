@@ -88,6 +88,16 @@ class Logs(unittest.TestCase):
                 self.assertTrue(target.startswith(al.G), target)
 
 
+class Collect(unittest.TestCase):
+    def test_collects_rotated_traces_read_only(self):
+        ls = al.collect_lines("Z")
+        self.assertTrue(any(l.startswith("copy") and "*Trace.txt.prev" in l for l in ls))
+        for l in ls:
+            self.assertNotRegex(l, r"(?i)^(md|del|rd|move|ren)\b")
+            if l.lower().startswith("copy"):
+                self.assertTrue(l.split('" "')[1].startswith(al.COLLECT), l)
+
+
 class Install3(unittest.TestCase):
     def test_only_deletion_is_old_bin_and_guards_first(self):
         ls = lines(al.INSTALL3_CMD)

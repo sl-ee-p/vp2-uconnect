@@ -10,7 +10,11 @@ import com.slp.pcf.TcpLinkAcceptor
 import com.slp.pcf.VirtualVp2
 import com.slp.pcf.Vp2Config
 
-/** Monotonic millisecond clock (never wall time; docs/20 design rule 1). */
+/**
+ * Monotonic millisecond clock (never wall time; docs/20 design rule 1).
+ * [SYSTEM] uses `System.nanoTime()` for pure-JVM tests; on Android `nanoTime()` freezes in deep sleep (docs/42 §10),
+ * so `:app` must inject `MonoClock(SystemClock::elapsedRealtime)`.
+ */
 fun interface MonoClock {
     fun nowMs(): Long
 
@@ -53,7 +57,12 @@ data class ConnectionSnapshot(
  * (endpoint, provider, [pollLock], Diagnostics). Transport threads call [handler] while holding their own locks, so
  * the handler must never take this object's monitor; poll bookkeeping uses the leaf [pollLock] instead.
  */
-class ConnectionManager(private val endpoint: NavLinkEndpoint, private val clock: MonoClock, private val diag: Diagnostics) {
+class ConnectionManager(
+    private val endpoint: NavLinkEndpoint,
+    private val clock: MonoClock,
+    private val diag: Diagnostics,
+    private val nanoClock: () -> Long = System::nanoTime,
+) {
     @Volatile var transport: PhoneTransport = SimulatorTransport()
         private set
 
@@ -68,10 +77,10 @@ class ConnectionManager(private val endpoint: NavLinkEndpoint, private val clock
     private val backoff = longArrayOf(1000, 2000, 5000, 10000)
 
     private val handler = RequestHandler { pq ->
-        val t0 = System.nanoTime()
+        val t0 = nanoClock()
         val now = clock.nowMs()
         val reply = endpoint.handle(pq, now)
-        lastHandlingUs = (System.nanoTime() - t0) / 1000
+        lastHandlingUs = ((nanoClock() - t0) / 1000).coerceAtLeast(0L)
         synchronized(pollLock) {
             lastPollAt = now
             pollTimes.addLast(now)
@@ -117,7 +126,9 @@ class ConnectionManager(private val endpoint: NavLinkEndpoint, private val clock
     fun snapshot(now: Long): ConnectionSnapshot {
         val t = transport
         val st = t.status
-        val (last, polls) = synchronized(pollLock) { lastPollAt to pollTimes.size }
+        val (last, polls) = synchronized(pollLock) {
+            lastPollAt to pollTimes.count { now - it in 0..60_000 }
+        }
         return ConnectionSnapshot(
             t.kind, st,
             last >= 0 && now - last <= 5000,
@@ -157,9 +168,10 @@ class CompanionEngine(
     val provider: NavigationProvider,
     val clock: MonoClock = MonoClock.SYSTEM,
     val endpoint: NavLinkEndpoint = NavLinkEndpoint(provider, nowMs = clock.nowMs()),
+    private val nanoClock: () -> Long = System::nanoTime,
 ) {
     val diagnostics = Diagnostics()
-    val connection = ConnectionManager(endpoint, clock, diagnostics)
+    val connection = ConnectionManager(endpoint, clock, diagnostics, nanoClock)
     val faults = FaultSettings()
 
     var unit: VirtualUnit? = null

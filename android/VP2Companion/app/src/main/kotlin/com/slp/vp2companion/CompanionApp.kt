@@ -9,10 +9,12 @@ import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import com.slp.navlink.CompanionEngine
 import com.slp.navlink.MockRouteProvider
+import com.slp.navlink.MonoClock
 import com.slp.navlink.OsmAndProvider
 import com.slp.navlink.SwitchableProvider
 import com.slp.navlink.TransportKind
@@ -52,7 +54,13 @@ class CompanionApp : Application() {
         provider = MockRouteProvider(speedup = 1.0)
         osmand = OsmAndProvider(minuteOfDay = { LocalTime.now().let { it.hour * 60 + it.minute } })
         source = SwitchableProvider(provider)
-        engine = CompanionEngine(source)
+        // elapsedRealtime, not nanoTime: nanoTime stops in deep sleep (docs/42 §10), freezing PCF/TCP
+        // timeouts, OsmAnd staleness, and NavLink frame age on a locked phone.
+        engine = CompanionEngine(
+            source,
+            clock = MonoClock(SystemClock::elapsedRealtime),
+            nanoClock = SystemClock::elapsedRealtimeNanos,
+        )
         osmandConnector = OsmAndConnector(this, osmand, engine.clock, engine.diagnostics)
         osmandConnector.discover()
         val prefs = getSharedPreferences("companion", MODE_PRIVATE)
@@ -139,7 +147,7 @@ class CompanionApp : Application() {
     private fun stopServiceWhenSettled() {
         main.removeCallbacks(deferredStop)
         // Bounded: after 10 s (Android's own startForeground deadline) stop regardless.
-        val waiting = CompanionService.startPending && android.os.SystemClock.elapsedRealtime() - CompanionService.startRequestedAt < 10_000
+        val waiting = CompanionService.startPending && SystemClock.elapsedRealtime() - CompanionService.startRequestedAt < 10_000
         if (waiting) main.postDelayed(deferredStop, 200) else CompanionService.stop(this)
     }
 
@@ -154,7 +162,7 @@ class CompanionApp : Application() {
     fun throughputTest(on: Boolean) {
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter
         if (on && throughput == null && adapter != null && hasBluetoothPermission()) {
-            throughput = RfcommThroughputServer(adapter) { engine.diagnostics.log(engine.clock.nowMs(), it); Log.i("VP2T", it) }.also {
+            throughput = RfcommThroughputServer(adapter, clock = SystemClock::elapsedRealtime) { engine.diagnostics.log(engine.clock.nowMs(), it); Log.i("VP2T", it) }.also {
                 try { it.start() } catch (e: Exception) { engine.diagnostics.log(engine.clock.nowMs(), "rfcomm test: ${e.message}"); throughput = null }
             }
         } else if (!on) { throughput?.stop(); throughput = null }
@@ -188,7 +196,7 @@ class CompanionApp : Application() {
                     // elapsedRealtime, not nanoTime: nanoTime stops in deep sleep, so a dozing phone held a link past
                     // its limit (docs/42 rehearsal 1). The wake lock keeps the limits on time; it expires by itself.
                     val o = PcfObserver(BluetoothLinkAcceptor(adapter), BoundedFileSink(observeLog), limits,
-                        clock = android.os.SystemClock::elapsedRealtime)
+                        clock = SystemClock::elapsedRealtime)
                     val awake = getSystemService(PowerManager::class.java)
                         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vp2companion:observe")
                         .apply { setReferenceCounted(false); acquire(limits.maxListenMs + 30_000) }

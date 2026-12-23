@@ -410,7 +410,9 @@ def collect_lines(tag):
     """Read-only: copy every plugin trace and the PROG listing to the stick (T\\)."""
     return [f'dir /s "{PROG}" > "{COLLECT}\\{tag}_PROG_S.TXT"',
             f'dir "{DATA}" > "{COLLECT}\\{tag}_DATA.TXT"',
-            f'copy "{DATA}\\*Trace.txt" "{COLLECT}" > "{COLLECT}\\{tag}_COPY_TRACE.TXT"']
+            f'copy "{DATA}\\*Trace.txt" "{COLLECT}" > "{COLLECT}\\{tag}_COPY_TRACE.TXT"',
+            # PluginTrace rotates a full file to <name>Trace.txt.prev; "File not found" is harmless here.
+            f'copy "{DATA}\\*Trace.txt.prev" "{COLLECT}" > "{COLLECT}\\{tag}_COPY_PREV.TXT"']
 
 
 def plugin_install_cmd(folder, files, retire_bins=()):
