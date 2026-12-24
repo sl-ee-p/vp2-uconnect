@@ -10,7 +10,6 @@
 using System;
 using System.IO;
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using NavLink.Core;
 
@@ -81,64 +80,26 @@ namespace Vp2Nav
             return b.ToString();
         }
 
-        /** One GET on a new connection, bounded by the client's request timeout (2.5 s). */
+        /** One GET on a new connection (PcfHttp), bounded by the client's request timeout (2.5 s). */
         static void Execute(NavLinkClient client, int t0, Request r)
         {
             int start = Environment.TickCount;
-            Socket s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            try
-            {
-                s.Connect(PHONE);
-                s.Send(Encoding.ASCII.GetBytes("GET " + r.PathAndQuery + " HTTP/1.0\r\nHost: 192.168.1.1\r\nConnection: close\r\n\r\n"));
-                MemoryStream got = new MemoryStream();
-                byte[] buf = new byte[2048];
-                bool closed = false;
-                while (Environment.TickCount - start < 2500 && got.Length <= Limits.MaxBodyBytes + 1024)
-                {
-                    if (!s.Poll(100 * 1000, SelectMode.SelectRead)) continue;
-                    int n = s.Receive(buf, 0, buf.Length, SocketFlags.None);
-                    if (n <= 0) { closed = true; break; }
-                    got.Write(buf, 0, n);
-                }
-                int ms = Environment.TickCount - start;
-                byte[] all = got.ToArray();
-                int he = HeaderEnd(all);
-                int status = -1;
-                if (he > 0)
-                {
-                    string line = Encoding.ASCII.GetString(all, 0, he).Split('\r')[0];
-                    string[] parts = line.Split(' ');
-                    if (parts.Length >= 2) try { status = int.Parse(parts[1]); } catch (FormatException) { }
-                }
-                long now = Environment.TickCount - t0;
-                if (!closed || status < 0)
-                {
-                    statusCount[0]++;
-                    client.OnTransportError(r.Id, now, closed ? "bad response" : "timeout");
-                    Log("REQ " + r.PathAndQuery + " transport " + (closed ? "bad response" : "timeout") + " " + ms + "ms");
-                    return;
-                }
-                byte[] body = new byte[all.Length - he - 4];
-                Array.Copy(all, he + 4, body, 0, body.Length);
-                nReq++; sumMs += ms; if (ms > maxMs) maxMs = ms; if (ms < minMs) minMs = ms;
-                if (status / 100 < statusCount.Length) statusCount[status / 100]++;
-                if (r.IsHello || status != 200) Log("REQ " + r.PathAndQuery + " -> " + status + " " + ms + "ms " + Encoding.UTF8.GetString(body, 0, Math.Min(body.Length, 200)));
-                client.OnResponse(r.Id, now, status, body);
-            }
-            catch (SocketException e)
+            int status;
+            byte[] body;
+            string err = PcfHttp.Get(PHONE, r.PathAndQuery, 2500, Limits.MaxBodyBytes, out status, out body);
+            int ms = Environment.TickCount - start;
+            long now = Environment.TickCount - t0;
+            if (err != null)
             {
                 statusCount[0]++;
-                Log("REQ " + r.PathAndQuery + " SocketException " + e.ErrorCode + " after " + (Environment.TickCount - start) + "ms");
-                client.OnTransportError(r.Id, Environment.TickCount - t0, "socket " + e.ErrorCode);
+                client.OnTransportError(r.Id, now, err);
+                Log("REQ " + r.PathAndQuery + " transport " + err + " " + ms + "ms");
+                return;
             }
-            finally { s.Close(); }
-        }
-
-        static int HeaderEnd(byte[] a)
-        {
-            for (int i = 0; i + 3 < a.Length; i++)
-                if (a[i] == 13 && a[i + 1] == 10 && a[i + 2] == 13 && a[i + 3] == 10) return i;
-            return -1;
+            nReq++; sumMs += ms; if (ms > maxMs) maxMs = ms; if (ms < minMs) minMs = ms;
+            if (status / 100 < statusCount.Length) statusCount[status / 100]++;
+            if (r.IsHello || status != 200) Log("REQ " + r.PathAndQuery + " -> " + status + " " + ms + "ms " + Encoding.UTF8.GetString(body, 0, Math.Min(body.Length, 200)));
+            client.OnResponse(r.Id, now, status, body);
         }
     }
 }

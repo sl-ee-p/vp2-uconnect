@@ -1,0 +1,16 @@
+{
+  "name": "HelloNav",
+  "display_name": "NavLink",
+  "version": "0.1.1",
+  "id": 990300,
+  "class": "HelloNav.HelloNavPlugin",
+  "menu_letter": "N",
+  "rgb": [0, 150, 90],
+  "pronunciation": ["NavLink", "NavLink"],
+  "icon_base": "HelloNav",
+  "sources": ["src/HelloNav/HelloNavApp.cs", "src/NavProbe/PcfHttp.cs",
+              "navlink/core/Display.cs", "navlink/core/Json.cs", "navlink/core/Layout.cs",
+              "navlink/core/Maneuvers.cs", "navlink/core/Messages.cs", "navlink/core/NavLinkClient.cs"],
+  "assets": [{"dir": "navlink/mockup/out/icons", "regex": "^(.*_nx?|link_[a-z]+|limit)\\.png$", "flatten": "000000"}],
+  "title": "NavLink v1 navigation screen (phone-computed route over PCF)"
+}

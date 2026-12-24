@@ -8,6 +8,8 @@
   vp2plug.py write    TREE                       write a tree to the TC1 stick (wipes it; refuses non-USB devices)
   vp2plug.py readback [--minutes N]              wait on TC1 for the stick, copy it back, print the outcome and traces,
                                                  apply the pending operation to data/unit-plugins.json
+  vp2plug.py report   LOCAL                      outcome + traces of a stick already copied back (e.g. vp2stick.py pull LOCAL);
+                                                 confirms the pending operation like readback
   vp2plug.py status                              what data/unit-plugins.json says is on the unit
 
 Naming per version (so an old assembly still mapped by the running host can never shadow the new one):
@@ -33,6 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "s2"))
 import autolaunch as al            # noqa: E402
 import make_hello_assets as desc   # noqa: E402
+import png_flatten                 # noqa: E402
 
 RESEARCH = Path.home() / "research" / "vp2"
 REFS = RESEARCH / "phaseZ" / "refs"
@@ -104,10 +107,27 @@ def png_size(data):
     return struct.unpack(">II", data[16:24])
 
 
+def asset_files(meta):
+    """plugin.json "assets": [{"dir": repo-relative dir, "regex": file-name pattern, "flatten": "RRGGBB" optional}]
+    → sorted (name, (source path, flatten colour or None)), copied into ICONS\\."""
+    out = {}
+    for a in meta.get("assets", []):
+        rx = re.compile(a["regex"])
+        for f in sorted((ROOT / a["dir"]).iterdir()):
+            if f.is_file() and rx.fullmatch(f.name):
+                if not re.fullmatch(r"[A-Za-z0-9_]{1,40}\.png", f.name):
+                    raise SystemExit(f"asset name not allowed: {f.name}")
+                out[f.name] = (f, a.get("flatten"))
+    reserved = {n for n, _ in icon_files(meta)}
+    if reserved & set(out):
+        raise SystemExit(f"asset clashes with a tile icon: {reserved & set(out)}")
+    return sorted(out.items())
+
+
 def payload_files(meta):
     """Relative names in install order; the descriptor last."""
     folder, dll, binf = names(meta)
-    return [dll] + [f"ICONS\\{n}" for n, _ in icon_files(meta)] + [binf]
+    return [dll] + [f"ICONS\\{n}" for n, _ in icon_files(meta)] + [f"ICONS\\{n}" for n, _ in asset_files(meta)] + [binf]
 
 
 def sha(path):
@@ -166,6 +186,11 @@ def build(plugin_dir):
         if png_size(data) != size:
             raise SystemExit(f"{n}: {png_size(data)} != {size}")
         (pd / "ICONS" / n).write_bytes(data)
+    for n, (src, bg) in asset_files(meta):
+        data = src.read_bytes()
+        png_size(data)
+        # The unit draws plugin PNGs without alpha (VERIFIED 2026-12-24): composite onto the colour they sit on.
+        (pd / "ICONS" / n).write_bytes(png_flatten.flatten(data, png_flatten.parse_rgb(bg)) if bg else data)
     record = {"name": meta["name"], "version": meta["version"], "id": meta["id"], "class": meta["class"],
               "folder": folder, "files": {f: sha(pd / f.replace("\\", "/")) for f in payload_files(meta)},
               "built": datetime.datetime.now().isoformat(timespec="seconds")}
@@ -356,6 +381,7 @@ def main():
     sub.add_parser("logs").add_argument("--write", action="store_true")
     sub.add_parser("write").add_argument("tree")
     sub.add_parser("readback").add_argument("--minutes", type=float, default=10)
+    sub.add_parser("report").add_argument("local")
     sub.add_parser("status")
     a = ap.parse_args()
     if a.cmd == "build":
@@ -368,6 +394,8 @@ def main():
         write(a.tree)
     elif a.cmd == "readback":
         readback(a.minutes)
+    elif a.cmd == "report":
+        report(Path(a.local))
     elif a.cmd == "status":
         status()
 

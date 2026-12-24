@@ -194,6 +194,15 @@ Watch the host's activity from the phone with `cat /proc/$(pgrep -x file-storage
 - **Recovery:** if a plugin stopped the unit from booting far enough to run the AutoLauncher, **no recovery route is known**.
   The owner accepted this risk (G7, archive/33).
 
+### Drawing facts from HelloNav (VERIFIED on the unit 2026-12-24)
+
+| Fact | Consequence |
+|---|---|
+| `GraphicsContext.DrawString(s, font, color, RectangleF, StringFormat)` draws **nothing** (no exception) | use the 4-argument `DrawString(s, font, color, RectangleF)` and align by measuring |
+| Plugin PNGs loaded with `new Bitmap(path)` and drawn with `DrawImage(img, x, y)` show, but **without alpha**: transparent pixels come out white | flatten icons onto their background at build (`plugin.json` `"assets": [{…, "flatten": "000000"}]`, `tools/png_flatten.py`) |
+| A worker thread (`RunSafeThread`) with plain sockets to 192.168.1.1:80, a WinForms timer for repaints, and `IsAppInFocus`/`ManageHardBack` for start/stop all work inside `UConnectApp.exe` | pattern in `src/HelloNav/HelloNavApp.cs` |
+| A new plugin folder appears in the LIVE menu after a restart (`vp2shot.py drive restart …`) | install, then restart remotely |
+
 ## 9. Open points
 
 - **Cleanup:** the 0.1 leftovers `PLUG_HelloApp\HelloApp.dll` + icons are still on the unit.

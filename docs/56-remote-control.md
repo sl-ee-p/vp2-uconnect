@@ -85,6 +85,7 @@ but **not the HMI or LIVE**.
 | More (after key 0A) | Orologio / Trip / **Uconnect LIVE** | ~(70,140) / ~(205,140) / **(330,140)** |
 | LIVE (top bar) | back arrow "←" | (37,60): from the LIVE menu it **leaves LIVE** |
 | LIVE menu | rows: Efficient Drive / **Hello** / Uconnect LIVE | ~(150,115) / **(150,164)** / ~(150,210) |
+| LIVE menu with HelloNav (since 2026-12-24) | rows: Efficient Drive / Hello / **NavLink** (Uconnect LIVE scrolled below) | ~(150,115) / (150,164) / **(150,214)** |
 | Hello 0.3.0 | **Tap** / **Close** | **(105,185)** / **(295,185)** (buttons 150x50 at (30,160) / (220,160)) |
 | Radio | ◄◄ / ►► | ~(45,140) / ~(355,140) |
 | Cold-boot disclaimer | **Accetta** | **(200,150)** |
@@ -140,3 +141,8 @@ the PCF link is up (the unit's only address is 192.168.1.2). 256 KB in 1.66 s = 
 **NavLink 2026-12-24 (companion 0.6.0):** `adb shell am start -S -n com.slp.vp2companion/.MainActivity --es route start
 --es speed 5 --es answer start --es answerPeers <car MAC> --es answerNav on`, then `vp2shot.py nav 120 --it`. The
 whole mock route arrived on the unit at 1 Hz, 0 invalid, 86–243 ms per request.
+
+**HelloNav plugin 2026-12-24:** after a stick attach the unit jumps to Media for a few seconds, so start with `wait:6000`:
+`vp2shot.py drive wait:6000 key:0A wait:2500 touch:330,140 wait:8000 touch:150,214 wait:6000 shot … key:04` (BACK
+closes it and stops its polling). Start the phone first (`--es route start --es speed 1 --es answer start
+--es answerPeers <car MAC> --es answerNav on`, one `-S` launch).
