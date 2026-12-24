@@ -97,6 +97,17 @@ object Ipv4 {
 class IpConfig(
     val answerPing: Boolean = true,
     val tcp: TcpConfig = TcpConfig(),
+    /** RST for segments that match no connection or listener (RFC 9293). Off = silently ignored (M4 guarded mode). */
+    val resetUnknown: Boolean = true,
+    /** If set, TCP segments from any other source address are silently ignored (no RST, no connection). */
+    val allowedPeer: Int? = null,
+    /**
+     * Last check on every outgoing datagram (dst, protocol, IP payload); false = dropped and counted in
+     * [IpStats.guardDrops]. M4: only TCP from port 80 to the unit may leave.
+     */
+    val outputGuard: ((dst: Int, protocol: Int, payload: ByteArray) -> Boolean)? = null,
+    /** Destinations that must never be answered; datagrams to them are counted in [IpStats.neverAnswer] (and dropped as wrongDst). */
+    val neverAnswer: Set<Int> = emptySet(),
 )
 
 class IpStats {
@@ -105,11 +116,13 @@ class IpStats {
     var icmpEchoes = 0L; var otherProtocol = 0L
     var tcpSegments = 0L; var badTcp = 0L; var rstSent = 0L; var retransmissions = 0L
     var accepted = 0L; var refused = 0L; var timeouts = 0L; var resets = 0L
+    var silentDrops = 0L; var guardDrops = 0L; var neverAnswer = 0L
     val lastError get() = lastBad
     internal var lastBad = ""
 
     override fun toString() = "in=$packetsIn out=$packetsOut bad=$badPackets frag=$fragments wrongDst=$wrongDst ping=$icmpEchoes " +
-        "other=$otherProtocol badTcp=$badTcp rst=$rstSent retx=$retransmissions acc=$accepted ref=$refused tmo=$timeouts"
+        "other=$otherProtocol badTcp=$badTcp rst=$rstSent retx=$retransmissions acc=$accepted ref=$refused tmo=$timeouts" +
+        " silent=$silentDrops guard=$guardDrops never=$neverAnswer"
 }
 
 /**
@@ -156,6 +169,7 @@ class IpStack(
             stats.lastBad = e.reason
             return
         }
+        if (p.dst in config.neverAnswer) stats.neverAnswer++
         if (p.dst != localAddr) { stats.wrongDst++; return }
         when (p.protocol) {
             Ipv4.TCP -> onTcp(p)
@@ -195,6 +209,7 @@ class IpStack(
             stats.badTcp++; stats.lastBad = e.reason; return
         }
         stats.tcpSegments++
+        if (config.allowedPeer != null && s.src != config.allowedPeer) { stats.silentDrops++; return }
         val key = ConnKey(s.src, s.srcPort, s.dstPort)
         val c = conns[key]
         if (c != null) { c.onSegment(s); return }
@@ -202,7 +217,7 @@ class IpStack(
         if (s.syn && !s.ack && !s.rst && accept != null) {
             if (conns.size >= config.tcp.maxConnections) {
                 stats.refused++
-                reset(s)
+                if (config.resetUnknown) reset(s) else stats.silentDrops++
                 return
             }
             val nc = TcpConnection(this, s.dstPort, s.src, s.srcPort, random.nextInt())
@@ -212,7 +227,8 @@ class IpStack(
             accept(nc)
             return
         }
-        if (!s.rst) reset(s)
+        if (s.rst) return
+        if (config.resetUnknown) reset(s) else stats.silentDrops++
     }
 
     /** RST for a segment that belongs to no connection (RFC 9293 3.10.7.1). */
@@ -224,6 +240,8 @@ class IpStack(
     }
 
     internal fun send(dst: Int, protocol: Int, payload: ByteArray) {
+        val guard = config.outputGuard
+        if (dst in config.neverAnswer || (guard != null && !guard(dst, protocol, payload))) { stats.guardDrops++; return }
         ident = (ident + 1) and 0xFFFF
         val pkt = Ipv4.build(localAddr, dst, protocol, payload, ident)
         stats.packetsOut++

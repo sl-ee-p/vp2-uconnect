@@ -19,6 +19,9 @@ class ObserveControlReceiver : BroadcastReceiver() {
             "start" -> app.observe(true)
             "stop" -> app.observe(false)
             "status" -> "observe: ${app.observer?.snapshot() ?: "never started"}"
+            // M4: start only from the open app (am start --es answer start); stop and status here.
+            "answer-stop" -> app.answer(false)
+            "answer-status" -> "answer: ${app.answerer?.snapshot() ?: "never started"}"
             else -> "observe: unknown cmd"
         }
         Log.i("VP2O", "control: $msg")

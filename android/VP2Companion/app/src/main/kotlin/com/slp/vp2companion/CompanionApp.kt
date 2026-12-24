@@ -23,6 +23,9 @@ import com.slp.pcf.DccMode
 import com.slp.pcf.ObserveLimits
 import com.slp.pcf.ObserverState
 import com.slp.pcf.PcfObserver
+import com.slp.pcf.GuardedLimits
+import com.slp.pcf.GuardedState
+import com.slp.pcf.PcfGuardedAnswerer
 import java.io.File
 import java.time.LocalTime
 
@@ -98,14 +101,15 @@ class CompanionApp : Application() {
                 ((engine.connection.transport as? com.slp.navlink.PcfTransport)?.snapshot()?.let { p ->
                     " pcf=${p.state}/links=${p.linksAccepted}/drops=${p.linkDrops}/dcc=${p.dccAnswered}/dccmode=${p.sessionDcc}->${p.nextDcc}/in=${p.bytesIn}/out=${p.bytesOut} [${p.router}] [${p.ip}]"
                 } ?: "") +
-                (observer?.snapshot()?.let { o -> " obs=${o.state}/links=${o.links}/in=${o.bytesIn}/log=${o.logLines}/logerr=${o.logErrors}" } ?: ""))
+                (observer?.snapshot()?.let { o -> " obs=${o.state}/links=${o.links}/in=${o.bytesIn}/log=${o.logLines}/logerr=${o.logErrors}" } ?: "") +
+                (answerer?.snapshot()?.let { a -> " ans=${a.state}/links=${a.links}/in=${a.bytesIn}/out=${a.bytesOut}/http=${a.exchanges}/guard=${a.guardDrops}/silent=${a.silentDrops}/never100=${a.neverAnswer}" } ?: ""))
             ui.postDelayed(this, 1000)
         }
     }
 
     /** Transport choice survives restarts (the PCF development modes only in debug builds, see onCreate). */
     fun useTransport(kind: TransportKind) {
-        if (kind == TransportKind.PCF_BLUETOOTH) observe(false) // both would hold the same UUID
+        if (kind == TransportKind.PCF_BLUETOOTH) { observe(false); answer(false) } // all would hold the same UUID
         engine.useTransport(kind)
         getSharedPreferences("companion", MODE_PRIVATE).edit { putString("transport", kind.name) }
         updateService()
@@ -130,7 +134,7 @@ class CompanionApp : Application() {
      */
     fun updateService(): Boolean {
         if (!::source.isInitialized) return false
-        val bt = (bluetoothSelected || observing) && hasBluetoothPermission()
+        val bt = (bluetoothSelected || observing || answering) && hasBluetoothPermission()
         if (currentSource == Source.OSMAND || bt) {
             try {
                 CompanionService.start(this, bluetooth = bt)
@@ -152,7 +156,7 @@ class CompanionApp : Application() {
     }
 
     private val deferredStop = Runnable {
-        val needed = currentSource == Source.OSMAND || ((bluetoothSelected || observing) && hasBluetoothPermission())
+        val needed = currentSource == Source.OSMAND || ((bluetoothSelected || observing || answering) && hasBluetoothPermission())
         if (!needed) stopServiceWhenSettled()
     }
 
@@ -185,6 +189,7 @@ class CompanionApp : Application() {
             !debuggable -> "observe: debug builds only"
             !on -> if (observing) { observer?.stop(); "observe: stopped by user" } else "observe: not running"
             observing -> "observe: already running"
+            answering -> "observe: refused, guarded answering holds the PCF UUID"
             bluetoothSelected -> "observe: refused, PCF · Bluetooth holds the PCF UUID (switch to Simulator first)"
             !hasBluetoothPermission() -> "observe: refused, no BLUETOOTH_CONNECT permission"
             else -> {
@@ -229,11 +234,64 @@ class CompanionApp : Application() {
     }
 
     /**
+     * M4 (docs/42, docs/05): guarded answering on the PCF UUID, debug builds only. Answers TCP 192.168.1.2 ->
+     * 192.168.1.1:80 and nothing else (PcfGuardedAnswerer enforces it); never persisted, so a restart leaves it off.
+     */
+    @Volatile var answerer: PcfGuardedAnswerer? = null
+        private set
+    val answerLog get() = File(filesDir, "m4-guarded.log")
+    val answering get() = answerer?.state.let { it == GuardedState.LISTENING || it == GuardedState.ANSWERING }
+
+    fun answer(on: Boolean, peers: Set<String> = emptySet()): String {
+        val msg = when {
+            !debuggable -> "answer: debug builds only"
+            !on -> if (answering) { answerer?.stop(); "answer: stopped by user" } else "answer: not running"
+            answering -> "answer: already running"
+            observing -> "answer: refused, observe holds the PCF UUID"
+            bluetoothSelected -> "answer: refused, PCF · Bluetooth holds the PCF UUID (switch to Simulator first)"
+            !hasBluetoothPermission() -> "answer: refused, no BLUETOOTH_CONNECT permission"
+            on && peers.isEmpty() -> "answer: refused, no peer allowlist (launch extra answerPeers=MAC[,MAC])"
+            else -> {
+                val adapter = getSystemService(BluetoothManager::class.java)?.adapter
+                try {
+                    if (adapter == null) throw java.io.IOException("no Bluetooth adapter")
+                    val limits = GuardedLimits(allowedPeers = peers.map { it.trim().uppercase() }.toSet())
+                    val a = PcfGuardedAnswerer(BluetoothLinkAcceptor(adapter), BoundedFileSink(answerLog, 1024 * 1024), limits,
+                        clock = SystemClock::elapsedRealtime)
+                    val awake = getSystemService(PowerManager::class.java)
+                        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vp2companion:answer")
+                        .apply { setReferenceCounted(false); acquire(limits.maxListenMs + 30_000) }
+                    a.onEvent = { line ->
+                        Log.i("VP2A", line)
+                        main.post { if (a.state == GuardedState.FINISHED) { if (awake.isHeld) awake.release(); updateService() } }
+                    }
+                    answerer = a
+                    a.start()
+                    if (!updateService()) {
+                        a.stop("refused: foreground service not running (open the app, then start)")
+                        updateService()
+                        "answer: refused, foreground service not allowed now (start from the open app)"
+                    } else "answer: listening (guarded: only 192.168.1.1:80)"
+                } catch (e: java.io.IOException) { "answer: cannot listen: ${e.message}" }
+            }
+        }
+        Log.i("VP2A", msg)
+        engine.diagnostics.log(engine.clock.nowMs(), msg)
+        updateService()
+        return msg
+    }
+
+    /**
      * Called when the foreground service is destroyed: the observer must not outlive it. Checked a moment later,
      * because a destroy of an older instance can arrive after a new start (seen in rehearsal, docs/61).
      */
     fun onServiceDestroyed() {
-        main.postDelayed({ if (observing && !CompanionService.running && !CompanionService.startPending) observer?.stop("service ended") }, 500)
+        main.postDelayed({
+            if (!CompanionService.running && !CompanionService.startPending) {
+                if (observing) observer?.stop("service ended")
+                if (answering) answerer?.stop("service ended")
+            }
+        }, 500)
     }
 
     private companion object { val PCF_MODES = setOf(TransportKind.PCF, TransportKind.PCF_BRIDGE, TransportKind.PCF_BLUETOOTH) }

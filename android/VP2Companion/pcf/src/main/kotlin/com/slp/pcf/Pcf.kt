@@ -110,9 +110,17 @@ class RouterStats {
 class PcfRouter(private val config: PcfConfig, @Volatile var navlink: PcfRouteHandler? = null) {
     val stats = RouterStats()
     private val localHost = IpAddr.format(config.phoneAddr)
+    /** Called after every routed request with its response (M4 guarded mode logs each exchange). */
+    @Volatile var onExchange: ((HttpRequest, HttpResponse) -> Unit)? = null
 
     @Synchronized
     fun handle(req: HttpRequest): HttpResponse {
+        val r = route(req)
+        onExchange?.invoke(req, r)
+        return r
+    }
+
+    private fun route(req: HttpRequest): HttpResponse {
         stats.requests++
         if (req.header("x-pcf-ssl").equals("true", ignoreCase = true)) stats.sslFlag++
         return when (val t = Target.of(req.target, req.header("Host"), localHost, config.httpPort)) {
@@ -209,11 +217,16 @@ class PcfLinkSession(
     val config: PcfConfig,
     val router: PcfRouter,
     random: Random = Random.Default,
+    /** Every decoded inbound datagram, before the IP stack sees it (logging only). */
+    private val onPacketIn: ((ByteArray) -> Unit)? = null,
+    /** Every outbound datagram that passed the stack's output guard, before SLIP (logging only). */
+    private val onPacketOut: ((ByteArray) -> Unit)? = null,
     private val output: (ByteArray) -> Unit,
 ) {
     val stats = LinkStats()
     val slip = SlipDecoder(config.slipMaxFrame, config.badEscape)
     val ip = IpStack(config.phoneAddr, config.ip, random) { pkt ->
+        onPacketOut?.invoke(pkt)
         val f = Slip.encode(pkt)
         stats.framesOut++
         stats.bytesOut += f.size
@@ -242,7 +255,7 @@ class PcfLinkSession(
         // Before the first SLIP END: watch for the DCC request text (doc 49 §3, configurable).
         while (!framingSeen && i < end) {
             val b = data[i++]
-            slip.feed(data, i - 1, 1) { ip.onPacket(it, nowMs) }
+            slip.feed(data, i - 1, 1) { onPacketIn?.invoke(it); ip.onPacket(it, nowMs) }
             if (b.toInt() and 0xFF == Slip.END) { framingSeen = true; break }
             if (config.dccMode == DccMode.ANSWER_BEFORE_FRAMING && dccMatch(b)) {
                 slip.discardPartial()
@@ -252,7 +265,7 @@ class PcfLinkSession(
                 output(r)
             }
         }
-        if (i < end) slip.feed(data, i, end - i) { ip.onPacket(it, nowMs) }
+        if (i < end) slip.feed(data, i, end - i) { onPacketIn?.invoke(it); ip.onPacket(it, nowMs) }
         serve()
     }
 

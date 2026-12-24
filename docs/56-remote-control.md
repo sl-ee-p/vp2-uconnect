@@ -115,3 +115,12 @@ Gotchas: GDI (`GetDC(NULL)`) is black; Toolhelp module walks need `TH32CS_GETALL
 6. Forbidden calls: `HMI1:` `0x11012`, `HMI1:` `0xFFF00` (**Clear Personal Data**), IDS DiagJobs (0x28–0x32).
 7. The unit stays on 180 min after the radio is switched on with the key out (Radio Off Delay coding `02`, owner
    decision 2026-12-24; was 20 min). Unpowered USB on the phone (`online 0`) marks a real power-off.
+
+## 7. M4 guarded answering (companion 0.5.0)
+
+`adb shell am start -S -n com.slp.vp2companion/.MainActivity --es answer start --es answerPeers <MAC>[,<MAC>]` starts it
+(from the open app; the allowlist is mandatory), `am broadcast -n com.slp.vp2companion/.ObserveControlReceiver -a
+com.slp.vp2companion.OBSERVE --es cmd answer-stop` (or `answer-status`) stops it. Log: `/data/data/com.slp.vp2companion/files/m4-guarded.log`
+(VIN redacted in peer names; MACs not). It holds the PCF UUID: not together with Observe or the PCF · Bluetooth mode.
+The car dials the PCF record every 3–5 s while it is up, so any test with another peer must keep the car out of the
+allowlist (it is then closed at once with nothing sent).

@@ -203,6 +203,10 @@ class MainActivity : AppCompatActivity() {
             "start" -> app.observe(true)
             "stop" -> app.observe(false)
         }
+        when (i.getStringExtra("answer")) {
+            "start" -> app.answer(true, i.getStringExtra("answerPeers")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet())
+            "stop" -> app.answer(false)
+        }
         when (i.getStringExtra("bttest")) {
             "on" -> app.throughputTest(true)
             "off" -> app.throughputTest(false)
