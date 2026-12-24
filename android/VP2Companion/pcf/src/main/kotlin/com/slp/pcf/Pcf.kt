@@ -32,18 +32,21 @@ class PcfConfig(
     val slipMaxFrame: Int = Slip.DEFAULT_MAX_FRAME,
     val badEscape: BadEscapePolicy = BadEscapePolicy.DROP_FRAME,
     val ip: IpConfig = IpConfig(),
+    /** M4 throughput: `GET /bench?n=N` answers N pattern bytes (1..benchMaxBytes); 0 = no such route (404). */
+    val benchMaxBytes: Int = 0,
 ) {
     init {
         // These x-pcf-code values make the 12.x host raise a "pcfACL error" (CheckServiceHandler, CONFIRMED); 909 does so with HTTP 403.
         for (c in listOfNotNull(propertiesPcfCode, refusalPcfCode)) require(c !in ACL_CODES) { "x-pcf-code $c triggers the host's ACL error" }
         require(dccRequest.isNotEmpty() && dccResponse.isNotEmpty())
         require(refusalStatus in 400..599 && refusalStatus != 403)
+        require(benchMaxBytes in 0..4 * 1024 * 1024)
     }
 
     /** The same configuration with another DCC mode (S0.4.1: the debug toggle, applied per new link). */
     fun withDcc(mode: DccMode) = if (mode == dccMode) this else PcfConfig(
         phoneAddr, httpPort, mode, dccRequest, dccResponse, properties, gpsAnswer, propertiesPcfCode, refusalStatus,
-        refusalPcfCode, slipMaxFrame, badEscape, ip,
+        refusalPcfCode, slipMaxFrame, badEscape, ip, benchMaxBytes,
     )
 
     companion object {
@@ -99,11 +102,11 @@ sealed class Target {
 }
 
 class RouterStats {
-    var requests = 0L; var absoluteForm = 0L; var properties = 0L; var gps = 0L; var navlink = 0L
+    var requests = 0L; var absoluteForm = 0L; var properties = 0L; var gps = 0L; var navlink = 0L; var bench = 0L
     var refused = 0L; var notFound = 0L; var badTarget = 0L; var badMethod = 0L; var sslFlag = 0L
     var lastRefused = ""
 
-    override fun toString() = "req=$requests abs=$absoluteForm props=$properties gps=$gps nav=$navlink refused=$refused 404=$notFound bad=$badTarget"
+    override fun toString() = "req=$requests abs=$absoluteForm props=$properties gps=$gps nav=$navlink bench=$bench refused=$refused 404=$notFound bad=$badTarget"
 }
 
 /** HTTP routing for the phone end (docs/54 section 4). */
@@ -149,6 +152,7 @@ class PcfRouter(private val config: PcfConfig, @Volatile var navlink: PcfRouteHa
                 val r = h.handle(pq)
                 HttpResponse(r.status, listOf("Content-Type" to r.contentType, "Cache-Control" to "no-store") + r.headers, r.body)
             }
+            path == "/bench" && config.benchMaxBytes > 0 -> bench(pq.substringAfter('?', ""))
             else -> { stats.notFound++; HttpResponse(404) }
         }
     }
@@ -169,9 +173,19 @@ class PcfRouter(private val config: PcfConfig, @Volatile var navlink: PcfRouteHa
         return HttpResponse(200, headers, xml.toString().toByteArray(Charsets.UTF_8))
     }
 
+    /** `n` bytes of 'a'..'z' repeating (byte i = 'a' + i % 26), so the client can check every byte. */
+    private fun bench(query: String): HttpResponse {
+        val n = parseQuery(query)["n"]?.toIntOrNull() ?: return text(400, "n missing")
+        if (n !in 1..config.benchMaxBytes) return text(400, "n out of range 1..${config.benchMaxBytes}")
+        stats.bench++
+        return HttpResponse(200, listOf("Content-Type" to "application/octet-stream", "Cache-Control" to "no-store"), benchBody(n))
+    }
+
     private fun text(status: Int, msg: String) = HttpResponse(status, listOf("Content-Type" to "text/plain"), msg.toByteArray())
 
     companion object {
+        fun benchBody(n: Int) = ByteArray(n) { ('a'.code + it % 26).toByte() }
+
         /** Keeps blank values and request order (the host sends `key=&key2=…`); the last repeat wins. */
         fun parseQuery(q: String): LinkedHashMap<String, String> {
             val out = LinkedHashMap<String, String>()

@@ -25,6 +25,24 @@ class GuardedTest {
         eq(0L, h.session.ip.stats.rstSent)
     }
 
+    @Test fun benchRouteOnlyWhenGuarded() {
+        val h = harness()
+        h.runUntil(2000) { h.unit.state == Vp2LinkState.UP }
+        val ex = h.unit.get("http://192.168.1.1/bench?n=50000", h.now)
+        yes(h.runUntil(60_000) { ex.done }, "exchange finished")
+        eq(200, ex.status)
+        yes(ex.body!!.contentEquals(PcfRouter.benchBody(50000)), "pattern bytes")
+        eq(0L, h.session.ip.stats.guardDrops)
+        val big = h.unit.get("http://192.168.1.1/bench?n=${256 * 1024 + 1}", h.now)
+        yes(h.runUntil(20_000) { big.done })
+        eq(400, big.status)
+        val plain = LinkHarness(phoneConfig = PcfConfig(), unitConfig = Vp2Config(sendDcc = false), navlink = null)
+        plain.runUntil(2000) { plain.unit.state == Vp2LinkState.UP }
+        val off = plain.unit.get("http://192.168.1.1/bench?n=10", plain.now)
+        yes(plain.runUntil(20_000) { off.done })
+        eq(404, off.status)
+    }
+
     @Test fun neverAnswersSwl100() {
         val h = harness()
         h.runUntil(500) { false }

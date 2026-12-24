@@ -6,6 +6,8 @@
                                                     tree → phone image → attach → wait → pull → PNGs
   vp2shot.py erg read KEYS [LEN] | write KEY HEX OLD   src/ErgTool/Erg.exe: Embedded Registry via ERG1:
   vp2shot.py drive STEP...                          src/Drive/Drive.exe: shot | key:HH | tap:X,Y | wait:MS in one launch
+  vp2shot.py net STEP... [--wait S]                src/NetProbe/Net.exe: ips | get:PATH | bench:N | wait:MS, HTTP to
+                                                    192.168.1.1:80 over PCF (needs the phone's guarded answering)
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
@@ -29,6 +31,8 @@ import autolaunch as al  # noqa: E402
 RESEARCH = Path.home() / "research" / "vp2"
 CMD_EXE = RESEARCH / "stick-probe" / "AutoLaunch" / "CMD.EXE"
 MSCORLIB = RESEARCH / "phaseZ" / "refs" / "GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL"
+CF_SYSTEM = RESEARCH / "phaseZ" / "refs" / "GAC_SYSTEM_V3_5_0_0_CNEUTRAL_1.DLL"
+NET_SRC = ROOT / "src" / "NetProbe" / "Net.cs"
 SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
 PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
@@ -48,21 +52,21 @@ def run_cmd(exe, args):
         f'ECHO S_DONE > "{S}\\S9_DONE.TXT"']) + "\r\n"
 
 
-def build_exe(out, src=SRC):
+def build_exe(out, src=SRC, refs=()):
     srcs = [str(x) for x in (src if isinstance(src, list) else [src])]
     main = ["-main:Vp2Drive.Drive"] if isinstance(src, list) else []
     r = subprocess.run(["mcs", "-noconfig", "-nostdlib+", "-target:exe", "-optimize+", f"-out:{out}",
-                        f"-reference:{MSCORLIB}"] + main + srcs + [str(WATCHDOG)], capture_output=True, text=True)
+                        f"-reference:{MSCORLIB}"] + [f"-reference:{r}" for r in refs] + main + srcs + [str(WATCHDOG)], capture_output=True, text=True)
     if r.returncode:
         sys.exit("mcs failed:\n" + r.stdout + r.stderr)
 
 
-def tree(out, count, interval, exe="Shot.exe", src=SRC, args=None):
+def tree(out, count, interval, exe="Shot.exe", src=SRC, args=None, refs=()):
     out = Path(out)
     al.script_tree(CMD_EXE, out, "run", run_cmd(exe, args or f"{int(count)} {int(interval)}"))
     (out / "AutoLaunch" / "S").mkdir()
     (out / "AutoLaunch" / "S" / "README.TXT").write_bytes(b"output target\r\n")
-    build_exe(out / "AutoLaunch" / exe, src)
+    build_exe(out / "AutoLaunch" / exe, src, refs)
     return out
 
 
@@ -132,6 +136,21 @@ def drive(steps, wait):
     return out
 
 
+def net(steps, wait):
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = tree(RESEARCH / "sticks" / f"{stamp}-net", 0, 0, "Net.exe", NET_SRC, "@NET.TXT", refs=[CF_SYSTEM])
+    (t / "AutoLaunch" / "S" / "NET.TXT").write_text("\r\n".join(steps) + "\r\n")
+    stick("cycle", str(t))
+    time.sleep(wait)
+    out = RESEARCH / "readback" / f"{stamp}-net"
+    stick("pull", str(out))
+    s = out / "AutoLaunch" / "S"
+    for f in ("S9_DONE.TXT", "NET_LOG.TXT", "S1_OUT.TXT"):
+        p = s / f
+        print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
+    return out
+
+
 def tap_selftest():
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-tap-selftest", 0, 0, "Tap.exe", TAP_SRC, "selftest")
@@ -178,11 +197,16 @@ def main():
     sp.add_parser("tap").add_argument("what", choices=["selftest"])
     sp.add_parser("fb")
     sp.add_parser("erg").add_argument("args", nargs="+")
+    p = sp.add_parser("net")
+    p.add_argument("steps", nargs="+")
+    p.add_argument("--wait", type=int, default=90)
     p = sp.add_parser("drive")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=60)
     a = ap.parse_args()
-    if a.cmd == "drive":
+    if a.cmd == "net":
+        net(a.steps, a.wait)
+    elif a.cmd == "drive":
         drive(a.steps, a.wait)
     elif a.cmd == "erg":
         erg(a.args)

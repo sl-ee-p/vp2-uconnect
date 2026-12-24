@@ -35,6 +35,7 @@ object Guarded {
             outputGuard = { d, p, pl -> outputAllowed(d, p, pl) },
             neverAnswer = setOf(SWL),
         ),
+        benchMaxBytes = 256 * 1024,
     )
 
     /** One-line summary of an IPv4 datagram: src:port>dst:port proto flags len. */
@@ -167,7 +168,7 @@ class PcfGuardedAnswerer(
         val router = PcfRouter(config)
         router.onExchange = { req, resp ->
             exchanges++
-            val body = resp.body.copyOf(minOf(resp.body.size, limits.bodyLogBytes)).toString(Charsets.UTF_8).replace("\n", "\\n").replace("\r", "\\r")
+            val body = if (req.target.contains("/bench?")) "<${resp.body.size} pattern bytes>" else resp.body.copyOf(minOf(resp.body.size, limits.bodyLogBytes)).toString(Charsets.UTF_8).replace("\n", "\\n").replace("\r", "\\r")
             record("HTTP #$n ${req.method} ${req.target} -> ${resp.status} len=${resp.body.size} body=$body")
         }
         var linkOut = 0L

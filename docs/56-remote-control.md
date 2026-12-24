@@ -19,6 +19,7 @@ after about a minute without input, so a navigation sequence cannot be split ove
 | Command | Program | What it does | Writes to the unit |
 |---|---|---|---|
 | `vp2shot.py drive STEP...` | `src/Drive/Drive.exe` | Step list in one launch (below) | No |
+| `vp2shot.py net STEP...` | `src/NetProbe/Net.exe` | HTTP/1.0 GETs to 192.168.1.1:80 over PCF: `ips`, `get:PATH`, `bench:N` (checks the pattern), `wait:MS`; needs guarded answering on the phone | No |
 | `vp2shot.py fb` | `src/FrameGrab/Fb.exe` | Full scan for the HMI's surfaces, dumps all blocks | No |
 | `vp2shot.py proc list` | `src/ProcTool/Proc.exe` | Process list and top-level windows | No |
 | `vp2shot.py proc restart-live` | same | Stop `UConnectApp.exe` (WM_CLOSE, then TerminateProcess) | No (process only). **Never run so far** |
@@ -130,3 +131,7 @@ allowlist (it is then closed at once with nothing sent).
 once a minute on a new TCP connection (first poll `network_type=Unknown` with `0` placeholders; after our answer
 `network_type=6`, empty strings). It closes each connection with FIN and then a RST. Nothing else was asked. With
 `network_type=6` LIVE shows a crossed-out connection icon and its menu and our Hello plugin work normally.
+
+**Throughput 2026-12-24 (companion 0.5.1, `vp2shot.py net`):** our stick EXE reaches the phone with plain sockets while
+the PCF link is up (the unit's only address is 192.168.1.2). 256 KB in 1.66 s = **154 KB/s**, 64 KB ≈ 135 KB/s, connect
+35–70 ms (842 ms for the first one), MSS 966. The phone answers `/bench?n=N` only in guarded mode.
