@@ -20,7 +20,7 @@
    "folder": "PLUG_Hello2",
    "name": "Hello",
    "version": "0.2.0",
-   "state": "active",
+   "state": "retired",
    "files": {
     "Hello2App.dll": "c2f8359cbb754f5fc1659547a82e58eca49acc6d7a05f54f5438270edf5e9ddc",
     "ICONS\\Hello.png": "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09",
@@ -30,21 +30,12 @@
    },
    "installed": "2026-12-21",
    "evidence": "K7 listing, HelloTrace.txt, owner: works"
-  }
- ],
- "pending": {
-  "op": "install",
-  "tree": "/home/sleep/research/vp2/sticks/20261224-140645-install-PLUG_Hello_v0_3_0",
-  "folder": "PLUG_Hello_v0_3_0",
-  "retire": [
-   "PLUG_Hello2"
-  ],
-  "record": {
+  },
+  {
+   "folder": "PLUG_Hello_v0_3_0",
    "name": "Hello",
    "version": "0.3.0",
-   "id": 990100,
-   "class": "HelloApp.HelloPlugin",
-   "folder": "PLUG_Hello_v0_3_0",
+   "state": "active",
    "files": {
     "Hello_v0_3_0App.dll": "d2bd7b661de41d291446b5f6a2a75b515432def87aa0a7b48ee17051b746d8ee",
     "ICONS\\Hello.png": "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09",
@@ -52,7 +43,8 @@
     "ICONS\\Hello_MainImageDisabled.png": "09a402d366af423f39e5c6908e9871f36d8049e5812d0ab0045fb356c8bdc207",
     "PLUG_Hello_v0_3_0.bin": "e7940cd52049252e7bb2eb3f49576f66c7ea29d358343e5826a6170b314eb835"
    },
-   "built": "2026-12-24T14:06:45"
+   "installed": "2026-12-24"
   }
- }
+ ],
+ "pending": null
 }

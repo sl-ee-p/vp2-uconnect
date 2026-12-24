@@ -31,12 +31,14 @@ write-up of each step is the linked archive doc; raw outputs are in `docs/assets
 | 2026-12-21 | Regression | Owner checked the unit after 0.2 | OWNER: everything works | — |
 | 2026-12-24 | **Phone as stick** (1) | Spare Redmi via `tools/vp2stick.py`, FAT32 image with one text file, no AutoLaunch, on the car's USB port | VERIFIED: the unit configured the gadget at high speed with 500 mA in about 1 s; on re-insertion it read about 1 MB in 71 requests (FAT + directory) and wrote nothing (gadget thread `/proc/<pid>/io`) | [02](02-plugin-guide.md) §6 |
 | 2026-12-24 | **Phone as stick** (2) | Legacy read-only `logs` stick (`autolaunch.py logs`), `cycle` then `pull` over WiFi adb | VERIFIED `G9_DONE`: AutoLauncher ran `CMD.EXE` from the phone within 10 s (about 61 KB written to the image). Unit tree vs 21 Dec: only the expected `PLUG_Hello2` and `HelloTrace.txt`; free 82.3 MB. Trace: LIVE loaded Hello 0.2 on this boot (ctor, Init, InitOnHMIThread). No `COUNT` file seen on the stick. Raw output in `~/research/vp2/readback/20261224-phonestick-logs/` | [02](02-plugin-guide.md) §6 |
+| 2026-12-24 | **M1 session 1: HelloApp 0.3.0 install** (go B) | `vp2plug.py install` tree (DLL `d2bd7b66…`) on the phone-stick, attached remotely 14:09 UTC, owner not in the car | VERIFIED `N9_INSTALLED`: `PLUG_Hello_v0_3_0` with 5 files, sizes match the build; `PLUG_Hello2.bin` deleted (no other change); 82.2 MB free. Script finished within 10 s. No `Hello_v0_3_0Trace.txt` yet (LIVE not opened; 0.2 still loaded from this boot). NOT done: plan steps 1.2 (pre-check of radio/BT/LIVE) and 1.4 (open LIVE) | [42](42-m1-m3-test-plan.md) |
 
 ## What is on the unit now (beyond factory + LIVE)
 
 | Path | Content | Evidence |
 |---|---|---|
-| `\Applications\UConnectApp\PROG\PLUG_Hello2\` | `Hello2App.dll` (0.2), `PLUG_Hello2.bin`, `ICONS\` ×3 | VERIFIED (K7 listing, trace) |
+| `\Applications\UConnectApp\PROG\PLUG_Hello_v0_3_0\` | `Hello_v0_3_0App.dll` (0.3.0), `PLUG_Hello_v0_3_0.bin`, `ICONS\` ×3 | VERIFIED (N7 listing, 2026-12-24) |
+| `\Applications\UConnectApp\PROG\PLUG_Hello2\` | `Hello2App.dll` (0.2) + `ICONS\` ×3; **`.bin` deleted 2026-12-24** (retired, not loaded from the next start) | VERIFIED (N_PROG_S) |
 | `\Applications\UConnectApp\PROG\PLUG_HelloApp\` | 0.1 `HelloApp.dll` + `ICONS\` ×3; `.bin` deleted by stage 5 | VERIFIED (K1/K7) |
 | `\Applications\UConnectApp\DATA\HelloTrace.txt` | 0.2 step trace (≤ 16 KB) | expected (the stick copy was read) |
 
