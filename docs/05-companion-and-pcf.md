@@ -36,5 +36,23 @@ VP2 Companion status (archive/44–61):
 2. ~~A guarded answering mode (0.5.0)~~ **Built and rehearsed on the Pi (2026-12-24, PASS):** `PcfGuardedAnswerer` (`pcf/…/Guarded.kt`): only TCP 192.168.1.2 → 192.168.1.1:80; no DCC, ping or RST; `.100` never answered; output filter (only TCP from :80 to the unit); **mandatory Bluetooth peer allowlist** (`--es answerPeers MAC`), others closed with nothing sent; file log `files/m4-guarded.log`; limits 3 links / 180 s hold / 10 min. **Car test PASS (2026-12-24, [03](03-device-log.md)):** the unit polls `GET /app/properties?network_type=…&environment=PROD` once a minute, takes our `network_type=6` (NoInternetConnection) and asks nothing else; LIVE stays usable. **Throughput measured the same day** from our own EXE on the unit (`src/NetProbe/Net.exe`, HTTP to 192.168.1.1:80 over PCF): ≈154 KB/s. **Any process on the unit can reach the phone at 192.168.1.1 while the PCF link is up.** Next: NavLink over the car's PCF link.
 3. ~~NavLink in the car~~ **Protocol proven on the car link (2026-12-24, [03](03-device-log.md)):** `vp2shot.py nav 120 --it` runs the portable `navlink/core` client as a stick EXE against companion 0.6.0 (guarded, `answerNav=on`, mock route at 5×): whole route Via Roma → SS 36 → Via Manzoni → "Sei arrivato", 120 requests all 200, 117 states accepted, 0 invalid/timeouts, 86–243 ms per request. **Plugin on the unit (same day): HelloNav 0.1.1** (`src/HelloNav`, folder `PLUG_HelloNav_v0_1_1`, ID 990300, tile "NavLink") draws the whole guidance screen from the phone's mock route over the car link, recovers from a link drop by itself, and stops polling on BACK/focus loss ([03](03-device-log.md), [screenshots](../assets/navlink-car-2026-12-24/)). **Next:** OsmAnd as the source (a real route), answering outside the 10-minute guarded window for real drives, and a day theme.
 
+4. **Google Maps as the route source: decided 2026-12-24, NOT STARTED (owner: "notification it is", parked for UI work).**
+   Google Maps has no public turn-by-turn API, so a new `NavigationProvider` in the companion reads its navigation
+   notification (`NotificationListenerService`, one-time "notification access" grant, no root). The car side (PCF,
+   NavLink, HelloNav) does not change.
+   - **Data:** next-turn distance and road from the text, ETA / time / distance left; the turn type primarily by matching
+     the notification's arrow bitmap against a library of known arrows (stabler than wording), the Italian/English text
+     as fallback. Not available: speed limit, lanes. Updates only when Maps refreshes the notification (every few s):
+     interpolate the distance on the phone or accept steps.
+   - **Failure rule:** a notification it does not recognise becomes "no route" on the car, never a guessed manoeuvre.
+   - **First step when resumed:** record real Google Maps navigation notifications on the Redmi (started over adb) to
+     build the parser and the arrow library from data, with tests from those samples. Check then that the current
+     notification still carries the arrow bitmap and the distance (UNVERIFIED).
+   - **Risks:** unofficial (format changes break it until updated); Maps must run on the phone that holds the PCF link.
+   - **Rejected for now:** Android Auto's navigation-status channel (best structured data, but needs a fake head unit and
+     a certificate extracted from Google software: grey, and a large protocol), Google Routes API + own guidance (own
+     guidance engine, cost, Maps Platform terms may forbid real-time navigation: unchecked), accessibility scraping of
+     the Maps UI (more fragile, no gain). Android Auto stays possible later as a provider swap.
+
 Roadmap: S1 plugin loads (**done**) → S2 local image loop → S3 PCF link and throughput (**done**) → S4 NavLink in the car (**done**: protocol and plugin, mock route) → S5+ images and
 projection experiments (archive/42; options A/B/C in archive/38).
