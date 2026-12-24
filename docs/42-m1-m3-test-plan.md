@@ -36,7 +36,7 @@
 
 | # | Action | Expected result | Failure condition | Rollback |
 |---|---|---|---|---|
-| 1.1 | Dev box: `vp2plug.py install src/HelloApp --write` | DLL hash `a57d301a…`; every file on the stick verified | Different hash, or write/verify error | None needed: unit untouched. Stop |
+| 1.1 | Dev box: `vp2plug.py install src/HelloApp --write` | DLL hash `d2bd7b66…` (current source; `a57d301a…` was the 21 Dec source, before the SafePlugin guards); every file on the stick verified | Different hash, or write/verify error | None needed: unit untouched. Stop |
 | 1.2 | Unit on, home screen. Check radio, Bluetooth audio and LIVE | All normal | Anything already wrong | None needed. Stop, do not install |
 | 1.3 | Insert the stick, wait 2 min, remove it | Unit stays usable; "nessun file multimediale" is normal | Reboot, freeze or black screen | Remove the stick, then R3 |
 | 1.4 | Open APPS → Uconnect LIVE once | LIVE opens; a Hello tile may be 0.2, 0.3 or both | LIVE does not open | Do not retry. Read the stick, then R1 |

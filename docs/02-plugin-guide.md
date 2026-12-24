@@ -60,7 +60,7 @@ OUTNAME=Hello2App.dll bash tools/build_hello_mcs.sh ~/research/vp2/phaseZ/refs O
 
 - **Flags**: `-noconfig -nostdlib+ -target:library -optimize+` with the 8 references. Output: CLR v2.0.50727, CF 3.5
   references with the same versions and tokens as EcoDrive/TuneIn (checked).
-- **Determinism**: `mcs` is deterministic: 0.1 `HelloApp.dll` = `17aeba95…`, 0.2 `Hello2App.dll` = `c2f8359c…`, 0.3 `Hello_v0_3_0App.dll` = `a57d301a…`.
+- **Determinism**: `mcs` is deterministic: 0.1 `HelloApp.dll` = `17aeba95…`, 0.2 `Hello2App.dll` = `c2f8359c…`, 0.3 `Hello_v0_3_0App.dll` = `d2bd7b66…` (with the 23 Dec SafePlugin guards; the 21 Dec source gave `a57d301a…`).
 - **What the host reads**: only key 7, the type's full name. The assembly/file name is free as long as it matches `*app.dll`.
 
 ## 4. How the host loads and shows a plugin (STATIC, 5.18.2; explains every failure we hit)

@@ -32,5 +32,27 @@
    "evidence": "K7 listing, HelloTrace.txt, owner: works"
   }
  ],
- "pending": null
+ "pending": {
+  "op": "install",
+  "tree": "/home/sleep/research/vp2/sticks/20261224-140645-install-PLUG_Hello_v0_3_0",
+  "folder": "PLUG_Hello_v0_3_0",
+  "retire": [
+   "PLUG_Hello2"
+  ],
+  "record": {
+   "name": "Hello",
+   "version": "0.3.0",
+   "id": 990100,
+   "class": "HelloApp.HelloPlugin",
+   "folder": "PLUG_Hello_v0_3_0",
+   "files": {
+    "Hello_v0_3_0App.dll": "d2bd7b661de41d291446b5f6a2a75b515432def87aa0a7b48ee17051b746d8ee",
+    "ICONS\\Hello.png": "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09",
+    "ICONS\\Hello_Disabled.png": "40601a2e5a6e468307f82bc8f4c6ceb06b6748791eefe4bd70eed2135a2cf757",
+    "ICONS\\Hello_MainImageDisabled.png": "09a402d366af423f39e5c6908e9871f36d8049e5812d0ab0045fb356c8bdc207",
+    "PLUG_Hello_v0_3_0.bin": "e7940cd52049252e7bb2eb3f49576f66c7ea29d358343e5826a6170b314eb835"
+   },
+   "built": "2026-12-24T14:06:45"
+  }
+ }
 }
