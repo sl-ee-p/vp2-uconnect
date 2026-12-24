@@ -5,6 +5,7 @@
   vp2shot.py take [--count N] [--interval MS] [--wait S]
                                                     tree → phone image → attach → wait → pull → PNGs
   vp2shot.py erg read KEYS [LEN] | write KEY HEX OLD   src/ErgTool/Erg.exe: Embedded Registry via ERG1:
+  vp2shot.py drive STEP...                          src/Drive/Drive.exe: shot | key:HH | tap:X,Y | wait:MS in one launch
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
@@ -33,6 +34,7 @@ PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
 FB_SRC = ROOT / "src" / "FrameGrab" / "Fb.cs"
 ERG_SRC = ROOT / "src" / "ErgTool" / "Erg.cs"
+DRIVE_SRCS = [ROOT / "src" / "Drive" / "Drive.cs", FB_SRC, TAP_SRC]
 WATCHDOG = ROOT / "src" / "Common" / "Watchdog.cs"
 S = "\\Hard Disk\\AutoLaunch\\S"
 
@@ -47,8 +49,10 @@ def run_cmd(exe, args):
 
 
 def build_exe(out, src=SRC):
+    srcs = [str(x) for x in (src if isinstance(src, list) else [src])]
+    main = ["-main:Vp2Drive.Drive"] if isinstance(src, list) else []
     r = subprocess.run(["mcs", "-noconfig", "-nostdlib+", "-target:exe", "-optimize+", f"-out:{out}",
-                        f"-reference:{MSCORLIB}", str(src), str(WATCHDOG)], capture_output=True, text=True)
+                        f"-reference:{MSCORLIB}"] + main + srcs + [str(WATCHDOG)], capture_output=True, text=True)
     if r.returncode:
         sys.exit("mcs failed:\n" + r.stdout + r.stderr)
 
@@ -112,6 +116,21 @@ def erg(args):
     return out
 
 
+def drive(steps, wait):
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = tree(RESEARCH / "sticks" / f"{stamp}-drive", 0, 0, "Drive.exe", DRIVE_SRCS, " ".join(steps))
+    stick("cycle", str(t))
+    time.sleep(wait)
+    out = RESEARCH / "readback" / f"{stamp}-drive"
+    stick("pull", str(out))
+    s = out / "AutoLaunch" / "S"
+    for f in ("S9_DONE.TXT", "DRIVE_LOG.TXT"):
+        p = s / f
+        print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
+    subprocess.run([sys.executable, str(ROOT / "tools" / "fb2png.py"), str(s)], check=True)
+    return out
+
+
 def tap_selftest():
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-tap-selftest", 0, 0, "Tap.exe", TAP_SRC, "selftest")
@@ -158,8 +177,13 @@ def main():
     sp.add_parser("tap").add_argument("what", choices=["selftest"])
     sp.add_parser("fb")
     sp.add_parser("erg").add_argument("args", nargs="+")
+    p = sp.add_parser("drive")
+    p.add_argument("steps", nargs="+")
+    p.add_argument("--wait", type=int, default=60)
     a = ap.parse_args()
-    if a.cmd == "erg":
+    if a.cmd == "drive":
+        drive(a.steps, a.wait)
+    elif a.cmd == "erg":
         erg(a.args)
     elif a.cmd == "fb":
         fb()

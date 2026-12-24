@@ -40,9 +40,9 @@ namespace Vp2Fb
         [DllImport("coredll.dll")]
         static extern bool ReadProcessMemory(IntPtr proc, IntPtr addr, byte[] buf, int size, out int read);
 
-        static string logPath;
+        public static string logPath;
 
-        static void Log(string s)
+        public static void Log(string s)
         {
             try
             {
@@ -104,7 +104,7 @@ namespace Vp2Fb
             return 0;
         }
 
-        static byte[] Read(IntPtr proc, uint addr, int n)
+        public static byte[] Read(IntPtr proc, uint addr, int n)
         {
             byte[] b = new byte[n];
             int got;
@@ -127,7 +127,7 @@ namespace Vp2Fb
             return rc;
         }
 
-        static bool TryRead(IntPtr proc, uint addr, byte[] b, int n)
+        public static bool TryRead(IntPtr proc, uint addr, byte[] b, int n)
         {
             int got;
             return ReadProcessMemory(proc, new IntPtr(unchecked((int)addr)), b, n, out got) && got == n;
@@ -145,8 +145,11 @@ namespace Vp2Fb
             return size > 0 && size < 0x1000000;
         }
 
-        static int Grab(string dir)
+        /// <summary>Opens the HMI process and finds all pool blocks. Returns 0 and the handle (caller closes it) or an rc.</summary>
+        public static int FindBlocks(out IntPtr hproc, out System.Collections.Hashtable blocksOut)
         {
+            hproc = IntPtr.Zero;
+            blocksOut = null;
             uint pid = FindPid(HOST);
             if (pid == 0) { Log("ABORT: " + HOST + " not running"); return 3; }
             uint msize;
@@ -155,6 +158,7 @@ namespace Vp2Fb
             if (mbase == 0) { Log("ABORT: module not found"); return 3; }
             IntPtr h = OpenProcess(0, false, pid);
             if (h == IntPtr.Zero) { Log("ABORT: OpenProcess failed"); return 3; }
+            bool keep = false;
             try
             {
                 byte[] code = Read(h, mbase + CHECK_RVA, CHECK.Length);
@@ -220,6 +224,34 @@ namespace Vp2Fb
                 Log(string.Format("full scan: {0} mapped 64 KB chunks, {1} more blocks", mapped, found));
                 if (blocks.Count == 0) { Log("ABORT: no shared blocks found"); return 6; }
 
+                hproc = h;
+                blocksOut = blocks;
+                keep = true;
+                return 0;
+            }
+            finally { if (!keep) CloseHandle(h); }
+        }
+
+        /// <summary>Virtual addresses of the 400x240 RGB565 surfaces (192000-byte blocks), ascending.</summary>
+        public static uint[] Surfaces(System.Collections.Hashtable blocks)
+        {
+            System.Collections.ArrayList l = new System.Collections.ArrayList();
+            foreach (uint v in blocks.Keys) if (((uint[])blocks[v])[0] == 192000) l.Add(v);
+            uint[] r = (uint[])l.ToArray(typeof(uint));
+            Array.Sort(r);
+            return r;
+        }
+
+        public static void Close(IntPtr h) { CloseHandle(h); }
+
+        static int Grab(string dir)
+        {
+            IntPtr h;
+            System.Collections.Hashtable blocks;
+            int frc = FindBlocks(out h, out blocks);
+            if (frc != 0) return frc;
+            try
+            {
                 // 3. list and dump
                 uint[] keys = new uint[blocks.Count];
                 blocks.Keys.CopyTo(keys, 0);

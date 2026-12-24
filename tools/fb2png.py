@@ -64,10 +64,26 @@ def montage(d, w=400, h=240, gap=6):
     print(d / "FB_MONTAGE.png")
 
 
+def shots(d, w=400, h=240, gap=6):
+    """Drive.exe SHOT_<n>_<i>.RAW: one row per shot, surfaces side by side, as DIR/SHOT_<n>.png."""
+    import collections
+    groups = collections.defaultdict(list)
+    for f in sorted(d.glob("SHOT_*_*.RAW")):
+        groups[f.stem.split("_")[1]].append(f)
+    sep = bytes([255, 0, 255])
+    for n, fs in sorted(groups.items()):
+        imgs = [rgb565_rows(f.read_bytes(), w, h, 800) for f in fs]
+        rows = [(sep * gap).join(img[y] for img in imgs) for y in range(h)]
+        out = d / f"SHOT_{n}.png"
+        out.write_bytes(png(len(imgs) * w + (len(imgs) - 1) * gap, h, rows))
+        print(out)
+
+
 def main():
     d = Path(sys.argv[1])
     blocks(d)
     montage(d)
+    shots(d)
     if not (d / "FB_INFO.TXT").exists():
         return
     info = dict(re.findall(r"(\w+)=(\w+)", (d / "FB_INFO.TXT").read_text()))

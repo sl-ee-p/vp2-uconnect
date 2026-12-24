@@ -85,7 +85,7 @@ namespace Vp2Tap
 
         public static int Abs(int v, int size) { return (v * 65535 + (size - 1) / 2) / (size - 1); }
 
-        static void Inject(int x, int y)
+        public static void Inject(int x, int y)
         {
             int ax = Abs(x, W), ay = Abs(y, H);
             mouse_event(MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_MOVE, ax, ay, 0, 0);
