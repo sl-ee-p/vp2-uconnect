@@ -11,6 +11,13 @@
 //                  builds them ({0x52 down | 0x12 up, 0, x:u16, y:u16, 0...}); the HMI ignores GWES mouse_event
 //     tap:X,Y      GWES mouse_event tap (reaches ordinary windows only, src/TapTool)
 //     wait:MS      sleep
+//     restart      controlled system restart exactly as the diagnostic ECU reset requests it:
+//                  SLS0: IOCTL 0x2D {mode 0, reason 5} (sls_RequestSystemRestart2; PIC code 3, not the watchdog code).
+//                  Only when uptime >= 3 min, so the boot re-run of the stick can never restart again.
+//     poweron      if every GUI surface (0, 1, 2, 4) is all black (radio in standby after a restart with the key out),
+//                  press ON/OFF (key code 03) once; otherwise do nothing. Retries until the HMI surfaces are readable.
+// Boot continuation: with uptime < 3 min a list containing "restart" runs only the steps after it (the post-restart
+// part); any other list is refused at boot.
 // Log: OUT_DIR\DRIVE_LOG.TXT. Watchdog: 60 s + 20 s per step.
 using System;
 using System.IO;
@@ -32,6 +39,35 @@ namespace Vp2Drive
         const int MIN_UPTIME_MS = 180000;   // a reset re-runs the attached stick at boot: never act on a booting unit
 
         static void Log(string s) { Vp2Fb.Fb.Log(s); }
+
+        static bool Restart()
+        {
+            IntPtr h = CreateFileW("SLS0:", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h == new IntPtr(-1)) { Log("CreateFile SLS0: failed, err " + Marshal.GetLastWin32Error()); return false; }
+            try
+            {
+                byte[] req = new byte[8];          // {mode 0, reason 5}
+                BitConverter.GetBytes(0).CopyTo(req, 0);
+                BitConverter.GetBytes(5).CopyTo(req, 4);
+                Log("restart: requesting SLS0: IOCTL 0x2D mode 0 reason 5");
+                int ret;
+                bool ok = DeviceIoControl(h, 0x2D, req, 8, null, 0, out ret, IntPtr.Zero);
+                Log("restart: " + (ok ? "accepted" : "FAILED, err " + Marshal.GetLastWin32Error()));
+                return ok;
+            }
+            finally { CloseHandle(h); }
+        }
+
+        static bool AllBlack(IntPtr hp, uint[] surfaces)
+        {
+            foreach (int k in new int[] { 0, 1, 2, 4 })
+            {
+                byte[] px = Vp2Fb.Fb.Read(hp, surfaces[k], 192000);
+                for (int i = 0; i < px.Length; i += 2)
+                    if (px[i] != 0 || px[i + 1] != 0) return false;
+            }
+            return true;
+        }
 
         public static byte[] ButtonMsg(int id, bool pressed)
         {
@@ -104,18 +140,26 @@ namespace Vp2Drive
             }
             Log("start " + string.Join(" ", args));
             int up = GetTickCount();
-            if (up >= 0 && up < MIN_UPTIME_MS)
+            int first = 1;
+            bool booting = up >= 0 && up < MIN_UPTIME_MS;
+            if (booting)
             {
-                Log("ABORT: uptime " + up / 1000 + " s < " + MIN_UPTIME_MS / 1000 + " s (boot re-run of the stick); nothing done");
-                return 7;
+                int r = Array.IndexOf(args, "restart");
+                if (r < 0)
+                {
+                    Log("ABORT: uptime " + up / 1000 + " s < " + MIN_UPTIME_MS / 1000 + " s (boot re-run of the stick); nothing done");
+                    return 7;
+                }
+                first = r + 1;
+                Log("boot continuation after restart: uptime " + up / 1000 + " s, running steps " + first + ".." + (args.Length - 1));
             }
-            Vp2Common.Watchdog.Arm(60 + 20 * (args.Length - 1), Log);
+            Vp2Common.Watchdog.Arm(120 + 20 * (args.Length - 1), Log);
             IntPtr hp = IntPtr.Zero;
             uint[] surfaces = null;
             int shot = 0, rc = 0;
             try
             {
-                for (int i = 1; i < args.Length; i++)
+                for (int i = first; i < args.Length; i++)
                 {
                     string st = args[i];
                     if (st == "shot")
@@ -155,6 +199,26 @@ namespace Vp2Drive
                         Log("tap " + x + "," + y);
                     }
                     else if (st.StartsWith("wait:")) Thread.Sleep(int.Parse(st.Substring(5)));
+                    else if (st == "restart")
+                    {
+                        if (GetTickCount() < MIN_UPTIME_MS) { Log("restart skipped: uptime < 3 min"); continue; }
+                        if (hp != IntPtr.Zero) { Vp2Fb.Fb.Close(hp); hp = IntPtr.Zero; }
+                        if (!Restart()) rc = 1;
+                        Thread.Sleep(60000);       // the unit goes down; nothing after this runs in this boot
+                    }
+                    else if (st == "poweron")
+                    {
+                        uint[] sf = null;
+                        for (int t = 0; t < 12 && sf == null; t++)
+                        {
+                            sf = Vp2Fb.Fb.KnownSurfaces(out hp);
+                            if (sf == null) Thread.Sleep(5000);
+                        }
+                        if (sf == null) { Log("poweron: HMI surfaces not readable; nothing pressed"); rc = 1; continue; }
+                        surfaces = sf;
+                        if (AllBlack(hp, sf)) { Log("poweron: screen is black (standby) -> ON/OFF"); Key(0x03); }
+                        else Log("poweron: screen has content; nothing pressed");
+                    }
                     else { Log("unknown step " + st); rc = 2; }
                 }
             }

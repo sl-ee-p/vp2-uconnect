@@ -37,9 +37,15 @@ after about a minute without input, so a navigation sequence cannot be split ove
 | `touch:X,Y` | HMI touch (down + up) at screen pixel X,Y, §4 |
 | `tap:X,Y` | GWES `mouse_event` tap. **Does not reach the HMI**; only ordinary windows |
 | `wait:MS` | Sleep |
+| `restart` | Controlled system restart as the diagnostic ECU reset requests it: `SLS0:` IOCTL **0x2D** `{mode 0, reason 5}` (`sls_RequestSystemRestart2`; reason 5 → PIC code 3; reason 2 is NOH's watchdog restart → PIC code 9, not used). Only with uptime ≥ 3 min |
+| `poweron` | If GUI surfaces 0/1/2/4 are all black (standby after a restart with the key out), press ON/OFF (key 03) once; else nothing |
 
 Steps are written to `S\STEPS.TXT` and passed as `@STEPS.TXT`: **CE passes at most 256 characters of arguments**.
-`Drive.exe` refuses to run when the unit has been up for **less than 3 minutes** (a reset re-runs the attached stick at boot).
+`Drive.exe` refuses to run when the unit has been up for **less than 3 minutes** (a reset re-runs the attached stick at boot), except for a list that contains `restart`: at boot it runs only the steps after `restart`.
+
+**Remote reboot (VERIFIED 2026-12-24):** `vp2shot.py drive shot restart wait:40000 poweron wait:6000 shot --wait 240`. The unit goes down ~25 s after the request (normal shutdown), is back ~5 s later; with the key out it boots into standby (black screen) and would power off after ~107 s, so `poweron` at ~50 s turns the radio on. A cold boot shows the disclaimer "Importante … **Accetta**": touch **(200,150)**.
+
+**PCF observe (M3) from the dev box:** `adb shell am start -S -n com.slp.vp2companion/.MainActivity --es observe start` (Redmi stays awake on USB; Observe never sends), log `/data/data/com.slp.vp2companion/files/s1-observe.log` (root; contains VIN and MACs: keep outside the repo), stop with `am broadcast -n com.slp.vp2companion/.ObserveControlReceiver -a com.slp.vp2companion.OBSERVE --es cmd stop`.
 
 ## 3. Bezel key codes (Giulietta 940 front, `front_cst_000E.xml`)
 
@@ -79,6 +85,7 @@ but **not the HMI or LIVE**.
 | LIVE menu | rows: Efficient Drive / **Hello** / Uconnect LIVE | ~(150,115) / **(150,164)** / ~(150,210) |
 | Hello 0.3.0 | **Tap** / **Close** | **(105,185)** / **(295,185)** (buttons 150x50 at (30,160) / (220,160)) |
 | Radio | ◄◄ / ►► | ~(45,140) / ~(355,140) |
+| Cold-boot disclaimer | **Accetta** | **(200,150)** |
 | Settings (after key 08) | rows Display / Comandi vocali / Orologio & Data / Luci; ▲ ▼; ✕ | ~(205,66) / (205,112) / (205,158) / (205,204); (355,30) (355,200); (45,200) — read from one screenshot, not touched yet |
 
 LIVE reopens the **last app** (Hello, Efficient Drive or the menu): take a `shot` after opening LIVE before touching.

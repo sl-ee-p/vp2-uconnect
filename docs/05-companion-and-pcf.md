@@ -32,7 +32,7 @@ VP2 Companion status (archive/44–61):
 
 ## 3. Next steps on this track (each needs an owner go)
 
-1. Repeat Observe after an ignition cycle, now that LIVE is installed: does the host also dial **192.168.1.1:80**?
+1. ~~Repeat Observe now that LIVE is installed: does the host also dial **192.168.1.1:80**?~~ **Yes (2026-12-24, [03](03-device-log.md)):** SLIP TCP SYN 192.168.1.2 → 192.168.1.1:80, every 30 s with retries at +3/+9 s, from right after the RFCOMM connect; no .100:50001 seen. Next: guarded answering (only .1:80), Pi rehearsal first (M4).
 2. A guarded answering mode (0.5.0) that answers only 192.168.1.1:80, with an explicit never-answer guard for .100, rehearsed on
    the Pi first.
 3. Then a NavLink plugin on the unit. The plugin route is now proven ([02](02-plugin-guide.md)).
