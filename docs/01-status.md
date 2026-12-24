@@ -24,7 +24,7 @@ and tested off-car, aiming at phone navigation on the VP2 display.
 
 ## Hard rules (binding unless the owner lifts one in writing)
 
-1. **No CAN** manipulation, no vehicle-data access, no UDS/PROXI coding, no Diagnostic Server use.
+1. **No CAN** manipulation, no vehicle-data access, no UDS/PROXI coding, no Diagnostic Server use. *Lifted by the owner for one change only (2026-12-24): Radio Off Delay coding bytes `0x010081AE`, `0x010084AD`, `0x0100859A` set from `00` to `02` (180 min); see [03](03-device-log.md).*
 2. **No firmware flashing** by me. The owner's own 12.00.24.01 update was their decision. **No 13.x.**
 3. Do not open the unit; no soldering or debug hardware.
 4. **Every device contact** (stick in the car, pairing, install) needs a **fresh explicit owner go**. Read each stick's result

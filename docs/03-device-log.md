@@ -41,6 +41,7 @@ write-up of each step is the linked archive doc; raw outputs are in `docs/assets
 | 2026-12-24 | **0.3.0 load** (M1 2.4, first half) | Read-only `logs` stick after the power cycle | VERIFIED: `Hello_v0_3_0Trace.txt` ctor 16:39:42, Init appCode=990100, InitOnHMIThread; `HelloTrace.txt` (0.2) has no new entry. Screen checks 2.4–2.8 still open | [42](42-m1-m3-test-plan.md) |
 | 2026-12-24 | **Tap.exe selftest** | Own 40x40 topmost non-activating window; `WindowFromPoint` check, then `mouse_event` tap | VERIFIED: the window got WM_LBUTTONDOWN at (20,20) and WM_LBUTTONUP; foreground unchanged; nothing reached the factory UI | — |
 | 2026-12-24 | **Erg.exe read** (read-only) | Own EXE: `ERG1:` IOCTL 1 (`IOCTL_ERG_READ_DATA`, in `{0xFF, key}`) as the lifecycle does | VERIFIED: Radio Off Delay coding SOT = `00` (20 min) on `0x010081AE`, `0x010084AD`, `0x0100859A`; user ROD byte `0x0500814D` = `01`. STATIC: boot timer = `MapRodToDelayTime(GetIndexConfig)`: SOT 0/1/2 → 20/60/180 min; the menu (Off/20 min) only writes the user byte | — |
+| 2026-12-24 | **Radio Off Delay coding change** (owner lifted Rule 1 for these 3 bytes, in writing, 2026-12-24) | `Erg.exe write KEY 02 00` (IOCTL 9 `IOCTL_ERG_WRITE_DATA_EX`, guarded by current == `00`, read back) | VERIFIED: `0x010081AE`, `0x010084AD`, `0x0100859A` now `02` (SOT 2 = 180 min, STATIC). Read at boot, so effective from the next start; persistence across a power cycle still to check | — |
 
 ## What is on the unit now (beyond factory + LIVE)
 
@@ -49,6 +50,7 @@ write-up of each step is the linked archive doc; raw outputs are in `docs/assets
 | `\Applications\UConnectApp\PROG\PLUG_Hello_v0_3_0\` | `Hello_v0_3_0App.dll` (0.3.0), `PLUG_Hello_v0_3_0.bin`, `ICONS\` ×3 | VERIFIED (N7 listing, 2026-12-24) |
 | `\Applications\UConnectApp\PROG\PLUG_Hello2\` | `Hello2App.dll` (0.2) + `ICONS\` ×3; **`.bin` deleted 2026-12-24** (retired, not loaded from the next start) | VERIFIED (N_PROG_S) |
 | `\Applications\UConnectApp\PROG\PLUG_HelloApp\` | 0.1 `HelloApp.dll` + `ICONS\` ×3; `.bin` deleted by stage 5 | VERIFIED (K1/K7) |
+| EmbReg `0x010081AE`, `0x010084AD`, `0x0100859A` (Radio Off Delay coding SOT) | `02` (factory `00`). **Undo:** `vp2shot.py erg write <KEY> 00 02` for each key | VERIFIED (read back 2026-12-24) |
 | `\Applications\UConnectApp\DATA\HelloTrace.txt` | 0.2 step trace (≤ 16 KB) | expected (the stick copy was read) |
 
 ## Lessons
