@@ -4,6 +4,18 @@
 "M2b factory services" track of [HANDOFF](../HANDOFF.md), now concrete. Static background: [34](34-factory-api-and-hidden-capabilities.md),
 [37](37-ui-revamp-feasibility.md), [38](38-factory-service-integration.md), [39](39-custom-ui-architecture-options.md).*
 
+## 0. Priority (owner, 2026-12-24)
+
+**The Media screen is the absolute priority** (the owner's most used screen). Radio and every other screen wait until the
+owner says otherwise. So every phase below runs for **Media (USB and Bluetooth) plus the Audio source/state reads only**;
+the radio parts (`radio`, `lists` steps, `HelloRadio` radio view, tuner commands) are deferred. The first plugin is a
+**Media-only** screen.
+
+Media order: R1 `audio media:USB_MTP_IPOD media:BT_MEDIA` → R1b track metadata (title/artist/album via
+`createInstance(type, true)` + `BrowseMetaData`/`GetMetaData`) and cover art (`GetAlbumArt*`) → R1c `WM_MEDIA` /
+`WM_AUDIO` events → R2 `SetDeckStatus` PLAY/PAUSE and `SetTrackPosition` NEXT/PREVIOUS (owner go per kind) → R3 Media
+plugin → R4 polish.
+
 ## 1. Goal and limits
 
 Our own 400×240 Radio and Media screens in a LIVE plugin (option C of docs/39): station name, frequency, RDS text, signal,

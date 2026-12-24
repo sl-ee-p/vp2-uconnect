@@ -3,6 +3,29 @@
 **Read first:** [docs/01-status.md](docs/01-status.md) (state, hard rules), [docs/24 §0](docs/24-evidence-and-unknowns.md) (what is
 seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-guide.md) (recipe).
 
+## START HERE (next session, written 2026-12-24 evening)
+
+**Current milestone: our own Media screen** — plan [docs/57](docs/57-radio-media-screens-plan.md) §0. **Media is the absolute
+priority; radio and other screens wait until the owner says otherwise.** Recommended effort: **high** for R1–R2.
+
+**Next action:** phase R1 on the unit, needs the owner's go first (first-ever calls into the factory media service):
+1. Check the loop: phone on WiFi adb (`adb connect 192.168.0.13:<port>`, port changes; root), phone on the car's USB,
+   unit on (`adb shell dumpsys battery` → `USB powered: true`). Unit turns itself off 180 min after radio on with the key out.
+2. `python3 tools/vp2shot.py drive wait:6000 shot` (before), then
+   `python3 tools/vp2shot.py svc audio media:USB_MTP_IPOD media:BT_MEDIA --wait 90`, then
+   `python3 tools/vp2shot.py drive wait:6000 shot key:06 wait:3000 shot key:05 wait:3000 shot` (factory MEDIA/RADIO still respond).
+3. If anything looks wrong: remote restart `python3 tools/vp2shot.py drive restart wait:40000 poweron wait:8000 touch:200,150 wait:3000 shot --wait 240`.
+4. Compare the reads with the Media screenshot (source, play state, track number/count, time), record in docs/03 + docs/57,
+   commit, push (VIN/MAC check first). Then R1b (metadata/cover art): extend `src/SvcProbe/Svc.cs` with a `meta:TYPE` step,
+   re-check its IL calls only reads (docs/57 R1 status), and run with a go.
+
+**Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on
+24 Dec, but factory-service calls are new: ask once); never key 03 with the key out; start `drive` lists with `wait:6000`
+(stick attach jumps the unit to Media); VIN is in the unit's BT/host name and in research logs: never commit it.
+
+**Also decided, parked:** Google Maps as the NavLink source via its notification ([docs/05](docs/05-companion-and-pcf.md) §3
+item 4), not started. HelloNav 0.1.1 is active on the unit (tile "NavLink"); companion 0.6.0 is on the Redmi.
+
 ## Where we are
 
 - **HelloApp 0.2 runs on the unit** (`PROG\PLUG_Hello2`): tile, screen, touch. Record: [docs/03](docs/03-device-log.md).
