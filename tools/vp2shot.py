@@ -10,6 +10,8 @@
                                                     192.168.1.1:80 over PCF (needs the phone's guarded answering)
   vp2shot.py nav SECONDS [--it] [--wait S]         src/NavProbe/NavProbe.exe: NavLink v1 client (navlink/core) polling the
                                                     phone over PCF (needs guarded answering with answerNav=on)
+  vp2shot.py svc STEP... [--wait S]                src/SvcProbe/Svc.exe: READ-ONLY factory radio/media/audio reads
+                                                    (audio | radio | lists | media:TYPE | wait:MS), docs/57 R1
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
@@ -36,6 +38,8 @@ MSCORLIB = RESEARCH / "phaseZ" / "refs" / "GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL"
 CF_SYSTEM = RESEARCH / "phaseZ" / "refs" / "GAC_SYSTEM_V3_5_0_0_CNEUTRAL_1.DLL"
 NET_SRC = ROOT / "src" / "NetProbe" / "Net.cs"
 NAV_SRCS = [ROOT / "src" / "NavProbe" / "NavProbe.cs", ROOT / "src" / "NavProbe" / "PcfHttp.cs"] + sorted((ROOT / "navlink" / "core").glob("*.cs"))
+SVC_SRC = ROOT / "src" / "SvcProbe" / "Svc.cs"
+SVC_REFS = [RESEARCH / "phaseZ" / "refs" / f"GAC_CONTINENTAL.{n}_V1_0_0_0_CNEUTRAL_1.DLL" for n in ("BROADCAST", "MEDIA", "AUDIO")]
 MAINS = {"Drive.exe": "Vp2Drive.Drive", "NavProbe.exe": "Vp2Nav.NavProbe"}
 SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
 PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
@@ -170,6 +174,21 @@ def nav(seconds, it, wait):
     return out
 
 
+def svc(steps, wait):
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = tree(RESEARCH / "sticks" / f"{stamp}-svc", 0, 0, "Svc.exe", SVC_SRC, "@SVC.TXT", refs=SVC_REFS)
+    (t / "AutoLaunch" / "S" / "SVC.TXT").write_text("\r\n".join(steps) + "\r\n")
+    stick("cycle", str(t))
+    time.sleep(wait)
+    out = RESEARCH / "readback" / f"{stamp}-svc"
+    stick("pull", str(out))
+    s = out / "AutoLaunch" / "S"
+    for f in ("S9_DONE.TXT", "SVC_LOG.TXT", "S1_OUT.TXT"):
+        p = s / f
+        print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
+    return out
+
+
 def tap_selftest():
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-tap-selftest", 0, 0, "Tap.exe", TAP_SRC, "selftest")
@@ -219,6 +238,9 @@ def main():
     p = sp.add_parser("net")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=90)
+    p = sp.add_parser("svc")
+    p.add_argument("steps", nargs="+")
+    p.add_argument("--wait", type=int, default=90)
     p = sp.add_parser("nav")
     p.add_argument("seconds", type=int)
     p.add_argument("--it", action="store_true")
@@ -227,7 +249,9 @@ def main():
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=60)
     a = ap.parse_args()
-    if a.cmd == "nav":
+    if a.cmd == "svc":
+        svc(a.steps, a.wait)
+    elif a.cmd == "nav":
         nav(a.seconds, a.it, a.wait)
     elif a.cmd == "net":
         net(a.steps, a.wait)

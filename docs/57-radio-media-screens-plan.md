@@ -1,0 +1,64 @@
+# 57 — Own Radio and Media screens (plan, 2026-12-24)
+
+*Owner's choice on 2026-12-24: improve the unit's UI, starting with our own Radio and Media screens. This is the
+"M2b factory services" track of [HANDOFF](../HANDOFF.md), now concrete. Static background: [34](34-factory-api-and-hidden-capabilities.md),
+[37](37-ui-revamp-feasibility.md), [38](38-factory-service-integration.md), [39](39-custom-ui-architecture-options.md).*
+
+## 1. Goal and limits
+
+Our own 400×240 Radio and Media screens in a LIVE plugin (option C of docs/39): station name, frequency, RDS text, signal,
+presets and seek; track title/artist/album, time bar, cover art and play/pause/next. **The factory screens stay** and
+remain one bezel key away (RADIO `05`, MEDIA `06`). Not possible (no API, docs/38): EQ/balance/fader/loudness, display
+brightness. Volume and mute are not touched by our screens.
+
+Hard rules: none is affected by **reads** (no CAN, no vehicle data, no diagnostics; tuner/media are entertainment
+services). Writes to the unit's files stay in our own `PLUG_Hello*` folders. **Tuner and media commands** (seek, preset,
+play/pause, next) change what the car plays: each kind needs its own owner go before its first use, and in our UI they
+run only on an explicit tap.
+
+## 2. What the firmware says (R0, done 2026-12-24, off-car)
+
+- Reference assemblies taken from the 12.00.24.01 package (`NAND Flash\WINDOWS`, kept in `~/research/vp2/phaseZ/refs/`):
+  `Continental.Broadcast`, `.Media`, `.Audio`, `.Communication.SDKcvtoApp`, `.Configuration`, `.Lifecycle`.
+- The managed classes are thin: `AmFmTuner`'s constructor is empty; each read allocates a buffer, calls one export of
+  `AmFm_Skd_API.dll` and copies the struct back. `MediaPlayer.createInstance(MediaType, IsBrowsingRequested)` calls
+  `entMediaNativeSDK.dll` `NativeCreateInstance`; the finalizer calls `NativeDestroyInstance`. **Any side effect lives in the
+  native DLLs** (a new ACS client beside the factory HMI), which only the unit can show.
+- APIs used (exact signatures from the assemblies):
+  - Radio `IAmFmTuner`: `GetStationInfo(ref AmFmStationInfo)` {PsName, PsNameType, TpInfo, Waveband, ProgramID, Frequency,
+    Pty}, `GetSignalInfo` {SignalStrength, Quality}, `GetRdsRadioText(ref string)`, `GetRdsDateTime`, `AmFmTunerState`
+    {Tuning, Tuned}, `Get{Am,Fm}PresetListSize/List`, `GetFmStationListSize/List`; commands `Seek(SeekUp|SeekDown)`,
+    `SetPreset(Next|Previous|Position, n)`, `SetFrequency`, `SetWaveband`; events `RegisterAmFmClient(hWnd)` → `WM_BC_AMFM`.
+  - Media `IMediaPlayer` (`MediaType` CD, USB_MTP_IPOD, USB_MTP_IPOD_2, ANALOGUE, BT_MEDIA, …): `GetDeviceInfo`,
+    `GetDeckStatus`, `GetTrackInformation` {CurrentNumberOfTracks, CurrentRelativeTrackPosition}, `GetTimeInformation`,
+    `GetTimePosition`, `GetAlbumArt/GetAlbumArtData`; metadata through `GetBrowsingControl()` → `BrowseMetaData` /
+    `GetMetaData` {TitleName, ArtistName, AlbumName, …} (needs `IsBrowsingRequested = true`); commands `SetDeckStatus`,
+    `SetTrackPosition(NEXT|PREVIOUS|EXPLICIT)`.
+  - Audio `IAudio` (`AudioCoreFactory.getAudioCoreInterface()`): `CurrentEntertainmentAudioSource` (…TUNER_AM, TUNER_FM,
+    USB, BT…), `CurrentEntertainmentSourceState`, `CurrentVolume`, `CurrentMuteState`, `GetEntertainmentSourceAvailability`.
+    The source and mute reads have shipped callers (UConnectApp); the volume read has none.
+
+## 3. Phases
+
+| Phase | What | Where | Pass | Needs |
+|---|---|---|---|---|
+| **R1 reads** | `src/SvcProbe/Svc.exe` from the stick (`vp2shot.py svc STEP…`): `audio`, `radio`, `media:USB`, `media:BT`, each call timed and logged with every struct field; repeated polls; a `shot` before and after; RADIO/MEDIA keys still work afterwards | stick EXE (own process: its native clients end when it exits; no install, no restart) | Values match the factory screen (e.g. AM 576 kHz), no hang, no change on the factory screens or sound, factory keys still work | owner go (first contact with factory services) |
+| R1b metadata | `createInstance(…, true)` + `BrowseMetaData`/`GetMetaData` for the current track, `GetAlbumArt` | stick EXE | title/artist/album match the Media screen; how long cover art takes | after R1 |
+| R1c events | `Register*Client(hWnd)` with our own message window; log `WM_BC_AMFM`, `WM_MEDIA`, `WM_AUDIO` while the owner's source changes (keys `05`/`06`) | stick EXE | events arrive; no effect on the factory HMI | after R1 |
+| R2 commands | one kind at a time: `Seek`, `SetPreset(Position)`, then `SetDeckStatus` PLAY/PAUSE, `SetTrackPosition` NEXT; verified on screenshots and the station/track reads. Sound: the owner, or the Redmi's microphone in the car (to be tried) | stick EXE | the factory screen shows the same change as when the user does it | **owner go per command kind** |
+| R3 screens | `HelloRadio` plugin (`PLUG_HelloRadio_v…`): one tile; shows Radio or Media by the current entertainment source; reads by polling (or events if R1c passes) on a guarded worker, commands only on taps; Italian/English strings, night theme first | plugin | screens show live data on the car; factory screens unaffected | after R1–R2 |
+| R4 polish | cover art, preset grid, day theme, transitions; later a 1-tap APPS shortcut (needs a hard-rule decision, docs/39 §2) | plugin | owner's judgement | — |
+
+**R1 status (2026-12-24):** `Svc.exe` built and checked off-car: its compiled IL calls only `Get*`/`get_*` members, `MediaPlayer.createInstance(type, false)` and the empty `AmFmTuner` constructor (no `Set*`, `Seek`, `Register*`, browsing). Check again after every change (`monodis` with the three reference assemblies next to the EXE). **Not run on the unit yet: waits for the owner's go.**
+
+**Effort:** R1–R2 high (unknown factory behaviour, careful device work); R3 medium; R4 low–medium.
+
+## 4. Risks and fallbacks
+
+- A native client beside the factory HMI could disturb it (wrong screen, lost audio, an `entRadio`/`entMedia` restart). R1
+  runs in its own process with the watchdog; a remote restart (`vp2shot.py drive restart …`) is the fallback, already
+  proven. Never two probes at once.
+- Reads may fail while another source plays (tuner reads while on BT): R1 records that per source; the UI falls back to
+  "open the factory screen" for what it cannot show.
+- AVRCP metadata over BT may be missing (phone-dependent): the Media screen then shows only play state and time.
+- No DAB on this unit (HardwareVariantInfo); DAB/SDARS assemblies are not used.
