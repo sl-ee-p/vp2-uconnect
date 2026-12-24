@@ -76,7 +76,7 @@ class GuardedTest {
     @Test fun answererRejectsPeersNotAllowed() {
         val lines = java.util.Collections.synchronizedList(ArrayList<String>())
         val acceptor = PipeAcceptor()
-        val g = PcfGuardedAnswerer(acceptor, { lines += it }, GuardedLimits(holdMs = 1000, maxLinks = 1, maxListenMs = 3000, allowedPeers = setOf("B8:27:EB:5C:58:ED")))
+        val g = PcfGuardedAnswerer(acceptor, { lines += it }, GuardedLimits(holdMs = 1000, maxLinks = 1, maxListenMs = 3000, allowedPeers = setOf("AA:BB:CC:DD:EE:01")))
         g.start()
         val (unitEnd, phoneEnd) = PipeLink.pair()
         acceptor.offer(phoneEnd)
