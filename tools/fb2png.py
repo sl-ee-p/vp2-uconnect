@@ -46,9 +46,28 @@ def blocks(d, w=400, h=240):
         print(out, f"stride {stride}")
 
 
+def montage(d, w=400, h=240, gap=6):
+    """All RGB565 surfaces side by side (2 per row, magenta gaps) as DIR/FB_MONTAGE.png."""
+    fs = [f for f in sorted(d.glob("BLK_*.RAW")) if len(f.read_bytes()) // h >= 2 * w]
+    if not fs:
+        return
+    imgs = [rgb565_rows(f.read_bytes(), w, h, len(f.read_bytes()) // h) for f in fs]
+    sep = bytes([255, 0, 255])
+    out = []
+    for r in range((len(imgs) + 1) // 2):
+        for y in range(h):
+            left = imgs[2 * r][y]
+            right = imgs[2 * r + 1][y] if 2 * r + 1 < len(imgs) else bytes(w * 3)
+            out.append(left + sep * gap + right)
+        out += [sep * (2 * w + gap)] * gap
+    (d / "FB_MONTAGE.png").write_bytes(png(2 * w + gap, len(out), out))
+    print(d / "FB_MONTAGE.png")
+
+
 def main():
     d = Path(sys.argv[1])
     blocks(d)
+    montage(d)
     if not (d / "FB_INFO.TXT").exists():
         return
     info = dict(re.findall(r"(\w+)=(\w+)", (d / "FB_INFO.TXT").read_text()))

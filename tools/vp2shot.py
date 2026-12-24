@@ -87,7 +87,7 @@ def fb():
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-fb", 0, 0, "Fb.exe", FB_SRC, "")
     stick("cycle", str(t))
-    time.sleep(70)
+    time.sleep(260)
     out = RESEARCH / "readback" / f"{stamp}-fb"
     stick("pull", str(out))
     s = out / "AutoLaunch" / "S"

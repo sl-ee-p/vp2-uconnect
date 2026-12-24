@@ -7,7 +7,7 @@
 // HMI process, each block behind a 0x80-byte header {size, virt, phys, 0x900DF00D} with virt = header + 0x80.
 // This program finds hs_vp2hmi.dll (Toolhelp; CE6 needs TH32CS_GETALLMODS and a 0x434-byte MODULEENTRY32), checks its
 // code against the analysed build, reads the DLL's .data with ReadProcessMemory and keeps every pointer whose target
-// carries a valid header. That locates the pool mapping; it then scans around it for all headers and writes the
+// carries a valid header, then scans the HMI's whole user address space (64 KB probes) for headers, and writes the
 // blocks of surface size as BLK_<virt>_<size>.RAW, plus FB_BLOCKS.TXT. It also saves the vpss display struct.
 // It never writes to another process and makes no DSPLink, ECS1: or HMI1: call.
 using System;
@@ -119,7 +119,7 @@ namespace Vp2Fb
             if (args.Length < 1) return 2;
             logPath = Path.Combine(args[0], "FB_LOG.TXT");
             Log("start");
-            Vp2Common.Watchdog.Arm(90, Log);
+            Vp2Common.Watchdog.Arm(240, Log);
             int rc;
             try { rc = Grab(args[0]); }
             catch (Exception e) { Log("ERROR " + e.GetType().Name + ": " + e.Message); rc = 1; }
@@ -183,24 +183,42 @@ namespace Vp2Fb
                     }
                 }
                 Log(string.Format("from .data: {0} blocks, range {1:X8}..{2:X8}, unreadable chunks {3}", blocks.Count, lo, hi, unread));
-                if (blocks.Count == 0) { Log("ABORT: no shared blocks found"); return 6; }
 
-                // 2. scan the pool region around them for further headers
-                uint start = (lo > 0x200000 ? lo - 0x200000 : 0) & ~0xFFFFu, end = hi + 0x800000;
-                int found = 0;
-                for (uint a = start; a < end; a += (uint)chunk.Length)
+                // 2. scan the whole user address space of the HMI process for further headers
+                int found = 0, mapped = 0;
+                uint runStart = 0, runEnd = 0;
+                byte[] probe = new byte[4], page = new byte[0x1000];
+                int[] words = new int[chunk.Length / 4];
+                for (uint a = 0x10000; a < 0x80000000u; a += (uint)chunk.Length)
                 {
-                    if (!TryRead(h, a, chunk, chunk.Length)) continue;
-                    for (int k = 12; k + 4 <= chunk.Length; k += 4)
+                    if (!TryRead(h, a, probe, 4)) continue;
+                    if (a != runEnd) { if (runEnd != 0) Log(string.Format("mapped {0:X8}..{1:X8}", runStart, runEnd)); runStart = a; }
+                    runEnd = a + (uint)chunk.Length;
+                    mapped++;
+                    bool whole = TryRead(h, a, chunk, chunk.Length);
+                    for (int pg = 0; pg < chunk.Length; pg += page.Length)
                     {
-                        if (BitConverter.ToUInt32(chunk, k) != MAGIC) continue;
-                        uint hdr = a + (uint)k - 12, v = hdr + 0x80;
-                        if (blocks.ContainsKey(v)) continue;
-                        uint sz, ph;
-                        if (Header(h, v, out sz, out ph)) { blocks[v] = new uint[] { sz, ph }; found++; }
+                        if (!whole)
+                        {
+                            if (!TryRead(h, (uint)(a + pg), page, page.Length)) continue;
+                            Buffer.BlockCopy(page, 0, chunk, pg, page.Length);
+                        }
+                    }
+                    Buffer.BlockCopy(chunk, 0, words, 0, chunk.Length);
+                    for (int k = 3; k < words.Length; k++)
+                    {
+                        if (words[k] != unchecked((int)MAGIC)) continue;
+                        uint hdr = a + (uint)(k - 3) * 4, v = hdr + 0x80;
+                        if ((uint)words[k - 2] != v || blocks.ContainsKey(v)) continue;
+                        uint sz = (uint)words[k - 3];
+                        if (sz == 0 || sz >= 0x1000000) continue;
+                        blocks[v] = new uint[] { sz, (uint)words[k - 1] };
+                        found++;
                     }
                 }
-                Log(string.Format("scan {0:X8}..{1:X8}: {2} more blocks", start, end, found));
+                if (runEnd != 0) Log(string.Format("mapped {0:X8}..{1:X8}", runStart, runEnd));
+                Log(string.Format("full scan: {0} mapped 64 KB chunks, {1} more blocks", mapped, found));
+                if (blocks.Count == 0) { Log("ABORT: no shared blocks found"); return 6; }
 
                 // 3. list and dump
                 uint[] keys = new uint[blocks.Count];
