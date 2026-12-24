@@ -40,6 +40,7 @@ write-up of each step is the linked archive doc; raw outputs are in `docs/assets
 | 2026-12-24 | Power cycle (owner) | Owner's ignition cycle with the radio off; phone watcher on USB state | VERIFIED: USB unpowered 14:34:51–14:35:57 UTC (66 s), then a fresh boot (new PIDs, AutoLauncher free). The stick ran early in boot, before `cvtoDAM`/`cvtoPCF`/LIVE existed. With the radio on and the key out the unit had stayed up | — |
 | 2026-12-24 | **0.3.0 load** (M1 2.4, first half) | Read-only `logs` stick after the power cycle | VERIFIED: `Hello_v0_3_0Trace.txt` ctor 16:39:42, Init appCode=990100, InitOnHMIThread; `HelloTrace.txt` (0.2) has no new entry. Screen checks 2.4–2.8 still open | [42](42-m1-m3-test-plan.md) |
 | 2026-12-24 | **Tap.exe selftest** | Own 40x40 topmost non-activating window; `WindowFromPoint` check, then `mouse_event` tap | VERIFIED: the window got WM_LBUTTONDOWN at (20,20) and WM_LBUTTONUP; foreground unchanged; nothing reached the factory UI | — |
+| 2026-12-24 | **Erg.exe read** (read-only) | Own EXE: `ERG1:` IOCTL 1 (`IOCTL_ERG_READ_DATA`, in `{0xFF, key}`) as the lifecycle does | VERIFIED: Radio Off Delay coding SOT = `00` (20 min) on `0x010081AE`, `0x010084AD`, `0x0100859A`; user ROD byte `0x0500814D` = `01`. STATIC: boot timer = `MapRodToDelayTime(GetIndexConfig)`: SOT 0/1/2 → 20/60/180 min; the menu (Off/20 min) only writes the user byte | — |
 
 ## What is on the unit now (beyond factory + LIVE)
 

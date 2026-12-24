@@ -4,6 +4,7 @@
   vp2shot.py tree OUT [--count N] [--interval MS]   build Shot.exe and a stick tree (AutoLaunch\\shot.cmd)
   vp2shot.py take [--count N] [--interval MS] [--wait S]
                                                     tree → phone image → attach → wait → pull → PNGs
+  vp2shot.py erg read KEYS [LEN] | write KEY HEX OLD   src/ErgTool/Erg.exe: Embedded Registry via ERG1:
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
@@ -31,6 +32,7 @@ SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
 PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
 FB_SRC = ROOT / "src" / "FrameGrab" / "Fb.cs"
+ERG_SRC = ROOT / "src" / "ErgTool" / "Erg.cs"
 WATCHDOG = ROOT / "src" / "Common" / "Watchdog.cs"
 S = "\\Hard Disk\\AutoLaunch\\S"
 
@@ -97,6 +99,19 @@ def fb():
     return out
 
 
+def erg(args):
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = tree(RESEARCH / "sticks" / f"{stamp}-erg", 0, 0, "Erg.exe", ERG_SRC, " ".join(args))
+    stick("cycle", str(t))
+    time.sleep(25)
+    out = RESEARCH / "readback" / f"{stamp}-erg"
+    stick("pull", str(out))
+    for f in ("S9_DONE.TXT", "ERG_LOG.TXT"):
+        p = out / "AutoLaunch" / "S" / f
+        print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
+    return out
+
+
 def tap_selftest():
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-tap-selftest", 0, 0, "Tap.exe", TAP_SRC, "selftest")
@@ -142,8 +157,11 @@ def main():
     p.add_argument("--watch", type=int, default=150)
     sp.add_parser("tap").add_argument("what", choices=["selftest"])
     sp.add_parser("fb")
+    sp.add_parser("erg").add_argument("args", nargs="+")
     a = ap.parse_args()
-    if a.cmd == "fb":
+    if a.cmd == "erg":
+        erg(a.args)
+    elif a.cmd == "fb":
         fb()
     elif a.cmd == "tap":
         tap_selftest()
