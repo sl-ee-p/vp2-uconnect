@@ -118,7 +118,8 @@ def erg(args):
 
 def drive(steps, wait):
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
-    t = tree(RESEARCH / "sticks" / f"{stamp}-drive", 0, 0, "Drive.exe", DRIVE_SRCS, " ".join(steps))
+    t = tree(RESEARCH / "sticks" / f"{stamp}-drive", 0, 0, "Drive.exe", DRIVE_SRCS, "@STEPS.TXT")
+    (t / "AutoLaunch" / "S" / "STEPS.TXT").write_text("\r\n".join(steps) + "\r\n")
     stick("cycle", str(t))
     time.sleep(wait)
     out = RESEARCH / "readback" / f"{stamp}-drive"

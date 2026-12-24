@@ -1,10 +1,15 @@
 // Drive: run a step list on the unit in one AutoLauncher launch (Windows CE 6.0, .NET CF 3.5).
 //
-//   Drive.exe OUT_DIR STEP [STEP ...]
-//     shot         read the HMI's 400x240 surfaces (src/FrameGrab: ReadProcessMemory) to SHOT_<n>_<i>.RAW
+//   Drive.exe OUT_DIR STEP [STEP ...]     or   Drive.exe OUT_DIR @STEPS.TXT  (steps from OUT_DIR\STEPS.TXT,
+//                                          whitespace-separated; CE passes at most 256 characters of arguments)
+//     shot         read the HMI's 400x240 surfaces (src/FrameGrab: ReadProcessMemory) to SHOT_<n>_<i>.RAW; known
+//                  addresses are checked by header first, the full scan only runs if they do not match
+// Refuses to run when the unit has been up for less than 3 minutes (a reset re-runs the attached stick at boot).
 //     key:HH       one bezel key press + release with common key ID HH: IDS1: IOCTL 0x14 (pgmAMTIN, the input queue
 //                  every key source feeds) with the 12-byte button message sendBtnMsg builds: {0x00, pressed, 0xFF, id, 0, 0}
-//     tap:X,Y      touch tap at screen X,Y (src/TapTool mouse_event)
+//     touch:X,Y    touch tap at screen X,Y as the HMI sees it: IDS1: IOCTL 0x14 touch messages as sswStimulateTouchScreen
+//                  builds them ({0x52 down | 0x12 up, 0, x:u16, y:u16, 0...}); the HMI ignores GWES mouse_event
+//     tap:X,Y      GWES mouse_event tap (reaches ordinary windows only, src/TapTool)
 //     wait:MS      sleep
 // Log: OUT_DIR\DRIVE_LOG.TXT. Watchdog: 60 s + 20 s per step.
 using System;
@@ -23,6 +28,8 @@ namespace Vp2Drive
         [DllImport("coredll.dll", SetLastError = true)]
         static extern bool DeviceIoControl(IntPtr h, int code, byte[] inb, int insz, byte[] outb, int outsz, out int ret, IntPtr ov);
         [DllImport("coredll.dll")] static extern bool CloseHandle(IntPtr h);
+        [DllImport("coredll.dll")] static extern int GetTickCount();
+        const int MIN_UPTIME_MS = 180000;   // a reset re-runs the attached stick at boot: never act on a booting unit
 
         static void Log(string s) { Vp2Fb.Fb.Log(s); }
 
@@ -34,6 +41,33 @@ namespace Vp2Drive
             m[2] = 0xFF;                   // priority as the key sources pass it
             m[3] = (byte)id;               // common key ID
             return m;                      // words at +4 (timestamp, filled by IDS) and +8 stay 0
+        }
+
+        public static byte[] TouchMsg(bool down, int x, int y)
+        {
+            byte[] m = new byte[12];
+            m[0] = (byte)(down ? 0x52 : 0x12);
+            BitConverter.GetBytes((ushort)(x & 0xfff)).CopyTo(m, 2);
+            BitConverter.GetBytes((ushort)(y & 0xfff)).CopyTo(m, 4);
+            return m;
+        }
+
+        static bool Inject(byte[] down, byte[] up, string what)
+        {
+            IntPtr h = CreateFileW("IDS1:", 0xC0000000, 3, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
+            if (h == new IntPtr(-1)) { Log("CreateFile IDS1: failed, err " + Marshal.GetLastWin32Error()); return false; }
+            try
+            {
+                int ret;
+                bool a = DeviceIoControl(h, IOCTL_IDS_INJECT, down, 12, null, 0, out ret, IntPtr.Zero);
+                int ea = a ? 0 : Marshal.GetLastWin32Error();
+                Thread.Sleep(120);
+                bool b = DeviceIoControl(h, IOCTL_IDS_INJECT, up, 12, null, 0, out ret, IntPtr.Zero);
+                int eb = b ? 0 : Marshal.GetLastWin32Error();
+                Log(string.Format("{0}: down {1} ({2}), up {3} ({4})", what, a ? "ok" : "FAILED", ea, b ? "ok" : "FAILED", eb));
+                return a && b;
+            }
+            finally { CloseHandle(h); }
         }
 
         static bool Key(int id)
@@ -59,7 +93,22 @@ namespace Vp2Drive
             if (args.Length < 2) return 2;
             string dir = args[0];
             Vp2Fb.Fb.logPath = Path.Combine(dir, "DRIVE_LOG.TXT");
+            if (args.Length == 2 && args[1].StartsWith("@"))
+            {
+                string text;
+                using (StreamReader r = new StreamReader(Path.Combine(dir, args[1].Substring(1)))) text = r.ReadToEnd();
+                System.Collections.ArrayList l = new System.Collections.ArrayList();
+                l.Add(dir);
+                foreach (string t in text.Split(' ', '\t', '\r', '\n')) if (t.Length > 0) l.Add(t);
+                args = (string[])l.ToArray(typeof(string));
+            }
             Log("start " + string.Join(" ", args));
+            int up = GetTickCount();
+            if (up >= 0 && up < MIN_UPTIME_MS)
+            {
+                Log("ABORT: uptime " + up / 1000 + " s < " + MIN_UPTIME_MS / 1000 + " s (boot re-run of the stick); nothing done");
+                return 7;
+            }
             Vp2Common.Watchdog.Arm(60 + 20 * (args.Length - 1), Log);
             IntPtr hp = IntPtr.Zero;
             uint[] surfaces = null;
@@ -71,6 +120,7 @@ namespace Vp2Drive
                     string st = args[i];
                     if (st == "shot")
                     {
+                        if (surfaces == null) surfaces = Vp2Fb.Fb.KnownSurfaces(out hp);
                         if (surfaces == null)
                         {
                             System.Collections.Hashtable blocks;
@@ -91,6 +141,12 @@ namespace Vp2Drive
                         shot++;
                     }
                     else if (st.StartsWith("key:")) { if (!Key(Convert.ToInt32(st.Substring(4), 16))) rc = 1; }
+                    else if (st.StartsWith("touch:"))
+                    {
+                        string[] xy = st.Substring(6).Split(',');
+                        int x = int.Parse(xy[0]), y = int.Parse(xy[1]);
+                        if (!Inject(TouchMsg(true, x, y), TouchMsg(false, x, y), "touch " + x + "," + y)) rc = 1;
+                    }
                     else if (st.StartsWith("tap:"))
                     {
                         string[] xy = st.Substring(4).Split(',');
