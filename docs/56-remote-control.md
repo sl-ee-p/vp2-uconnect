@@ -1,0 +1,110 @@
+# 56 — Remote control of the unit (no one in the car)
+
+*2026-12-24. Everything here was seen on the owner's unit (12.00.24.01, Uconnect LIVE 5.18.2) unless marked STATIC.
+Device record: [03](03-device-log.md). Tools: `tools/vp2stick.py`, `tools/vp2shot.py`, `tools/fb2png.py`.*
+
+## 1. The loop
+
+1. The spare Redmi sits on the car's USB port and presents a FAT32 image as a USB stick (`vp2stick.py`, WiFi adb, root).
+2. `vp2shot.py <cmd>` builds a stick tree (`AutoLaunch\CMD.EXE` + `run.cmd` + our EXE), writes it into the phone image
+   and attaches it. The unit's AutoLauncher runs `CMD.EXE /C run.cmd`, which runs our EXE with `\Hard Disk\AutoLaunch\S`
+   as the output folder.
+3. After a fixed wait, `pull` detaches the image and copies the results back over WiFi adb. PNGs are made by `fb2png.py`.
+
+One round trip is about 35–60 s plus the steps. Everything runs in **one launch**: screens fall back to the audio source
+after about a minute without input, so a navigation sequence cannot be split over two launches.
+
+## 2. Commands
+
+| Command | Program | What it does | Writes to the unit |
+|---|---|---|---|
+| `vp2shot.py drive STEP...` | `src/Drive/Drive.exe` | Step list in one launch (below) | No |
+| `vp2shot.py fb` | `src/FrameGrab/Fb.exe` | Full scan for the HMI's surfaces, dumps all blocks | No |
+| `vp2shot.py proc list` | `src/ProcTool/Proc.exe` | Process list and top-level windows | No |
+| `vp2shot.py proc restart-live` | same | Stop `UConnectApp.exe` (WM_CLOSE, then TerminateProcess) | No (process only). **Never run so far** |
+| `vp2shot.py erg read KEYS [LEN]` | `src/ErgTool/Erg.exe` | Embedded Registry read (`ERG1:` IOCTL 1) | No |
+| `vp2shot.py erg write KEY HEX OLD` | same | Guarded write (only if current == OLD), read back (IOCTL 9) | **Yes: coding. Needs the owner's go** |
+| `vp2shot.py tap selftest` | `src/TapTool/Tap.exe` | GWES `mouse_event` into our own probe window | No |
+| `vp2shot.py take` | `src/ScreenShot/Shot.exe` | GDI capture: **black** (HMI is on another OSD layer); kept for reference | No |
+| `vp2plug.py install/remove/logs` + `vp2stick.py cycle/pull` | CMD scripts | Plugin install/removal, read-only logs | Install/remove: own folders only |
+
+### `drive` steps
+
+| Step | Meaning |
+|---|---|
+| `shot` | Read the six 400x240 RGB565 surfaces → `SHOT_<n>_<i>.RAW` (→ `SHOT_<n>.png`). Fast path: known addresses checked by their headers; full scan only if they moved |
+| `key:KC` | Bezel key press + release by **key code** (hex), §3 |
+| `touch:X,Y` | HMI touch (down + up) at screen pixel X,Y, §4 |
+| `tap:X,Y` | GWES `mouse_event` tap. **Does not reach the HMI**; only ordinary windows |
+| `wait:MS` | Sleep |
+
+Steps are written to `S\STEPS.TXT` and passed as `@STEPS.TXT`: **CE passes at most 256 characters of arguments**.
+`Drive.exe` refuses to run when the unit has been up for **less than 3 minutes** (a reset re-runs the attached stick at boot).
+
+## 3. Bezel key codes (Giulietta 940 front, `front_cst_000E.xml`)
+
+Injection: `IDS1:` IOCTL **0x14** → `pgmAMTIN`, the input queue every source feeds (PIC keys, SWC, touch). 12-byte
+message as `sendBtnMsg` builds it: `{0x00 type=button, pressed 1/0, 0xFF priority, key code, u32 0 (IDS fills the
+timestamp), u32 0}`. Byte 3 is the **key code** = index into `ERG_PRD_FRONT_KEYID_MAPPING_TABLE` (`0x01008280`); IDS maps
+it to the common key ID. This is **not** a diagnostic job (IOCTLs 0x28–0x32 are the DiagJob "stimulation"; unused, Rule 1).
+
+| Key code | Common ID | Key (seen on the unit) | Notes |
+|---|---|---|---|
+| `00` | `00` | no visible effect (Radio screen) | |
+| `01` | `01` | **MUTE** (toggle) | mute is reset at power-up |
+| `02` | `02` | **SCREEN OFF** ("Toccare lo schermo per accendere") | a touch wakes it |
+| `03` | `03` | **ON/OFF** | **Never with the key out: the unit shuts down 11–22 s later** (twice) |
+| `04` | `04` | **BACK** | in a LIVE plugin: `ManageHardBack`, returns to the LIVE menu |
+| `05` | `08` | **RADIO** | also from inside LIVE |
+| `06` | `0B` | **MEDIA** | toggles USB / BT audio |
+| `07` | `07` | source → Radio from Media | **ignored while LIVE has focus** |
+| `08` | `0E` | **SETTINGS** (Impostazioni) | `0x0E` = `SSW_IDEVS_COMMON_KEYID_SETTINGS` (HMI) |
+| `09` | `05` | **PHONE** | |
+| `0A` | `0F` | **MORE / APPS** (Orologio, Trip, Uconnect LIVE) | |
+
+Other common IDs named in the HMI: `0x0D` COMPASS, `0x2B` TRIP (not on this front). STATIC: hold combos registered on this
+front: 8+11+7 or 1+5+7 (Engineering), 8+1+5 (Dealer) by common ID — **never inject overlapping holds**. The screenshot
+combo (34+35+38) exists only on ICS fronts.
+
+## 4. Touch
+
+`IDS1:` IOCTL 0x14 with the message `sswStimulateTouchScreen` builds: byte 0 = **0x52 down**, **0x12 up** (0x13 move),
+`u16 x` at +2, `u16 y` at +4 (12-bit, screen pixels 0..399 / 0..239), rest 0. GWES `mouse_event` reaches GWES windows
+but **not the HMI or LIVE**.
+
+| Screen | Target | X,Y |
+|---|---|---|
+| More (after key 0A) | Orologio / Trip / **Uconnect LIVE** | ~(70,140) / ~(205,140) / **(330,140)** |
+| LIVE (top bar) | back arrow "←" | (37,60): from the LIVE menu it **leaves LIVE** |
+| LIVE menu | rows: Efficient Drive / **Hello** / Uconnect LIVE | ~(150,115) / **(150,164)** / ~(150,210) |
+| Hello 0.3.0 | **Tap** / **Close** | **(105,185)** / **(295,185)** (buttons 150x50 at (30,160) / (220,160)) |
+| Radio | ◄◄ / ►► | ~(45,140) / ~(355,140) |
+| Settings (after key 08) | rows Display / Comandi vocali / Orologio & Data / Luci; ▲ ▼; ✕ | ~(205,66) / (205,112) / (205,158) / (205,204); (355,30) (355,200); (45,200) — read from one screenshot, not touched yet |
+
+LIVE reopens the **last app** (Hello, Efficient Drive or the menu): take a `shot` after opening LIVE before touching.
+Open LIVE needs ~7 s; the LIVE menu ~3 s; Hello ~4 s.
+
+## 5. Screenshots
+
+`hs_vp2hmi.dll` (in `hs_vp2HSServices.exe`, base `0x41150000`) draws with its built-in CAFE layer into blocks from
+`eCLIB_AllocShared` (DSPLink pool 0, header `{size, virt, phys, 0x900DF00D}` at virt-0x80). Six 400x240 RGB565 surfaces
+(192000 B, stride 800) at `0x004F11C0, 0x00538900, 0x00580040, 0x005C7780, 0x0060EEC0, 0x00656600` — the same on every
+boot so far. Surfaces 0–2 and 4 carry GUI frames (rotating; the newest content is the current screen), 5 is the Alfa
+Romeo background, 3 is often the CAFE key colour `0xF81F` (magenta). 99840-byte blocks next to them are 8-bit planes
+(stride 416, likely alpha). Which surface is on screen right now is not decoded.
+
+Gotchas: GDI (`GetDC(NULL)`) is black; Toolhelp module walks need `TH32CS_GETALLMODS` and a 0x434-byte
+`MODULEENTRY32`; the `vpss` display struct at RVA `0x6de124` is unused (no buffers).
+
+## 6. Safety rules learned
+
+1. **AutoLauncher runs one launch at a time.** A hung EXE blocks every later stick until power-off: every EXE arms
+   `src/Common/Watchdog.cs`. Never call `GetWindowText` on another process's window (it blocks).
+2. **A reset re-runs the attached stick at boot.** Detach (`pull`) after every run; `Drive.exe` has the 3-minute guard.
+3. **One unexplained reset** (16:17:38 UTC) happened during a full HMI memory scan; since the fast path no scan has
+   run and no reset recurred. Avoid full scans while the HMI is busy.
+4. **Never key 03 (ON/OFF) with the key out**; key sweeps exclude it.
+5. Each stick attach counts as a USB insertion: the HMI may jump to the Media screen.
+6. Forbidden calls: `HMI1:` `0x11012`, `HMI1:` `0xFFF00` (**Clear Personal Data**), IDS DiagJobs (0x28–0x32).
+7. The unit stays on 180 min after the radio is switched on with the key out (Radio Off Delay coding `02`, owner
+   decision 2026-12-24; was 20 min). Unpowered USB on the phone (`online 0`) marks a real power-off.

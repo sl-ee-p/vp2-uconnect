@@ -20,7 +20,7 @@
    "folder": "PLUG_Hello2",
    "name": "Hello",
    "version": "0.2.0",
-   "state": "retired",
+   "state": "removed",
    "files": {
     "Hello2App.dll": "c2f8359cbb754f5fc1659547a82e58eca49acc6d7a05f54f5438270edf5e9ddc",
     "ICONS\\Hello.png": "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09",
