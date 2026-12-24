@@ -8,6 +8,8 @@
   vp2shot.py drive STEP...                          src/Drive/Drive.exe: shot | key:HH | tap:X,Y | wait:MS in one launch
   vp2shot.py net STEP... [--wait S]                src/NetProbe/Net.exe: ips | get:PATH | bench:N | wait:MS, HTTP to
                                                     192.168.1.1:80 over PCF (needs the phone's guarded answering)
+  vp2shot.py nav SECONDS [--it] [--wait S]         src/NavProbe/NavProbe.exe: NavLink v1 client (navlink/core) polling the
+                                                    phone over PCF (needs guarded answering with answerNav=on)
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
@@ -33,6 +35,8 @@ CMD_EXE = RESEARCH / "stick-probe" / "AutoLaunch" / "CMD.EXE"
 MSCORLIB = RESEARCH / "phaseZ" / "refs" / "GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL"
 CF_SYSTEM = RESEARCH / "phaseZ" / "refs" / "GAC_SYSTEM_V3_5_0_0_CNEUTRAL_1.DLL"
 NET_SRC = ROOT / "src" / "NetProbe" / "Net.cs"
+NAV_SRCS = [ROOT / "src" / "NavProbe" / "NavProbe.cs"] + sorted((ROOT / "navlink" / "core").glob("*.cs"))
+MAINS = {"Drive.exe": "Vp2Drive.Drive", "NavProbe.exe": "Vp2Nav.NavProbe"}
 SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
 PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
@@ -54,7 +58,7 @@ def run_cmd(exe, args):
 
 def build_exe(out, src=SRC, refs=()):
     srcs = [str(x) for x in (src if isinstance(src, list) else [src])]
-    main = ["-main:Vp2Drive.Drive"] if isinstance(src, list) else []
+    main = [f"-main:{MAINS[Path(out).name]}"] if isinstance(src, list) else []
     r = subprocess.run(["mcs", "-noconfig", "-nostdlib+", "-target:exe", "-optimize+", f"-out:{out}",
                         f"-reference:{MSCORLIB}"] + [f"-reference:{r}" for r in refs] + main + srcs + [str(WATCHDOG)], capture_output=True, text=True)
     if r.returncode:
@@ -151,6 +155,21 @@ def net(steps, wait):
     return out
 
 
+def nav(seconds, it, wait):
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = tree(RESEARCH / "sticks" / f"{stamp}-nav", 0, 0, "NavProbe.exe", NAV_SRCS, f"{int(seconds)}" + (" it" if it else ""),
+             refs=[CF_SYSTEM])
+    stick("cycle", str(t))
+    time.sleep(wait or seconds + 60)
+    out = RESEARCH / "readback" / f"{stamp}-nav"
+    stick("pull", str(out))
+    s = out / "AutoLaunch" / "S"
+    for f in ("S9_DONE.TXT", "NAV_LOG.TXT", "S1_OUT.TXT"):
+        p = s / f
+        print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
+    return out
+
+
 def tap_selftest():
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-tap-selftest", 0, 0, "Tap.exe", TAP_SRC, "selftest")
@@ -200,11 +219,17 @@ def main():
     p = sp.add_parser("net")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=90)
+    p = sp.add_parser("nav")
+    p.add_argument("seconds", type=int)
+    p.add_argument("--it", action="store_true")
+    p.add_argument("--wait", type=int, default=0)
     p = sp.add_parser("drive")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=60)
     a = ap.parse_args()
-    if a.cmd == "net":
+    if a.cmd == "nav":
+        nav(a.seconds, a.it, a.wait)
+    elif a.cmd == "net":
         net(a.steps, a.wait)
     elif a.cmd == "drive":
         drive(a.steps, a.wait)

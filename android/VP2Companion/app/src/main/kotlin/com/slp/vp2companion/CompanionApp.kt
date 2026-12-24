@@ -26,6 +26,8 @@ import com.slp.pcf.PcfObserver
 import com.slp.pcf.GuardedLimits
 import com.slp.pcf.GuardedState
 import com.slp.pcf.PcfGuardedAnswerer
+import com.slp.pcf.PcfReply
+import com.slp.pcf.PcfRouteHandler
 import java.io.File
 import java.time.LocalTime
 
@@ -242,7 +244,7 @@ class CompanionApp : Application() {
     val answerLog get() = File(filesDir, "m4-guarded.log")
     val answering get() = answerer?.state.let { it == GuardedState.LISTENING || it == GuardedState.ANSWERING }
 
-    fun answer(on: Boolean, peers: Set<String> = emptySet()): String {
+    fun answer(on: Boolean, peers: Set<String> = emptySet(), nav: Boolean = false): String {
         val msg = when {
             !debuggable -> "answer: debug builds only"
             !on -> if (answering) { answerer?.stop(); "answer: stopped by user" } else "answer: not running"
@@ -256,8 +258,13 @@ class CompanionApp : Application() {
                 try {
                     if (adapter == null) throw java.io.IOException("no Bluetooth adapter")
                     val limits = GuardedLimits(allowedPeers = peers.map { it.trim().uppercase() }.toSet())
-                    val a = PcfGuardedAnswerer(BluetoothLinkAcceptor(adapter), BoundedFileSink(answerLog, 1024 * 1024), limits,
-                        clock = SystemClock::elapsedRealtime)
+                    // NavLink (answerNav=on): the engine's own endpoint and current source (mock unless OsmAnd is chosen).
+                    val navHandler = if (!nav) null else PcfRouteHandler { pq ->
+                        val r = engine.endpoint.handle(pq, engine.clock.nowMs())
+                        PcfReply(r.status, r.contentType, r.body)
+                    }
+                    val a = PcfGuardedAnswerer(BluetoothLinkAcceptor(adapter), BoundedFileSink(answerLog, 4 * 1024 * 1024), limits,
+                        clock = SystemClock::elapsedRealtime, navlink = navHandler)
                     val awake = getSystemService(PowerManager::class.java)
                         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vp2companion:answer")
                         .apply { setReferenceCounted(false); acquire(limits.maxListenMs + 30_000) }
@@ -271,7 +278,7 @@ class CompanionApp : Application() {
                         a.stop("refused: foreground service not running (open the app, then start)")
                         updateService()
                         "answer: refused, foreground service not allowed now (start from the open app)"
-                    } else "answer: listening (guarded: only 192.168.1.1:80)"
+                    } else "answer: listening (guarded: only 192.168.1.1:80, navlink ${if (nav) "on" else "off"})"
                 } catch (e: java.io.IOException) { "answer: cannot listen: ${e.message}" }
             }
         }

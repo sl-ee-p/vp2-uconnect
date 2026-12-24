@@ -86,6 +86,8 @@ class PcfGuardedAnswerer(
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
     private val wallClock: () -> Long = System::currentTimeMillis,
     private val random: Random = Random.Default,
+    /** NavLink over the car link (paths under `/navlink/`); null answers 503 "navlink not running". Same guards either way. */
+    private val navlink: PcfRouteHandler? = null,
 ) {
     init {
         // The guard is the point of this class: refuse a configuration without it.
@@ -120,7 +122,7 @@ class PcfGuardedAnswerer(
         if (state != GuardedState.IDLE) return false
         state = GuardedState.LISTENING
         record("START guarded-answer ${acceptor.description} only=192.168.1.2>192.168.1.1:80 dcc=off ping=off rst=off " +
-            "hold=${limits.holdMs}ms maxLinks=${limits.maxLinks} maxListen=${limits.maxListenMs}ms peers=${limits.allowedPeers}")
+            "hold=${limits.holdMs}ms maxLinks=${limits.maxLinks} maxListen=${limits.maxListenMs}ms peers=${limits.allowedPeers} navlink=${if (navlink != null) "on" else "off"}")
         thread = Thread(::loop, "pcf-guarded").apply { isDaemon = true; start() }
         return true
     }
@@ -165,7 +167,7 @@ class PcfGuardedAnswerer(
         state = GuardedState.ANSWERING
         val start = clock()
         record("ACCEPT #$n peer=${redact(l.description)}")
-        val router = PcfRouter(config)
+        val router = PcfRouter(config, navlink)
         router.onExchange = { req, resp ->
             exchanges++
             val body = if (req.target.contains("/bench?")) "<${resp.body.size} pattern bytes>" else resp.body.copyOf(minOf(resp.body.size, limits.bodyLogBytes)).toString(Charsets.UTF_8).replace("\n", "\\n").replace("\r", "\\r")

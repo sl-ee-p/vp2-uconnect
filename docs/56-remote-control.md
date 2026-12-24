@@ -20,6 +20,7 @@ after about a minute without input, so a navigation sequence cannot be split ove
 |---|---|---|---|
 | `vp2shot.py drive STEP...` | `src/Drive/Drive.exe` | Step list in one launch (below) | No |
 | `vp2shot.py net STEP...` | `src/NetProbe/Net.exe` | HTTP/1.0 GETs to 192.168.1.1:80 over PCF: `ips`, `get:PATH`, `bench:N` (checks the pattern), `wait:MS`; needs guarded answering on the phone | No |
+| `vp2shot.py nav SECONDS [--it]` | `src/NavProbe/NavProbe.exe` | NavLink v1 client (`navlink/core`) polling the phone over PCF; logs snapshots and what the display would show; needs `answerNav=on` | No |
 | `vp2shot.py fb` | `src/FrameGrab/Fb.exe` | Full scan for the HMI's surfaces, dumps all blocks | No |
 | `vp2shot.py proc list` | `src/ProcTool/Proc.exe` | Process list and top-level windows | No |
 | `vp2shot.py proc restart-live` | same | Stop `UConnectApp.exe` (WM_CLOSE, then TerminateProcess) | No (process only). **Never run so far** |
@@ -135,3 +136,7 @@ once a minute on a new TCP connection (first poll `network_type=Unknown` with `0
 **Throughput 2026-12-24 (companion 0.5.1, `vp2shot.py net`):** our stick EXE reaches the phone with plain sockets while
 the PCF link is up (the unit's only address is 192.168.1.2). 256 KB in 1.66 s = **154 KB/s**, 64 KB ≈ 135 KB/s, connect
 35–70 ms (842 ms for the first one), MSS 966. The phone answers `/bench?n=N` only in guarded mode.
+
+**NavLink 2026-12-24 (companion 0.6.0):** `adb shell am start -S -n com.slp.vp2companion/.MainActivity --es route start
+--es speed 5 --es answer start --es answerPeers <car MAC> --es answerNav on`, then `vp2shot.py nav 120 --it`. The
+whole mock route arrived on the unit at 1 Hz, 0 invalid, 86–243 ms per request.

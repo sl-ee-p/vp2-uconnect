@@ -180,7 +180,8 @@ class MainActivity : AppCompatActivity() {
      * `am start -n com.slp.vp2companion/.MainActivity --es source osmand --es transport http --es scroll status`.
      * Extras: source=mock|osmand, transport=sim|http|pcf|pcfbridge|pcfbt, allow=true (opens OsmAnd's dialog), scroll=top|status|events,
      * bttest=on|off (S0.4 raw RFCOMM throughput server, tools/rfcomm_throughput.py), dcc=on|off (S0.4.1, next PCF link),
-     * observe=start|stop (S1-PREP-2 observe-only PCF listener, never persisted).
+     * observe=start|stop (S1-PREP-2 observe-only PCF listener, never persisted), route=start|stop|next and speed=1|5|20
+     * (mock route, as the Route buttons), answer=start|stop with answerPeers=MAC[,MAC] and answerNav=on (M4 guarded answering).
      */
     private fun handleDebugExtras(i: Intent?) {
         if (i == null || applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
@@ -199,12 +200,20 @@ class MainActivity : AppCompatActivity() {
             "on" -> app.setDccAnswer(true)
             "off" -> app.setDccAnswer(false)
         }
+        val provider = app.provider
+        when (i.getStringExtra("route")) {
+            "start" -> { provider.reset(); provider.start(app.engine.clock.nowMs()) }
+            "stop" -> provider.stop()
+            "next" -> provider.nextStep()
+        }
+        i.getStringExtra("speed")?.toIntOrNull()?.takeIf { it in setOf(1, 5, 20) }?.let { provider.speedup = it.toDouble() }
         when (i.getStringExtra("observe")) {
             "start" -> app.observe(true)
             "stop" -> app.observe(false)
         }
         when (i.getStringExtra("answer")) {
-            "start" -> app.answer(true, i.getStringExtra("answerPeers")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet())
+            "start" -> app.answer(true, i.getStringExtra("answerPeers")?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
+                nav = i.getStringExtra("answerNav") == "on")
             "stop" -> app.answer(false)
         }
         when (i.getStringExtra("bttest")) {

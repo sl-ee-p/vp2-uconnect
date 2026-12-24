@@ -107,6 +107,27 @@ class GuardedTest {
         eq(0L, g.snapshot().bytesOut)
     }
 
+    @Test fun answererServesNavlinkWhenGiven() {
+        val lines = java.util.Collections.synchronizedList(ArrayList<String>())
+        val acceptor = PipeAcceptor()
+        val nav = PcfRouteHandler { pq -> PcfReply(200, "application/json", "{\"nav\":\"$pq\"}".toByteArray()) }
+        val g = PcfGuardedAnswerer(acceptor, { lines += it }, GuardedLimits(holdMs = 3000, maxLinks = 1, maxListenMs = 20_000, allowedPeers = setOf("PIPE:PHONE")), navlink = nav)
+        g.start()
+        val (unitEnd, phoneEnd) = PipeLink.pair()
+        acceptor.offer(phoneEnd)
+        val unit = VirtualVp2(Vp2Config(sendDcc = false), Random(7))
+        val t0 = System.nanoTime() / 1_000_000
+        unit.attach(unitEnd, 0)
+        val ex = unit.get("http://192.168.1.1/navlink/hello?min=1&max=1", 0)
+        while (!ex.done && System.nanoTime() / 1_000_000 - t0 < 10_000) { unit.step(System.nanoTime() / 1_000_000 - t0); Thread.sleep(2) }
+        eq(200, ex.status)
+        yes(ex.body!!.toString(Charsets.UTF_8).contains("/navlink/hello?min=1&max=1"))
+        g.stop()
+        yes(lines.first().contains("navlink=on"), lines.first())
+        yes(lines.any { it.contains("HTTP #1 GET http://192.168.1.1/navlink/hello?min=1&max=1 -> 200") }, lines.joinToString("\n"))
+        yes(lines.last().contains("guardDrops=0"), lines.last())
+    }
+
     @Test fun answererRefusesUnguardedConfig() {
         try { PcfGuardedAnswerer(PipeAcceptor(), { }, GuardedLimits(allowedPeers = setOf("X")), config = PcfConfig()); Assert.fail("accepted an unguarded config") } catch (e: IllegalArgumentException) { }
     }
