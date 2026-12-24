@@ -124,3 +124,9 @@ com.slp.vp2companion.OBSERVE --es cmd answer-stop` (or `answer-status`) stops it
 (VIN redacted in peer names; MACs not). It holds the PCF UUID: not together with Observe or the PCF · Bluetooth mode.
 The car dials the PCF record every 3–5 s while it is up, so any test with another peer must keep the car out of the
 allowlist (it is then closed at once with nothing sent).
+
+**Car test 2026-12-24: PASS.** Started with the car's MAC as the only peer; the car connected within 4 s. It polls
+`GET http://192.168.1.1/app/properties?network_type=…&access_token=…&expiration_date=0&current_date=0&user_name=…&fiat_id=…&environment=PROD`
+once a minute on a new TCP connection (first poll `network_type=Unknown` with `0` placeholders; after our answer
+`network_type=6`, empty strings). It closes each connection with FIN and then a RST. Nothing else was asked. With
+`network_type=6` LIVE shows a crossed-out connection icon and its menu and our Hello plugin work normally.

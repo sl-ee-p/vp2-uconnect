@@ -65,7 +65,7 @@
 
 | Observe log | Verdict | Next |
 |---|---|---|
-| SYN to `192.168.1.1:80` | **Positive.** LIVE uses the link | Plan guarded answering on the Pi (M4) |
+| SYN to `192.168.1.1:80` | **Positive.** LIVE uses the link | Plan guarded answering on the Pi (M4). **Done 2026-12-24:** Pi rehearsal PASS, car test PASS ([03](03-device-log.md)) |
 | Only `192.168.1.100:50001`, with LIVE confirmed running during the hold | **Negative for this run** | Investigate PCF off-car; no more navigation work yet |
 | Only `.100:50001`, and the hold ended early or LIVE was not seen running | **Inconclusive** | Repeat needs a new go |
 | No link at all | **Inconclusive** | Check the phone and Observe start order; repeat needs a new go |
