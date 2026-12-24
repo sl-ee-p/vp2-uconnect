@@ -4,6 +4,7 @@
   vp2shot.py tree OUT [--count N] [--interval MS]   build Shot.exe and a stick tree (AutoLaunch\\shot.cmd)
   vp2shot.py take [--count N] [--interval MS] [--wait S]
                                                     tree → phone image → attach → wait → pull → PNGs
+  vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
                                                     the guarded Uconnect LIVE restart (only UConnectApp.exe)
 
@@ -27,6 +28,7 @@ CMD_EXE = RESEARCH / "stick-probe" / "AutoLaunch" / "CMD.EXE"
 MSCORLIB = RESEARCH / "phaseZ" / "refs" / "GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL"
 SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
 PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
+TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
 WATCHDOG = ROOT / "src" / "Common" / "Watchdog.cs"
 S = "\\Hard Disk\\AutoLaunch\\S"
 
@@ -77,6 +79,19 @@ def take(count, interval, wait):
     return out
 
 
+def tap_selftest():
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = tree(RESEARCH / "sticks" / f"{stamp}-tap-selftest", 0, 0, "Tap.exe", TAP_SRC, "selftest")
+    stick("cycle", str(t))
+    time.sleep(25)
+    out = RESEARCH / "readback" / f"{stamp}-tap-selftest"
+    stick("pull", str(out))
+    for f in ("S9_DONE.TXT", "TAP_LOG.TXT"):
+        p = out / "AutoLaunch" / "S" / f
+        print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
+    return out
+
+
 def proc(cmd, watch):
     args = "list" if cmd == "list" else f"restart-live {int(watch)}"
     wait = 25 if cmd == "list" else int(watch) + 60
@@ -107,8 +122,11 @@ def main():
     p = sp.add_parser("proc")
     p.add_argument("what", choices=["list", "restart-live"])
     p.add_argument("--watch", type=int, default=150)
+    sp.add_parser("tap").add_argument("what", choices=["selftest"])
     a = ap.parse_args()
-    if a.cmd == "proc":
+    if a.cmd == "tap":
+        tap_selftest()
+    elif a.cmd == "proc":
         proc(a.what, a.watch)
     elif a.cmd == "tree":
         print(tree(a.out, a.count, a.interval))
