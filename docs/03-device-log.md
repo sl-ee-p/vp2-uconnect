@@ -29,6 +29,8 @@ write-up of each step is the linked archive doc; raw outputs are in `docs/assets
 | 2026-12-21 | **Stage 5: HelloApp 0.2** | EcoDrive-shaped plugin in a new folder `PLUG_Hello2`; old `PLUG_HelloApp.bin` deleted | **OWNER: WORKS.** Hello appears in the LIVE menu, opens, Tap raises the counter. No ignition cycle needed (LIVE took longer to open, then Hello was there). VERIFIED: `K9_INSTALLED`, old `.bin` gone; plugin trace: ctor/Init 20:13:41 (same minute as the install), InitOnHMIThread, Start on tap, widget created, no exception (`assets/helloapp-s5/`) | [02](02-plugin-guide.md) |
 
 | 2026-12-21 | Regression | Owner checked the unit after 0.2 | OWNER: everything works | — |
+| 2026-12-24 | **Phone as stick** (1) | Spare Redmi via `tools/vp2stick.py`, FAT32 image with one text file, no AutoLaunch, on the car's USB port | VERIFIED: the unit configured the gadget at high speed with 500 mA in about 1 s; on re-insertion it read about 1 MB in 71 requests (FAT + directory) and wrote nothing (gadget thread `/proc/<pid>/io`) | [02](02-plugin-guide.md) §6 |
+| 2026-12-24 | **Phone as stick** (2) | Legacy read-only `logs` stick (`autolaunch.py logs`), `cycle` then `pull` over WiFi adb | VERIFIED `G9_DONE`: AutoLauncher ran `CMD.EXE` from the phone within 10 s (about 61 KB written to the image). Unit tree vs 21 Dec: only the expected `PLUG_Hello2` and `HelloTrace.txt`; free 82.3 MB. Trace: LIVE loaded Hello 0.2 on this boot (ctor, Init, InitOnHMIThread). No `COUNT` file seen on the stick. Raw output in `~/research/vp2/readback/20261224-phonestick-logs/` | [02](02-plugin-guide.md) §6 |
 
 ## What is on the unit now (beyond factory + LIVE)
 

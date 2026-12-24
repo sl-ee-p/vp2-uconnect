@@ -136,7 +136,7 @@ wipes the stick, creates FAT32 `VP2PROBE` and verifies every file by hash.
 mounts it read-only the instant it appears and copies everything. If the port does not enumerate at all, re-seat the stick or use
 another port or stick.
 
-**Without walking to the PC (bench-proven, NOT yet on the unit):** a rooted phone on WiFi adb can act as the stick. `tools/vp2stick.py`
+**Without walking to the PC (VERIFIED on the unit 2026-12-24):** a rooted phone on WiFi adb can act as the stick. `tools/vp2stick.py`
 builds a FAT32 image from a folder on the phone (label `VP2PROBE`, media byte `0xf8`), then presents it over USB as mass storage
 (configfs `mass_storage.0`); `cycle SRC` = detach, rebuild, attach, which should look to the unit like removing and re-inserting a stick,
 and `pull OUT` reads the unit's `I*.TXT` back. Bench record (2026-12-24, spare Redmi Note 10 Pro, LineageOS userdebug, kernel
@@ -145,6 +145,10 @@ pulled back intact; a swap and re-attach showed the new content. USB adb drops w
 `newfs_msdos` needs a loop device and `-c 1` (FAT32 needs 65 525 clusters); wireless-debug port changes after `adb root`; the phone's
 `UDC` state reads `not attached` for a moment after attach. **UNKNOWN until tried in the car:** whether the unit's USB host accepts
 this device (vendor/product strings, enumeration time), and charge/power draw on the car port. First car use needs a separate go.
+
+**On the unit (2026-12-24, [03](03-device-log.md)):** the car port configures the gadget at high speed with 500 mA in about 1 s, and a `cycle` counts as
+a re-insertion. The legacy read-only `logs` stick ran (`G9_DONE`) and `pull` read the results back over WiFi adb, with no trip to TC1.
+Watch the host's activity from the phone with `cat /proc/$(pgrep -x file-storage)/io` (rchar/wchar). The script finished within 10 s.
 
 **In the car:**
 1. Unit on, at the home screen. Insert the stick; the media screen may say "nessun file multimediale trovato", which is normal.

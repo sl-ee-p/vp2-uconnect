@@ -15,8 +15,8 @@ seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-g
     Not built, installed or rehearsed. The Redmi keeps the rehearsed **0.4.4** for M3. **M4 itself is not started.**
   - `tools/wince_xip_extract.py` (decompresses XIP files, LZX + E8 translation) and `vp2_platform_audit.py hive` (root names fixed).
 - **Docs 06–41 (2026-12-21, reviewed 2026-12-22) and docs 43–55 (Gemini, 2026-12-23, reviewed 2026-12-23)** are offline static research. 43–55 map the 12.00.24.01 + LIVE 5.18.2 stack: registry hives (reproducible with the tools above), bootloader and SWL, HMI and resource.file, native SDKs, drivers, BT/PCF/HTTPD, CAN/UDS (static only), the LIVE plugins and GAC APIs, and the plugin contract ([55](docs/55-interoperability-formats-and-plugin-contract.md)). Docs 06–55 were verified against the package on 23 Dec (sizes, names, values, strings, addresses, instructions; the errors found are fixed); what remains Gemini's reading is listed in [docs/24 §1.4](docs/24-evidence-and-unknowns.md). All **STATIC** until seen on the unit.
-- **Phone-as-stick (2026-12-24, off-car, `tools/vp2stick.py`, [docs/02 §6](docs/02-plugin-guide.md)):** spare Redmi (rooted, WiFi adb) presents a FAT32 image as USB mass storage; bench-proven with TC1 (read, host write + pull back, swap + re-attach). **Not tried on the unit** (enumeration and power are UNKNOWN); first car use needs a separate go, with harmless stick content (e.g. `logs`).
-- No device contact since HelloApp 0.2 and the owner's check.
+- **Phone-as-stick (2026-12-24, `tools/vp2stick.py`, [docs/02 §6](docs/02-plugin-guide.md)): VERIFIED on the unit.** The spare Redmi on the car's USB port, driven over WiFi adb: enumeration (high speed, 500 mA) plus the read-only legacy `logs` stick (`G9_DONE`, results pulled back from the phone). It replaces the TC1 stick round trip. Only the legacy `logs` script has run from it; installs and removals through the phone are still untried.
+- Device contact 2026-12-24: phone-as-stick enumeration + read-only `logs` stick only ([03](docs/03-device-log.md)); the unit's tree is unchanged since 21 Dec.
 - **Public repo:** https://github.com/sl-ee-p/vp2-uconnect. History was rewritten before publishing: VIN and Bluetooth addresses redacted,
   `archive/15` (third-party forum posts) left out. **Before every push, check new stick listings and logs for the VIN and MACs.**
 
@@ -63,6 +63,6 @@ off-car preparation that needs no stick is done. **Open:** goes A–D. Whether H
 
 ## Not verified
 
-- On the unit: the phone-as-stick gadget (`vp2stick.py`): only a PC host has seen it.
+- On the unit via the phone-stick: anything other than the legacy read-only `logs` script (installs, removals, `vp2plug.py` trees).
 - On the unit: `vp2plug.py`, HelloApp 0.3.0, `M2Bench` (`PLUG_HelloM2Bench_v0_1_0`), the deep-sleep clock fix in `VP2Companion` (needs locked-phone Pi rehearsal + car test), and every removal script. The full list is in [docs/24 §0](docs/24-evidence-and-unknowns.md).
 - Verified off-car (review, 2026-12-23): `tools/tests/` 93 (91 passed, 2 optional Pillow tests skipped), `navlink/run_tests.sh` 70/70, Gradle `:pcf` 69/69 + `:navlink` 73/73 and `:app:compileDebugKotlin`. How docs 06–55 were verified, and what was not: [docs/24 §1.4](docs/24-evidence-and-unknowns.md).
