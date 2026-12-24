@@ -66,6 +66,7 @@ namespace Vp2Shot
             if (count > 60) count = 60;
             logPath = Path.Combine(dir, "SHOT_LOG.TXT");
             Log("start count=" + count + " interval=" + interval);
+            Vp2Common.Watchdog.Arm(30 + count * interval / 1000, Log);
             int rc = 0;
             try
             {

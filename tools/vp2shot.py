@@ -4,8 +4,11 @@
   vp2shot.py tree OUT [--count N] [--interval MS]   build Shot.exe and a stick tree (AutoLaunch\\shot.cmd)
   vp2shot.py take [--count N] [--interval MS] [--wait S]
                                                     tree → phone image → attach → wait → pull → PNGs
+  vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
+                                                    the guarded Uconnect LIVE restart (only UConnectApp.exe)
 
-Read-only on the unit: CMD.EXE runs Shot.exe, which writes only to \\Hard Disk\\AutoLaunch\\S (the stick).
+Shot.exe and `proc list` are read-only on the unit: they write only to \\Hard Disk\\AutoLaunch\\S (the stick).
+`proc restart-live` stops UConnectApp.exe (WM_CLOSE, then TerminateProcess after 20 s) and changes nothing else.
 Needs the unit on and the phone set up as in tools/vp2stick.py (ANDROID_SERIAL).
 """
 import argparse
@@ -23,31 +26,33 @@ RESEARCH = Path.home() / "research" / "vp2"
 CMD_EXE = RESEARCH / "stick-probe" / "AutoLaunch" / "CMD.EXE"
 MSCORLIB = RESEARCH / "phaseZ" / "refs" / "GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL"
 SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
+PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
+WATCHDOG = ROOT / "src" / "Common" / "Watchdog.cs"
 S = "\\Hard Disk\\AutoLaunch\\S"
 
 
-def shot_cmd(count, interval):
+def run_cmd(exe, args):
     return "\r\n".join([
         "@echo off",
         f'ECHO S_START > "{S}\\S0_START.TXT"',
-        f'"\\Hard Disk\\AutoLaunch\\Shot.exe" "{S}" {int(count)} {int(interval)} > "{S}\\S1_OUT.TXT"',
+        f'"\\Hard Disk\\AutoLaunch\\{exe}" "{S}" {args} > "{S}\\S1_OUT.TXT"',
         f'dir "{S}" > "{S}\\S8_DIR.TXT"',
         f'ECHO S_DONE > "{S}\\S9_DONE.TXT"']) + "\r\n"
 
 
-def build_exe(out):
+def build_exe(out, src=SRC):
     r = subprocess.run(["mcs", "-noconfig", "-nostdlib+", "-target:exe", "-optimize+", f"-out:{out}",
-                        f"-reference:{MSCORLIB}", str(SRC)], capture_output=True, text=True)
+                        f"-reference:{MSCORLIB}", str(src), str(WATCHDOG)], capture_output=True, text=True)
     if r.returncode:
         sys.exit("mcs failed:\n" + r.stdout + r.stderr)
 
 
-def tree(out, count, interval):
+def tree(out, count, interval, exe="Shot.exe", src=SRC, args=None):
     out = Path(out)
-    al.script_tree(CMD_EXE, out, "shot", shot_cmd(count, interval))
+    al.script_tree(CMD_EXE, out, "run", run_cmd(exe, args or f"{int(count)} {int(interval)}"))
     (out / "AutoLaunch" / "S").mkdir()
-    (out / "AutoLaunch" / "S" / "README.TXT").write_bytes(b"screenshot target\r\n")
-    build_exe(out / "AutoLaunch" / "Shot.exe")
+    (out / "AutoLaunch" / "S" / "README.TXT").write_bytes(b"output target\r\n")
+    build_exe(out / "AutoLaunch" / exe, src)
     return out
 
 
@@ -72,6 +77,22 @@ def take(count, interval, wait):
     return out
 
 
+def proc(cmd, watch):
+    args = "list" if cmd == "list" else f"restart-live {int(watch)}"
+    wait = 25 if cmd == "list" else int(watch) + 60
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = tree(RESEARCH / "sticks" / f"{stamp}-proc-{cmd}", 0, 0, "Proc.exe", PROC_SRC, args)
+    stick("cycle", str(t))
+    print(f"attached; waiting {wait} s", flush=True)
+    time.sleep(wait)
+    out = RESEARCH / "readback" / f"{stamp}-proc-{cmd}"
+    stick("pull", str(out))
+    for f in ("S9_DONE.TXT", "PROC_LOG.TXT"):
+        p = out / "AutoLaunch" / "S" / f
+        print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -83,8 +104,13 @@ def main():
         p.add_argument("--interval", type=int, default=1000)
         if c == "take":
             p.add_argument("--wait", type=int, default=25)
+    p = sp.add_parser("proc")
+    p.add_argument("what", choices=["list", "restart-live"])
+    p.add_argument("--watch", type=int, default=150)
     a = ap.parse_args()
-    if a.cmd == "tree":
+    if a.cmd == "proc":
+        proc(a.what, a.watch)
+    elif a.cmd == "tree":
         print(tree(a.out, a.count, a.interval))
     else:
         take(a.count, a.interval, a.wait)

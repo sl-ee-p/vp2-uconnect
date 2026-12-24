@@ -167,6 +167,10 @@ Watch the host's activity from the phone with `cat /proc/$(pgrep -x file-storage
 | `del /F` works on our own `.bin` | VERIFIED (`K1_BEFORE` lists it, `K7_AFTER` does not) |
 | `dir /s "<dir>\PLUG_Hello*"` lists only **files** matching the pattern | use plain `dir /s "<folder>"` for a full listing |
 | A stick folder named `Applications` triggers the app manager's install scan | keep payloads under `AutoLaunch\` |
+| `CMD.EXE` runs our own unsigned .NET CF 3.5 EXE given as a quoted path, and waits for it to exit | own tools work (`src/ScreenShot`, `src/ProcTool`) |
+| AutoLauncher runs **one launch at a time**: while a previous `CMD.EXE`/program is still running, a new stick is mounted and read but nothing runs | arm `src/Common/Watchdog.cs` in every EXE; a hang lasts until power-off |
+| `GetWindowText` on another process's window can block for ever | read window classes only (`GetClassName`) |
+| GDI screen capture (`GetDC(NULL)` + `BitBlt`) returns black while the factory HMI is visible | screenshots need another route (UNKNOWN) |
 
 ## 7. Logs and debugging
 
