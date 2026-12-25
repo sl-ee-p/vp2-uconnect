@@ -39,7 +39,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.11.7";
+        public const string Version = "0.11.8";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -70,7 +70,7 @@ namespace Vp2Media
                 {
                     int seconds = Math.Max(5, Math.Min(90, int.Parse(args[2])));
                     Vp2Common.Watchdog.Arm(seconds + 30, new Action<string>(AppTrace.Write));
-                    screen = new MediaScreen(dir, IntPtr.Zero);
+                    screen = new MediaScreen(AppDir(), IntPtr.Zero);   // images lie beside the EXE; dir is the log folder
                     if (args.Length >= 4 && args[3] == "drive")
                     {
                         driveDir = dir;

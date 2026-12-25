@@ -30,7 +30,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 (APPS menu) needs hard rule 5 lifted in writing:** draft in docs/61 §4, not approved.
 
-### VP2Media (our Media and Radio app) — 0.11.7, off-car only, never run on the unit
+### VP2Media (our Media and Radio app) — 0.11.8, first seen on the unit 2026-12-25 (A2, from the stick)
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).
@@ -40,7 +40,7 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
   tests need Mono with `libgdiplus` and `libmono-system-drawing4.0-cil` (installed on the dev box 2026-12-25) and `ffmpeg`; the
   mock-ups need `playwright-core` in `/tmp/pw` (`npm install --prefix /tmp/pw playwright-core@1.57.0` if /tmp was cleared).
 
-**Car session of 2026-12-25 (day): unit on, lock cleared, opening check, A1 (docs/61 §4.3) and R1c runs 1 and 2 passed; 3a and 4a ended cleanly without titles. Cause found off-car: rows count from 1 (docs/58 §8), probe corrected. **4a repeated: titles read, no crash.** Artist and album come back wrong (docs/03): keep them out of the app until understood. **Next: A2 (our screen from the stick), with a go**; then 3b, 4b. Before 4b read docs/61 §2 "From run 2".**
+**Car session of 2026-12-25 (day): unit on, lock cleared, opening check, A1 (docs/61 §4.3) and R1c runs 1 and 2 passed; 3a and 4a ended cleanly without titles. Cause found off-car: rows count from 1 (docs/58 §8), probe corrected. **4a repeated: titles read, no crash.** Artist and album come back wrong (docs/03): keep them out of the app until understood. **A2 passed for the window (our screen shows over the HMI) but without images (stick-mode bug, fixed in 0.11.8). Next: repeat A2, with a go**; then A2b, the A3 tools, 3b, 4b. Before 4b read docs/61 §2 "From run 2".**
 
 **RESUME HERE (written 2026-12-25, end of the second off-car session, VP2Media 0.11.7):** the off-car backlog and its stretch list are
 **finished**; nothing is half done, everything is pushed. The next step needs the owner and the car:

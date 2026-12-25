@@ -71,6 +71,11 @@ class Build(unittest.TestCase):
         shipped = {p.stem for p in (self.prog / "ICONS").glob("*.png")}
         self.assertEqual(stems - shipped, set())
 
+    def test_images_are_looked_for_beside_the_exe(self):
+        """A2 on 2026-12-25: the stick probe looked for them in its log folder and drew none."""
+        src = (ROOT / "src" / "MediaApp" / "MediaApp.cs").read_text()
+        self.assertEqual(re.findall(r"new MediaScreen\((.+?), ", src), ["AppDir()", "AppDir()"])
+
     def test_composited_images_are_drawn_where_they_were_composited(self):
         """The unit ignores PNG alpha: an image cut from the background must sit exactly on its patch (design.py PLACED)."""
         manifest = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["placed"]
