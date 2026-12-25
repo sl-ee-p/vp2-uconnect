@@ -1,0 +1,160 @@
+// MediaEngine: one step of the app's worker, without threads, windows or factory types (docs/59 §7). The unit's worker
+// (src/MediaApp/MediaApp.cs) and the off-car soak tests (src/MediaApp/rehearsal/) drive the same code: the caller gives the
+// time, the feeds give the readings.
+//   reading -> Stabilizer -> TrackTracker -> PlaybackClock -> MediaDisplay -> TrackMotion -> Model
+// Pure logic, C# 2.0.
+using System;
+using NavLink.Core;
+
+namespace Media.Core
+{
+    public delegate void LogLine(string s);
+
+    /// <summary>One poll of the factory services; never throws.</summary>
+    public interface IMediaFeed
+    {
+        MediaReading Poll();
+        string LastError { get; }
+    }
+
+    public sealed class MetadataAnswer
+    {
+        public int Generation;                 // TrackTracker.Generation when it was requested
+        public string Title, Artist, Album;
+        public bool Exact;                     // looked up by track number: cannot be the previous track's
+    }
+
+    /// <summary>Asynchronous metadata source. Request may be called again while one is running (it is then ignored).</summary>
+    public interface IMetadataFeed
+    {
+        void Reset();                          // a new engine: answers to older requests are void
+        void Request(int generation, MediaReading track, long nowMs);
+        void Hint(int hints, long nowMs);
+        MetadataAnswer Take(long nowMs);       // null: nothing (more) has arrived
+    }
+
+    /// <summary>Milliseconds that only go up, from a 32-bit tick count that wraps after 24.9 days of uptime.</summary>
+    public sealed class MonoClock
+    {
+        private long total;
+        private int last;
+        private bool started;
+
+        public long Read(int tick)
+        {
+            if (!started) { started = true; last = tick; return total; }
+            int d = unchecked(tick - last);
+            if (d > 0) { total += d; last = tick; }
+            return total;
+        }
+    }
+
+    public sealed class MediaEngine
+    {
+        public const int PollMs = 500, TickMs = 200;
+        /// <summary>After a hint: read at once, then twice more, since the message may come before the SDK's data.</summary>
+        const int EventGapMs = 50, FollowUp1Ms = 120, FollowUp2Ms = 300;
+
+        private readonly IMediaFeed feed;
+        private readonly IMetadataFeed metadata;   // null until metadata reads are proven
+        private readonly MediaEvents events;
+        private readonly LogLine log;
+        private readonly Stabilizer stable = new Stabilizer();
+        private readonly TrackTracker tracker = new TrackTracker();
+        private readonly PlaybackClock clock = new PlaybackClock();
+        private readonly TrackMotion motion = new TrackMotion();
+        private readonly MediaContext ctx = new MediaContext();
+
+        private MediaReading tracked;
+        private MediaModel model;
+        private string key, lastError = "";
+        private long nextPoll, lastPoll = -EventGapMs, hintAt = -1;
+        private int followUps, polls, lastGeneration;
+
+        public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, MediaEvents events, LogLine log)
+        {
+            this.feed = feed;
+            this.metadata = metadata;
+            this.events = events;
+            this.log = log;
+            model = MediaDisplay.Build(null, ctx);
+        }
+
+        public MediaModel Model { get { return model; } }
+        public MediaContext Context { get { return ctx; } }
+        public int Polls { get { return polls; } }
+        public int Generation { get { return tracker.Generation; } }
+
+        /// <summary>One worker turn; true when the screen changed.</summary>
+        public bool Step(long nowMs, DateTime local)
+        {
+            int hints = events == null ? EventHint.None : events.Take();
+            if ((hints & EventHint.State) != 0) { hintAt = nowMs; followUps = 3; }
+            if (nowMs >= nextPoll || EventDue(nowMs)) Poll(nowMs);
+            if ((hints & EventHint.Track) != 0) tracker.Doubt();
+            if (metadata != null) Metadata(hints, nowMs);
+
+            ctx.NowMs = nowMs;
+            ctx.Clock = local.ToString("HH:mm");
+            ctx.Night = SunClock.IsNight(local);
+            MediaReading shown = tracked == null ? null : tracker.Show(tracked, nowMs);
+            MediaModel m = motion.Apply(MediaDisplay.Build(clock.Apply(shown, nowMs), ctx), tracker.Generation, nowMs);
+            string k = MediaDisplay.Key(m);
+            if (k == key) return false;
+            key = k;
+            model = m;
+            return true;
+        }
+
+        /// <summary>How long the worker may sleep after a step (a hint wakes it earlier).</summary>
+        public int SleepMs(long nowMs)
+        {
+            long until = Math.Min(nextPoll, nowMs + TickMs);
+            if (followUps > 0) until = Math.Min(until, EventPollAt());
+            return (int)Math.Max(10, Math.Min(TickMs, until - nowMs));
+        }
+
+        private long EventPollAt()
+        {
+            long at = hintAt + (followUps == 3 ? 0 : followUps == 2 ? FollowUp1Ms : FollowUp2Ms);
+            return Math.Max(at, lastPoll + EventGapMs);   // a storm of messages cannot turn into a storm of reads
+        }
+
+        private bool EventDue(long nowMs)
+        {
+            if (followUps == 0 || nowMs < EventPollAt()) return false;
+            followUps--;
+            return true;
+        }
+
+        private void Poll(long nowMs)
+        {
+            lastPoll = nowMs;
+            nextPoll = nowMs + PollMs;
+            MediaReading r = feed.Poll();
+            polls++;
+            if (feed.LastError != lastError) { Log("poll error: " + feed.LastError); lastError = feed.LastError; }
+            if (polls <= 3 && r != null) Log("poll #" + polls.ToString() + " source=" + r.Source + " deck=" + r.Deck + " track=" + r.TrackNo
+                + "/" + r.TrackCount + " time=" + r.PositionS + "/" + r.DurationS);
+            tracked = tracker.Apply(stable.Apply(r, nowMs), nowMs);
+            if (tracker.Generation != lastGeneration)
+            {
+                lastGeneration = tracker.Generation;
+                Log("track change gen=" + lastGeneration.ToString() + " id=" + TrackTracker.Identity(tracked));
+            }
+        }
+
+        private void Metadata(int hints, long nowMs)
+        {
+            if (hints != EventHint.None) metadata.Hint(hints, nowMs);
+            for (MetadataAnswer a = metadata.Take(nowMs); a != null; a = metadata.Take(nowMs))
+            {
+                if (a.Exact) tracker.OnExactMetadata(a.Generation, a.Title, a.Artist, a.Album, nowMs);
+                else tracker.OnMetadata(a.Generation, a.Title, a.Artist, a.Album, nowMs);
+            }
+            if (tracked != null && tracked.ServiceOk && tracker.NeedsMetadata(nowMs)) metadata.Request(tracker.Generation, tracked, nowMs);
+        }
+
+        private void Log(string s) { if (log != null) log(s); }
+    }
+}

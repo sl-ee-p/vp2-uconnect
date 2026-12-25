@@ -110,5 +110,76 @@ namespace NavLink.Tests
             t.Apply(radio, 600);
             Assert.False(t.NeedsMetadata(700), "no metadata reads on the radio");
         }
+
+        [Test]
+        public static void SkippedTracksNeverLendTheirTitle()
+        {
+            // The SDK lags: at track C it still says A, then B, then C. (B was skipped before its own title came.)
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
+            Assert.Null(t.Apply(Bt(0, 0, 0, 180, "Song A"), 1000).Title, "B: still A's title");
+            Assert.Null(t.Apply(Bt(0, 0, 0, 220, "Song A"), 1500).Title, "C: still A's title");
+            Assert.Null(t.Apply(Bt(0, 0, 1, 220, "Song B"), 2500).Title, "C: B's title is not C's");
+            Assert.True(t.NeedsMetadata(2600), "asked again");
+            Assert.Equal("Song C", t.Apply(Bt(0, 0, 2, 220, "Song C"), 3000).Title, "two skips, two new titles: C's own");
+            // and with no title at all for B
+            TrackTracker u = new TrackTracker();
+            u.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
+            u.Apply(Bt(0, 0, 0, 180, null), 1000);
+            Assert.Null(u.Apply(Bt(0, 0, 0, 220, "Song A"), 1500).Title, "C must not show A although B had no title");
+        }
+
+        [Test]
+        public static void ATitleTheSdkSkippedToIsShownAfterTheHold()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
+            t.Apply(Bt(0, 0, 0, 180, "Song A"), 1000);
+            t.Apply(Bt(0, 0, 0, 220, "Song A"), 1500);
+            Assert.Null(t.Apply(Bt(0, 0, 1, 220, "Song C"), 2000).Title, "B's or C's? not known yet");
+            Assert.Equal("Song C", t.Apply(Bt(0, 0, 5, 220, "Song C"), 1500 + TrackTracker.StaleHoldMs).Title, "it stayed: C's");
+        }
+
+        [Test]
+        public static void ATitleThatArrivesBeforeTheTrackChangeIsNotHeld()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 190, 200, "Song A"), 0);
+            t.Apply(Bt(0, 0, 199, 200, "Song B"), 5000);
+            Assert.Equal("Song B", t.Apply(Bt(0, 0, 0, 180, "Song B"), 5500).Title, "early title, shown at once");
+            Assert.Null(t.Apply(Bt(0, 0, 0, 220, "Song B"), 9000).Title, "but it is stale for the track after");
+        }
+
+        [Test]
+        public static void ExactMetadataShowsAtOnceEvenAfterQuickSkips()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(1, 9, 60, 200, "Same"), 0);
+            t.Apply(Bt(2, 9, 0, 180, null), 500);
+            t.Apply(Bt(3, 9, 0, 180, null), 600);
+            Assert.True(t.OnExactMetadata(t.Generation, "Same", "X", "Y", 700), "looked up by number");
+            Assert.Equal("Same", t.Show(Bt(3, 9, 0, 180, null), 700).Title, "no hold needed");
+        }
+
+        [Test]
+        public static void AHeldTitleIsNotReleasedByTimeAlone()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
+            t.Apply(Bt(0, 0, 0, 180, "Song A"), 1000);                  // read while the SDK still held A
+            Assert.Null(t.Apply(Bt(0, 0, 4, 180, null), 1000 + TrackTracker.StaleHoldMs + 500).Title, "old reading, not trusted later");
+            Assert.True(t.NeedsMetadata(6000), "still asking");
+            Assert.Equal("Song A", t.Apply(Bt(0, 0, 5, 180, "Song A"), 6000).Title, "read again after the hold: it is the song");
+        }
+
+        [Test]
+        public static void MonoClockSurvivesTheTickWrap()
+        {
+            MonoClock c = new MonoClock();
+            long a = c.Read(int.MaxValue - 100);
+            long b = c.Read(unchecked(int.MaxValue + 400));
+            Assert.Equal(500L, b - a, "500 ms across the wrap at 24.9 days of uptime");
+            Assert.Equal(b, c.Read(unchecked(int.MaxValue + 300)), "never backwards");
+        }
     }
 }

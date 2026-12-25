@@ -1,0 +1,238 @@
+// Event path (docs/59 §7): a song change repaints at once; late, doubled and reordered messages never bring back an old
+// title and never lead to a playlist read before the list is ready (docs/58).
+using System;
+using System.Collections.Generic;
+using Media.Core;
+using NavLink.Tests;
+using Vp2Fake;
+
+namespace Rehearsal
+{
+    public static class EventTests
+    {
+        const int TrackInfo = 0x804, DeckStatus = 0x801, TimePosition = 0x808, SourceChanged = 0x751, PlaylistReady = 0x812;
+
+        static Rig New()
+        {
+            Rig.Fresh();
+            Rig r = new Rig();
+            r.After = delegate(Rig x) { x.NoStaleTitle(); };
+            return r;
+        }
+
+        /// <summary>Milliseconds from a track change until the old title is off the screen.</summary>
+        static int TimeToDrop(bool messages, int phase)
+        {
+            Rig r = New();
+            r.Pump = true;
+            List<Song> l = Rig.Album(4);
+            r.PlayUsb(l, 1);
+            r.Run(5000 + phase);
+            Assert.Equal(l[0].Title, r.Model.Title, "first title read");
+            int t0 = FakeClock.Now;
+            r.PlayUsb(l, 2);
+            if (messages) Rig.Notify(TrackInfo);
+            while (r.Model.Title == l[0].Title) r.Step();
+            return FakeClock.Now - t0;
+        }
+
+        [Test]
+        public static void ASongChangeRepaintsAtOnceWithAMessageWithinAPollWithout()
+        {
+            int worstWith = 0, worstWithout = 0;
+            for (int phase = 0; phase < 500; phase += 50)
+            {
+                worstWith = Math.Max(worstWith, TimeToDrop(true, phase));
+                worstWithout = Math.Max(worstWithout, TimeToDrop(false, phase));
+            }
+            Assert.True(worstWith <= 260, "with a message, one worker turn: " + worstWith);
+            Assert.True(worstWithout > worstWith && worstWithout <= 760, "polling is still the fallback: " + worstWithout);
+        }
+
+        [Test]
+        public static void AMessageBeforeTheDataIsFollowedUp()
+        {
+            Rig r = New();
+            List<Song> l = Rig.Album(4);
+            r.PlayUsb(l, 1);
+            r.Run(5000);
+            int t0 = FakeClock.Now;
+            Rig.Notify(TrackInfo);                                     // the message comes first ...
+            FakeClock.After(100, delegate { r.PlayUsb(l, 2); });       // ... the SDK's values 100 ms later
+            while (r.Model.Title == l[0].Title) r.Step();
+            Assert.True(FakeClock.Now - t0 < 400, "seen by a follow-up read: " + (FakeClock.Now - t0));
+        }
+
+        [Test]
+        public static void AMessageStormDoesNotBecomeAReadStorm()
+        {
+            Rig r = New();
+            r.PlayUsb(Rig.Album(4), 1);
+            r.Run(5000);
+            int polls = r.Engine.Polls;
+            for (int i = 0; i < 1000; i++) FakeClock.After(i, delegate { Rig.Notify(DeckStatus); Rig.Notify(TimePosition); });
+            r.Run(1000);
+            Assert.True(r.Engine.Polls - polls <= 21, "at most one read per 50 ms: " + (r.Engine.Polls - polls));
+            polls = r.Engine.Polls;
+            r.Run(10000);
+            Assert.True(r.Engine.Polls - polls <= 24, "back to 2 polls a second");
+        }
+
+        [Test]
+        public static void TimePositionMessagesAloneCauseNoReads()
+        {
+            Rig r = New();
+            r.PlayUsb(Rig.Album(4), 1);
+            r.Run(5000);
+            int polls = r.Engine.Polls;
+            for (int i = 0; i < 20; i++) FakeClock.After(i * 500, delegate { Rig.Notify(TimePosition); });
+            r.Run(10000);
+            Assert.True(r.Engine.Polls - polls <= 21, "" + (r.Engine.Polls - polls));
+        }
+
+        static void Skips(int delay, bool twice, bool swap, string source, int lag)
+        {
+            Rig r = New();
+            FakeWin.ChaosDelayMs = delay; FakeWin.ChaosDouble = twice; FakeWin.ChaosSwap = swap;
+            string what = source + " delay=" + delay + " double=" + twice + " swap=" + swap + " lag=" + lag;
+            List<Song> l = Rig.Album(12);
+            int[] gaps = { 6000, 200, 900, 300, 7000, 1500, 2500, 100, 100, 9000, 400, 8000 };
+            int titled = 0;
+            for (int round = 0; round < 6; round++)
+                for (int i = 0; i < gaps.Length; i++)
+                {
+                    int no = (round * 5 + i * 7) % 12 + 1;
+                    if (source == Rig.Usb) r.PlayUsb(l, no); else r.PlayBt(l[no - 1], lag);
+                    Rig.Notify(TrackInfo);
+                    Rig.Notify(DeckStatus);
+                    r.Run(gaps[i]);
+                    if (gaps[i] >= 6000) { titled++; Assert.Equal(l[no - 1].Title, r.Model.Title, "title there after " + gaps[i] + " ms, " + what); }
+                }
+            Assert.True(titled >= 24, "titles were really shown");
+            Assert.Equal(0, World.NativeFaults, "no read of a list that is not ready: " + what);
+            Assert.True(World.MaxOpenHandles <= 1, "one browse request at a time: " + World.MaxOpenHandles);
+        }
+
+        [Test]
+        public static void LateDoubledAndReorderedMessagesNeverShowAnOldTitle()
+        {
+            World.Reset();
+            foreach (string source in new string[] { Rig.Usb, Rig.Bt })
+                foreach (int delay in new int[] { 0, 130, 700 })
+                    foreach (bool twice in new bool[] { false, true })
+                        foreach (bool swap in new bool[] { false, true })
+                            foreach (int lag in new int[] { 0, 1200, 2500 })
+                                if (source == Rig.Bt || lag == 0) Skips(delay, twice, swap, source, lag);
+        }
+
+        [Test]
+        public static void LostMessagesCostATitleNeverAWrongOne()
+        {
+            Rig r = New();
+            FakeWin.ChaosLose = true;
+            List<Song> l = Rig.Album(12);
+            int right = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                r.PlayUsb(l, i * 5 % 12 + 1);
+                Rig.Notify(TrackInfo);
+                r.Run(20000);                                            // long enough for a give-up and a second request
+                if (r.Model.Title == l[i * 5 % 12].Title) right++;
+            }
+            Assert.True(right >= 35, "titles recover by a new request: " + right + " of 40");
+            Assert.True(World.MaxOpenHandles <= 1, "handles");
+        }
+
+        [Test]
+        public static void AReadyMessageForAnOlderRequestDoesNotReadTheNewList()
+        {
+            Rig r = New();
+            List<Song> l = Rig.Album(4);
+            World.FillMs = 3000;
+            r.PlayUsb(l, 1);
+            r.Run(200);
+            for (int i = 0; i < 10; i++) { Rig.Notify(PlaylistReady); r.Run(200); }   // ready messages, but the list is empty
+            Assert.Equal("Brano 1", r.Model.Title, "nothing read, track number shown");
+            r.Run(4000);
+            Assert.Equal(l[0].Title, r.Model.Title, "read once it is really ready");
+        }
+
+        [Test]
+        public static void WithoutMessagesThePlaylistIsNeverRead()
+        {
+            Rig r = New();
+            r.Pump = false;
+            r.PlayUsb(Rig.Album(4), 1);
+            r.Run(60000);
+            Assert.Equal("Brano 1", r.Model.Title, "no message, no title");
+            Assert.True(World.MaxOpenHandles <= 1, "requests do not pile up");
+            Assert.True(r.Log.FindAll(delegate(string s) { return s.StartsWith("metadata:"); }).Count <= 5, "backs off");
+        }
+
+        [Test]
+        public static void APhoneWithoutNumbersOrDurationIsCorrectedSoon()
+        {
+            // Skipped within the first 3 s, no duration, no track number: only the title itself tells (docs/59 §7).
+            Rig r = New();
+            r.After = null;
+            Song a = new Song("Prima", "X", "Y", 0), b = new Song("Seconda", "X", "Y", 0);
+            World.FillMs = 300;
+            r.PlayBt(a, 0);
+            r.Run(2000);
+            Assert.Equal("Prima", r.Model.Title, "first");
+            r.PlayBt(b, 0);
+            Rig.Notify(TrackInfo);
+            r.Run(1000);
+            Assert.Equal("Seconda", r.Model.Title, "a track message re-reads the title at once");
+            r.PlayBt(a, 0);                                             // and with no message: at the 5 s refresh
+            r.Run(TrackTracker.BtRefreshMs + 1000);
+            Assert.Equal("Prima", r.Model.Title, "refresh");
+        }
+
+        [Test]
+        public static void SourceMessageSwitchesTheScreenAtOnce()
+        {
+            Rig r = New();
+            r.PlayUsb(Rig.Album(4), 1);
+            r.Run(5100);
+            World.Source = Rig.Fm;
+            Rig.Notify(SourceChanged);
+            int t0 = FakeClock.Now;
+            while (r.Model.Kind == MediaScreen.Track) r.Step();
+            Assert.True(FakeClock.Now - t0 <= 260, "" + (FakeClock.Now - t0));
+        }
+
+        [Test]
+        public static void EveryRegistrationIsUndoneAndRedone()
+        {
+            Rig r = New();
+            r.PlayUsb(Rig.Album(4), 1);
+            r.Run(1000);
+            r.PlayBt(Rig.Album(4)[1], 0);
+            r.Run(1000);
+            Assert.Equal(3, World.Clients, "audio, USB, Bluetooth");
+            r.Wiring.Close();
+            Assert.Equal(0, World.Clients, "all undone when the screen goes away");
+            r.Engine = r.Wiring.Open();
+            Assert.Equal(3, World.Clients, "and back");
+            r.Wiring.Close();
+            r.Wiring.Close();
+            Assert.Equal(0, World.Clients, "closing twice is harmless");
+        }
+
+        [Test]
+        public static void AnAnswerFromBeforeTheScreenWasClosedIsNobodys()
+        {
+            Rig r = New();
+            List<Song> l = Rig.Album(4);
+            r.PlayUsb(l, 1);
+            World.FillMs = 2500;
+            r.Run(500);                                                 // request for track 1 is running
+            r.Wiring.Close();
+            r.PlayUsb(l, 3);
+            r.Engine = r.Wiring.Open();                                 // both engines call their first track generation 1
+            r.Run(8000);
+            Assert.Equal(l[2].Title, r.Model.Title, "track 3's own title in the end (track 1's never shown: checked every step)");
+        }
+    }
+}

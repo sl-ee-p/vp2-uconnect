@@ -10,9 +10,10 @@
 //                                         EXE) on OUT_DIR\STEPS.TXT for screenshots (the AutoLauncher runs one launch
 //                                         at a time, so screenshots must come from inside the probe)
 //
-// Data: FactoryReader (proven reads only) polled every 500 ms on a guarded worker thread while the screen is active;
-// every reading goes through Media.Core Stabilizer -> TrackTracker -> PlaybackClock (docs/59 §4): no flashing on a
-// momentary unknown source, never the previous song's title for a new track, a smooth clock between sparse BT updates.
+// Data: FactoryReader (proven reads only) polled every 500 ms on a guarded worker thread while the screen is active,
+// through Media.Core MediaEngine (docs/59 §4, §7): no flashing on a momentary unknown source, never the previous song's
+// title for a new track, a smooth clock between sparse BT updates. The factory SDK's messages would wake the worker at
+// once, but nothing registers for them in this build (Wiring.cs, VP2_EVENTS).
 // Drawing: Media.Core MediaDisplay + MediaLayout draw list replayed in one widget (as HelloNav, VERIFIED on the unit).
 // No commands (play/pause/next) until R2; no browsing, events or album art until proven (docs/57). No CAN, no vehicle
 // data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
@@ -36,7 +37,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.7.0";
+        public const string Version = "0.8.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -60,7 +61,7 @@ namespace Vp2Media
                 {
                     int seconds = Math.Max(5, Math.Min(90, int.Parse(args[2])));
                     Vp2Common.Watchdog.Arm(seconds + 30, new Action<string>(AppTrace.Write));
-                    screen = new MediaScreen(dir);
+                    screen = new MediaScreen(dir, IntPtr.Zero);
                     if (args.Length >= 4 && args[3] == "drive")
                     {
                         driveDir = dir;
@@ -85,7 +86,7 @@ namespace Vp2Media
                     appMgr.RegisterToAppManager(AppName, hwnd);
                     ApplicationManager.StartParameters = args;
                     ApplicationManager.RegisterAppWndProc(new WndProcCallback(OnWndProc));
-                    screen = new MediaScreen(AppDir());
+                    screen = new MediaScreen(AppDir(), hwnd);
                     ApplicationManager.DefaultScreen = screen;
                     if (lifecycle.RegisterWatchdog(hwnd, 65535))
                     {
@@ -159,6 +160,7 @@ namespace Vp2Media
                     AppTrace.Write("WM_APPMGR_STOP_APP");
                     CloseScreen();
                 }
+                else if (screen != null) screen.OnMessage(msg.Msg);
             }
             catch (Exception ex) { AppTrace.Fail("WndProc", ex); }
         }
@@ -186,14 +188,15 @@ namespace Vp2Media
     /// <summary>The app's only screen: hosts the media widget, runs the worker while active, logs hard keys.</summary>
     internal sealed class MediaScreen : Continental.GUI.Screen
     {
-        private readonly MediaWorker worker = new MediaWorker();
+        private readonly MediaWorker worker;
         private readonly MediaWidget widget;
 
-        public MediaScreen(string dir)
+        public MediaScreen(string dir, IntPtr window)
         {
             Size = new Size(MediaLayout.Width, MediaLayout.Height);
             Text = Program.AppName;
             BackColor = System.Drawing.Color.Black;
+            worker = new MediaWorker(window);
             widget = new MediaWidget(worker, Path.Combine(dir, "ICONS"));
             Controls.Add(widget);
             HardKeyDown += Guard.Event<HardKeyEventArgs>("HardKeyDown", new EventHandler<HardKeyEventArgs>(OnHardKey));
@@ -215,6 +218,9 @@ namespace Vp2Media
 
         public void StopWorker(string why) { worker.Stop(why); }
 
+        /// <summary>A window message from the factory SDK (none arrive unless VP2_EVENTS registered for them).</summary>
+        public void OnMessage(int msg) { if (worker.OnMessage(msg)) widget.Hurry(); }
+
         private void OnHardKey(object sender, HardKeyEventArgs e)
         {
             // The key layout of a standalone app is not known yet (docs/59 A2): log it, act on nothing.
@@ -222,15 +228,18 @@ namespace Vp2Media
         }
     }
 
-    /// <summary>Polls the factory services and publishes the latest screen model under a lock.</summary>
+    /// <summary>Runs the engine on a guarded thread while the screen is active; publishes its latest model under a lock.</summary>
     internal sealed class MediaWorker
     {
-        private const int PollMs = 500, TickMs = 200, MaxRunMs = 4 * 60 * 60 * 1000;
         private readonly object gate = new object();
+        private readonly AutoResetEvent wake = new AutoResetEvent(false);
+        private readonly Wiring wiring;
         private MediaModel model = MediaDisplay.Build(null, Lang.It, false);
         private int version;
         private volatile int generation;
         private volatile bool running;
+
+        public MediaWorker(IntPtr window) { wiring = new Wiring(window, new LogLine(AppTrace.Write)); }
 
         public int Version { get { lock (gate) { return version; } } }
 
@@ -252,7 +261,16 @@ namespace Vp2Media
             if (!running) return;
             running = false;
             generation++;
+            wake.Set();
             AppTrace.Write("worker stop (" + why + ")");
+        }
+
+        /// <summary>GUI thread: a factory SDK message for our window. True: the screen may change any moment.</summary>
+        public bool OnMessage(int msg)
+        {
+            if (!wiring.Events.Post(msg)) return false;
+            wake.Set();
+            return true;
         }
 
         private sealed class GuardedLoop
@@ -269,60 +287,22 @@ namespace Vp2Media
 
         private void Loop(int gen)
         {
-            FactoryReader reader = Reader.Shared;
-            Stabilizer stable = new Stabilizer();        // a momentary Unknown source does not flash "reading..."
-            TrackTracker tracker = new TrackTracker();   // never the old song's title for a new track (docs/59 §4)
-            PlaybackClock clock = new PlaybackClock();   // smooth elapsed time between sparse (BT) updates
-            TrackMotion motion = new TrackMotion();      // colour hold and fades on a track change (docs/59 §5)
-            MediaContext ctx = new MediaContext();
-            ctx.Language = Lang.It;
-            string lastKey = null, lastErr = "";
-            int lastGen = 0, polls = 0;
-            int t0 = Environment.TickCount, lastPoll = t0 - PollMs;
-            MediaReading tracked = null;
-            while (running && gen == generation && Environment.TickCount - t0 < MaxRunMs)
+            MonoClock clock = new MonoClock();
+            MediaEngine engine = wiring.Open();
+            engine.Context.Language = Lang.It;
+            try
             {
-                int now = Environment.TickCount;
-                if (now - lastPoll >= PollMs)
+                while (running && gen == generation)
                 {
-                    lastPoll = now;
-                    MediaReading r = reader.Poll();
-                    polls++;
-                    if (reader.LastError != lastErr) { AppTrace.Write("poll error: " + reader.LastError); lastErr = reader.LastError; }
-                    if (polls <= 3) AppTrace.Write("poll #" + polls.ToString() + " " + (Environment.TickCount - now).ToString() + " ms source=" + r.Source
-                        + " deck=" + r.Deck + " track=" + r.TrackNo + "/" + r.TrackCount + " time=" + r.PositionS + "/" + r.DurationS);
-                    tracked = tracker.Apply(stable.Apply(r, now), now);
-                    if (tracker.Generation != lastGen)
-                    {
-                        AppTrace.Write("track change gen=" + tracker.Generation.ToString() + " id=" + TrackTracker.Identity(tracked));
-                        lastGen = tracker.Generation;
-                    }
-                    // Metadata reads (R1b) plug in here once proven: if (tracker.NeedsMetadata(now)) read, then
-                    // tracker.OnMetadata(genAtRequest, ...), so a late answer for the previous track is dropped.
+                    long now = clock.Read(Environment.TickCount);
+                    if (engine.Step(now, DateTime.Now)) lock (gate) { model = engine.Model; version++; }
+                    wake.WaitOne(engine.SleepMs(clock.Read(Environment.TickCount)), false);
                 }
-                ctx.NowMs = now;
-                DateTime local = DateTime.Now;
-                ctx.Clock = local.ToString("HH:mm");
-                ctx.Night = SunClock.IsNight(local);
-                MediaModel m = motion.Apply(MediaDisplay.Build(clock.Apply(tracked, now), ctx), tracker.Generation, now);
-                string key = MediaDisplay.Key(m);
-                if (key != lastKey)
-                {
-                    lock (gate) { model = m; version++; }
-                    lastKey = key;
-                }
-                int left = TickMs - (Environment.TickCount - now);
-                if (left > 0) Thread.Sleep(left);
             }
-            AppTrace.Write("worker end gen=" + gen.ToString() + " polls=" + polls.ToString());
+            finally { wiring.Close(); }
+            AppTrace.Write("worker end gen=" + gen.ToString() + " polls=" + engine.Polls.ToString());
             if (gen == generation) running = false;
         }
-    }
-
-    /// <summary>One reader per process: the native SDK keeps one player per media type (docs/57 R1b).</summary>
-    internal static class Reader
-    {
-        public static readonly FactoryReader Shared = new FactoryReader();
     }
 
     /// <summary>400x240: replays MediaLayout for the worker's latest model (draw code as HelloNav 0.1.1 on the unit).</summary>
@@ -334,7 +314,8 @@ namespace Vp2Media
         private readonly Dictionary<string, Image> images = new Dictionary<string, Image>();
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
         private readonly string iconDir;
-        private int painted = -1, paints;
+        private const int IdleMs = 200, HurryMs = 50, HurryTicks = 20;
+        private int painted = -1, paints, hurry;
 
         public MediaWidget(MediaWorker worker, string iconDir)
         {
@@ -344,7 +325,7 @@ namespace Vp2Media
             Location = new Point(0, 0);
             BackColor = System.Drawing.Color.Black;
             timer = new WFTimer();
-            timer.Interval = 200;
+            timer.Interval = IdleMs;
             timer.Tick += Guard.Timer("MediaTimer", new EventHandler(OnTick));
             timer.Enabled = true;
         }
@@ -352,6 +333,14 @@ namespace Vp2Media
         private void OnTick(object sender, EventArgs e)
         {
             if (worker.Version != painted) InvalidateWidget();
+            if (hurry > 0 && --hurry == 0) timer.Interval = IdleMs;
+        }
+
+        /// <summary>A message says that something changed: look for the new model every 50 ms for the next second.</summary>
+        public void Hurry()
+        {
+            if (hurry == 0) timer.Interval = HurryMs;
+            hurry = HurryTicks;
         }
 
         protected override void OnWidgetPaint(GraphicsContext gfx)

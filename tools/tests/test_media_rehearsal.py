@@ -1,0 +1,73 @@
+"""VP2Media rehearsed off-car with every pending switch on (docs/01 rule 9): the app's own Wiring, FactoryReader, pending
+readers and MediaEngine against the scripted fake unit on a virtual clock (src/MediaApp/rehearsal/, src/SvcProbe/fake/).
+The IL tests keep the pending calls out of the shipped app and check their signatures against the unit's assemblies."""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "tests"))
+import build_media_app as app  # noqa: E402
+from test_media_app import FAKE, HAVE_MONO, HAVE_REFS, PROVEN, mcs  # noqa: E402
+
+# What each switch may add to the EXE. Nothing else, and nothing at all without the switch.
+PENDING_CALLS = {
+    "VP2_EVENTS": {"RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
+                   "GetBrowsingControl", "BrowseCurrentPlaylist", "GetCurrentPlaylistInfo", "GetCurrentPlaylist"},
+}
+
+
+@unittest.skipUnless(HAVE_MONO, "mono/mcs not installed")
+class Rehearsal(unittest.TestCase):
+    def test_every_scenario(self):
+        with tempfile.TemporaryDirectory(prefix="rehearsal-") as tmp:
+            t = Path(tmp)
+            win = "-r:" + str(t / "FakeWin.dll")
+            mcs("-target:library", "-out:" + str(t / "FakeWin.dll"), str(FAKE / "FakeWin.cs"))
+            mcs("-target:library", win, "-out:" + str(t / "Continental.Media.dll"), str(FAKE / "FakeMedia.cs"))
+            for name in ("Audio", "Broadcast"):
+                mcs("-target:library", win, f"-define:FAKE_{name.upper()}", "-out:" + str(t / f"Continental.{name}.dll"),
+                    str(FAKE / "FakeAudioBroadcast.cs"))
+            files = [f for f in app.sources(app.PENDING) if Path(f).name not in ("MediaApp.cs", "Watchdog.cs")]
+            files += [str(p) for p in sorted((ROOT / "src" / "MediaApp" / "rehearsal").glob("*.cs"))]
+            files.append(str(ROOT / "navlink" / "tests" / "TestFramework.cs"))
+            mcs("-out:" + str(t / "Rehearsal.exe"), win, *[f"-define:{s}" for s in app.PENDING],
+                *["-r:" + str(t / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")], *files)
+            r = subprocess.run(["mono", str(t / "Rehearsal.exe"), "."], capture_output=True, text=True, timeout=600, cwd=tmp)
+        bad = [l for l in r.stdout.splitlines() if not l.startswith("PASS ")]
+        self.assertEqual(r.returncode, 0, "\n".join(bad) + r.stderr)
+        self.assertGreater(r.stdout.count("PASS "), 8)
+
+
+@unittest.skipUnless(HAVE_REFS and HAVE_MONO, "reference assemblies or mcs missing")
+class PendingSwitches(unittest.TestCase):
+    def calls(self, switches):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "x.exe"
+            app.compile_exe(exe, switches)
+            return app.factory_calls(exe)
+
+    def test_each_switch_compiles_against_the_units_assemblies_and_adds_only_its_calls(self):
+        self.assertEqual(set(app.PENDING), set(PENDING_CALLS))
+        for switch, allowed in PENDING_CALLS.items():
+            il, called = self.calls([switch])
+            self.assertEqual(called - PROVEN, allowed, switch)
+
+    def test_the_shipped_build_has_none_of_them(self):
+        il, called = self.calls([])
+        for switch, names in PENDING_CALLS.items():
+            self.assertEqual(called & names, set(), switch)
+        src = (ROOT / "tools" / "build_media_app.py").read_text()
+        body = src[src.index("def build("):]
+        self.assertIsNone(re.search(r"switches|PENDING", body), "build() must not know the switches")
+        for cs in (ROOT / "src" / "MediaApp").glob("*.cs"):
+            self.assertNotRegex(cs.read_text(), r"(?m)^\s*#define", cs.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -114,6 +114,9 @@ media `listen` in the same process). What the unit actually sends, and when, is 
 | 3 | `svc wait:25000 meta:USB_MTP_IPOD --music` | `GetCurrentPlaylist` (fixed) | 4 titles "Prova …", cover bytes |
 | 4 | event-driven `meta` (waits for 0x812 / 0x80E instead of polling) | — (code to write after run 2) | as run 3, no polling |
 
+**App side of run 4 (2026-12-25, off-car only):** the event-driven path is written and rehearsed in the app behind
+`VP2_EVENTS` (docs/59 §7): late, doubled, reordered and lost messages. It stays out of the app until runs 1–4 pass.
+
 **Effort:** R1–R2 high (unknown factory behaviour, careful device work); R3 medium; R4 low–medium.
 
 ## 4. Risks and fallbacks

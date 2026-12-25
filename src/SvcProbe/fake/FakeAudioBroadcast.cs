@@ -37,6 +37,8 @@ namespace Continental.Audio
 
     public class AudioCoreFactory
     {
+        /** Test hook (World): post a WM_AUDIO_* message to the registered client. */
+        public static void FakeNotify(int msg) { FakeAudio.Notify(msg); }
         public static IAudio getAudioCoreInterface() { return new FakeAudio(); }
     }
 
@@ -46,6 +48,12 @@ namespace Continental.Audio
         {
             get
             {
+                if (Vp2Fake.World.On)
+                {
+                    Vp2Fake.World.Reads++;
+                    if (Vp2Fake.World.Throw) throw new InvalidOperationException("fake: service down");
+                    return (AudioTypes.AudioSource)Enum.Parse(typeof(AudioTypes.AudioSource), Vp2Fake.World.Source, false);
+                }
                 if (Environment.GetEnvironmentVariable("FAKE_THROW") == "1") throw new InvalidOperationException("fake: service down");
                 string v = Environment.GetEnvironmentVariable("FAKE_SOURCE");
                 return v == null || v.Length == 0 ? AudioTypes.AudioSource.ENTERTAINMENT_USB : (AudioTypes.AudioSource)Enum.Parse(typeof(AudioTypes.AudioSource), v, false);
@@ -65,10 +73,12 @@ namespace Continental.Audio
 
         // R1c guess (not seen on the unit): one WM_AUDIO_ENT_SRC_STATE_CHANGED right after registration.
         static IntPtr client = IntPtr.Zero;
+        internal static void Notify(int msg) { if (client != IntPtr.Zero) Vp2Fake.FakeWin.Post(client, msg, 0, 0); }
         public bool RegisterAudioClient(IntPtr hWnd)
         {
             if (hWnd == IntPtr.Zero) return false;
             client = hWnd;
+            Vp2Fake.World.Clients++;
             Vp2Fake.FakeWin.Post(hWnd, 0x753, (int)AudioTypes.AudioSourceState.SOURCE_ACTIVE, 0);
             return true;
         }
@@ -76,6 +86,7 @@ namespace Continental.Audio
         {
             if (client != hWnd) return false;
             client = IntPtr.Zero;
+            Vp2Fake.World.Clients--;
             return true;
         }
     }

@@ -8,14 +8,29 @@
 //   GetTimeInformation, GetTimePosition, GetRandomMode, GetRepeatMode.
 // Not used until proven: browsing/metadata (R1b), album art, client registration (R1c), every command (R2).
 using System;
+using System.Collections.Generic;
 using Continental.Audio;
 using Continental.Media;
 using Media.Core;
 
 namespace Vp2Media
 {
-    public sealed class FactoryReader
+    /// <summary>Told about each factory object as it is created; only the pending parts use it (Wiring.cs).</summary>
+    public interface IPlayerHook
     {
+        void AudioReady(IAudio a);
+        void PlayerReady(IMediaPlayer p, MediaSource s);
+    }
+
+    public sealed class FactoryReader : IMediaFeed
+    {
+#if VP2_EVENTS
+        private const bool BtBrowsing = true;    // unproven: needed for titles, decided by the first createInstance
+#else
+        private const bool BtBrowsing = false;
+#endif
+        public readonly List<IPlayerHook> Hooks = new List<IPlayerHook>();
+
         private IAudio audio;
         private IMediaPlayer usb, bt;
         private bool usbTried, btTried;
@@ -24,24 +39,29 @@ namespace Vp2Media
         /// <summary>Consecutive failed polls; the screen shows "service not available" from the third on.</summary>
         public int Failures { get { return failures; } }
 
-        public string LastError = "";
+        private string lastError = "";
+        public string LastError { get { return lastError; } }
 
         public MediaReading Poll()
         {
             MediaReading r = new MediaReading();
             try
             {
-                if (audio == null) audio = AudioCoreFactory.getAudioCoreInterface();
+                if (audio == null)
+                {
+                    audio = AudioCoreFactory.getAudioCoreInterface();
+                    for (int i = 0; i < Hooks.Count; i++) Hooks[i].AudioReady(audio);
+                }
                 r.Source = MapSource(audio.CurrentEntertainmentAudioSource);
                 IMediaPlayer p = r.Source == MediaSource.Usb ? Usb() : r.Source == MediaSource.Bluetooth ? Bt() : null;
                 if (p != null) ReadPlayer(p, r);
                 failures = 0;
-                LastError = "";
+                lastError = "";
             }
             catch (Exception ex)
             {
                 failures++;
-                LastError = ex.GetType().Name + ": " + ex.Message;
+                lastError = ex.GetType().Name + ": " + ex.Message;
                 r = new MediaReading();
                 r.ServiceOk = failures < 3;
             }
@@ -50,14 +70,20 @@ namespace Vp2Media
 
         private IMediaPlayer Usb()
         {
-            if (!usbTried) { usbTried = true; usb = MediaPlayer.createInstance(MediaPlayerTypes.MediaType.USB_MTP_IPOD, true); }
+            if (!usbTried) { usbTried = true; usb = Created(MediaPlayer.createInstance(MediaPlayerTypes.MediaType.USB_MTP_IPOD, true), MediaSource.Usb); }
             return usb;
         }
 
         private IMediaPlayer Bt()
         {
-            if (!btTried) { btTried = true; bt = MediaPlayer.createInstance(MediaPlayerTypes.MediaType.BT_MEDIA, false); }
+            if (!btTried) { btTried = true; bt = Created(MediaPlayer.createInstance(MediaPlayerTypes.MediaType.BT_MEDIA, BtBrowsing), MediaSource.Bluetooth); }
             return bt;
+        }
+
+        private IMediaPlayer Created(IMediaPlayer p, MediaSource s)
+        {
+            if (p != null) for (int i = 0; i < Hooks.Count; i++) Hooks[i].PlayerReady(p, s);
+            return p;
         }
 
         private static void ReadPlayer(IMediaPlayer p, MediaReading r)

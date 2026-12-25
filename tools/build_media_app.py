@@ -39,15 +39,22 @@ def version():
     return m.group(1)
 
 
-def sources():
+# Unproven factory calls (docs/01 rule 9): switch -> files of src/MediaApp/pending/ it adds, see src/MediaApp/Wiring.cs.
+# build(), the only way to an installable app or a stick, takes no switches: these are for the rehearsal and IL tests.
+PENDING = {"VP2_EVENTS": ["EventClient.cs", "MetadataReader.cs"]}
+
+
+def sources(switches=()):
     files = sorted((ROOT / "navlink" / "core").glob("*.cs")) + sorted((ROOT / "media" / "core").glob("*.cs"))
     files += sorted((ROOT / "src" / "MediaApp").glob("*.cs")) + [ROOT / "src" / "Common" / "Watchdog.cs"]
+    files += [ROOT / "src" / "MediaApp" / "pending" / f for s in switches for f in PENDING[s]]
     return [str(f) for f in files]
 
 
-def compile_exe(out_exe):
+def compile_exe(out_exe, switches=()):
     cmd = ["mcs", "-noconfig", "-nostdlib+", "-target:winexe", "-optimize+", "-langversion:ISO-2", f"-out:{out_exe}"]
-    cmd += [f"-reference:{REFS / f}" for f in REF_FILES] + sources()
+    cmd += [f"-define:{s}" for s in switches]
+    cmd += [f"-reference:{REFS / f}" for f in REF_FILES] + sources(switches)
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         sys.exit("mcs failed:\n" + r.stdout + r.stderr)

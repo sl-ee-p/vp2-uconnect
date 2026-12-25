@@ -10,7 +10,7 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 61 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 67 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Design v6 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 226 opaque images in two themes, 152 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
@@ -132,3 +132,36 @@ seen at A3.
 - Exceptions never reach the GUI framework (guards on timers, events, paint, worker); 3 failed polls → "service not
   available", the MEDIA key always leads to the factory screen.
 - Theme by the calculated sun (§5); strings in English and Italian from the start; the screen language is Italian.
+
+## 7. Engine, switches and events (0.8.0, off-car only)
+
+**One engine, two drivers.** `media/core/Engine.cs` holds one worker turn (poll → stabilizer → tracker → clock → model →
+motion) with the time and the feeds passed in. `MediaApp.cs` runs it on its thread; `src/MediaApp/rehearsal/` runs the same
+engine, `Wiring.cs` and `FactoryReader.cs` against a scripted fake unit (`Vp2Fake.World`) on a virtual clock
+(`tools/tests/test_media_rehearsal.py`).
+
+**Switches.** Factory calls that are not proven live in `src/MediaApp/pending/` and are compiled in only with a switch.
+`build_media_app.build()`, the only way to an installable app or a stick, knows no switches: the calls are not disabled in the
+shipped EXE, they are **absent** from it (IL test). Each switch is compiled against the unit's assemblies and may add exactly
+its listed calls.
+
+| Switch | Adds | Unproven until |
+|---|---|---|
+| `VP2_EVENTS` | `Register*Client` / `Unregister*Client`, `BrowseCurrentPlaylist`, `GetCurrentPlaylistInfo`, `GetCurrentPlaylist`; browsing also on the Bluetooth player | docs/57 runs 1–4 |
+
+**Events are hints.** A `WM_AUDIO_*` / `WM_MEDIA_*` message only means "read now"; its parameters are ignored, because what
+the unit sends is unknown. State messages cause a read at once and again after 120 and 300 ms (the message may come before
+the data), at most one read per 50 ms; `WM_MEDIA_CTRL_TIME_POSITION` causes none. Polling every 500 ms goes on unchanged.
+On the fakes an old title is off the model within 260 ms with a message, within 760 ms without. (The unit's screen timer
+adds up to 50 ms, or 200 ms without a message.)
+
+**Playlist reads** (`MetadataReader`) need both the 0x812 message since the request and `TotalNumberOfResults` covering the
+item: a ready message for an older request cannot trigger a read of the new, empty list (docs/58). One request at a time,
+given up after 10 s; without messages nothing is ever read.
+
+**Tracker fixes found by the rehearsal** (they matter with polling too, §4): a track skipped before its own title arrived
+no longer makes the tracker forget the title before it; after quick skips a title counts only when as many different titles
+have come in as tracks were skipped; a held title is released only by a **reading** at least 4 s after the change, not by time
+passing. Limit: the guarantee holds for an SDK that lags less than 4 s. A phone that reports neither duration nor track
+numbers, skipped within a song's first 3 s, cannot be told from the same song playing on: corrected at the next track message or the
+5 s refresh.
