@@ -1,4 +1,4 @@
-"""Media screen design v5 (docs/59 §5): every image as SVG, original artwork from simple geometry, night (_n) and day (_d).
+"""Media screen design v6 (docs/59 §5): every image as SVG, original artwork from simple geometry, night (_n) and day (_d).
 
     python3 media/mockup/design.py OUTDIR
 
@@ -17,7 +17,7 @@ import sys
 W, H, BAR = 400, 240, 186
 
 # stem prefix -> (x, y, px): images composited onto the background (MediaLayout.Placed). Longest prefix wins.
-PLACED = {"cover_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (148, 28, 104),
+PLACED = {"cover_": (14, 30, 140), "dial_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (148, 28, 104),
           "btn_prev": (82, 195, 36), "btn_next": (282, 195, 36), "btn_play": (176, 189, 48), "btn_pause": (176, 189, 48),
           "ind_shuffle": (18, 203, 20), "ind_repeat": (362, 203, 20),
           # radio (docs/60)
@@ -38,10 +38,10 @@ class Night:
     bar, bar_line, bar_shine = ("#14161a", "#0c0d10"), "#23262c", "#ffffff08"
     fg, fg2 = "#f3f4f6", "#b9bdc7"
     off_glyph, off_plate = "#4a4e57", "#24272d"
-    accents = ["#e8424f", "#9b6bff", "#4a95ff", "#2ec4a6", "#f5a524", "#ff5a6e", "#6f86ff", "#8cc63f", "#d466c9"]
-    tints = [("#3a2a52", "#1a1426"), ("#22405a", "#101c28"), ("#1f4a44", "#0e211f"), ("#4a3a1c", "#21190c"),
-             ("#55262c", "#251013"), ("#2c3a5c", "#131a2a"), ("#3c4a26", "#1a2110"), ("#4a2a48", "#211220")]
-    plain_tint, plain_ring, plain_note, tint_note = ("#30343e", "#16181d"), "#353a45", "#6b717d", "#ffffff70"
+    accents = ["#e32636", "#9b6bff", "#4a95ff", "#2ec4a6", "#f5a524", "#ff5a6e", "#6f86ff", "#8cc63f", "#d466c9"]
+    tints = [("#5f439b", "#2e1e58"), ("#295a96", "#132f55"), ("#1b685b", "#0c342f"), ("#7b5212", "#3e2808"),
+             ("#963344", "#4f1520"), ("#44549f", "#1f2a5a"), ("#4a6722", "#24350f"), ("#813a78", "#44183f")]
+    plain_tint = ("#8a1626", "#33090f")   # Rosso Alfa
     edge = "#ffffff18"
     glow, glow2 = ("0.26", "0.08"), "0.07"
     btn_shadow = "#00000066"
@@ -61,7 +61,7 @@ class Day(Night):
     accents = ["#c42434", "#6a3fd0", "#1b62c4", "#08705f", "#8a5200", "#be2742", "#4456c8", "#44700f", "#a03493"]
     tints = [("#7d58d6", "#4a2c9c"), ("#2f6fc8", "#164a92"), ("#17806e", "#0a4f44"), ("#a3650a", "#663d02"),
              ("#cc3e57", "#8a1b31"), ("#586ad6", "#303f9c"), ("#557f1f", "#33500d"), ("#ae489f", "#742069")]
-    plain_tint, plain_ring, plain_note, tint_note = ("#69707f", "#434955"), "#ffffff22", "#ffffffa0", "#ffffffc0"
+    plain_tint = ("#b01c2e", "#6b0f1c")
     edge = "#00000022"
     glow, glow2 = ("0.20", "0.07"), "0.06"
     btn_shadow = "#00000033"
@@ -168,21 +168,46 @@ def repeat(col):
 
 
 # ---- composited images
-def cover(t, x, y, px, tint=None):
+def panel(t, x, y, px, tint):
+    """Rounded square in the album tint (Rosso Alfa when no album is known) with a soft shine: cover and dial sit on it."""
     top, bottom = tint or t.plain_tint
-    ring = t.plain_ring if tint is None else "#ffffff22"
-    cx, cy, r = x + px / 2, y + px / 2, px / 2
-    rings = "".join(f'<circle cx="{cx}" cy="{cy}" r="{r * k:.1f}" fill="none" stroke="{ring}" stroke-width="1.2"/>'
-                    for k in (0.86, 0.74, 0.62, 0.50))
-    shine = ('<defs><linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>'
-             '<stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>')
     return ('<defs><linearGradient id="cov" x1="0" y1="0" x2="1" y2="1">'
-            f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>' + shine +
+            f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>'
+            '<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/>'
+            '<stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
+            '<linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.62"/>'
+            '<stop offset="0.55" stop-color="#ffffff" stop-opacity="0.26"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.40"/></linearGradient></defs>'
             f'<rect x="{x}" y="{y}" width="{px}" height="{px}" rx="12" fill="url(#cov)"/>'
             f'<rect x="{x}" y="{y}" width="{px}" height="{px}" rx="12" fill="url(#shine)"/>'
-            f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{px - 1}" height="{px - 1}" rx="12" fill="none" stroke="{t.edge}" stroke-width="1"/>'
-            + rings + f'<circle cx="{cx}" cy="{cy}" r="{r * 0.30:.1f}" fill="#00000040"/>'
-            + g(cx - px * 0.15, cy - px * 0.15, px * 0.30, note(t.tint_note if tint else t.plain_note)))
+            f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{px - 1}" height="{px - 1}" rx="12" fill="none" stroke="{t.edge}" stroke-width="1"/>')
+
+
+def cover(t, x, y, px, tint=None):
+    """Placeholder cover: the face of the car, a barred shield grille between two low side intakes, with a note where the
+    badge would be. Own geometry, not the marque's logo."""
+    chrome, dark = "#f2f4f8", "#0a0b0e"
+    shield = "M60 112 C54 98 22 66 18 24 Q18 14 28 14 L92 14 Q102 14 102 24 C98 66 66 98 60 112Z"
+    bars = "".join(f'<rect x="0" y="{b}" width="120" height="3.4" fill="#e6e9ef" fill-opacity="0.75"/>' for b in range(24, 112, 11))
+    intake = (f'<path d="M4 84 Q4 76 12 76 L25 76 Q33 76 37 82 L46 95 Q50 102 42 102 L16 102 Q4 102 4 90Z" fill="{dark}" fill-opacity="0.72" '
+              'stroke="url(#metal)" stroke-width="2.5"/><path d="M10 85 L33 85 M12 93 L38 93" stroke="#e6e9ef" stroke-opacity="0.4" stroke-width="2"/>')
+    k = px * 0.86
+    return panel(t, x, y, px, tint) + g(x + (px - k) / 2, y + (px - k) / 2 - 2, k, (
+        intake + f'<g transform="translate(120 0) scale(-1 1)">{intake}</g>'
+        f'<defs><clipPath id="grille"><path d="{shield}"/></clipPath></defs><path d="{shield}" fill="{dark}" fill-opacity="0.85"/>'
+        f'<g clip-path="url(#grille)">{bars}</g><path d="{shield}" fill="none" stroke="{chrome}" stroke-width="4.5"/>'
+        f'<circle cx="60" cy="44" r="19" fill="{dark}" stroke="{chrome}" stroke-width="3"/>' + g(48, 31.5, 24, note("#ffffff"))))
+
+
+def dial(t, x, y, px, tint=None):
+    """Instrument face for a track without metadata; the track number and the ring of progress dots are drawn at run time
+    (MediaLayout.Dial). Dark in both themes, like the car's own instruments."""
+    cx, cy, r = x + px / 2, y + px / 2, px * 0.43
+    return panel(t, x, y, px, tint) + (
+        '<defs><radialGradient id="face" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="#2a2d34"/>'
+        '<stop offset="1" stop-color="#0b0c0f"/></radialGradient></defs>'
+        f'<circle cx="{cx}" cy="{cy + 2}" r="{r + 3}" fill="#00000050"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#face)" stroke="url(#metal)" stroke-width="3.5"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="{r * 0.66:.1f}" fill="none" stroke="#ffffff16" stroke-width="1"/>')
 
 
 def radio_waves(col, sw=9):
@@ -272,6 +297,11 @@ def play_btn(t, glyph, enabled, accent):
                  f'<circle cx="{c}" cy="{y + px / 2 + 1.5}" r="{r}" fill="{t.btn_shadow}"/>'
                  f'<circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="{accent}"/><circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="url(#pb)"/>'
                  if enabled else f'<circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="{t.off_plate}"/>')
+        if enabled:   # chrome bezel, a dark gap, then the button
+            plate = ('<defs><linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
+                     '<stop offset="0.5" stop-color="#8d939f"/><stop offset="1" stop-color="#d9dde5"/></linearGradient></defs>'
+                     f'<circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="url(#bezel)"/><circle cx="{c}" cy="{y + px / 2}" r="{r - 2}" fill="#00000090"/>'
+                     f'<g transform="translate({c} {y + px / 2}) scale(0.87) translate({-c} {-(y + px / 2)})">{plate}</g>')
         return plate + g(x + px / 4, y + px / 4, px / 2, glyph("#ffffff" if enabled else t.off_glyph))
     return draw
 
@@ -329,6 +359,7 @@ def theme_svgs(t, files, manifest):
             put(stem + sfx, stem, play_btn(t, glyph, True, accent), True, accent)
         for stem, glyph in (("ind_shuffle", shuffle), ("ind_repeat", repeat)):
             put(stem + sfx, stem, mark(glyph, accent), True, accent)
+    put("dial_none", "dial_", lambda x, y, px: dial(t, x, y, px), True, red)
     for on, off in ((True, ""), (False, "_off")):
         for stem, fwd in (("btn_prev", False), ("btn_next", True)):
             put(stem + off, stem, skip_btn(t, fwd, on), True, red)

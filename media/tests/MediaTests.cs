@@ -8,7 +8,7 @@ namespace NavLink.Tests
 {
     public static class MediaTests
     {
-        static readonly string[] Fonts = { "FONT_16R", "FONT_18R", "FONT_20R", "FONT_24R", "FONT_26R", "FONT_30R" };
+        static readonly string[] Fonts = { "FONT_16R", "FONT_18R", "FONT_20R", "FONT_24R", "FONT_26R", "FONT_30R", "FONT_36R", "FONT_44R" };
 
         static MediaReading Usb(Deck d, int no, int count, int pos, int dur)
         {
@@ -71,6 +71,36 @@ namespace NavLink.Tests
             Assert.True(m.Playing, "playing");
             Assert.Equal("", m.StateNote, "no note while playing");
             Assert.True(m.ControlsShown && !m.ControlsEnabled, "controls shown, disabled until R2");
+        }
+
+        static int Lit(List<DrawOp> ops)
+        {
+            int n = 0;
+            foreach (DrawOp o in ops) if (o.Kind == DrawKind.Rect && o.W == 4 && o.H == 4 && o.Color == Palette.Night.Accents[0]) n++;
+            return n;
+        }
+
+        static bool Draws(List<DrawOp> ops, string stem)
+        {
+            foreach (DrawOp o in ops) if (o.Kind == DrawKind.Image && o.Image.StartsWith(stem)) return true;
+            return false;
+        }
+
+        [Test]
+        public static void UntaggedTrackGetsTheDialTaggedTheCover()
+        {
+            ApproxMeasurer meas = new ApproxMeasurer();
+            List<DrawOp> ops = MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 60, 120), Lang.It, false), meas);
+            Assert.True(Draws(ops, "dial_") && !Draws(ops, "cover_"), "dial instead of the cover");
+            Assert.Equal(16, Lit(ops), "half the song: the first 16 of 31 dots");
+            Assert.Equal(1, Lit(MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 0, 120), Lang.It, false), meas)), "start");
+            Assert.Equal(31, Lit(MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 120, 120), Lang.It, false), meas)), "end");
+            Assert.Equal(0, Lit(MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 5, 0), Lang.It, false), meas)), "no duration: none lit");
+            MediaReading r = Usb(Deck.Play, 1, 4, 60, 120); r.Title = "Volare"; r.Album = "Nel blu dipinto di blu";
+            ops = MediaLayout.Render(MediaDisplay.Build(r, Lang.It, false), meas);
+            Assert.True(Draws(ops, "cover_v") && !Draws(ops, "dial_"), "a tagged track keeps the cover in its colour");
+            r = new MediaReading(); r.Source = MediaSource.Bluetooth; r.Deck = Deck.Play;
+            Assert.False(Draws(MediaLayout.Render(MediaDisplay.Build(r, Lang.It, false), meas), "dial_"), "no number, no dial");
         }
 
         [Test]
@@ -244,6 +274,7 @@ namespace NavLink.Tests
             r = new MediaReading(); r.Source = MediaSource.Radio; l.Add(r);
             r = new MediaReading(); r.ServiceOk = false; l.Add(r);
             r = Usb(Deck.Unloaded, 0, 0, 0, 0); l.Add(r);
+            l.Add(Usb(Deck.Play, 1284, 2310, 170, 200));   // four digits on the dial
             l.Add(new MediaReading());   // source not known yet: Waiting
             return l;
         }

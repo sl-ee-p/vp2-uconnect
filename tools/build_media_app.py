@@ -7,7 +7,7 @@ Writes OUT_DIR/VP2Media/PROG/ in the layout AppManager expects (docs/25 §2.1):
   VP2Media.exe                .NET CF 3.5 WinExe: src/MediaApp + media/core + navlink/core + src/Common/Watchdog.cs
   VP2Media.png                32x32 RGBA list icon
   VP2Media_SC.png, _SCD.png   100x30 RGBA APPS-menu shortcut (enabled / disabled)
-  ICONS/*.png                 design v5 images (night _n and day _d sets; opaque, composited at build: no PNG alpha on the unit)
+  ICONS/*.png                 design v6 images (night _n and day _d sets; opaque, composited at build: no PNG alpha on the unit)
 Nothing here touches the unit; installing is a separate, owner-approved step (docs/59 A3).
 """
 import re

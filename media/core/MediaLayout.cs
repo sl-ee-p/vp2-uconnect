@@ -1,4 +1,4 @@
-// Media screen 400x240 layout (docs/59 §5, design v5: night and day themes). Emits the NavLink.Core draw list (rectangles, lines, PNG images at
+// Media screen 400x240 layout (docs/59 §5, design v6: night and day themes, Alfa touches). Emits the NavLink.Core draw list (rectangles, lines, PNG images at
 // native size, text): all the 12.x Continental GraphicsContext offers. The look comes from pre-rendered PNGs
 // (media/mockup/design.py): a gradient background, a cover panel, a round play button. The unit ignores PNG alpha, so
 // every image that sits on the gradient is composited at build time onto the exact patch of background it covers; such
@@ -19,7 +19,7 @@ namespace Media.Core
         public uint Bg, Bar, BarLine, Fg, Fg2, Dim, Track, Note;
         /// <summary>Text on the station tile, which is dark enough for light text in both themes.</summary>
         public uint TileFg, TileFg2;
-        /// <summary>Accent per variant: [0] neutral (a warm red in keeping with the car), [1 + v] cover tint v. Must equal
+        /// <summary>Accent per variant: [0] neutral (Rosso Alfa), [1 + v] cover tint v. Must equal
         /// media/mockup/design.py `accents` (tested).</summary>
         public uint[] Accents;
 
@@ -40,8 +40,8 @@ namespace Media.Core
             Palette p = new Palette();
             p.Suffix = "_n";
             p.Bg = 0xFF0E0F12; p.Bar = 0xFF0C0D10; p.BarLine = 0xFF23262C; p.Fg = 0xFFF3F4F6; p.Fg2 = 0xFFB9BDC7;
-            p.Dim = 0xFF737884; p.Track = 0xFF2A2D34; p.Note = 0xFFFFB547; p.TileFg = 0xFFF3F4F6; p.TileFg2 = 0xFFB9BDC7;
-            p.Accents = new uint[] { 0xFFE8424F, 0xFF9B6BFF, 0xFF4A95FF, 0xFF2EC4A6, 0xFFF5A524, 0xFFFF5A6E, 0xFF6F86FF, 0xFF8CC63F, 0xFFD466C9 };
+            p.Dim = 0xFF8F95A3; p.Track = 0xFF2A2D34; p.Note = 0xFFFFB547; p.TileFg = 0xFFF3F4F6; p.TileFg2 = 0xFFE1E4EA;
+            p.Accents = new uint[] { 0xFFE32636, 0xFF9B6BFF, 0xFF4A95FF, 0xFF2EC4A6, 0xFFF5A524, 0xFFFF5A6E, 0xFF6F86FF, 0xFF8CC63F, 0xFFD466C9 };
             return p;
         }
 
@@ -75,7 +75,7 @@ namespace Media.Core
         public const int CoverX = 14, CoverY = 30, CoverPx = 140;
         public const int ColX = 170, ColW = Width - ColX - 14;
         public const int ChipY = 32, ChipIconPx = 18;
-        public const int BarTop = 186, ProgY = 152, ProgH = 4;
+        public const int BarTop = 186, ProgY = 151, ProgH = 6;
         public const int SkipPx = 36, PlayPx = 48, IndPx = 20;
         public const int MsgIconX = 148, MsgIconY = 28, MsgIconPx = 104, MsgTitleY = 140;
 
@@ -84,7 +84,7 @@ namespace Media.Core
 
         /// <summary>Images composited onto the background: stem prefix -> fixed position (x, y).</summary>
         public static readonly string[] Placed = {
-            "cover_", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "148,28", "btn_prev", "82,195", "btn_next", "282,195",
+            "cover_", "14,30", "dial_", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "148,28", "btn_prev", "82,195", "btn_next", "282,195",
             "btn_play", "176,189", "btn_pause", "176,189", "ind_shuffle", "18,203", "ind_repeat", "362,203",
             "tile_", "14,30", "src_radio", "170,32", "btn_seekdn", "12,195", "btn_seekup", "352,195" };
 
@@ -154,8 +154,9 @@ namespace Media.Core
 
         static void Track(List<DrawOp> ops, MediaModel m, Palette p, ITextMeasurer meas)
         {
-            // Cover panel (placeholder until album art is proven, docs/57 R1b).
-            ops.Add(Img(Sfx(m).Length > 0 ? "cover" + Sfx(m) + p.Suffix : "cover_none" + p.Suffix, CoverX, CoverY, CoverPx, CoverPx));
+            // Cover panel (placeholder until album art is proven, docs/57 R1b); an untagged track gets the dial.
+            if (m.DialNumber.Length > 0 && m.TitleIsFallback && m.Title.Length > 0 && m.CoverVariant < 0) Dial(ops, m, p, meas);
+            else ops.Add(Img(Sfx(m).Length > 0 ? "cover" + Sfx(m) + p.Suffix : "cover_none" + p.Suffix, CoverX, CoverY, CoverPx, CoverPx));
 
             Chip(ops, m, p, meas, ColX, ChipY, ColX + ColW);
 
@@ -190,9 +191,9 @@ namespace Media.Core
                 ops.Add(Rect(ColX, ProgY, ColW, ProgH, p.Track));
                 int fill = ColW * Math.Max(0, Math.Min(1000, m.ProgressPermille)) / 1000;
                 if (fill > 0) ops.Add(Rect(ColX, ProgY, fill, ProgH, Accent(m, p)));
-                if (fill >= 2 && fill <= ColW - 2) ops.Add(Rect(ColX + fill - 2, ProgY - 3, 4, ProgH + 6, p.Fg));   // knob
+                if (fill >= 2 && fill <= ColW - 2) ops.Add(Rect(ColX + fill - 2, ProgY - 4, 4, ProgH + 8, p.Fg));   // knob
             }
-            int ty = ProgY + 10;
+            int ty = ProgY + 11;
             if (m.Elapsed.Length > 0) ops.Add(Txt(ColX, ty, 80, 16, "FONT_16R", p.Fg2, m.Elapsed, Align.Left));
             if (m.Remaining.Length > 0)
             {
@@ -215,6 +216,27 @@ namespace Media.Core
             if (m.Shuffle) ops.Add(Img("ind_shuffle" + Sfx(m) + p.Suffix, 18, cy - IndPx / 2, IndPx, IndPx));
             if (m.Repeat) ops.Add(Img("ind_repeat" + Sfx(m) + p.Suffix, Width - 18 - IndPx, cy - IndPx / 2, IndPx, IndPx));
         }
+
+        public const int DialDots = 31;
+
+        /// <summary>Instrument dial: the track number inside a 270 degree ring of dots lit up to the song's position.
+        /// The face is dark in both themes, so the colours are always the night ones.</summary>
+        static void Dial(List<DrawOp> ops, MediaModel m, Palette p, ITextMeasurer meas)
+        {
+            const int cx = CoverX + CoverPx / 2, cy = CoverY + CoverPx / 2, radius = 50, inner = 80;
+            ops.Add(Img("dial_none" + p.Suffix, CoverX, CoverY, CoverPx, CoverPx));
+            for (int i = 0; i < DialDots; i++)
+            {
+                double a = (135 + 270.0 * i / (DialDots - 1)) * Math.PI / 180;
+                bool lit = m.ProgressPermille >= 0 && i * 1000 <= m.ProgressPermille * (DialDots - 1);
+                ops.Add(Rect(cx + (int)Math.Round(radius * Math.Cos(a)) - 2, cy + (int)Math.Round(radius * Math.Sin(a)) - 2, 4, 4,
+                             lit ? Palette.Night.Accents[0] : DialOff));
+            }
+            int px = meas.Width(m.DialNumber, 44) <= inner ? 44 : meas.Width(m.DialNumber, 36) <= inner ? 36 : 26;
+            ops.Add(Txt(cx - inner / 2, cy - px / 2, inner, px, "FONT_" + px + "R", Palette.Night.Fg, Layout.Fit(m.DialNumber, px, inner, meas), Align.Center));
+        }
+
+        const uint DialOff = 0xFF4A4E57;
 
         static void Message(List<DrawOp> ops, MediaModel m, Palette p, ITextMeasurer meas)
         {

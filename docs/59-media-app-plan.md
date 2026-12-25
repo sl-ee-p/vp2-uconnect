@@ -10,8 +10,8 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 60 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Design v5 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 224 opaque images in two themes (2.8 MB), 144 screens (Media + Radio), 0 text overflows against the real glyphs |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 61 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Design v6 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 226 opaque images in two themes, 152 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
 | Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |
@@ -108,6 +108,17 @@ A2/A4 memory readings should include one change.
 Steps follow the clock, so a slow paint skips steps. Paint cost on the unit is not measured: `Motion.Enabled = false`
 removes fades and sweep and keeps the colour hold. The background changes colour in one step: without alpha a cross-fade
 would need images for every colour pair. Mock-ups: `change_*`. The Radio screen has the same behaviour (`RadioMotion`).
+
+**Alfa touches (0.7.0, design v6; owner: "slightly Alfa Romeo themed", without an overhaul):** same layout and colour system.
+- **Dial** for a track without metadata (every USB track until R1b is proven): an instrument face with the track number and a
+  ring of 31 dots lit up to the song's position (`MediaLayout.Dial`). Only filled rectangles and text at run time, 31 more
+  small rectangles per paint (count them in the A2 paint times). Dark in both themes, like the car's instruments.
+- **Placeholder cover:** barred shield grille between two low intakes, a note in place of the badge. Own geometry, no logo.
+- **Rosso Alfa** (`#e32636`) is the neutral accent and the neutral tile; night tints are richer (text contrast tested);
+  chrome bezel on the play button; 6 px progress bar; brighter album, clock and counter text at night.
+- Tried and dropped ([round 1](assets/media-experiments-2026-12-25/round1.png), [round 2](assets/media-experiments-2026-12-25/round2.png)):
+  a five-hole wheel (reads as a film reel or a tyre shop), a dial with a fixed needle (looks like a broken gauge), a
+  four-leaf clover (reads as luck), a grille outline behind the text (noise).
 
 **APPS menu icons (0.3.0):** `VP2Media.png` (32×32) and `_SC`/`_SCD` (100×30) are drawn in `design.py` like the
 factory's `UConnectApp_SC.png`: white artwork on transparency (8-bit RGBA, tested; the menu button draws its own

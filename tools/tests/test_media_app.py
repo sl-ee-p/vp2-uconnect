@@ -111,7 +111,7 @@ class Build(unittest.TestCase):
             cs = ["#" + h[4:].lower() for h in re.findall(r"0x[0-9A-Fa-f]{8}", block)]
             self.assertEqual(cs, themes[sfx]["accents"], sfx)
 
-    def test_day_theme_is_readable(self):
+    def test_text_on_images_is_readable(self):
         """WCAG AA (4.5:1) in sunlight: accents as text on the background, white text and artwork on tiles and buttons."""
         def lum(h):
             ch = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -128,6 +128,9 @@ class Build(unittest.TestCase):
                 self.assertGreaterEqual(contrast(accent, bg), 4.5, f"{accent} on {bg}")
         for top, _ in day["tiles"]:
             self.assertGreaterEqual(contrast("#ffffff", top), 4.5, f"white on tile {top}")
+        night = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["themes"]["n"]
+        for top, _ in night["tiles"]:
+            self.assertGreaterEqual(contrast("#e1e4ea", top), 4.5, f"TileFg2 on night tile {top}")
 
     def test_both_themes_have_the_same_images(self):
         shipped = {p.stem for p in (self.prog / "ICONS").glob("*.png")}

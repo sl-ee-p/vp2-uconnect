@@ -99,6 +99,7 @@ namespace Media.Core
         public string Counter = "";                        // "3 di 12"
         public string Title = "", Artist = "", Album = "";
         public bool TitleIsFallback;                       // "Brano 3": no metadata
+        public string DialNumber = "";                     // "3": the dial replaces the cover when nothing else is known
         public string Elapsed = "", Remaining = "";        // "1:23", "-2:37"
         public int ProgressPermille = -1;                  // 0..1000; -1: no bar
         public bool Playing;
@@ -183,7 +184,7 @@ namespace Media.Core
             if (r.TrackNo > 0 && r.TrackCount > 0)
                 m.Counter = string.Format(MediaStrings.Get(MediaStrings.Counter, L), r.TrackNo, r.TrackCount);
             if (!Empty(r.Title)) m.Title = r.Title.Trim();
-            else if (r.TrackNo > 0) { m.Title = string.Format(MediaStrings.Get(MediaStrings.TrackN, L), r.TrackNo); m.TitleIsFallback = true; }
+            else if (r.TrackNo > 0) { m.Title = string.Format(MediaStrings.Get(MediaStrings.TrackN, L), r.TrackNo); m.TitleIsFallback = true; m.DialNumber = r.TrackNo.ToString(); }
             else if (r.Source == MediaSource.Bluetooth) { m.Title = MediaStrings.Get(MediaStrings.FromPhone, L); m.TitleIsFallback = true; }
             if (!Empty(r.Artist)) m.Artist = r.Artist.Trim();
             if (!Empty(r.Album)) m.Album = r.Album.Trim();
@@ -231,7 +232,7 @@ namespace Media.Core
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
                 + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.ControlsEnabled + "|" + m.Shuffle + "|" + m.Repeat
                 + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.BusyPhase.ToString() + "|" + m.CoverVariant.ToString()
-                + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
+                + "|" + m.DialNumber + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
         }
 
         static void Message(MediaModel m, MediaScreen k, string title, string sub, string icon, Lang L)
