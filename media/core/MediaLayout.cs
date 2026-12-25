@@ -22,8 +22,9 @@ namespace Media.Core
         public const int SkipPx = 36, PlayPx = 48, IndPx = 20;
         public const int MsgIconX = 148, MsgIconY = 28, MsgIconPx = 104, MsgTitleY = 140;
 
-        /// <summary>Draw solid colours instead of the background images.</summary>
-        public static bool Flat;
+        /// <summary>Draw solid colours instead of the background images. The images must be cut to match: change this default
+        /// (design.py reads it), run media/build_mockups.sh, then build the app.</summary>
+        public static bool Flat = false;
 
         /// <summary>Album-coloured variants (glow, accent, cover tint). Off: the neutral set only, at most ~25 images ever
         /// drawn (CAFE keeps every drawn image until focus loss, docs/33: switch off if A2/A4 show memory pressure).</summary>
@@ -59,7 +60,7 @@ namespace Media.Core
             List<DrawOp> ops = new List<DrawOp>();
             Palette p = Palette.For(m.Night);
             bool track = m.Kind == MediaScreen.Track;
-            Parts.Backdrop(ops, p, track, m.CoverVariant, m.MessageIcon, m.Clock, true, meas);
+            Parts.Backdrop(ops, p, track, m.CoverVariant, m.MessageIcon, m.Clock, meas);
             if (track) Track(ops, m, p, meas);
             else Parts.Status(ops, p, m.MessageIcon, m.Message, m.MessageSub, m.BusyPhase, meas);
             return ops;

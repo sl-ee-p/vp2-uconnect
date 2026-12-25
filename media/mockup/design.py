@@ -1,18 +1,22 @@
 """Media screen design v6 (docs/59 §5): every image as SVG, original artwork from simple geometry, night (_n) and day (_d).
 
-    python3 media/mockup/design.py OUTDIR
+    python3 media/mockup/design.py OUTDIR [normal|flat]
 
 The unit draws PNGs without alpha, so nothing here relies on transparency:
   - bg_track_* / bg_msg_* (400x240): gradient background with a soft accent glow; bg_track_* has the solid control bar;
   - images that sit on the gradient (cover placeholder, source icons, message icons) are drawn ON TOP OF THE EXACT PATCH
     of background they cover (same gradient, viewBox cropped to their position): positions in PLACED below, which must
     match where MediaLayout/RadioLayout draw them (checked by tools/tests/test_media_app.py via OUTDIR/design_manifest.json);
-  - control-bar images are drawn on the bar's solid colour.
+  - control-bar images are cut from the bar in the same way.
+Flat look (MediaLayout.Flat, the fallback if text over images draws badly on the unit): the same images cut from the plain
+colours instead of the gradient. Without an argument the default in MediaLayout.cs decides, so the two always match.
 navlink/mockup/render.js rasterises the SVGs (Chromium); tools/build_media_app.py ships the PNGs.
 """
 import json
 import os
+import re
 import sys
+from pathlib import Path
 
 W, H, BAR = 400, 240, 186
 
@@ -36,6 +40,7 @@ class Night:
     sfx = "n"
     bg = ("#17191e", "#08090b")
     bar, bar_line, bar_shine = ("#14161a", "#0c0d10"), "#23262c", "#ffffff08"
+    flat = ("#0e0f12", "#0c0d10")         # Palette.Bg and .Bar
     fg, fg2 = "#f3f4f6", "#b9bdc7"
     off_glyph, off_plate = "#4a4e57", "#24272d"
     accents = ["#e32636", "#9b6bff", "#4a95ff", "#2ec4a6", "#f5a524", "#ff5a6e", "#6f86ff", "#8cc63f", "#d466c9"]
@@ -56,6 +61,7 @@ class Day(Night):
     sfx = "d"
     bg = ("#f8f9fb", "#e2e5ea")
     bar, bar_line, bar_shine = ("#ffffff", "#eceef2"), "#c3c8d1", "#ffffff"
+    flat = ("#eef0f3", "#f5f6f8")
     fg, fg2 = "#14161a", "#434853"
     off_glyph, off_plate = "#a9afba", "#dde1e7"
     accents = ["#c42434", "#6a3fd0", "#1b62c4", "#08705f", "#8a5200", "#be2742", "#4456c8", "#44700f", "#a03493"]
@@ -76,7 +82,13 @@ def variants(t):
     return [("", t.accents[0], None)] + [(f"_v{i}", t.accents[i + 1], t.tints[i]) for i in range(8)]
 
 
+FLAT = False
+
+
 def background(t, track, accent, glow=(84, 100)):
+    if FLAT:
+        return (f'<rect x="0" y="0" width="{W}" height="{H}" fill="{t.flat[0]}"/>'
+                + (f'<rect x="0" y="{BAR}" width="{W}" height="{H - BAR}" fill="{t.flat[1]}"/>' if track else ""))
     gx, gy = glow
     body = ('<defs><linearGradient id="bgv" x1="0" y1="0" x2="0" y2="1">'
             f'<stop offset="0" stop-color="{t.bg[0]}"/><stop offset="1" stop-color="{t.bg[1]}"/></linearGradient>'
@@ -369,7 +381,14 @@ def theme_svgs(t, files, manifest):
         put(stem + "_off", stem, play_btn(t, glyph, False, red), True, red)
 
 
-def main(outdir):
+def flat_by_default():
+    layout = Path(__file__).resolve().parents[1] / "core" / "MediaLayout.cs"
+    return bool(re.search(r"public static bool Flat = true;", layout.read_text()))
+
+
+def main(outdir, look=None):
+    global FLAT
+    FLAT = look == "flat" if look else flat_by_default()
     os.makedirs(outdir, exist_ok=True)
     manifest, files = {}, {}
     for t in THEMES:
@@ -380,10 +399,10 @@ def main(outdir):
             f.write(text)
     with open(os.path.join(outdir, "design_manifest.json"), "w") as f:
         json.dump({"placed": manifest, "status_tones": {f"{k}_{t.sfx}": v for t in THEMES for k, v in STATUS.items()},
-                   "themes": {t.sfx: {"accents": t.accents, "bg": t.bg, "bar": t.bar, "tiles": [t.plain_tint] + t.tints} for t in THEMES}},
+                   "themes": {t.sfx: {"accents": t.accents, "bg": t.bg, "bar": t.bar, "flat": t.flat, "tiles": [t.plain_tint] + t.tints} for t in THEMES}},
                   f, indent=1, sort_keys=True)
     print(f"wrote {len(files)} SVG images to {outdir}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "media/out/design_svg")
+    main(sys.argv[1] if len(sys.argv) > 1 else "media/out/design_svg", sys.argv[2] if len(sys.argv) > 2 else None)

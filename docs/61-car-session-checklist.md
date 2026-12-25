@@ -92,7 +92,7 @@ its result line. Common failure: a `> name` line with nothing after it names the
 | Command | `python3 tools/vp2shot.py media 45 --music` (waits 150 s) |
 | New on the unit | an unsigned GUI program outside AppManager. No new factory call: the shipped build contains only proven ones (IL test) |
 | Pass | `MEDIA_LOG.TXT`: `activated`, `poll #1 source=Usb …`, `paint #1 … ms`, `worker end`, `end rc=0`. `DRIVE_LOG.TXT`: `end rc=0`. The two screenshots show our Media screen: the dial with the track number, the counter `n di 4`, the time running |
-| Look at | paint times (`paint #n … ms`; above ~100 ms: `Motion.Enabled = false`); text over the background images clean (else `MediaLayout.Flat = true`); day or night theme right for the hour; no square edges around cover and buttons |
+| Look at | paint times (`paint #n … ms`; above ~100 ms: `Motion.Enabled = false`); text over the background images clean (else `MediaLayout.Flat = true` and rebuild the images, docs/59 §5); day or night theme right for the hour; no square edges around cover and buttons |
 | Fail | no `activated`: the screen never came up. `FAIL …` lines name the place. `worker stalled`: a factory call hung. `ABORT: uptime`: too early, wait and repeat |
 | Black or factory screen in the pictures, log fine | our window is not on the HMI's layer: that is the open question of docs/59 §2, bring the pictures back before any next step |
 | Afterwards | §0.4, and the factory keys again: MEDIA and RADIO must take the screen back |

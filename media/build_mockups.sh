@@ -1,5 +1,7 @@
 #!/bin/sh
 # Regenerate the Media screen design images (design.py) and mock-up screens (docs/59) with navlink/mockup/render.js.
+#   ./build_mockups.sh               the normal look; also run by run_tests.sh --mockups and checked by mockup/review.py
+#   ./build_mockups.sh flat|plain    MediaLayout.Flat / Ambient off, into out/review_flat, out/review_plain (not committed)
 # Needs build.sh output, python3, node, playwright-core (NODE_PATH, default /tmp/pw/node_modules) and Chromium (CHROME_PATH).
 set -e
 cd "$(dirname "$0")"
@@ -7,8 +9,12 @@ cd "$(dirname "$0")"
 : "${CHROME_PATH:=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome}"
 export NODE_PATH CHROME_PATH
 ./build.sh out
-rm -rf out/icons_svg out/draw mockup/out
-python3 mockup/design.py out/icons_svg
-mono out/Media.Harness.exe out/draw
-SHEET_SCALE=1 node ../navlink/mockup/render.js out/icons_svg out/draw mockup/out "VP2Media mock-ups"
-cp out/icons_svg/design_manifest.json mockup/out/design_manifest.json
+MODE="$1"
+DRAW="out/draw$MODE" SCREENS=mockup/out
+[ -z "$MODE" ] || SCREENS="out/review_$MODE"
+rm -rf out/icons_svg "$DRAW" "$SCREENS"
+case "$MODE" in flat) python3 mockup/design.py out/icons_svg flat ;; plain) python3 mockup/design.py out/icons_svg normal ;; *) python3 mockup/design.py out/icons_svg ;; esac
+mono out/Media.Harness.exe "$DRAW" $MODE
+SHEET_SCALE=1 node ../navlink/mockup/render.js out/icons_svg "$DRAW" "$SCREENS" "VP2Media mock-ups${MODE:+ ($MODE)}"
+cp out/icons_svg/design_manifest.json "$SCREENS/design_manifest.json"
+python3 mockup/review.py "$SCREENS" "$DRAW"

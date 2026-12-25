@@ -6,17 +6,17 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (VP2Media 0.11.3, off-car, 2026-12-25)
+## 1. What exists (VP2Media 0.11.4, off-car, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
 | Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 102 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 152 screens, 0 text overflows against real glyphs |
+| Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 168 screens, reviewed by `media/mockup/review.py` |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only the ten calls proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat) |
 | App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **never run on the unit** |
 | Not in the shipped EXE | `src/MediaApp/pending/`: messages, titles, covers, tuner, commands | behind build switches (§7) |
 | Rehearsal | `src/MediaApp/rehearsal/` on the fake SDK `src/SvcProbe/fake/` | events, soak, worker, radio, covers, commands (`tools/tests/test_media_rehearsal.py`) |
-| Build and safety tests | `tools/tests/test_media_app.py`, `test_media_rehearsal.py`, `test_album_art.py`, `test_car_checklist.py` | icons shipped and placed, IL allowlist on a complete disassembly, pending calls absent, cover files, docs/61 commands |
+| Build and safety tests | `tools/tests/test_media_app.py`, `test_media_rehearsal.py`, `test_album_art.py`, `test_design_review.py`, `test_car_checklist.py` | icons shipped and placed, IL allowlist on a complete disassembly, pending calls absent, cover files, docs/61 commands |
 
 **What the shipped app shows today:** USB: dial with the track number, counter, times, progress, play state (no titles: R1b).
 Bluetooth: "Musica dal telefono", times when the phone sends them. Radio: "È attiva la radio". Plus the status screens (no files,
@@ -88,7 +88,15 @@ control bar with skip buttons, a round play/pause button and shuffle/repeat mark
 
 The unit ignores PNG alpha, so every image is opaque: images on the gradient are cut from the exact background patch they cover at
 build time, and must be drawn there (test). **Open for A2:** whether `DrawString` over a background image draws cleanly on the unit;
-if not, `MediaLayout.Flat = true` draws solid colours instead (same layout).
+if not, `MediaLayout.Flat = true` draws solid colours instead (same layout). The images must then be cut from the plain colours too:
+change the default in `MediaLayout.cs`, run `media/build_mockups.sh` (design.py reads the switch), build the app.
+
+**Design review (0.11.4):** `media/mockup/review.py` runs with every mock-up build and measures each text against the pixels really
+behind it (contrast 4.5:1, 3:1 from 24 px), overlaps, and glyphs outside their box. 168 screens in Italian and English, day and
+night, with and without controls, each in the normal, Flat and Ambient-off look (`build_mockups.sh flat|plain`): no findings. Fixed on
+the way: in Flat every icon and button stood in a visible square of the old gradient; the Radio bar had no top line there; the
+programme type was too weak in Rosso Alfa (now a quarter lighter or darker, checked in all nine colours). Known and left: the meter
+after BLUETOOTH stands a little further off than after USB, because the text width is estimated until the unit's font is known (A2).
 
 **Ambient colour:** one of 8 tints, chosen by FNV-1a of the album (or artist; FNV, not `GetHashCode`, so it is the same on the
 unit and off-car), each with its own accent: purple, blue, teal, amber, coral, indigo, green, magenta; Rosso Alfa when no album is

@@ -4,6 +4,7 @@
 // 2. each draw list (from NavLink.Harness.exe mockup) -> OUT_DIR/screens/<name>.png at
 //    exactly 400x240, using only rectangles, lines, PNG images and text, like the unit's
 //    GraphicsContext; text overflow against the real font is reported
+//    the real width of every text goes to OUT_DIR/text_widths.json (media/mockup/review.py)
 // 3. review sheets at 2x (or SHEET_SCALE) in OUT_DIR
 // Needs playwright-core (NODE_PATH) and a Chromium binary (CHROME_PATH).
 'use strict';
@@ -38,6 +39,7 @@ async function main() {
   // 2. screens
   const names = JSON.parse(fs.readFileSync(path.join(drawDir, 'index.json'), 'utf8'));
   const report = [];
+  const widths = new Map();
   const missing = new Set();
   for (const name of names) {
     const dl = JSON.parse(fs.readFileSync(path.join(drawDir, name + '.json'), 'utf8'));
@@ -61,10 +63,12 @@ async function main() {
     fs.writeFileSync(html, `<html><head><meta charset="utf-8"></head><body style="margin:0;width:400px;height:240px;overflow:hidden;position:relative">${body}</body></html>`);
     await page.setViewportSize({ width: 400, height: 240 });
     await page.goto('file://' + html);
-    const over = await page.$$eval('div.t', els => els.map(e => {
+    const texts = await page.$$eval('div.t', els => els.map(e => {
       const w = e.firstChild.getBoundingClientRect().width;
-      return { text: e.textContent, box: +e.dataset.w, real: Math.ceil(w) };
-    }).filter(x => x.real > x.box));
+      return { text: e.textContent, px: parseInt(e.style.fontSize, 10), box: +e.dataset.w, real: Math.ceil(w) };
+    }));
+    for (const x of texts) widths.set(`${x.px} ${x.text}`, { text: x.text, px: x.px, real: x.real });
+    const over = texts.filter(x => x.real > x.box);
     for (const o of over) report.push({ screen: name, ...o });
     await page.screenshot({ path: path.join(screenOut, name + '.png') });
   }
@@ -104,6 +108,7 @@ async function main() {
 
   await browser.close();
   fs.rmSync(tmp, { recursive: true, force: true });
+  fs.writeFileSync(path.join(outDir, 'text_widths.json'), JSON.stringify([...widths.values()]));
   fs.writeFileSync(path.join(outDir, 'overflow_report.json'), JSON.stringify(report, null, 1));
   console.log(`icons: ${svgs.length}, screens: ${names.length}, text overflows: ${report.length}, missing images: ${[...missing].join(',') || 'none'}`);
   if (report.length) for (const r of report) console.log('  OVERFLOW', r.screen, JSON.stringify(r.text), r.real, '>', r.box);

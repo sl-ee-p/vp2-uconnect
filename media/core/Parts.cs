@@ -37,6 +37,9 @@ namespace Media.Core
 
         public static uint Accent(int variant, Palette p) { return p.AccentFor(MediaLayout.Ambient ? variant : -1); }
 
+        /// <summary>The accent for small text: a quarter towards the text colour, so it reads on every glow (4.5:1, tested).</summary>
+        public static uint AccentText(int variant, Palette p) { return Motion.Mix(Accent(variant, p), p.Fg, 250); }
+
         /// <summary>Panel at the left (cover, station tile): the variant's image, or the "_none" one.</summary>
         public static DrawOp Panel(string stem, int variant, Palette p)
         {
@@ -46,14 +49,13 @@ namespace Media.Core
 
         /// <summary>Background and clock. main: the screen with the control bar in the variant's colour; else a status screen in
         /// its icon's tone.</summary>
-        public static void Backdrop(List<DrawOp> ops, Palette p, bool main, int variant, string messageIcon, string clock, bool barLine, ITextMeasurer meas)
+        public static void Backdrop(List<DrawOp> ops, Palette p, bool main, int variant, string messageIcon, string clock, ITextMeasurer meas)
         {
             const int w = MediaLayout.Width, h = MediaLayout.Height, bar = MediaLayout.BarTop;
             if (MediaLayout.Flat)
             {
                 ops.Add(Draw.Rect(0, 0, w, h, p.Bg));
-                if (main) ops.Add(Draw.Rect(0, bar, w, h - bar, p.Bar));
-                if (main && barLine) ops.Add(Draw.Line(0, bar, w - 1, bar, p.BarLine));
+                if (main) { ops.Add(Draw.Rect(0, bar, w, h - bar, p.Bar)); ops.Add(Draw.Line(0, bar, w - 1, bar, p.BarLine)); }
             }
             else ops.Add(Draw.Img((main ? "bg_track" + Sfx(variant) : "bg_msg_" + MediaColors.ToneOf(messageIcon)) + p.Suffix, 0, 0, w, h));
             if (clock.Length == 0) return;

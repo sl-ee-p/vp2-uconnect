@@ -1,5 +1,6 @@
 // Writes the Media screen draw lists (MediaDisplay + MediaLayout) for every sample reading, both languages, as JSON in
-// the format navlink/mockup/render.js rasterises. Usage: Media.Harness.exe OUTDIR
+// the format navlink/mockup/render.js rasterises. Usage: Media.Harness.exe OUTDIR [flat|plain]
+// flat: MediaLayout.Flat (no background images); plain: MediaLayout.Ambient off (the neutral colour set only)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,8 +15,9 @@ namespace Media.Harness
     {
         public static int Main(string[] args)
         {
-            if (args.Length < 1) { Console.Error.WriteLine("usage: Media.Harness.exe OUTDIR"); return 2; }
+            if (args.Length < 1) { Console.Error.WriteLine("usage: Media.Harness.exe OUTDIR [flat|plain]"); return 2; }
             string outDir = args[0];
+            if (args.Length > 1) { MediaLayout.Flat = args[1] == "flat"; MediaLayout.Ambient = args[1] != "plain"; }
             Directory.CreateDirectory(outDir);
             ApproxMeasurer meas = new ApproxMeasurer();
             // Names end in _LANG_THEME: render.js puts them on that review sheet.
@@ -37,12 +39,15 @@ namespace Media.Harness
                     foreach (MediaModel m in MotionTests.Skip(mc)) Write(outDir, "change", L, night, m.Kind.ToString(), MediaLayout.Render(m, meas));
                     // Radio screens (docs/60)
                     foreach (RadioReading r in RadioTests.Readings())
-                    {
-                        MediaContext c = RadioTests.Ctx(L);
-                        c.Night = night;
-                        RadioModel m = RadioDisplay.Build(r, c);
-                        Write(outDir, "radio_" + m.Kind.ToString().ToLowerInvariant(), L, night, m.Kind.ToString(), RadioLayout.Render(m, meas));
-                    }
+                        foreach (bool ctl in new bool[] { false, true })
+                        {
+                            MediaContext c = RadioTests.Ctx(L);
+                            c.Night = night;
+                            c.ControlsEnabled = ctl;
+                            RadioModel m = RadioDisplay.Build(r, c);
+                            if (ctl && !m.HasControls) continue;
+                            Write(outDir, "radio_" + m.Kind.ToString().ToLowerInvariant() + (ctl ? "_ctl" : ""), L, night, m.Kind.ToString(), RadioLayout.Render(m, meas));
+                        }
                     MediaContext rc = RadioTests.Ctx(L);
                     rc.Night = night;
                     foreach (RadioModel m in MotionTests.Roll(rc)) Write(outDir, "radio_text", L, night, m.Kind.ToString(), RadioLayout.Render(m, meas));

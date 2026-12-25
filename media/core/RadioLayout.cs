@@ -31,7 +31,7 @@ namespace Media.Core
             List<DrawOp> ops = new List<DrawOp>();
             Palette p = Palette.For(m.Night);
             bool station = m.HasControls;
-            Parts.Backdrop(ops, p, station, m.Variant, m.MessageIcon, m.Clock, false, meas);
+            Parts.Backdrop(ops, p, station, m.Variant, m.MessageIcon, m.Clock, meas);
             if (station) Station(ops, m, p, meas);
             else Parts.Status(ops, p, m.MessageIcon, m.Message, m.MessageSub, m.BusyPhase, meas);
             return ops;
@@ -104,7 +104,7 @@ namespace Media.Core
                 }
             }
             if (m.PtyLabel.Length > 0)
-                ops.Add(Draw.Txt(ColX, 154, ColW, 16, "FONT_16R", Parts.Accent(m.Variant, p), Layout.Fit(m.PtyLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture), 16, ColW, meas), Align.Left));
+                ops.Add(Draw.Txt(ColX, 154, ColW, 16, "FONT_16R", Parts.AccentText(m.Variant, p), Layout.Fit(m.PtyLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture), 16, ColW, meas), Align.Left));
 
             // Control bar: seek buttons and presets.
             string off = (m.Allowed & CommandKind.Seek) != 0 ? "" : "_off";
