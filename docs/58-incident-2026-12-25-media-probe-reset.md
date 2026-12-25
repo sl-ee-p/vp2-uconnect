@@ -109,7 +109,7 @@ field cannot be the ready signal. `ENTMEDIANATIVESDK.DLL` (12.00.24.01, disassem
 - `TotalNumberOfResults` is what the player sends; for our stick 0 (DEVICE). Its meaning is UNKNOWN; not used any more.
 - The ready message's wParam is the request handle (DEVICE: `0xfac9` = 64201).
 
-INFERRED, not yet seen on the unit: that a read from row 1 works. That the reset followed from our crash (§3, secondary) is unchanged.
+**Confirmed on the unit the same day (DEVICE):** the read from row 1 returned the four titles without a crash (docs/03). That the reset followed from our crash (§3, secondary) is unchanged.
 **Now in the code:** request and read from 1, as many rows as there are tracks; read only when rows are stored and, in `evmeta`, after the
 message with our own handle. `pending/MetadataReader.cs` had the same fault (`TrackNo - 1`) and is fixed. The fake SDK had copied our
 wrong belief, so its rehearsals could not notice; it now follows the library, and the row 0 read is a test that must die.
