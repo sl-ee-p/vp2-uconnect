@@ -332,8 +332,8 @@ Measured with the app's own engine over a minute of each situation (`mono media/
 
 **On the unit (A2, 2026-12-25):** 86 ms a repaint without images, **296 ms with them** (median). `GraphicsContext.DrawImage` uploads every
 pixel again at each paint. Since 0.11.9 images go through `Continental.GUI.Resources.ImageResource.Draw`, as in the factory's controls
-(uploaded once, drawn by number, uploaded again after a cache clear; the service itself drops old images when the cache is full). Time with
-the cache: not measured yet. HelloNav still uses the slow call.
+(uploaded once, drawn by number, uploaded again after a cache clear; the service itself drops old images when the cache is full). With the
+cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
 
 **Left on the table on purpose:** each repaint still fills the whole screen (about 140,000 pixels). Repainting only what changed would
 save most of that, but needs clipping or drawing part of an image, which nobody has seen work on the unit. **Decide by the paint times in
