@@ -112,6 +112,14 @@ class AppReg(unittest.TestCase):
         self.assertEqual((out / "AppsRegSave_2.reg").read_bytes(), before)
         self.assertIn("our section taken out", log)
 
+    def test_a_half_written_work_file_does_not_block_the_removal(self):
+        self.run_reg("install", self.payload)
+        self.unit.restart()
+        (self.apps / "VP2Media" / "AppsRegSave_2.v2m").write_bytes(self.saved[:300])     # died before the factory's file was touched
+        self.live_is_safe("died while writing the work file")
+        self.assertEqual(self.run_reg("remove")[0], 0)
+        self.nothing_of_ours("removed")
+
     def test_an_unknown_saved_file_is_left_alone(self):
         self.run_reg("install", self.payload)
         self.unit.restart()

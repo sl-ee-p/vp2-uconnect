@@ -313,21 +313,22 @@ namespace Vp2AppReg
         }
 
         /// <summary>
-        /// Our section out of AppsRegSave_2.reg, where AppManager put it; every other character stays. The new text is written beside the file
+        /// Our section out of AppsRegSave_2.reg, where AppManager put it; every other character stays. The new text is written into our folder
         /// and read back before the file is replaced; if we die while replacing, the next run finds the finished text and completes it.
         /// The original goes to the stick first. (AppsRegSave_1.reg needs nothing: AppManager writes it anew at every shutdown.)
         /// </summary>
         static void Forget()
         {
-            string file = Path.Combine(appsDir, Saved), work = Path.Combine(appsDir, Work);
+            string file = Path.Combine(appsDir, Saved), work = Path.Combine(AppDir, Work);
             string old = File.Exists(file) ? Text(file) : "";
             string text;
-            if (Whole(old) && !File.Exists(work))
+            if (Whole(old) && !(File.Exists(work) && Whole(Text(work))))     // a broken work file: we died before touching the file
             {
                 text = Without(old);
                 if (text == old) { Log(Saved + " does not name " + App); return; }
                 Need(Whole(text), "taking " + App + " out of " + Saved + " would break it");
                 File.Copy(file, Path.Combine(Path.GetDirectoryName(logPath), Saved), true);
+                Directory.CreateDirectory(AppDir);
                 Write(work, text);
             }
             else

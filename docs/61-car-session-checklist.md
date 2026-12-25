@@ -122,7 +122,7 @@ python3 tools/vp2shot.py media 60 --music --steps wait:8000 shot touch:200,213 w
   then look for `hard key <number> <name> on Track: … (not sent: controls off)`. **Did the track change as well?** Then the factory
   acts on the same key, and our key mapping (docs/59 §10) must stay off for good.
 
-## 4. A3 — VP2Media in the APPS menu (rule 5 lifted by the owner on 2026-12-25; first install without effect, the extension in §4.1 is open)
+## 4. A3 — VP2Media in the APPS menu (rule 5 lifted by the owner on 2026-12-25; first install without effect, then extended the same day, §4.1)
 
 Tool: `tools/vp2app.py` with `src/AppReg/AppReg.cs`; rehearsed in `tools/tests/test_app_reg.py` on a registry filled with the A1 values.
 `install`, `update` and `remove` refuse to run without the owner's lift in docs/01 rule 5 (there since 2026-12-25).
@@ -139,7 +139,7 @@ Tool: `tools/vp2app.py` with `src/AppReg/AppReg.cs`; rehearsed in `tools/tests/t
 > particular every other key under `HKLM\Applications` and `HKLM\Application_Manifests`, `HKLM\LUM`, `HKLM\SETTINGS`, all `.reg` files in
 > `\Applications`, and every factory folder. The app does not start by itself. The lift ends when the app is removed.*
 
-**Extension needed (not approved yet), after what the first install showed (docs/03, 2026-12-25):**
+**Extension, approved by the owner on 2026-12-25 (in force: docs/01 rule 5), after what the first install showed (docs/03, 2026-12-25):**
 
 > *Extended by the owner on [date]:*
 >
@@ -153,7 +153,7 @@ its application key and lost its manifest: no shortcut, LIVE unharmed.
   `Application_Manifests` and saves both files itself (`checkAndDeleteOldSchemeManifests`, `0x10030170`). We write no factory file.
 - *Removing (5):* by then AppManager has saved our manifest in `_2.reg`. Deleting only the live keys would leave one manifest too many at the
   next boot, and LIVE could be the one left out (the rehearsal shows it). The original file goes to the stick first; the new text is
-  written beside it, read back, and only then put in its place.
+  written into our own folder, read back, and only then put in its place.
 
 ### 4.2 Risk, plainly
 

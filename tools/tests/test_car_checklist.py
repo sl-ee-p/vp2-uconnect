@@ -81,6 +81,9 @@ class Checklist(unittest.TestCase):
                          {"\\Applications\\VP2Media\\", "HKLM\\Applications\\VP2Media", "HKLM\\Application_Manifests\\VP2Media"})
         for place in ("HKLM\\LUM", "HKLM\\SETTINGS", ".reg"):
             self.assertIn(place, forbidden)
+        extension = rules[rules.index("*Extended by the owner on 2026-12-25*"):rules.index("(Only on removal,")]
+        self.assertEqual(set(re.findall(r"`([^`]*\\[^`]*)`", extension)),
+                         {"HKLM\\Applications\\VP2Media", "\\Applications\\AppsRegSave_2.reg"})
 
 
 if __name__ == "__main__":
