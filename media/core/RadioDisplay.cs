@@ -101,6 +101,7 @@ namespace Media.Core
         public string Clock = "";
         public int BusyPhase = -1;                         // 0..2 while tuning or waiting (animated dots); -1: none
         public int Variant = -1;                           // 0..7 tint by station name; -1 neutral
+        public int NameFade = 1000;                        // 0..1000: text colour from the background (Motion)
         public bool ControlsEnabled;                       // seek/presets: only after R2
     }
 
@@ -174,7 +175,7 @@ namespace Media.Core
         {
             return m.Kind + "|" + m.Night + "|" + m.BandLabel + "|" + m.Name + "|" + m.FreqValue + "|" + m.Text + "|" + m.PtyLabel + "|" + m.SignalBars
                 + "|" + m.NameIsFallback + "|" + string.Join(",", m.PresetLabels) + "|" + string.Join(",", m.PresetFreqs) + "|" + m.PresetSelected + "|" + m.PresetsNote + "|" + m.Message
-                + "|" + m.Clock + "|" + m.Variant + "|" + m.ControlsEnabled + "|" + m.BusyPhase;
+                + "|" + m.Clock + "|" + m.Variant + "|" + m.ControlsEnabled + "|" + m.BusyPhase + "|" + m.NameFade;
         }
 
         static void Busy(RadioModel m, MediaContext ctx)

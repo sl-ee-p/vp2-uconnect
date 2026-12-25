@@ -36,7 +36,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.4.0";
+        public const string Version = "0.5.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -273,6 +273,7 @@ namespace Vp2Media
             Stabilizer stable = new Stabilizer();        // a momentary Unknown source does not flash "reading..."
             TrackTracker tracker = new TrackTracker();   // never the old song's title for a new track (docs/59 §4)
             PlaybackClock clock = new PlaybackClock();   // smooth elapsed time between sparse (BT) updates
+            TrackMotion motion = new TrackMotion();      // colour hold and fades on a track change (docs/59 §5)
             MediaContext ctx = new MediaContext();
             ctx.Language = Lang.It;
             string lastKey = null, lastErr = "";
@@ -303,7 +304,7 @@ namespace Vp2Media
                 DateTime local = DateTime.Now;
                 ctx.Clock = local.ToString("HH:mm");
                 ctx.Night = SunClock.IsNight(local);
-                MediaModel m = MediaDisplay.Build(clock.Apply(tracked, now), ctx);
+                MediaModel m = motion.Apply(MediaDisplay.Build(clock.Apply(tracked, now), ctx), tracker.Generation, now);
                 string key = MediaDisplay.Key(m);
                 if (key != lastKey)
                 {

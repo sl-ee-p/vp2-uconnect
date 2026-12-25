@@ -10,8 +10,8 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 47 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Design v5 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 224 opaque images in two themes (2.8 MB), 104 screens (Media + Radio), 0 text overflows against the real glyphs |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 56 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Design v5 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 224 opaque images in two themes (2.8 MB), 132 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
 | Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |
@@ -96,6 +96,18 @@ day/night, brightness or light-sensor API (docs/34, docs/36) and the headlight s
 was never set (year before 2024) day is 7:00–19:00. Limits: a tunnel or garage by day stays light, and a wrong unit date
 gives the wrong season. After a theme change CAFE holds the drawn images of both themes until focus loss (docs/33), so
 A2/A4 memory readings should include one change.
+
+**Track-change transition (0.5.0, `media/core/Motion.cs`):** a skip used to flash album colour → neutral red with "Brano N"
+→ album colour. Now, after the finished model and before the layout:
+- the **colour** is held while the new title is awaited (up to 4 s, same source only); the old **text** still goes on the
+  same poll (§4 is unchanged, tested through the real tracker);
+- three dots stand in for the title for up to 2 s, only if this source has shown real titles before, so with today's
+  proven reads (no metadata) "Brano N" appears at once;
+- only lines whose text is new fade in (40 %, 75 %, 100 % at 200 ms steps); the same artist or album does not blink;
+- the progress bar sweeps back in the same steps; a seek still jumps.
+Steps follow the clock, so a slow paint skips steps. Paint cost on the unit is not measured: `Motion.Enabled = false`
+removes fades and sweep and keeps the colour hold. The background changes colour in one step: without alpha a cross-fade
+would need images for every colour pair. Mock-ups: `change_*`. The Radio screen has the same behaviour (`RadioMotion`).
 
 **APPS menu icons (0.3.0):** `VP2Media.png` (32×32) and `_SC`/`_SCD` (100×30) are drawn in `design.py` like the
 factory's `UConnectApp_SC.png`: white artwork on transparency (8-bit RGBA, tested; the menu button draws its own

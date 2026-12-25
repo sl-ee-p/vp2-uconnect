@@ -83,7 +83,7 @@ namespace Media.Core
 
             Chip(ops, m, p, meas);
             int y = 60;
-            uint nc = m.NameIsFallback ? p.Fg2 : p.Fg;
+            uint nc = Motion.Mix(p.Bg, m.NameIsFallback ? p.Fg2 : p.Fg, m.NameFade);
             if (!m.NameIsFallback && meas.Width(m.Name, 30) <= ColW)
             {
                 ops.Add(Txt(ColX, y, ColW, 30, "FONT_30R", nc, m.Name, Align.Left));

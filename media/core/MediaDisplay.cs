@@ -108,8 +108,9 @@ namespace Media.Core
         public bool Shuffle, Repeat;
         public string Clock = "";
         public int EqPhase = -1;                           // 0..3 while playing (animated bars); -1: none
-        public int BusyPhase = -1;                         // 0..2 on the Waiting/Loading screens (animated dots); -1: none
+        public int BusyPhase = -1;                         // 0..2 waiting, loading or awaiting a title (animated dots); -1: none
         public int CoverVariant = -1;                      // 0..7 tinted placeholder by album/artist; -1: neutral
+        public int TitleFade = 1000, ArtistFade = 1000, AlbumFade = 1000;   // 0..1000: text colour from the background (Motion)
     }
 
     public static class MediaDisplay
@@ -229,7 +230,8 @@ namespace Media.Core
             return m.Kind.ToString() + "|" + m.Night + "|" + m.SourceIcon + "|" + m.Counter + "|" + m.Title + "|" + m.Artist + "|" + m.Album
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
                 + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.ControlsEnabled + "|" + m.Shuffle + "|" + m.Repeat
-                + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.BusyPhase.ToString() + "|" + m.CoverVariant.ToString();
+                + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.BusyPhase.ToString() + "|" + m.CoverVariant.ToString()
+                + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
         }
 
         static void Message(MediaModel m, MediaScreen k, string title, string sub, string icon, Lang L)

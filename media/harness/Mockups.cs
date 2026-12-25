@@ -31,6 +31,10 @@ namespace Media.Harness
                             if (ctl && !m.ControlsShown) continue;
                             Write(outDir, m.Kind.ToString().ToLowerInvariant() + (ctl ? "_ctl" : ""), L, night, m.Kind.ToString(), MediaLayout.Render(m, meas));
                         }
+                    // A track change in the same album, frame by frame (MotionTests.Skip)
+                    MediaContext mc = MediaTests.Context(L, true);
+                    mc.Night = night;
+                    foreach (MediaModel m in MotionTests.Skip(mc)) Write(outDir, "change", L, night, m.Kind.ToString(), MediaLayout.Render(m, meas));
                     // Radio screens (docs/60)
                     foreach (RadioReading r in RadioTests.Readings())
                     {

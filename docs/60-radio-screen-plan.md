@@ -38,10 +38,14 @@ identity = band | frequency; on a change the PS, RadioText and PTY go **on that 
 the previous station's is held back for up to 4 s (the decoder still holding old groups), then shown (two transmitters
 of one network share a name); nothing from RDS is shown while tuning.
 
+`RadioMotion` (docs/59 §5) keeps the old station's **colour** while tuning and until the new name arrives (at most 4 s after
+the tuner stops), shows dots instead of flashing "Nessun nome stazione" for the first 2 s, and fades the new name in.
+
 ## 4. Device steps (owner go each; crash lock clear; one new call per run, docs/01 rule 9)
 
 1. With the radio on: `vp2shot.py svc audio radio` (station, signal, RT, preset sizes), compared with the factory Radio
    screen; then `svc lists` (presets). Rehearsed already against the fakes (`test_svc_probe.py`).
-2. Move `RadioReader.cs` into the app build, extend the IL allowlist with the proven calls, and let the screen pick
+2. Move `RadioReader.cs` into the app build, extend the IL allowlist with the proven calls, pass every
+   model through `RadioMotion.Apply`, and let the screen pick
    Radio or Media by the entertainment source (Radio when `TUNER_AM`/`TUNER_FM`).
 3. R2 commands (`Seek`, `SetPreset`) only with an owner go per command kind, then enable the bar.

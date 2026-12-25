@@ -1,0 +1,138 @@
+// Track and station change transitions (docs/59 §5). The unit has no alpha, no clipping we rely on and an unmeasured paint
+// cost, so everything here is a few whole-screen repaints with different numbers, never a moving image:
+//   - the album (station) colour is held while the new title (name) is awaited, instead of flashing through the neutral
+//     red. Only the colour: the old text still goes on the same poll (TrackTracker, StationTracker);
+//   - during that wait three dots stand in for the title, if this source has shown real titles before;
+//   - a line whose text is new fades in over three steps; a line that stays the same does not blink;
+//   - the progress bar sweeps back to the start.
+// Steps follow the clock, not the frame count: a slow paint skips steps, it never prolongs the transition.
+// Applied to the finished model, after MediaDisplay/RadioDisplay.Build. Pure logic, C# 2.0, caller-supplied milliseconds.
+using System;
+
+namespace Media.Core
+{
+    public static class Motion
+    {
+        /// <summary>Off: no fades and no sweep (fallback if repaints are slow on the unit). Colour hold and dots stay.</summary>
+        public static bool Enabled = true;
+
+        public const int StepMs = 200, Steps = 3, PendingMs = 2000;
+
+        /// <summary>0..1000 over the transition; `since` -1: finished.</summary>
+        public static int Progress(long since, long nowMs)
+        {
+            if (!Enabled || since < 0) return 1000;
+            long step = (nowMs - since) / StepMs;
+            return step < 0 || step >= Steps - 1 ? 1000 : step == 0 ? 400 : 750;
+        }
+
+        /// <summary>Colour between a (0) and b (1000).</summary>
+        public static uint Mix(uint a, uint b, int permille)
+        {
+            if (permille >= 1000) return b;
+            uint r = 0xFF000000;
+            for (int shift = 0; shift <= 16; shift += 8)
+            {
+                int ca = (int)((a >> shift) & 0xFF), cb = (int)((b >> shift) & 0xFF);
+                r |= (uint)(ca + (cb - ca) * permille / 1000) << shift;
+            }
+            return r;
+        }
+    }
+
+    /// <summary>Fade of one text line: restarts when its text changes.</summary>
+    internal sealed class LineFade
+    {
+        private string text = "";
+        private long since = -1;
+
+        public int Apply(string t, bool animate, long nowMs)
+        {
+            if (t != text) { text = t; since = animate ? nowMs : -1; }
+            return Motion.Progress(since, nowMs);
+        }
+    }
+
+    /// <summary>Keeps the last colour variant while the new track's title (station's name) is not known yet.</summary>
+    internal sealed class ColourHold
+    {
+        public const int HoldMs = TrackTracker.StaleHoldMs;
+
+        private string context, id;
+        private int last = -1;
+        private long since;
+        private bool named;   // this source has shown a real title
+
+        /// <summary>settled: the title is real. waiting: nothing can be known yet (tuning), the hold time has not begun.
+        /// pending: true for the first PendingMs of the wait, when dots may stand in for the title.</summary>
+        public int Apply(string ctx, string newId, int variant, bool settled, bool waiting, long nowMs, out bool pending)
+        {
+            pending = false;
+            if (ctx != context) { context = ctx; id = newId; last = -1; named = false; since = nowMs; }
+            if (settled) { id = newId; last = variant; named = true; since = nowMs - HoldMs; return variant; }
+            if (newId != id || waiting) { id = newId; since = nowMs; }
+            if (nowMs - since >= HoldMs || last < 0) last = variant;
+            pending = named && !waiting && nowMs - since < Motion.PendingMs;
+            return last;
+        }
+    }
+
+    public sealed class TrackMotion
+    {
+        private readonly ColourHold hold = new ColourHold();
+        private LineFade title = new LineFade(), artist = new LineFade(), album = new LineFade();
+        private bool onTrack;
+        private int generation, shown = -1, from = -1;   // progress bar, permille
+        private long sweepAt = -1;
+
+        /// <summary>Feed every model; `gen` is TrackTracker.Generation.</summary>
+        public MediaModel Apply(MediaModel m, int gen, long nowMs)
+        {
+            if (m.Kind != MediaScreen.Track)
+            {
+                onTrack = false; shown = -1; sweepAt = -1;
+                return m;
+            }
+            bool pending;
+            m.CoverVariant = hold.Apply(m.SourceIcon, gen.ToString(), m.CoverVariant, !m.TitleIsFallback && m.Title.Length > 0, false, nowMs, out pending);
+            if (pending)
+            {
+                m.Title = "";
+                m.BusyPhase = (int)(nowMs / MediaDisplay.EqStepMs % 3);
+            }
+            m.TitleFade = title.Apply(m.Title, onTrack, nowMs);
+            m.ArtistFade = artist.Apply(m.Artist, onTrack, nowMs);
+            m.AlbumFade = album.Apply(m.Album, onTrack, nowMs);
+
+            if (onTrack && gen != generation && shown >= 0) { from = shown; sweepAt = nowMs; }
+            generation = gen;
+            int p = Motion.Progress(sweepAt, nowMs);
+            if (m.ProgressPermille >= 0 && p < 1000) m.ProgressPermille = from + (m.ProgressPermille - from) * p / 1000;
+            shown = m.ProgressPermille;
+            onTrack = true;
+            return m;
+        }
+    }
+
+    public sealed class RadioMotion
+    {
+        private readonly ColourHold hold = new ColourHold();
+        private readonly LineFade name = new LineFade();
+        private bool onStation;
+
+        public RadioModel Apply(RadioModel m, long nowMs)
+        {
+            if (m.Kind != RadioScreen.Station && m.Kind != RadioScreen.Tuning) { onStation = false; return m; }
+            bool pending;
+            m.Variant = hold.Apply(m.BandLabel, m.FreqValue, m.Variant, !m.NameIsFallback, m.Kind == RadioScreen.Tuning, nowMs, out pending);
+            if (pending)
+            {
+                m.Name = "";
+                m.BusyPhase = (int)(nowMs / MediaDisplay.EqStepMs % 3);
+            }
+            m.NameFade = name.Apply(m.Name, onStation, nowMs);
+            onStation = true;
+            return m;
+        }
+    }
+}

@@ -160,7 +160,8 @@ namespace Media.Core
             Chip(ops, m, p, meas, ColX, ChipY, ColX + ColW);
 
             int y = 60;
-            uint tc = m.TitleIsFallback ? p.Fg2 : p.Fg;
+            uint tc = Motion.Mix(p.Bg, m.TitleIsFallback ? p.Fg2 : p.Fg, m.TitleFade);
+            if (m.BusyPhase >= 0) Dots(ops, p, ColX + 21, y + 14, m.BusyPhase, Accent(m, p));   // the new title is awaited
             if (m.Title.Length > 0)
             {
                 if (meas.Width(m.Title, 30) <= ColW)
@@ -178,10 +179,10 @@ namespace Media.Core
             // Artist before album: after a two-line title there is room for one more line, and it is the artist.
             if (m.Artist.Length > 0 && y <= 124)
             {
-                ops.Add(Txt(ColX, y, ColW, 20, "FONT_20R", p.Fg2, Layout.Fit(m.Artist, 20, ColW, meas), Align.Left));
+                ops.Add(Txt(ColX, y, ColW, 20, "FONT_20R", Motion.Mix(p.Bg, p.Fg2, m.ArtistFade), Layout.Fit(m.Artist, 20, ColW, meas), Align.Left));
                 y += 26;
             }
-            if (m.Album.Length > 0 && y <= 124) ops.Add(Txt(ColX, y, ColW, 18, "FONT_18R", p.Dim, Layout.Fit(m.Album, 18, ColW, meas), Align.Left));
+            if (m.Album.Length > 0 && y <= 124) ops.Add(Txt(ColX, y, ColW, 18, "FONT_18R", Motion.Mix(p.Bg, p.Dim, m.AlbumFade), Layout.Fit(m.Album, 18, ColW, meas), Align.Left));
 
             // Progress and times.
             if (m.ProgressPermille >= 0)
