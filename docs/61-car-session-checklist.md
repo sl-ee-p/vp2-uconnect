@@ -4,6 +4,11 @@
 explicit owner go on the day (docs/01 rules 4 and 9). Plans: [57](57-radio-media-screens-plan.md) (data side, R1c),
 [59](59-media-app-plan.md) (app, A1–A5). Incident behind the precautions: [58](58-incident-2026-12-25-media-probe-reset.md).*
 
+**Dry run:** `python3 tools/car_dryrun.py [TEXT]` runs these very commands off-car (real tools and stick trees, the probe against the
+fake SDK, a temporary lock) and prints what the operator will see. `tools/tests/test_car_dryrun.py` compares that with the pass and
+fail columns below, so doc and tools cannot drift apart. A2, A2b and `drive` cannot run off-car: their trees and steps are checked, not
+their results.
+
 ## 0. Before, during and after every step
 
 **Order:** §0.1 once → A1 → R1c run 1 → 2 → 3a → 3b → 4a → 4b → A2 → owner decision on §4 → A3. A1 and A2 do not depend on
@@ -38,12 +43,15 @@ lock file by hand.
 - Between attach and the EXE's start (~20 s) nothing can be stopped safely either: wait it out.
 - Ctrl-C on the dev box stops only the waiting. Then wait the rest of the time by the clock and run
   `python3 tools/vp2stick.py pull ~/research/vp2/readback/<name>` by hand: a stick left attached re-runs at the next boot.
-- Factory screens wrong or no sound afterwards: wait 3 minutes; then, with a go, `python3 tools/vp2shot.py drive shot restart
-  wait:40000 poweron wait:6000 shot --wait 240` (proven, docs/56).
+- Factory screens wrong or no sound afterwards: wait 3 minutes; then, with a go, restart the unit (proven, docs/56):
+
+```
+python3 tools/vp2shot.py drive shot restart wait:40000 poweron wait:6000 shot --wait 240
+```
 
 ### 0.4 After each step
 
-1. The command has printed the log. **No end line, `WATCHDOG`, or `STICK LOCK SET` → stop for the day**, tell the owner,
+1. The command has printed the log. **No end line, `WATCHDOG`, or `STICK LOCK SET` (a banner above the log) → stop for the day**, tell the owner,
    no further stick (rule 9).
 2. Watch `USB powered` for 3 minutes with no stick attached (the 25 Dec reset came 2 minutes later).
 3. `python3 tools/vp2shot.py drive wait:6000 key:06 wait:3000 shot key:05 wait:3000 shot`: factory Media and Radio normal.
@@ -68,8 +76,8 @@ its result line. Common failure: a `> name` line with nothing after it names the
 
 | Run | Command | New call | Pass | If not |
 |---|---|---|---|---|
-| **1** | `python3 tools/vp2shot.py svc listen:audio:20` | `RegisterAudioClient` (and our hidden window) | `RegisterAudioClient (…) = True`; `listened 20… ms, N SDK messages`. N = 0 is a result too: nothing changed meanwhile | `False` or an exception: no audio events; the app stays with polling. Go on with run 2 on another day |
-| **2** | `python3 tools/vp2shot.py svc wait:20000 listen:USB_MTP_IPOD:20 --music` | `RegisterMediaPlayerClient` | `WM_MEDIA_CTRL_TIME_POSITION` about once a second while the test track plays | no messages at all: run 4 is pointless, and so is `VP2_EVENTS`; keep polling |
+| **1** | `python3 tools/vp2shot.py svc listen:audio:20` | `RegisterAudioClient`, and its `UnregisterAudioClient` at the end (they cannot be tried apart) | `RegisterAudioClient (…) = True`; `listened 20… ms, N SDK messages`. N = 0 is a result too: nothing changed meanwhile | `False` or an exception: no audio events; the app stays with polling. Go on with run 2 on another day |
+| **2** | `python3 tools/vp2shot.py svc wait:20000 listen:USB_MTP_IPOD:20 --music` | `RegisterMediaPlayerClient`, `UnregisterMediaPlayerClient` | `WM_MEDIA_CTRL_TIME_POSITION` about once a second while the test track plays | no messages at all: run 4 is pointless, and so is `VP2_EVENTS`; keep polling |
 | **3a** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:list --music --wait 150` | `GetCurrentPlaylist` (the call that crashed on 25 Dec, now guarded) | `TotalNumberOfResults=4`, then four titles `Prova Uno` … `Prova Quattro`, artist `VP2 Probe` | `playlist not ready: … skipped` and `fails=1` is a **clean** end: the list never fills by polling → go to 4a |
 | **3b** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:art --music --wait 150` | `GetAlbumArtData` | `SUCCESS`; `bytes written` 10–30 KB, first bytes `FF-D8`; `ART_USB_MTP_IPOD.BIN` opens as our test cover | stays `DATA_PENDING` after 8 tries: clean end → go to 4b |
 | **4a** | `python3 tools/vp2shot.py svc wait:25000 evmeta:USB_MTP_IPOD:30:list --music --wait 150` | none if 2 and 3a passed (their combination) | `WM_MEDIA_BROWSE_CURRENT_PLAYLIST after … ms`, then the four titles | `did not arrive`: the message is not sent for this list; note which messages did come |
@@ -97,8 +105,11 @@ its result line. Common failure: a `> name` line with nothing after it names the
 | Black or factory screen in the pictures, log fine | our window is not on the HMI's layer: that is the open question of docs/59 §2, bring the pictures back before any next step |
 | Afterwards | §0.4, and the factory keys again: MEDIA and RADIO must take the screen back |
 
-**A2b (own go, only after A2's pictures show our screen):** `python3 tools/vp2shot.py media 60 --music --steps wait:8000 shot
-touch:200,213 wait:1500 touch:300,213 wait:1500 shot`. Touches two of **our grey buttons**, which do nothing.
+**A2b (own go, only after A2's pictures show our screen).** Touches two of **our grey buttons**, which do nothing:
+
+```
+python3 tools/vp2shot.py media 60 --music --steps wait:8000 shot touch:200,213 wait:1500 touch:300,213 wait:1500 shot
+```
 - Pass: `tap 200,213 None (not sent)` and `tap 300,213 None (not sent)` in `MEDIA_LOG.TXT`: touch reaches our window, with the
   right coordinates.
 - No `tap` line: the touch went elsewhere. If our screen was not on top it reached the factory screen at that place, which is why

@@ -51,8 +51,10 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
 | 6 | Test gaps | done, 0.11.3: `tools/cs_coverage.py`, 70 gaps → 5 unreachable ones (docs/59 §8) |
 | 7 | Mock-up review: IT/EN, day/night, Flat, Ambient off | done, 0.11.4: `media/mockup/review.py`, no findings left (docs/59 §5) |
 | 8 | Memory budget | done, 0.11.5: worst case 9.7 MB (docs/59 §8), `media/tests/BudgetTests.cs` |
-| 9 | docs/61 dry run in offline mode | **next** |
-| S | Stretch: demo mode, Italian user guide (docs/62), paint performance | open |
+| 9 | docs/61 dry run | done: `tools/car_dryrun.py` runs every command off-car, `test_car_dryrun.py` holds doc and tools together |
+| S1 | Stretch: demo mode that cycles simulated sources | **next** |
+| S2 | Stretch: user guide in Italian (docs/62) | open |
+| S3 | Stretch: fewer draw ops per frame, measured in the harness | open |
 
 **Not verified (needs the unit):**
 - Drawing: whether our window comes up over the HMI, text over images, paint time (logged; `Motion.Enabled = false` if slow), day

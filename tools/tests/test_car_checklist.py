@@ -1,6 +1,5 @@
 """docs/61: every command in the car checklist must be one the tools accept, wait longer than its run can last, and make
 at most the new calls it names. Nothing is run: only the argument parser is used, with every action replaced."""
-import re
 import shlex
 import sys
 import unittest
@@ -9,6 +8,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+import car_dryrun  # noqa: E402
 import vp2shot  # noqa: E402
 
 DOC = (ROOT / "docs" / "61-car-session-checklist.md").read_text()
@@ -16,8 +16,8 @@ START_S = 25        # attach to EXE start on the unit (22 s on 2026-12-25, docs/
 
 
 def commands():
-    text = re.sub(r"\n\s+", " ", DOC)   # commands wrapped over two lines
-    return sorted(set(re.findall(r"`python3 tools/vp2shot\.py ([^`]+)`", text)))
+    p = "python3 tools/vp2shot.py "
+    return sorted(c[len(p):] for c in car_dryrun.commands() if c.startswith(p))
 
 
 def parse(line):
