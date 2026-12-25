@@ -91,6 +91,8 @@ namespace Media.Core
         public bool NameIsFallback;
         public string FreqValue = "", FreqUnit = "";       // "101.7" "MHz"
         public string Text = "";                           // RadioText
+        public int TextOffset;                             // first RadioText line shown: a long text rolls up (RadioMotion)
+        public int TextFade = 1000, TextFadeFrom;          // 0..1000 for the visible lines from TextFadeFrom on
         public string PtyLabel = "";
         public int SignalBars = -1;                        // 0..4; -1 unknown
         public string[] PresetLabels = new string[0];
@@ -129,7 +131,7 @@ namespace Media.Core
             string ps = Clean(r.Ps);
             if (ps != null && !r.Tuning) m.Name = ps;
             else { m.Name = RadioStrings.Get(r.Tuning ? RadioStrings.Tuning : RadioStrings.NoRds, L); m.NameIsFallback = true; }
-            string rt = Clean(r.RadioText);
+            string rt = Clean(OneLine(r.RadioText));
             if (rt != null && !r.Tuning) m.Text = rt;
             if (!r.Tuning) m.PtyLabel = RadioStrings.Pty(r.Pty, L);
             if (r.Signal >= 0) m.SignalBars = Math.Min(4, (r.Signal + 12) / 25);
@@ -175,7 +177,8 @@ namespace Media.Core
         {
             return m.Kind + "|" + m.Night + "|" + m.BandLabel + "|" + m.Name + "|" + m.FreqValue + "|" + m.Text + "|" + m.PtyLabel + "|" + m.SignalBars
                 + "|" + m.NameIsFallback + "|" + string.Join(",", m.PresetLabels) + "|" + string.Join(",", m.PresetFreqs) + "|" + m.PresetSelected + "|" + m.PresetsNote + "|" + m.Message
-                + "|" + m.Clock + "|" + m.Variant + "|" + m.ControlsEnabled + "|" + m.BusyPhase + "|" + m.NameFade;
+                + "|" + m.Clock + "|" + m.Variant + "|" + m.ControlsEnabled + "|" + m.BusyPhase + "|" + m.NameFade
+                + "|" + m.TextOffset + "|" + m.TextFade + "|" + m.TextFadeFrom;
         }
 
         static void Busy(RadioModel m, MediaContext ctx)
@@ -189,6 +192,15 @@ namespace Media.Core
             m.Message = RadioStrings.Get(title, L);
             m.MessageSub = sub.Length > 0 ? RadioStrings.Get(sub, L) : "";
             m.MessageIcon = icon;
+        }
+
+        /// <summary>RDS allows line breaks and an end mark inside RadioText; the layout does its own wrapping.</summary>
+        static string OneLine(string s)
+        {
+            if (s == null) return null;
+            char[] c = s.ToCharArray();
+            for (int i = 0; i < c.Length; i++) if (char.IsControl(c[i])) c[i] = ' ';
+            return new string(c);
         }
 
         static string Clean(string s)

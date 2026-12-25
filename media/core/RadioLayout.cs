@@ -14,6 +14,7 @@ namespace Media.Core
     {
         const int W = MediaLayout.Width, H = MediaLayout.Height, ColX = MediaLayout.ColX, ColW = MediaLayout.ColW, Bar = MediaLayout.BarTop;
         public const int SeekPx = 36, SeekDnX = 12, SeekUpX = W - 12 - SeekPx, PresetX = 60, PresetW = 70;
+        const int NameY = 60;
 
         public static string Sfx(RadioModel m) { return MediaLayout.Ambient && m.Variant >= 0 ? "_v" + m.Variant.ToString() : ""; }
 
@@ -67,6 +68,21 @@ namespace Media.Core
             }
         }
 
+        static bool NameOnOneLine(RadioModel m, ITextMeasurer meas) { return !m.NameIsFallback && meas.Width(m.Name, 30) <= ColW; }
+
+        static int NameBottom(RadioModel m, ITextMeasurer meas)
+        {
+            return NameY + (NameOnOneLine(m, meas) ? 40 : Layout.Wrap(m.Name, 24, ColW - 6, 2, meas).Length * 28 + 8);
+        }
+
+        static int TextY(RadioModel m, ITextMeasurer meas) { return NameBottom(m, meas) + (m.BusyPhase >= 0 ? 14 : 0); }
+
+        /// <summary>RadioText lines visible at once: two, or one under a two-line name.</summary>
+        public static int TextRows(RadioModel m, ITextMeasurer meas) { return TextY(m, meas) <= 100 ? 2 : 1; }
+
+        /// <summary>The whole RadioText, wrapped (at most 64 characters by RDS; the limit is only a guard).</summary>
+        public static string[] TextLines(RadioModel m, ITextMeasurer meas) { return Layout.Wrap(m.Text, 18, ColW - 6, 12, meas); }
+
         static void Station(List<DrawOp> ops, RadioModel m, Palette p, ITextMeasurer meas)
         {
             // Tile with the frequency on it.
@@ -82,25 +98,25 @@ namespace Media.Core
             }
 
             Chip(ops, m, p, meas);
-            int y = 60;
+            int y = NameY;
             uint nc = Motion.Mix(p.Bg, m.NameIsFallback ? p.Fg2 : p.Fg, m.NameFade);
-            if (!m.NameIsFallback && meas.Width(m.Name, 30) <= ColW)
-            {
-                ops.Add(Txt(ColX, y, ColW, 30, "FONT_30R", nc, m.Name, Align.Left));
-                y += 40;
-            }
+            if (NameOnOneLine(m, meas)) ops.Add(Txt(ColX, y, ColW, 30, "FONT_30R", nc, m.Name, Align.Left));
             else
             {
                 string[] lines = Layout.Wrap(m.Name, 24, ColW - 6, 2, meas);
                 for (int i = 0; i < lines.Length; i++) ops.Add(Txt(ColX, y - 2 + i * 28, ColW, 24, "FONT_24R", nc, lines[i], Align.Left));
-                y += lines.Length * 28 + 8;
             }
-            if (m.BusyPhase >= 0) { MediaLayout.Dots(ops, p, ColX + 21, y, m.BusyPhase, Accent(m, p)); y += 14; }
+            y = NameBottom(m, meas);
+            if (m.BusyPhase >= 0) MediaLayout.Dots(ops, p, ColX + 21, y, m.BusyPhase, Accent(m, p));
             if (m.Text.Length > 0)
             {
-                int max = y <= 100 ? 2 : 1;
-                string[] lines = Layout.Wrap(m.Text, 18, ColW - 6, max, meas);
-                for (int i = 0; i < lines.Length && y + 18 <= 150; i++) { ops.Add(Txt(ColX, y, ColW, 18, "FONT_18R", p.Fg2, lines[i], Align.Left)); y += 22; }
+                string[] lines = TextLines(m, meas);
+                y = TextY(m, meas);
+                for (int i = 0; i < TextRows(m, meas) && m.TextOffset + i < lines.Length; i++)
+                {
+                    uint tc = Motion.Mix(p.Bg, p.Fg2, i >= m.TextFadeFrom ? m.TextFade : 1000);
+                    ops.Add(Txt(ColX, y + i * 22, ColW, 18, "FONT_18R", tc, lines[m.TextOffset + i], Align.Left));
+                }
             }
             if (m.PtyLabel.Length > 0)
                 ops.Add(Txt(ColX, 154, ColW, 16, "FONT_16R", Accent(m, p), Layout.Fit(m.PtyLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture), 16, ColW, meas), Align.Left));

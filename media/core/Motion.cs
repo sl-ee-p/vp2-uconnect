@@ -5,9 +5,12 @@
 //   - during that wait three dots stand in for the title, if this source has shown real titles before;
 //   - a line whose text is new fades in over three steps; a line that stays the same does not blink;
 //   - the progress bar sweeps back to the start.
+//   - RadioText longer than its two lines rolls up line by line, with a rest at both ends, and starts again. No sideways
+//     marquee: it would need clipping, constant repaints, and would keep moving in the driver's view.
 // Steps follow the clock, not the frame count: a slow paint skips steps, it never prolongs the transition.
 // Applied to the finished model, after MediaDisplay/RadioDisplay.Build. Pure logic, C# 2.0, caller-supplied milliseconds.
 using System;
+using NavLink.Core;
 
 namespace Media.Core
 {
@@ -118,7 +121,43 @@ namespace Media.Core
     {
         private readonly ColourHold hold = new ColourHold();
         private readonly LineFade name = new LineFade();
+        private readonly ITextMeasurer meas;
         private bool onStation;
+        private string text = "", station;
+        private long textAt, fadeAt = -1;
+        private int offset, fadeFrom;
+
+        /// <summary>One line of RadioText rolls up every RollMs; the first and last position rest for two.</summary>
+        public const int RollMs = 3000;
+
+        public RadioMotion(ITextMeasurer meas) { this.meas = meas; }
+
+        void Roll(RadioModel m, long nowMs)
+        {
+            if (m.Text.Length == 0) return;   // a gap in the RDS data: the same text goes on where it was
+            if (m.Text != text || m.FreqValue != station)
+            {
+                text = m.Text; station = m.FreqValue;
+                textAt = nowMs; offset = 0; fadeFrom = 0;
+                fadeAt = onStation ? nowMs : -1;
+            }
+            int rows = RadioLayout.TextRows(m, meas), last = RadioLayout.TextLines(m, meas).Length - rows;
+            int to = 0;
+            if (last > 0)
+            {
+                int step = (int)((nowMs - textAt) / RollMs % (last + 3));
+                to = Math.Max(0, Math.Min(step - 1, last));
+            }
+            if (to != offset)
+            {
+                fadeFrom = to == offset + 1 ? rows - 1 : 0;   // a roll brings one new line; the restart brings them all
+                offset = to;
+                fadeAt = nowMs;
+            }
+            m.TextOffset = offset;
+            m.TextFade = Motion.Progress(fadeAt, nowMs);
+            m.TextFadeFrom = m.TextFade < 1000 ? fadeFrom : 0;
+        }
 
         public RadioModel Apply(RadioModel m, long nowMs)
         {
@@ -131,6 +170,7 @@ namespace Media.Core
                 m.BusyPhase = (int)(nowMs / MediaDisplay.EqStepMs % 3);
             }
             m.NameFade = name.Apply(m.Name, onStation, nowMs);
+            Roll(m, nowMs);
             onStation = true;
             return m;
         }

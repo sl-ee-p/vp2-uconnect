@@ -39,6 +39,10 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    stick run with screenshots) → **A3** registration (needs hard rule 5 lifted in writing for the exact folder/keys) → A4.
    Design v4 (ambient colour per album; `MediaLayout.Ambient`/`Flat` fallbacks). **Radio screen** in the same app:
    [docs/60](docs/60-radio-screen-plan.md), built off-car; its reader is pending until `svc radio`/`lists` run on the unit.
+   **VP2Media 0.6.0 (25 Dec, off-car only):** day theme by the calculated sun (`SunClock`), track/station change transitions
+   and rolling RadioText (`Motion.cs`), docs/59 §5 and docs/60 §1. **Not verified on the unit:** everything drawn, above all
+   paint time per frame (`Motion.Enabled = false` if slow), the day colours in sunlight, that the unit's date is right (the
+   theme depends on it), and memory with both image sets loaded. A2 should log paint times.
 
 **Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on
 24 Dec, but factory-service calls are new: ask once); never key 03 with the key out; start `drive` lists with `wait:6000`

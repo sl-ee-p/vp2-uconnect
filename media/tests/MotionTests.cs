@@ -146,7 +146,7 @@ namespace NavLink.Tests
         [Test]
         public static void RadioKeepsItsColourWhileTuning()
         {
-            RadioMotion motion = new RadioMotion();
+            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
             MediaContext c = RadioTests.Ctx(Lang.It);
             RadioReading r = new RadioReading(); r.Band = Band.FM; r.Frequency = 102500; r.Ps = "RTL102.5";
             int a = motion.Apply(RadioDisplay.Build(r, c), 0).Variant;
@@ -161,6 +161,94 @@ namespace NavLink.Tests
             r.Ps = "DEEJAY";
             m = motion.Apply(RadioDisplay.Build(r, c), 12000);
             Assert.True(m.Variant != a && m.NameFade < 1000, "the new station's own colour, name fading in");
+        }
+
+        const string LongText = "Ora in onda: Vasco Rossi - Albachiara, dal vivo a San Siro 2024";
+
+        static RadioReading Station(string rt)
+        {
+            RadioReading r = new RadioReading();
+            r.Band = Band.FM; r.Frequency = 102500; r.Ps = "RTL102.5"; r.RadioText = rt; r.Pty = 10; r.Signal = 80;
+            return r;
+        }
+
+        /// <summary>The mock-up strip: the RadioText at rest, and just after and well after each roll.</summary>
+        public static List<RadioModel> Roll(MediaContext ctx)
+        {
+            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            List<RadioModel> l = new List<RadioModel>();
+            foreach (long t in new long[] { 0, 2 * RadioMotion.RollMs, 2 * RadioMotion.RollMs + 1000 }) l.Add(motion.Apply(RadioDisplay.Build(Station(LongText), ctx), t));
+            return l;
+        }
+
+        static string Shown(RadioModel m)
+        {
+            string s = "";
+            foreach (DrawOp o in RadioLayout.Render(m, new ApproxMeasurer()))
+                if (o.Kind == DrawKind.Text && o.Font == "FONT_18R" && o.X == MediaLayout.ColX && o.Y >= 100) s += (s.Length > 0 ? "/" : "") + o.Text;
+            return s;
+        }
+
+        [Test]
+        public static void LongRadioTextRollsThroughEveryWordAndRestarts()
+        {
+            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            MediaContext c = RadioTests.Ctx(Lang.It);
+            string first = null, seen = "";
+            int repaints = 0;
+            string key = null;
+            RadioModel m = null;
+            int lines = RadioLayout.TextLines(RadioDisplay.Build(Station(LongText), c), new ApproxMeasurer()).Length;
+            Assert.Equal(3, lines, "three lines for two rows");
+            long cycle = (lines - 2 + 3) * RadioMotion.RollMs;
+            for (long t = 0; t < cycle; t += Tick)
+            {
+                m = motion.Apply(RadioDisplay.Build(Station(LongText), c), t);
+                string s = Shown(m);
+                if (first == null) first = s;
+                if (t < 2 * RadioMotion.RollMs) Assert.Equal(first, s, "rests at the start");
+                Assert.True(s.IndexOf("…") < 0, "never cut: " + s);
+                seen += " " + s.Replace("/", " ");
+                if (RadioDisplay.Key(m) != key) { key = RadioDisplay.Key(m); repaints++; }
+            }
+            foreach (string w in LongText.Split(' ')) Assert.True(seen.IndexOf(w) >= 0, "shown: " + w);
+            Assert.Equal(lines - 2, m.TextOffset, "rests at the end");
+            Assert.True(repaints <= 5, "few repaints: " + repaints);
+            Assert.Equal(first, Shown(motion.Apply(RadioDisplay.Build(Station(LongText), c), cycle)), "starts again");
+        }
+
+        [Test]
+        public static void ShortRadioTextStaysAndARollFadesOnlyTheNewLine()
+        {
+            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            MediaContext c = RadioTests.Ctx(Lang.It);
+            string key = RadioDisplay.Key(motion.Apply(RadioDisplay.Build(Station("Linus e Nicola"), c), 0));
+            for (long t = 0; t < 60000; t += Tick)
+                Assert.Equal(key, RadioDisplay.Key(motion.Apply(RadioDisplay.Build(Station("Linus e Nicola"), c), t)), "no repaint for a text that fits");
+            RadioModel m = Roll(c)[1];
+            Assert.Equal(1, m.TextOffset, "one line up");
+            Assert.Equal(1, m.TextFadeFrom, "the line that stays does not blink");
+            Assert.Equal(400, m.TextFade, "the new one fades in");
+        }
+
+        [Test]
+        public static void AGapInTheRadioTextDoesNotRestartItANewTextDoes()
+        {
+            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            MediaContext c = RadioTests.Ctx(Lang.It);
+            motion.Apply(RadioDisplay.Build(Station(LongText), c), 0);
+            motion.Apply(RadioDisplay.Build(Station(LongText), c), 6000);
+            motion.Apply(RadioDisplay.Build(Station(null), c), 6200);
+            Assert.Equal(1, motion.Apply(RadioDisplay.Build(Station(LongText), c), 6400).TextOffset, "goes on");
+            RadioModel m = motion.Apply(RadioDisplay.Build(Station("Adesso: " + LongText), c), 6600);
+            Assert.Equal(0, m.TextOffset, "a new text starts at its first line");
+            Assert.True(m.TextFade < 1000 && m.TextFadeFrom == 0, "and fades in whole");
+        }
+
+        [Test]
+        public static void ControlCharactersInRadioTextBecomeSpaces()
+        {
+            Assert.Equal("Vasco Rossi", RadioDisplay.Build(Station("Vasco\nRossi\r"), RadioTests.Ctx(Lang.It)).Text, "RDS line break and end mark");
         }
 
         [Test]

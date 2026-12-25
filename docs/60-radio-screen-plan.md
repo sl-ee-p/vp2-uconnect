@@ -11,7 +11,7 @@ Same design system (background variants, tiles, ambient accent, chip, control ba
 |---|---|---|
 | Display model: reading → model, IT/EN, RDS PTY names (31 codes, both languages) | `media/core/RadioDisplay.cs` | tests in `media/tests/RadioTests.cs` |
 | Station tracker (no stale RDS after a station change) | `media/core/StationTracker.cs` | tests |
-| Layout 400×240 | `media/core/RadioLayout.cs` | 24 mock-up screens, night and day (`media/mockup/out/screens/radio_*`, on the `sheet_*` review sheets), 0 overflows |
+| Layout 400×240 | `media/core/RadioLayout.cs` | 36 mock-up screens, night and day (`media/mockup/out/screens/radio_*`, on the `sheet_*` review sheets), 0 overflows |
 | Images | `media/mockup/design.py`: station tiles in 9 tints, radio chip icon, seek buttons, message icon | composited like the Media images (placement test) |
 | Reader | `src/MediaApp/pending/RadioReader.cs` | **PENDING: not in the app build.** Compiles against the unit's `Continental.Broadcast`; its IL calls only the planned reads; rehearsed against the fake tuner (AM 576 like the unit, FM in three units, tuning, inactive) |
 
@@ -22,6 +22,12 @@ underlined in the accent; empty slots a short dash; "Nessuna preselezione memori
 owner's AM band; a preset name too wide for its 70 px slot shows its frequency instead of being cut). Seek and presets
 are drawn disabled until R2. While tuning, three dots move under "Sintonizzazione…". The status screens (radio not
 active, waiting, not available) use the shared status design (docs/59 §5, teal/amber tones).
+
+**Long RadioText (VP2Media 0.6.0):** a text longer than its two lines (one under a two-line name) rolls up one line every
+3 s, resting 6 s at the start and at the end, then starts again; the new line fades in, the others stay still. A gap in the
+RDS data does not restart it, a new text does; line breaks and end marks inside the RadioText become spaces. No sideways
+marquee: whether `DrawString` clips on the unit is unknown, it would repaint constantly, and it would keep moving in the
+driver's view. A text that fits causes no repaints (test). Mock-ups: `radio_text_*`.
 
 ## 2. Unknowns the first radio read settles (docs/57 R1 `radio` + `lists` steps, never run)
 

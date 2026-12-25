@@ -10,8 +10,8 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 56 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Design v5 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 224 opaque images in two themes (2.8 MB), 132 screens (Media + Radio), 0 text overflows against the real glyphs |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 60 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Design v5 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 224 opaque images in two themes (2.8 MB), 144 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
 | Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |

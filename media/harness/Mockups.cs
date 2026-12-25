@@ -43,6 +43,9 @@ namespace Media.Harness
                         RadioModel m = RadioDisplay.Build(r, c);
                         Write(outDir, "radio_" + m.Kind.ToString().ToLowerInvariant(), L, night, m.Kind.ToString(), RadioLayout.Render(m, meas));
                     }
+                    MediaContext rc = RadioTests.Ctx(L);
+                    rc.Night = night;
+                    foreach (RadioModel m in MotionTests.Roll(rc)) Write(outDir, "radio_text", L, night, m.Kind.ToString(), RadioLayout.Render(m, meas));
                 }
             File.WriteAllText(Path.Combine(outDir, "index.json"), "[\"" + string.Join("\",\"", names.ToArray()) + "\"]");
             Console.WriteLine("wrote " + names.Count + " draw lists to " + outDir);
