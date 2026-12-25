@@ -26,6 +26,8 @@ namespace Media.Core
         public int PositionS = -1, DurationS = -1;
         public string Title, Artist, Album; // R1b metadata: null until browsing is proven on the unit
         public bool Shuffle, Repeat;
+
+        public MediaReading Copy() { return (MediaReading)MemberwiseClone(); }
     }
 
     /// <summary>All user-visible text, English and Italian (localisation from day one).</summary>
@@ -118,7 +120,9 @@ namespace Media.Core
         public int EqPhase = -1;                           // 0..3 while playing (animated bars); -1: none
         public int BusyPhase = -1;                         // 0..2 waiting, loading or awaiting a title (animated dots); -1: none
         public int ArtId;                                  // cover in the ArtStore; 0: none, the placeholder is drawn
-        public int CoverVariant = -1;                      // 0..7 tinted placeholder by album/artist; -1: neutral
+        public int CoverVariant = -1;                      // 0..7 colour by album/artist; -1: neutral
+        public int TitleFade = 1000, ArtistFade = 1000, AlbumFade = 1000;   // 0..1000: text colour from the background (Motion)
+
         /// <summary>The same screen with the placeholder cover.</summary>
         public MediaModel WithoutArt()
         {
@@ -135,15 +139,13 @@ namespace Media.Core
             m.ArtId = 0;
             return m;
         }
-
-        public int TitleFade = 1000, ArtistFade = 1000, AlbumFade = 1000;   // 0..1000: text colour from the background (Motion)
     }
 
     public static class MediaDisplay
     {
-        /// <summary>Build the screen model. controlsEnabled stays false until play/pause/next are proven on the unit (R2).</summary>
-        public const int CoverVariants = 8, EqStepMs = 400;
+        public const int CoverVariants = 8, EqStepMs = 400;   // EqStepMs: one step of the meter and the dots
 
+        /// <summary>Shorthand without clock and animation.</summary>
         public static MediaModel Build(MediaReading r, Lang L, bool controlsEnabled)
         {
             MediaContext c = new MediaContext();

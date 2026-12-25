@@ -34,26 +34,18 @@ namespace Media.Core
     public sealed class MediaEvents
     {
         private readonly object gate = new object();
-        private int flags, received, used;
+        private int flags;
 
         public bool Enabled;
-
-        public int Received { get { lock (gate) { return received; } } }
-        public int Used { get { lock (gate) { return used; } } }
 
         /// <summary>True when the worker should be woken.</summary>
         public bool Post(int msg)
         {
             if (!Enabled) return false;
             int h = EventHint.Of(msg);
-            lock (gate)
-            {
-                received++;
-                if (h == EventHint.None) return false;
-                used++;
-                flags |= h;
-                return true;
-            }
+            if (h == EventHint.None) return false;
+            lock (gate) { flags |= h; }
+            return true;
         }
 
         public int Take()

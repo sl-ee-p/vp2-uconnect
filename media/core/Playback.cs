@@ -35,17 +35,8 @@ namespace Media.Core
             int pos = raw + (int)ahead;
             if (r.DurationS > 0 && pos > r.DurationS) pos = r.DurationS;
             if (pos == r.PositionS) return r;
-            MediaReading o = Clone(r);
+            MediaReading o = r.Copy();
             o.PositionS = pos;
-            return o;
-        }
-
-        internal static MediaReading Clone(MediaReading r)
-        {
-            MediaReading o = new MediaReading();
-            o.ServiceOk = r.ServiceOk; o.Source = r.Source; o.AmFm = r.AmFm; o.Deck = r.Deck; o.NoFiles = r.NoFiles;
-            o.TrackNo = r.TrackNo; o.TrackCount = r.TrackCount; o.PositionS = r.PositionS; o.DurationS = r.DurationS;
-            o.Title = r.Title; o.Artist = r.Artist; o.Album = r.Album; o.Shuffle = r.Shuffle; o.Repeat = r.Repeat;
             return o;
         }
     }

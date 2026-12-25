@@ -6,7 +6,7 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (VP2Media 0.11.1, off-car, 2026-12-25)
+## 1. What exists (VP2Media 0.11.2, off-car, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
@@ -103,11 +103,11 @@ whose glow is centred behind it, in the screen's tone: Bluetooth blue, radio tea
 USB stick (loading), USB and Bluetooth struck through (removed / lost), radio (another source is the radio). No source
 chip on these screens: the icon says it. Waiting and loading screens show three dots lit in turn (2.5 fps, like the
 playing meter). Hints are never cut (test); the no-service hint is now "Premi MEDIA per la schermata di serie". Shared
-with the Radio screen (`MediaLayout.Status`).
+with the Radio screen (`Parts.Status`).
 
 **Day theme (0.4.0, design v5):** light background, dark text, and accents darkened until they reach 4.5:1 as text on it
 (tested); covers, station tiles and the play button stay saturated with white artwork, so an album keeps its colour family.
-Every image exists as `_n` and `_d`, runtime colours come from `Palette.Night` / `Palette.Day` (`MediaLayout.cs`), and a
+Every image exists as `_n` and `_d`, runtime colours come from `Palette.Night` / `Palette.Day` (`Palette.cs`), and a
 screen never mixes the two (test). The night images and draw lists are unchanged by this. The unit gives apps no
 day/night, brightness or light-sensor API (docs/34, docs/36) and the headlight state is vehicle data (rule 1), so
 `SunClock` **calculates sunrise and sunset** for central Italy from the unit's clock, summer time included; if the clock

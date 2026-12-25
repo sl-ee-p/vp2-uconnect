@@ -105,7 +105,7 @@ class Build(unittest.TestCase):
     def test_accents_match_the_design(self):
         """The runtime accent (progress, meter) must be the colour the images were drawn with, in both themes."""
         themes = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["themes"]
-        src = (ROOT / "media" / "core" / "MediaLayout.cs").read_text()
+        src = (ROOT / "media" / "core" / "Palette.cs").read_text()
         for sfx in ("n", "d"):
             block = re.search(r'p\.Suffix = "_%s";.*?Accents = new uint\[\] \{([^}]*)\}' % sfx, src, re.S).group(1)
             cs = ["#" + h[4:].lower() for h in re.findall(r"0x[0-9A-Fa-f]{8}", block)]

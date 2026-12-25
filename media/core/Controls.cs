@@ -147,13 +147,6 @@ namespace Media.Core
         }
     }
 
-    /// <summary>Sends one command to the unit; never throws. Runs on the worker thread.</summary>
-    public interface ICommandFeed
-    {
-        bool Send(Command c);
-        string LastError { get; }
-    }
-
     /// <summary>From the GUI thread to the worker. Refuses bounces, drops what has waited too long or was meant for a source that
     /// no longer plays: a late "next" must not hit something else.</summary>
     public sealed class CommandQueue

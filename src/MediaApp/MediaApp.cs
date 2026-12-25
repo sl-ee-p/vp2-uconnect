@@ -39,7 +39,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.11.1";
+        public const string Version = "0.11.2";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -243,7 +243,7 @@ namespace Vp2Media
         }
     }
 
-    /// <summary>400x240: replays MediaLayout for the worker's latest model (draw code as HelloNav 0.1.1 on the unit).</summary>
+    /// <summary>400x240: replays the draw list of the worker's latest frame and takes the taps (draw code as HelloNav 0.1.1 on the unit).</summary>
     internal sealed class MediaWidget : Widget
     {
         private readonly MediaWorker worker;
@@ -254,7 +254,9 @@ namespace Vp2Media
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
         private readonly string iconDir;
         private const int IdleMs = 200, HurryMs = 50, HurryTicks = 20;
-        private int painted = -1, paints, hurry;
+        private int painted = -1, paints, paintMs, paintMax, hurry;
+        private readonly TapTracker taps = new TapTracker();
+        private int tapsLogged;
 
         public MediaWidget(MediaWorker worker, string iconDir)
         {
@@ -271,9 +273,6 @@ namespace Vp2Media
             MouseDown += new MouseEventHandler(OnPress);
             MouseUp += new MouseEventHandler(OnRelease);
         }
-
-        private readonly TapTracker taps = new TapTracker();
-        private int tapsLogged;
 
         private void OnPress(object sender, MouseEventArgs e)
         {
@@ -331,8 +330,6 @@ namespace Vp2Media
             for (int i = 0; i < ops.Count; i++) Draw(gfx, ops[i]);
             Timed(f, ops.Count, Environment.TickCount - t0);
         }
-
-        private int paintMs, paintMax;
 
         /// <summary>The first paints one by one, then a summary every 500: the paint cost is an open question (docs/59 A2).</summary>
         private void Timed(ScreenFrame f, int ops, int ms)

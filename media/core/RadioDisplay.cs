@@ -32,6 +32,9 @@ namespace Media.Core
         public int Pty = -1;               // RDS programme type code, -1 none
         public int Signal = -1;            // 0..100 after the reader's scaling (raw scale INFERRED); -1 unknown
         public List<Preset> Presets = new List<Preset>();
+
+        /// <summary>The presets are shared: no one changes them after the reader filled the list.</summary>
+        public RadioReading Copy() { return (RadioReading)MemberwiseClone(); }
     }
 
     public static class RadioStrings

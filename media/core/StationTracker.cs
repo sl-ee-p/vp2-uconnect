@@ -6,7 +6,6 @@
 // nothing from RDS is trusted for StaleHoldMs, and the name before it is not forgotten (as TrackTracker, docs/59 §8).
 // Frequencies passed while tuning do not count: no station was heard there. While tuning nothing from RDS is shown. Pure logic, C# 2.0, caller-supplied milliseconds.
 using System;
-using System.Collections.Generic;
 
 namespace Media.Core
 {
@@ -29,7 +28,7 @@ namespace Media.Core
         public RadioReading Apply(RadioReading r, long nowMs)
         {
             if (r == null) return null;
-            RadioReading o = Copy(r);
+            RadioReading o = r.Copy();
             string newId = r.Band.ToString() + "|" + r.Frequency.ToString();
             if (newId != id)
             {
@@ -68,15 +67,6 @@ namespace Media.Core
             if (s == null) return null;
             s = s.Trim();
             return s.Length == 0 ? null : s;
-        }
-
-        static RadioReading Copy(RadioReading r)
-        {
-            RadioReading o = new RadioReading();
-            o.ServiceOk = r.ServiceOk; o.RadioActive = r.RadioActive; o.Band = r.Band; o.Frequency = r.Frequency; o.Tuning = r.Tuning;
-            o.Ps = r.Ps; o.RadioText = r.RadioText; o.Pty = r.Pty; o.Signal = r.Signal;
-            o.Presets = new List<Preset>(r.Presets);
-            return o;
         }
     }
 }

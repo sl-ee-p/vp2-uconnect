@@ -1,7 +1,7 @@
 // MediaEngine: one step of the app's worker, without threads, windows or factory types (docs/59 §7). The unit's worker
 // (src/MediaApp/MediaApp.cs) and the off-car soak tests (src/MediaApp/rehearsal/) drive the same code: the caller gives the
 // time, the feeds give the readings.
-//   reading -> Stabilizer -> TrackTracker -> PlaybackClock -> MediaDisplay -> TrackMotion -> Frame.Media
+//   reading -> Stabilizer -> TrackTracker (+ titles, covers) -> PlaybackClock -> MediaDisplay -> TrackMotion -> Frame.Media
 // and while the AM/FM tuner plays, if a radio feed is there (docs/60):
 //   reading -> RadioStabilizer -> StationTracker -> RadioDisplay -> RadioMotion -> Frame.Radio
 // Pure logic, C# 2.0.

@@ -60,7 +60,7 @@ namespace Media.Core
         public MediaReading Apply(MediaReading r, long nowMs)
         {
             if (r == null) return null;
-            MediaReading o = Copy(r);
+            MediaReading o = r.Copy();
             string newId = Identity(r);
             bool restart = id != null && newId == id && lastPos > RestartWindowS && r.PositionS >= 0 && r.PositionS <= RestartWindowS
                            && r.PositionS < lastPos - 2;
@@ -95,7 +95,7 @@ namespace Media.Core
         /// <summary>The last polled reading with the metadata that may be shown now (between polls; no change detection).</summary>
         public MediaReading Show(MediaReading r, long nowMs)
         {
-            MediaReading o = Copy(r);
+            MediaReading o = r.Copy();
             Fill(o, nowMs);
             return o;
         }
@@ -181,15 +181,6 @@ namespace Media.Core
             if (s == null) return null;
             s = s.Trim();
             return s.Length == 0 ? null : s;
-        }
-
-        private static MediaReading Copy(MediaReading r)
-        {
-            MediaReading o = new MediaReading();
-            o.ServiceOk = r.ServiceOk; o.Source = r.Source; o.AmFm = r.AmFm; o.Deck = r.Deck; o.NoFiles = r.NoFiles;
-            o.TrackNo = r.TrackNo; o.TrackCount = r.TrackCount; o.PositionS = r.PositionS; o.DurationS = r.DurationS;
-            o.Title = r.Title; o.Artist = r.Artist; o.Album = r.Album; o.Shuffle = r.Shuffle; o.Repeat = r.Repeat;
-            return o;
         }
     }
 }

@@ -6,7 +6,7 @@ The unit draws PNGs without alpha, so nothing here relies on transparency:
   - bg_track_* / bg_msg_* (400x240): gradient background with a soft accent glow; bg_track_* has the solid control bar;
   - images that sit on the gradient (cover placeholder, source icons, message icons) are drawn ON TOP OF THE EXACT PATCH
     of background they cover (same gradient, viewBox cropped to their position): positions in PLACED below, which must
-    match Media.Core.MediaLayout.Placed (checked by tools/tests/test_media_app.py via OUTDIR/design_manifest.json);
+    match where MediaLayout/RadioLayout draw them (checked by tools/tests/test_media_app.py via OUTDIR/design_manifest.json);
   - control-bar images are drawn on the bar's solid colour.
 navlink/mockup/render.js rasterises the SVGs (Chromium); tools/build_media_app.py ships the PNGs.
 """
@@ -16,7 +16,7 @@ import sys
 
 W, H, BAR = 400, 240, 186
 
-# stem prefix -> (x, y, px): images composited onto the background (MediaLayout.Placed). Longest prefix wins.
+# stem prefix -> (x, y, px): images composited onto the background. Longest prefix wins.
 PLACED = {"cover_": (14, 30, 140), "dial_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (148, 28, 104),
           "btn_prev": (82, 195, 36), "btn_next": (282, 195, 36), "btn_play": (176, 189, 48), "btn_pause": (176, 189, 48),
           "ind_shuffle": (18, 203, 20), "ind_repeat": (362, 203, 20),
@@ -32,7 +32,7 @@ STATUS = {"st_media": "red", "st_usb": "red", "st_nofiles": "red", "st_usboff": 
 
 
 class Night:
-    """Colours of one image set. The runtime colours (Palette in MediaLayout.cs) must match `accents` and `bg` (tested)."""
+    """Colours of one image set. The runtime colours (Palette.cs) must match `accents` and `bg` (tested)."""
     sfx = "n"
     bg = ("#17191e", "#08090b")
     bar, bar_line, bar_shine = ("#14161a", "#0c0d10"), "#23262c", "#ffffff08"
