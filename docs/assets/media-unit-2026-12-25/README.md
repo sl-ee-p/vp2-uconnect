@@ -10,8 +10,9 @@ True pixels of the display's frame buffer, 400 × 240. Start with [overview.png]
 | `factory-apps-with-ours` | the factory APPS menu with our tile |
 | `ours-from-apps-usb`, `ours-from-apps-radio-active` | VP2Media 0.11.10 opened from that menu |
 | `factory-closing-app` | what the unit shows while it closes LIVE for our app, or the other way round |
+| `ours-bluetooth-title`, `-title-fading-in`, `-after-skip` | VP2Media 0.12.0, night theme, Bluetooth with title, artist and album |
 
-Not captured on the unit yet: our night theme, titles, covers, Bluetooth, Radio. As mock-ups:
+Not captured on the unit yet: covers (USB only: **Bluetooth has none**), Radio. As mock-ups:
 [Italian day](../../../media/mockup/out/sheet_it_day.png), [Italian night](../../../media/mockup/out/sheet_it_night.png); all of it in motion:
 `media/demo/vp2media-demo.html`.
 
@@ -20,7 +21,8 @@ Not captured on the unit yet: our night theme, titles, covers, Bluetooth, Radio.
 - Canvas 400 × 240, 16-bit colour (RGB565): soft gradients can show steps.
 - No transparency at run time: every image is opaque and cut from the background it sits on. Text, lines and filled rectangles are drawn live.
 - The unit's own font, at fixed sizes (16, 18, 20, 24, 30 px and others). It is **narrower than the mock-ups assume**.
-- A repaint always redraws the whole screen, about 100 ms: 2 a second is fine, smooth animation is not possible.
+- **Bluetooth is the main source** (owner): title, artist, album, time and play state. No cover, no track number, no shuffle or repeat.
+- A repaint always redraws the whole screen, 20–30 ms when opened from the menu (the first one about 0.7 s): 2 a second is fine, smooth animation is not possible.
 - Colours come from `media/mockup/design.py` and `media/core/Palette.cs`, positions from `media/core/MediaLayout.cs`.
 
 ## Seen on these pictures

@@ -181,7 +181,7 @@ The registry keys are next to the ones Uconnect LIVE and the APPS screen live on
   kills the tool at every stage, then simulates an orderly restart and a power cut, with the keys enumerated either way: LIVE is always there.
 - *Repair:* `vp2app.py remove` over the stick, which does not depend on AppManager.
 - *Tried on 2026-12-25, all three work:* the move at boot, AppManager starting an unsigned EXE, our app's own registration.
-- *Still never run on the unit:* `remove` after AppManager has saved our section (5), and `update`.
+- `update` works too (0.12.0, 2026-12-25), with no restart. *Still never run on the unit:* `remove` after AppManager has saved our section (5).
 
 ### 4.3 Values
 
