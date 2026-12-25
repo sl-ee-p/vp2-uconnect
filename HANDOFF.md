@@ -53,8 +53,8 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
 | 8 | Memory budget | done, 0.11.5: worst case 9.7 MB (docs/59 §8), `media/tests/BudgetTests.cs` |
 | 9 | docs/61 dry run | done: `tools/car_dryrun.py` runs every command off-car, `test_car_dryrun.py` holds doc and tools together |
 | S1 | Stretch: demo | done, 0.11.6: open `media/demo/vp2media-demo.html` in a browser (docs/59 §11) |
-| S2 | Stretch: user guide in Italian (docs/62) | **next** |
-| S3 | Stretch: fewer draw ops per frame, measured in the harness | open |
+| S2 | Stretch: user guide in Italian | done: [docs/62](docs/62-guida-vp2media.md), its texts tested against the app |
+| S3 | Stretch: fewer draw ops per frame, measured in the harness | **next** |
 
 **Not verified (needs the unit):**
 - Drawing: whether our window comes up over the HMI, text over images, paint time (logged; `Motion.Enabled = false` if slow), day

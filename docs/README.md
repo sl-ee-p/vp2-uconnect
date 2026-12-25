@@ -97,6 +97,7 @@ Start with **01** for operational status and hard rules, **02** for the proven p
 | [59-media-app-plan.md](59-media-app-plan.md) | **VP2Media:** our own full-screen Media app in the factory APPS menu (owner decision 2026-12-25): what is built (§1), title rules (§4), build switches (§7), robustness (§8), covers (§9), controls (§10), **demo page to open in a browser** (§11), device steps A1–A5 |
 | [60-radio-screen-plan.md](60-radio-screen-plan.md) | **Radio screen** in the same app: model, StationTracker (no stale RDS), layout, choice of screen by source; the tuner reads are not in the shipped app until proven |
 | [61-car-session-checklist.md](61-car-session-checklist.md) | **Checklist for the next car sessions:** A1, R1c runs 1–4b, A2, A2b: exact commands, pass criteria, how to abort, checks afterwards; **draft** of the rule 5 lift for A3 (not approved) |
+| [62-guida-vp2media.md](62-guida-vp2media.md) | **Guida per chi usa VP2Media** (in Italian): what each screen shows, every message and what to do |
 
 ## Historical Evidence
 
