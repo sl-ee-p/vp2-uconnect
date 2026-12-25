@@ -128,6 +128,19 @@ namespace NavLink.Tests
         }
 
         [Test]
+        public static void TheProgrammeTypeOfTheOldStationGoesWithItsName()
+        {
+            StationTracker t = new StationTracker();
+            RadioReading a = Fm(102500, "RTL102.5", null); a.Pty = 10;
+            Assert.Equal(10, t.Apply(a, 0).Pty, "with its name");
+            RadioReading b = Fm(104500, null, null); b.Pty = 10;               // no name yet, the decoder still says "pop music"
+            Assert.Equal(-1, t.Apply(b, 6000).Pty, "not the new station's");
+            Assert.Equal(10, t.Apply(b, 6000 + StationTracker.StaleHoldMs).Pty, "a station without a name keeps its own type");
+            RadioReading c = Fm(99700, "DEEJAY", null); c.Pty = 11;
+            Assert.Equal(11, t.Apply(c, 20000).Pty, "at once with a new name");
+        }
+
+        [Test]
         public static void BackOnAnotherStationTheDecoderIsNotTrustedAtOnce()
         {
             StationTracker t = new StationTracker();

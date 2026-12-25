@@ -6,17 +6,17 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (VP2Media 0.11.5, off-car, 2026-12-25)
+## 1. What exists (VP2Media 0.11.6, off-car, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
-| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 106 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 107 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 168 screens, reviewed by `media/mockup/review.py` |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only the ten calls proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat) |
 | App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **never run on the unit** |
 | Not in the shipped EXE | `src/MediaApp/pending/`: messages, titles, covers, tuner, commands | behind build switches (§7) |
 | Rehearsal | `src/MediaApp/rehearsal/` on the fake SDK `src/SvcProbe/fake/` | events, soak, worker, radio, covers, commands (`tools/tests/test_media_rehearsal.py`) |
-| Build and safety tests | `tools/tests/test_media_app.py`, `test_media_rehearsal.py`, `test_album_art.py`, `test_design_review.py`, `test_car_checklist.py` | icons shipped and placed, IL allowlist on a complete disassembly, pending calls absent, cover files, docs/61 commands |
+| Build and safety tests | `tools/tests/test_media_app.py`, `test_media_rehearsal.py`, `test_album_art.py`, `test_design_review.py`, `test_demo.py`, `test_car_checklist.py`, `test_car_dryrun.py` | icons shipped and placed, IL allowlist on a complete disassembly, pending calls absent, cover files, docs/61 commands |
 
 **What the shipped app shows today:** USB: dial with the track number, counter, times, progress, play state (no titles: R1b).
 Bluetooth: "Musica dal telefono", times when the phone sends them. Radio: "È attiva la radio". Plus the status screens (no files,
@@ -300,3 +300,15 @@ Every key press is logged with number, name and meaning, e.g. `hard key 105 Seek
 off)`; so are the first 20 taps. **Open for the car:** which keys reach a standalone app at all, and whether the factory acts on
 the same press too (then a key would skip twice, and the keys must stay unmapped); the second argument of
 `SetTrackPosition(NEXT, …)`; whether presets count from 0.
+
+## 11. Demo (0.11.6)
+
+`media/demo/vp2media-demo.html`: one file for any browser, phone included, that needs no connection. Two minutes of a scripted drive in
+Italian or English: USB as the app is today, then with titles and covers, Bluetooth, Radio, what it says when something is missing,
+and the night theme. It is not a film of mock-ups: `media/demo/Demo.cs` runs the app's own engine on a simulated unit and records every
+repaint, `tools/make_demo.py` packs the recording with the images it uses. Songs, stations and covers are made up. The buttons on
+the screen are drawn grey, as in the app. Rebuilt by `media/run_tests.sh --mockups`; a test keeps the page equal to the code.
+
+**Found by watching it:** a new station without a name still showed the old station's programme type (now held like the name). And a
+consequence of the image budget (§8): colours used by day still count after sunset, so after about five albums in one
+focus session the night starts in Rosso Alfa until the app is opened again.

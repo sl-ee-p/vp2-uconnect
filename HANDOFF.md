@@ -30,7 +30,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 (APPS menu) needs hard rule 5 lifted in writing:** draft in docs/61 §4, not approved.
 
-### VP2Media (our Media and Radio app) — 0.11.5, off-car only, never run on the unit
+### VP2Media (our Media and Radio app) — 0.11.6, off-car only, never run on the unit
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).
@@ -52,8 +52,8 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
 | 7 | Mock-up review: IT/EN, day/night, Flat, Ambient off | done, 0.11.4: `media/mockup/review.py`, no findings left (docs/59 §5) |
 | 8 | Memory budget | done, 0.11.5: worst case 9.7 MB (docs/59 §8), `media/tests/BudgetTests.cs` |
 | 9 | docs/61 dry run | done: `tools/car_dryrun.py` runs every command off-car, `test_car_dryrun.py` holds doc and tools together |
-| S1 | Stretch: demo mode that cycles simulated sources | **next** |
-| S2 | Stretch: user guide in Italian (docs/62) | open |
+| S1 | Stretch: demo | done, 0.11.6: open `media/demo/vp2media-demo.html` in a browser (docs/59 §11) |
+| S2 | Stretch: user guide in Italian (docs/62) | **next** |
 | S3 | Stretch: fewer draw ops per frame, measured in the harness | open |
 
 **Not verified (needs the unit):**

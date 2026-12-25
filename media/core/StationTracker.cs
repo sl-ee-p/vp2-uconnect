@@ -58,7 +58,7 @@ namespace Media.Core
             if (rt != null) curRt = rt;
             o.Ps = ps;
             o.RadioText = rt;
-            if (ps == null && Clean(r.Ps) != null) o.Pty = -1;   // PTY belongs with the PS it came with
+            if (ps == null && hold) o.Pty = -1;   // the decoder keeps the old PTY like the old name: trusted with a name, or after the hold
             return o;
         }
 

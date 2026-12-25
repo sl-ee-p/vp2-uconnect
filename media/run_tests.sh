@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build and run the Media screen core tests (Mono). Exit status is non-zero on any failure.
 #   ./run_tests.sh            C# core tests
-#   ./run_tests.sh --mockups  also regenerate icons and mock-up screens (needs node + Chromium)
+#   ./run_tests.sh --mockups  also regenerate icons, mock-up screens and the demo page (needs node + Chromium)
 set -e
 cd "$(dirname "$0")"
 ./build.sh out
@@ -12,4 +12,5 @@ grep -v '^PASS ' out/csharp-tests.log
 if [ "$1" = "--mockups" ]; then
   echo "== Mock-ups =="
   ./build_mockups.sh
+  python3 ../tools/make_demo.py
 fi
