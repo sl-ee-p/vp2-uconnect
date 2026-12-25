@@ -118,6 +118,10 @@ Gotchas: GDI (`GetDC(NULL)`) is black; Toolhelp module walks need `TH32CS_GETALL
 6. Forbidden calls: `HMI1:` `0x11012`, `HMI1:` `0xFFF00` (**Clear Personal Data**), IDS DiagJobs (0x28–0x32).
 7. The unit stays on 180 min after the radio is switched on with the key out (Radio Off Delay coding `02`, owner
    decision 2026-12-24; was 20 min). Unpowered USB on the phone (`online 0`) marks a real power-off.
+8. **A crash in a factory media client can reset the unit** (2026-12-25: `GetCurrentPlaylist` on a list not ready
+   killed `Svc.exe`; the unit reset ~2 min later at the next stick attach and then switched itself off with the key
+   out; only the owner can switch it back on). After any probe that dies without its `end` log line, stop and check
+   the phone's USB power before attaching another stick.
 
 ## 7. M4 guarded answering (companion 0.5.0)
 

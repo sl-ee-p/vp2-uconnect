@@ -8,16 +8,21 @@ seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-g
 **Current milestone: our own Media screen** — plan [docs/57](docs/57-radio-media-screens-plan.md) §0. **Media is the absolute
 priority; radio and other screens wait until the owner says otherwise.** Recommended effort: **high** for R1–R2.
 
-**R1 done (2026-12-25): PASS** (Audio + Media reads, no side effect, factory screens fine; docs/03, docs/57 R1 result).
-Finding: the probe stick itself is the USB media device (no files), so there was no real track to read.
+**R1 done (2026-12-25): PASS** (Audio + Media reads, no side effect; docs/03, docs/57 R1 result).
 
-**Next action: R1b (metadata + cover art)**, needs a real track playing first. **Owner decision needed:** (a) put a few
-test audio files on the stick image (the unit may start playing them on attach) or (b) the owner's phone streams over BT.
-Then extend `src/SvcProbe/Svc.cs` with a `meta:TYPE` step (`createInstance(type, true)` + `GetBrowsingControl` →
-`BrowseMetaData`/`GetMetaData`, `GetAlbumArt*`), re-check with `monodis` (installed 2026-12-25, `mono-utils`) that the IL
-only reads, and run with a go: `drive wait:6000 shot` → `svc audio meta:… media:…` → `drive wait:6000 shot key:06 wait:3000
-shot key:05 wait:3000 shot`. If anything looks wrong: remote restart (`drive restart wait:40000 poweron wait:8000
-touch:200,150 wait:3000 shot --wait 240`). Then R1c events.
+**R1b partly done (2026-12-25), ended in a unit reset — read docs/57 "R1b status" first.** With test MP3s on the stick
+(`svc … --music`, owner chose this) the unit plays them and deck/track/time reads are right. Browsing works only when
+the process's first `createInstance` asks for it. Then our probe called `GetCurrentPlaylist` before the list was ready
+(its bug): the probe died, the unit **reset ~2 min later and switched itself off** (key out). Fixed in `Svc.cs`, not run.
+
+**Next action:**
+1. **The owner switches the radio on in the car** (the unit is off since 2026-12-25 01:54 CET; nothing remote can wake it).
+   Then check: `adb shell dumpsys battery` → `USB powered: true`; `drive wait:6000 shot`; if the cold-boot disclaimer is up,
+   `drive wait:6000 touch:200,150 wait:3000 shot`; then keys 06/05 as in R1.
+2. **New owner go needed** (a native media call reset the unit): `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD
+   --music --wait 150` (fixed probe; `monodis` re-check first). Watch the phone's USB power for 3 min afterwards
+   (docs/56 rule 8) before attaching anything else.
+3. If the playlist never fills by polling: R1c (own message window, `WM_MEDIA`) before more R1b. Album art likewise.
 
 **Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on
 24 Dec, but factory-service calls are new: ask once); never key 03 with the key out; start `drive` lists with `wait:6000`

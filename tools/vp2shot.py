@@ -10,7 +10,7 @@
                                                     192.168.1.1:80 over PCF (needs the phone's guarded answering)
   vp2shot.py nav SECONDS [--it] [--wait S]         src/NavProbe/NavProbe.exe: NavLink v1 client (navlink/core) polling the
                                                     phone over PCF (needs guarded answering with answerNav=on)
-  vp2shot.py svc STEP... [--wait S]                src/SvcProbe/Svc.exe: READ-ONLY factory radio/media/audio reads
+  vp2shot.py svc STEP... [--wait S] [--music]       src/SvcProbe/Svc.exe: READ-ONLY factory radio/media/audio reads
                                                     (audio | radio | lists | media:TYPE | wait:MS), docs/57 R1
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
@@ -174,9 +174,12 @@ def nav(seconds, it, wait):
     return out
 
 
-def svc(steps, wait):
+def svc(steps, wait, music=False):
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-svc", 0, 0, "Svc.exe", SVC_SRC, "@SVC.TXT", refs=SVC_REFS)
+    if music:  # R1b: a real USB track to read (the unit may start playing it on attach; owner's go 2026-12-25)
+        import make_test_music
+        make_test_music.make(t / "MUSIC")
     (t / "AutoLaunch" / "S" / "SVC.TXT").write_text("\r\n".join(steps) + "\r\n")
     stick("cycle", str(t))
     time.sleep(wait)
@@ -241,6 +244,7 @@ def main():
     p = sp.add_parser("svc")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=90)
+    p.add_argument("--music", action="store_true", help="add the tools/make_test_music.py tracks under MUSIC\\")
     p = sp.add_parser("nav")
     p.add_argument("seconds", type=int)
     p.add_argument("--it", action="store_true")
@@ -250,7 +254,7 @@ def main():
     p.add_argument("--wait", type=int, default=60)
     a = ap.parse_args()
     if a.cmd == "svc":
-        svc(a.steps, a.wait)
+        svc(a.steps, a.wait, a.music)
     elif a.cmd == "nav":
         nav(a.seconds, a.it, a.wait)
     elif a.cmd == "net":

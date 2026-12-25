@@ -74,6 +74,23 @@ screen (USB, not playing, no file found, 0 tracks, time 0). Lessons for R1b and 
 - .NET CF: no array initializers for enum arrays (`RuntimeHelpers.InitializeArray` → `ArgumentException`); fill element by
   element.
 
+**R1b status (2026-12-25, owner chose test files on the stick; [docs/03](03-device-log.md)): partly done, ended in a
+unit reset.** Learned:
+- With `tools/make_test_music.py` tracks on the stick (`vp2shot.py svc … --music`) the unit plays them at once; deck,
+  track count/number, total time and time position all read correctly (position advances in real time).
+- **Browsing needs the first `createInstance` of that type in the process to ask for it**: the native SDK reuses the
+  instance (1 ms) and ignores a later `true`. In the plugin: create the browsing player first, once.
+- Browsing in a fresh process: capabilities Title/Artist/Album/File, `BrowseCurrentPlaylist` gives a handle, but the
+  list is filled **asynchronously** (`TotalNumberOfResults=0` right after; `NumberOfResults` only echoes the request).
+- **`GetCurrentPlaylist` on a list that is not ready kills the calling process at once**, and the unit **reset ~2 min
+  later** (at the next USB insertion), then switched off (key out). Treat every native browse call as able to crash
+  the caller; never in the HMI's plugin process until proven in a stick EXE. A plugin needs its own guard against this.
+- `GetAlbumArt(ref h)`: each call makes a new request (h = 1, 2, 3 …) and returned `DATA_PENDING` for 10 s; probably
+  answered by a `WM_MEDIA` message (R1c). Now: one request, then poll `GetAlbumArtData` (not run).
+- Next R1b run (owner go needed, after the unit is back on): `wait:25000 meta:USB_MTP_IPOD` alone, with the fixed probe
+  (polls `GetCurrentPlaylistInfo` up to 15 s for `TotalNumberOfResults > 0`, skips `GetCurrentPlaylist` otherwise).
+  If the list never fills by polling, it needs R1c's message window first.
+
 **Effort:** R1–R2 high (unknown factory behaviour, careful device work); R3 medium; R4 low–medium.
 
 ## 4. Risks and fallbacks
