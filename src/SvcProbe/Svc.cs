@@ -127,8 +127,13 @@ namespace Vp2Svc
             Try("CurrentVolume", delegate { return a.CurrentVolume; });
             Try("MaxVolume", delegate { return a.MaxVolume; });
             Try("MaxVolumeForApps", delegate { return a.MaxVolumeForApps; });
-            AudioTypes.AudioSource[] srcs = { AudioTypes.AudioSource.ENTERTAINMENT_TUNER_FM, AudioTypes.AudioSource.ENTERTAINMENT_TUNER_AM,
-                AudioTypes.AudioSource.ENTERTAINMENT_USB, AudioTypes.AudioSource.ENTERTAINMENT_BT };
+            // Filled one by one: an array initializer compiles to RuntimeHelpers.InitializeArray, which .NET CF
+            // rejects for enum element types (ArgumentException on the unit, 2026-12-25).
+            AudioTypes.AudioSource[] srcs = new AudioTypes.AudioSource[4];
+            srcs[0] = AudioTypes.AudioSource.ENTERTAINMENT_TUNER_FM;
+            srcs[1] = AudioTypes.AudioSource.ENTERTAINMENT_TUNER_AM;
+            srcs[2] = AudioTypes.AudioSource.ENTERTAINMENT_USB;
+            srcs[3] = AudioTypes.AudioSource.ENTERTAINMENT_BT;
             foreach (AudioTypes.AudioSource s in srcs)
             {
                 AudioTypes.AudioSource src = s;

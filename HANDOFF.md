@@ -1,23 +1,23 @@
-# HANDOFF — VP2 Uconnect (2026-12-24)
+# HANDOFF — VP2 Uconnect (2026-12-25)
 
 **Read first:** [docs/01-status.md](docs/01-status.md) (state, hard rules), [docs/24 §0](docs/24-evidence-and-unknowns.md) (what is
 seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-guide.md) (recipe).
 
-## START HERE (next session, written 2026-12-24 evening)
+## START HERE (next session, written 2026-12-25)
 
 **Current milestone: our own Media screen** — plan [docs/57](docs/57-radio-media-screens-plan.md) §0. **Media is the absolute
 priority; radio and other screens wait until the owner says otherwise.** Recommended effort: **high** for R1–R2.
 
-**Next action:** phase R1 on the unit, needs the owner's go first (first-ever calls into the factory media service):
-1. Check the loop: phone on WiFi adb (`adb connect 192.168.0.13:<port>`, port changes; root), phone on the car's USB,
-   unit on (`adb shell dumpsys battery` → `USB powered: true`). Unit turns itself off 180 min after radio on with the key out.
-2. `python3 tools/vp2shot.py drive wait:6000 shot` (before), then
-   `python3 tools/vp2shot.py svc audio media:USB_MTP_IPOD media:BT_MEDIA --wait 90`, then
-   `python3 tools/vp2shot.py drive wait:6000 shot key:06 wait:3000 shot key:05 wait:3000 shot` (factory MEDIA/RADIO still respond).
-3. If anything looks wrong: remote restart `python3 tools/vp2shot.py drive restart wait:40000 poweron wait:8000 touch:200,150 wait:3000 shot --wait 240`.
-4. Compare the reads with the Media screenshot (source, play state, track number/count, time), record in docs/03 + docs/57,
-   commit, push (VIN/MAC check first). Then R1b (metadata/cover art): extend `src/SvcProbe/Svc.cs` with a `meta:TYPE` step,
-   re-check its IL calls only reads (docs/57 R1 status), and run with a go.
+**R1 done (2026-12-25): PASS** (Audio + Media reads, no side effect, factory screens fine; docs/03, docs/57 R1 result).
+Finding: the probe stick itself is the USB media device (no files), so there was no real track to read.
+
+**Next action: R1b (metadata + cover art)**, needs a real track playing first. **Owner decision needed:** (a) put a few
+test audio files on the stick image (the unit may start playing them on attach) or (b) the owner's phone streams over BT.
+Then extend `src/SvcProbe/Svc.cs` with a `meta:TYPE` step (`createInstance(type, true)` + `GetBrowsingControl` →
+`BrowseMetaData`/`GetMetaData`, `GetAlbumArt*`), re-check with `monodis` (installed 2026-12-25, `mono-utils`) that the IL
+only reads, and run with a go: `drive wait:6000 shot` → `svc audio meta:… media:…` → `drive wait:6000 shot key:06 wait:3000
+shot key:05 wait:3000 shot`. If anything looks wrong: remote restart (`drive restart wait:40000 poweron wait:8000
+touch:200,150 wait:3000 shot --wait 240`). Then R1c events.
 
 **Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on
 24 Dec, but factory-service calls are new: ask once); never key 03 with the key out; start `drive` lists with `wait:6000`

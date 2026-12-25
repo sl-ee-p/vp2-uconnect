@@ -61,7 +61,18 @@ run only on an explicit tap.
 | R3 screens | `HelloRadio` plugin (`PLUG_HelloRadio_v…`): one tile; shows Radio or Media by the current entertainment source; reads by polling (or events if R1c passes) on a guarded worker, commands only on taps; Italian/English strings, night theme first | plugin | screens show live data on the car; factory screens unaffected | after R1–R2 |
 | R4 polish | cover art, preset grid, day theme, transitions; later a 1-tap APPS shortcut (needs a hard-rule decision, docs/39 §2) | plugin | owner's judgement | — |
 
-**R1 status (2026-12-24):** `Svc.exe` built and checked off-car: its compiled IL calls only `Get*`/`get_*` members, `MediaPlayer.createInstance(type, false)` and the empty `AmFmTuner` constructor (no `Set*`, `Seek`, `Register*`, browsing). Check again after every change (`monodis` with the three reference assemblies next to the EXE). **Not run on the unit yet: waits for the owner's go.**
+**R1 status (2026-12-24):** `Svc.exe` built and checked off-car: its compiled IL calls only `Get*`/`get_*` members, `MediaPlayer.createInstance(type, false)` and the empty `AmFmTuner` constructor (no `Set*`, `Seek`, `Register*`, browsing). Check again after every change (`monodis` with the three reference assemblies next to the EXE).
+
+**R1 result (2026-12-25, owner's go; [docs/03](03-device-log.md)): PASS for Audio + Media, no side effect seen.** All reads
+0–123 ms, no hang; factory Radio, MEDIA (06) and RADIO (05) normal afterwards, no restart. The reads match the factory Media
+screen (USB, not playing, no file found, 0 tracks, time 0). Lessons for R1b and the plugin:
+- **The probe stick itself is the USB media device** (`MSD`, no audio files), and its attach makes USB the entertainment
+  source. So R1b needs a real track playing: either a few test audio files on the stick image (the unit may start playing
+  them on attach: owner decision) or a phone streaming over BT (BT player read `LOAD_CONNECT`, nothing streaming).
+- `CurrentEntertainmentAudioSource` read `USB` while the screenshots before and after showed Radio AM; which one is true at
+  a given moment is for R1c (events) to settle. The plugin must not trust one read.
+- .NET CF: no array initializers for enum arrays (`RuntimeHelpers.InitializeArray` → `ArgumentException`); fill element by
+  element.
 
 **Effort:** R1–R2 high (unknown factory behaviour, careful device work); R3 medium; R4 low–medium.
 
