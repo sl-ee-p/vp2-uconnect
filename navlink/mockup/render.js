@@ -1,10 +1,10 @@
 // Off-device rasteriser for the NavLink mock-ups (not part of the core).
-//   node mockup/render.js SVG_DIR DRAW_DIR OUT_DIR
+//   node mockup/render.js SVG_DIR DRAW_DIR OUT_DIR [SHEET_TITLE]
 // 1. SVG icons -> PNG (native size, transparent) in OUT_DIR/icons
 // 2. each draw list (from NavLink.Harness.exe mockup) -> OUT_DIR/screens/<name>.png at
 //    exactly 400x240, using only rectangles, lines, PNG images and text, like the unit's
 //    GraphicsContext; text overflow against the real font is reported
-// 3. review sheets at 2x in OUT_DIR
+// 3. review sheets at 2x (or SHEET_SCALE) in OUT_DIR
 // Needs playwright-core (NODE_PATH) and a Chromium binary (CHROME_PATH).
 'use strict';
 const fs = require('fs');
@@ -12,7 +12,9 @@ const path = require('path');
 const { chromium } = require('playwright-core');
 
 const [svgDir, drawDir, outDir] = process.argv.slice(2).map(p => p && path.resolve(p));
-if (!outDir) { console.error('usage: render.js SVG_DIR DRAW_DIR OUT_DIR'); process.exit(2); }
+if (!outDir) { console.error('usage: render.js SVG_DIR DRAW_DIR OUT_DIR [SHEET_TITLE]'); process.exit(2); }
+const TITLE = process.argv[5] || 'NavLink v1 mock-ups';
+const SHEET_SCALE = +(process.env.SHEET_SCALE || 2);
 const FONT = "'DejaVu Sans Condensed', 'DejaVu Sans', sans-serif"; // stand-in: the unit's typeface is unknown
 const iconOut = path.join(outDir, 'icons');
 const screenOut = path.join(outDir, 'screens');
@@ -77,16 +79,16 @@ async function main() {
       <body><h1>${title}</h1><div class="g">${cells}</div></body></html>`);
     const rows = Math.ceil(list.length / cols);
     await page.setViewportSize({ width: 24 + cols * 414, height: 44 + rows * 262 });
-    const p2 = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 24 + cols * 414, height: 44 + rows * 262 } });
+    const p2 = await browser.newPage({ deviceScaleFactor: SHEET_SCALE, viewport: { width: 24 + cols * 414, height: 44 + rows * 262 } });
     await p2.goto('file://' + html);
     await p2.screenshot({ path: path.join(outDir, file + '.png'), fullPage: true });
     await p2.close();
   };
   const pick = (lang, theme) => names.filter(n => n.endsWith(`_${lang}_${theme}`));
-  await sheet('sheet_en_day', 'NavLink v1 mock-ups: English, day theme (400x240, 1:1 pixels shown at 2x)', pick('en', 'day'), 3);
-  await sheet('sheet_en_night', 'NavLink v1 mock-ups: English, night theme', pick('en', 'night'), 3);
-  await sheet('sheet_it_day', 'NavLink v1 mock-up: Italiano, tema giorno', pick('it', 'day'), 3);
-  await sheet('sheet_it_night', 'NavLink v1 mock-up: Italiano, tema notte', pick('it', 'night'), 3);
+  await sheet('sheet_en_day', `${TITLE}: English, day theme (400x240, shown at ${SHEET_SCALE}x)`, pick('en', 'day'), 3);
+  await sheet('sheet_en_night', `${TITLE}: English, night theme`, pick('en', 'night'), 3);
+  await sheet('sheet_it_day', `${TITLE}: Italiano, tema giorno`, pick('it', 'day'), 3);
+  await sheet('sheet_it_night', `${TITLE}: Italiano, tema notte`, pick('it', 'night'), 3);
 
   // icon sheet
   const icons = fs.readdirSync(iconOut).filter(f => /_(d|n)\.png$/.test(f)).sort();
@@ -95,7 +97,7 @@ async function main() {
   fs.writeFileSync(ih, `<html><head><style>body{margin:10px;font:11px sans-serif;background:#888} .g{display:grid;grid-template-columns:repeat(10,130px);gap:6px}
     figure{margin:0;padding:4px;text-align:center} .d{background:#f2f2ee} .n{background:#000;color:#fff} img{display:block;margin:auto}</style></head>
     <body><div class="g">${cells}</div></body></html>`);
-  const p3 = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1400, height: 400 } });
+  const p3 = await browser.newPage({ deviceScaleFactor: SHEET_SCALE, viewport: { width: 1400, height: 400 } });
   await p3.goto('file://' + ih);
   await p3.screenshot({ path: path.join(outDir, 'icons_sheet.png'), fullPage: true });
   await p3.close();

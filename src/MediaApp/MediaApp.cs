@@ -36,7 +36,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.3.0";
+        public const string Version = "0.4.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -300,7 +300,9 @@ namespace Vp2Media
                     // tracker.OnMetadata(genAtRequest, ...), so a late answer for the previous track is dropped.
                 }
                 ctx.NowMs = now;
-                ctx.Clock = DateTime.Now.ToString("HH:mm");
+                DateTime local = DateTime.Now;
+                ctx.Clock = local.ToString("HH:mm");
+                ctx.Night = SunClock.IsNight(local);
                 MediaModel m = MediaDisplay.Build(clock.Apply(tracked, now), ctx);
                 string key = MediaDisplay.Key(m);
                 if (key != lastKey)

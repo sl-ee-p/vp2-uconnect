@@ -17,7 +17,7 @@ namespace Media.Core
 
         public static string Sfx(RadioModel m) { return MediaLayout.Ambient && m.Variant >= 0 ? "_v" + m.Variant.ToString() : ""; }
 
-        static uint Accent(RadioModel m) { return MediaColors.AccentFor(MediaLayout.Ambient ? m.Variant : -1); }
+        static uint Accent(RadioModel m, Palette p) { return p.AccentFor(MediaLayout.Ambient ? m.Variant : -1); }
 
         /// <summary>Touch: seek buttons and preset slots (index in `preset`). Only when controls are enabled (R2).</summary>
         public static RadioButton Hit(RadioModel m, int x, int y, out int preset)
@@ -33,56 +33,57 @@ namespace Media.Core
         public static List<DrawOp> Render(RadioModel m, ITextMeasurer meas)
         {
             List<DrawOp> ops = new List<DrawOp>();
+            Palette p = Palette.For(m.Night);
             bool station = m.Kind == RadioScreen.Station || m.Kind == RadioScreen.Tuning;
             if (MediaLayout.Flat)
             {
-                ops.Add(Rect(0, 0, W, H, MediaColors.Bg));
-                if (station) ops.Add(Rect(0, Bar, W, H - Bar, MediaColors.Bar));
+                ops.Add(Rect(0, 0, W, H, p.Bg));
+                if (station) ops.Add(Rect(0, Bar, W, H - Bar, p.Bar));
             }
-            else ops.Add(Img(station ? "bg_track" + Sfx(m) + "_n" : "bg_msg_" + MediaColors.ToneOf(m.MessageIcon) + "_n", 0, 0, W, H));
+            else ops.Add(Img(station ? "bg_track" + Sfx(m) + p.Suffix : "bg_msg_" + MediaColors.ToneOf(m.MessageIcon) + p.Suffix, 0, 0, W, H));
             if (m.Clock.Length > 0)
             {
                 int cw = meas.Width(m.Clock, 16);
-                ops.Add(Txt((W - cw) / 2, 6, cw, 16, "FONT_16R", MediaColors.Dim, m.Clock, Align.Center));
+                ops.Add(Txt((W - cw) / 2, 6, cw, 16, "FONT_16R", p.Dim, m.Clock, Align.Center));
             }
-            if (station) Station(ops, m, meas);
-            else Message(ops, m, meas);
+            if (station) Station(ops, m, p, meas);
+            else Message(ops, m, p, meas);
             return ops;
         }
 
-        static void Chip(List<DrawOp> ops, RadioModel m, ITextMeasurer meas)
+        static void Chip(List<DrawOp> ops, RadioModel m, Palette p, ITextMeasurer meas)
         {
             int x = ColX, y = MediaLayout.ChipY;
-            if (m.BandIcon.Length > 0) { ops.Add(Img(m.BandIcon + Sfx(m) + "_n", x, y, MediaLayout.ChipIconPx, MediaLayout.ChipIconPx)); x += MediaLayout.ChipIconPx + 6; }
-            if (m.BandLabel.Length > 0) ops.Add(Txt(x, y, 40, 18, "FONT_18R", MediaColors.Fg2, m.BandLabel, Align.Left));
+            if (m.BandIcon.Length > 0) { ops.Add(Img(m.BandIcon + Sfx(m) + p.Suffix, x, y, MediaLayout.ChipIconPx, MediaLayout.ChipIconPx)); x += MediaLayout.ChipIconPx + 6; }
+            if (m.BandLabel.Length > 0) ops.Add(Txt(x, y, 40, 18, "FONT_18R", p.Fg2, m.BandLabel, Align.Left));
             if (m.SignalBars >= 0)
             {
                 int right = ColX + ColW;
                 for (int i = 0; i < 4; i++)
                 {
                     int h = 4 + i * 4;
-                    ops.Add(Rect(right - 4 * 6 + i * 6, y + 16 - h, 4, h, i < m.SignalBars ? MediaColors.Fg2 : MediaColors.Track));
+                    ops.Add(Rect(right - 4 * 6 + i * 6, y + 16 - h, 4, h, i < m.SignalBars ? p.Fg2 : p.Track));
                 }
             }
         }
 
-        static void Station(List<DrawOp> ops, RadioModel m, ITextMeasurer meas)
+        static void Station(List<DrawOp> ops, RadioModel m, Palette p, ITextMeasurer meas)
         {
             // Tile with the frequency on it.
-            ops.Add(Img(Sfx(m).Length > 0 ? "tile" + Sfx(m) + "_n" : "tile_none_n", MediaLayout.CoverX, MediaLayout.CoverY, MediaLayout.CoverPx, MediaLayout.CoverPx));
+            ops.Add(Img(Sfx(m).Length > 0 ? "tile" + Sfx(m) + p.Suffix : "tile_none" + p.Suffix, MediaLayout.CoverX, MediaLayout.CoverY, MediaLayout.CoverPx, MediaLayout.CoverPx));
             int tx = MediaLayout.CoverX, tw = MediaLayout.CoverPx;
             if (m.FreqValue.Length > 0)
             {
                 int fpx = meas.Width(m.FreqValue, 44) <= tw - 16 ? 44 : 36;
                 int fw = Math.Min(tw - 8, meas.Width(m.FreqValue, fpx));
-                ops.Add(Txt(tx + (tw - fw) / 2, MediaLayout.CoverY + 40, fw, fpx, fpx == 44 ? "FONT_44R" : "FONT_36R", MediaColors.Fg, m.FreqValue, Align.Center));
+                ops.Add(Txt(tx + (tw - fw) / 2, MediaLayout.CoverY + 40, fw, fpx, fpx == 44 ? "FONT_44R" : "FONT_36R", p.TileFg, m.FreqValue, Align.Center));
                 int uw = meas.Width(m.FreqUnit, 18);
-                if (uw > 0) ops.Add(Txt(tx + (tw - uw) / 2, MediaLayout.CoverY + 40 + fpx + 6, uw, 18, "FONT_18R", MediaColors.Fg2, m.FreqUnit, Align.Center));
+                if (uw > 0) ops.Add(Txt(tx + (tw - uw) / 2, MediaLayout.CoverY + 40 + fpx + 6, uw, 18, "FONT_18R", p.TileFg2, m.FreqUnit, Align.Center));
             }
 
-            Chip(ops, m, meas);
+            Chip(ops, m, p, meas);
             int y = 60;
-            uint nc = m.NameIsFallback ? MediaColors.Fg2 : MediaColors.Fg;
+            uint nc = m.NameIsFallback ? p.Fg2 : p.Fg;
             if (!m.NameIsFallback && meas.Width(m.Name, 30) <= ColW)
             {
                 ops.Add(Txt(ColX, y, ColW, 30, "FONT_30R", nc, m.Name, Align.Left));
@@ -94,46 +95,46 @@ namespace Media.Core
                 for (int i = 0; i < lines.Length; i++) ops.Add(Txt(ColX, y - 2 + i * 28, ColW, 24, "FONT_24R", nc, lines[i], Align.Left));
                 y += lines.Length * 28 + 8;
             }
-            if (m.BusyPhase >= 0) { MediaLayout.Dots(ops, ColX + 21, y, m.BusyPhase, Accent(m)); y += 14; }
+            if (m.BusyPhase >= 0) { MediaLayout.Dots(ops, p, ColX + 21, y, m.BusyPhase, Accent(m, p)); y += 14; }
             if (m.Text.Length > 0)
             {
                 int max = y <= 100 ? 2 : 1;
                 string[] lines = Layout.Wrap(m.Text, 18, ColW - 6, max, meas);
-                for (int i = 0; i < lines.Length && y + 18 <= 150; i++) { ops.Add(Txt(ColX, y, ColW, 18, "FONT_18R", MediaColors.Fg2, lines[i], Align.Left)); y += 22; }
+                for (int i = 0; i < lines.Length && y + 18 <= 150; i++) { ops.Add(Txt(ColX, y, ColW, 18, "FONT_18R", p.Fg2, lines[i], Align.Left)); y += 22; }
             }
             if (m.PtyLabel.Length > 0)
-                ops.Add(Txt(ColX, 154, ColW, 16, "FONT_16R", Accent(m), Layout.Fit(m.PtyLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture), 16, ColW, meas), Align.Left));
+                ops.Add(Txt(ColX, 154, ColW, 16, "FONT_16R", Accent(m, p), Layout.Fit(m.PtyLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture), 16, ColW, meas), Align.Left));
 
             // Control bar: seek buttons and presets.
             string off = m.ControlsEnabled ? "" : "_off";
             int cy = Bar + (H - Bar) / 2;
-            ops.Add(Img("btn_seekdn" + off + "_n", SeekDnX, cy - SeekPx / 2, SeekPx, SeekPx));
-            ops.Add(Img("btn_seekup" + off + "_n", SeekUpX, cy - SeekPx / 2, SeekPx, SeekPx));
+            ops.Add(Img("btn_seekdn" + off + p.Suffix, SeekDnX, cy - SeekPx / 2, SeekPx, SeekPx));
+            ops.Add(Img("btn_seekup" + off + p.Suffix, SeekUpX, cy - SeekPx / 2, SeekPx, SeekPx));
             if (m.PresetsNote.Length > 0)
             {
                 int pw = RadioDisplay.PresetSlots * PresetW;
-                ops.Add(Txt(PresetX, cy - 9, pw, 16, "FONT_16R", MediaColors.Dim, Layout.Fit(m.PresetsNote, 16, pw, meas), Align.Center));
+                ops.Add(Txt(PresetX, cy - 9, pw, 16, "FONT_16R", p.Dim, Layout.Fit(m.PresetsNote, 16, pw, meas), Align.Center));
                 return;
             }
             for (int i = 0; i < m.PresetLabels.Length; i++)
             {
                 int sx = PresetX + i * PresetW;
-                if (i > 0) ops.Add(Line(sx, Bar + 14, sx, H - 14, MediaColors.BarLine));
+                if (i > 0) ops.Add(Line(sx, Bar + 14, sx, H - 14, p.BarLine));
                 bool sel = i == m.PresetSelected;
-                if (m.PresetLabels[i] == "—") { ops.Add(Rect(sx + PresetW / 2 - 7, cy - 3, 14, 2, MediaColors.Dim)); continue; }   // empty slot
+                if (m.PresetLabels[i] == "—") { ops.Add(Rect(sx + PresetW / 2 - 7, cy - 3, 14, 2, p.Dim)); continue; }   // empty slot
                 // A name too long for the slot ("RTL102.5") reads better as its frequency than cut ("RTL10…").
                 string label = m.PresetLabels[i];
                 if (meas.Width(label, 16) > PresetW - 8 && i < m.PresetFreqs.Length && m.PresetFreqs[i].Length > 0) label = m.PresetFreqs[i];
                 label = Layout.Fit(label, 16, PresetW - 8, meas);
                 int lw = meas.Width(label, 16);
-                ops.Add(Txt(sx + (PresetW - lw) / 2, cy - 11, lw, 16, "FONT_16R", sel ? MediaColors.Fg : MediaColors.Fg2, label, Align.Center));
-                if (sel) ops.Add(Rect(sx + PresetW / 2 - 14, cy + 11, 28, 3, Accent(m)));
+                ops.Add(Txt(sx + (PresetW - lw) / 2, cy - 11, lw, 16, "FONT_16R", sel ? p.Fg : p.Fg2, label, Align.Center));
+                if (sel) ops.Add(Rect(sx + PresetW / 2 - 14, cy + 11, 28, 3, Accent(m, p)));
             }
         }
 
-        static void Message(List<DrawOp> ops, RadioModel m, ITextMeasurer meas)
+        static void Message(List<DrawOp> ops, RadioModel m, Palette p, ITextMeasurer meas)
         {
-            MediaLayout.Status(ops, m.MessageIcon, m.Message, m.MessageSub, m.BusyPhase, meas);
+            MediaLayout.Status(ops, p, m.MessageIcon, m.Message, m.MessageSub, m.BusyPhase, meas);
         }
 
         static DrawOp Rect(int x, int y, int w, int h, uint c)

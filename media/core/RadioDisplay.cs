@@ -85,6 +85,7 @@ namespace Media.Core
     public sealed class RadioModel
     {
         public RadioScreen Kind;
+        public bool Night = true;
         public string BandLabel = "", BandIcon = "";       // "FM" / src_fm
         public string Name = "";                           // PS, or "no station information" / "tuning…"
         public bool NameIsFallback;
@@ -111,6 +112,7 @@ namespace Media.Core
         {
             RadioModel m = new RadioModel();
             Lang L = ctx.Language;
+            m.Night = ctx.Night;
             m.Clock = ctx.Clock ?? "";
             m.ControlsEnabled = ctx.ControlsEnabled;
             if (r == null) { Msg(m, RadioScreen.Waiting, RadioStrings.Waiting, "", "st_radio", L); Busy(m, ctx); return m; }
@@ -170,7 +172,7 @@ namespace Media.Core
 
         public static string Key(RadioModel m)
         {
-            return m.Kind + "|" + m.BandLabel + "|" + m.Name + "|" + m.FreqValue + "|" + m.Text + "|" + m.PtyLabel + "|" + m.SignalBars
+            return m.Kind + "|" + m.Night + "|" + m.BandLabel + "|" + m.Name + "|" + m.FreqValue + "|" + m.Text + "|" + m.PtyLabel + "|" + m.SignalBars
                 + "|" + m.NameIsFallback + "|" + string.Join(",", m.PresetLabels) + "|" + string.Join(",", m.PresetFreqs) + "|" + m.PresetSelected + "|" + m.PresetsNote + "|" + m.Message
                 + "|" + m.Clock + "|" + m.Variant + "|" + m.ControlsEnabled + "|" + m.BusyPhase;
         }

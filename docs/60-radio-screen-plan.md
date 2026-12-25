@@ -11,7 +11,7 @@ Same design system (background variants, tiles, ambient accent, chip, control ba
 |---|---|---|
 | Display model: reading → model, IT/EN, RDS PTY names (31 codes, both languages) | `media/core/RadioDisplay.cs` | tests in `media/tests/RadioTests.cs` |
 | Station tracker (no stale RDS after a station change) | `media/core/StationTracker.cs` | tests |
-| Layout 400×240 | `media/core/RadioLayout.cs` | 12 mock-up screens (`media/mockup/out/screens/radio_*`, sheet `sheet_radio.png`), 0 overflows |
+| Layout 400×240 | `media/core/RadioLayout.cs` | 24 mock-up screens, night and day (`media/mockup/out/screens/radio_*`, on the `sheet_*` review sheets), 0 overflows |
 | Images | `media/mockup/design.py`: station tiles in 9 tints, radio chip icon, seek buttons, message icon | composited like the Media images (placement test) |
 | Reader | `src/MediaApp/pending/RadioReader.cs` | **PENDING: not in the app build.** Compiles against the unit's `Continental.Broadcast`; its IL calls only the planned reads; rehearsed against the fake tuner (AM 576 like the unit, FM in three units, tuning, inactive) |
 

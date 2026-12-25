@@ -87,7 +87,7 @@ class Build(unittest.TestCase):
         self.assertGreater(seen, 20)
 
     def test_status_icons_sit_on_their_tone_background(self):
-        """Each status icon is cut from bg_msg_TONE_n: drawn on any other background its square would show."""
+        """Each status icon is cut from bg_msg_TONE_n: drawn on any other background (or theme) its square would show."""
         tones = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["status_tones"]
         out = self.tmp / "media-out3"
         subprocess.run([str(ROOT / "media" / "build.sh"), str(out)], check=True, capture_output=True)
@@ -98,23 +98,48 @@ class Build(unittest.TestCase):
             srcs = [op["src"] for op in json.loads((draw / f"{name}.json").read_text())["ops"] if op["k"] == "image"]
             for src in srcs:
                 if src in tones:
-                    self.assertEqual(srcs[0], f"bg_msg_{tones[src]}_n", f"{name}: {src}")
+                    self.assertEqual(srcs[0], f"bg_msg_{tones[src]}_{src[-1]}", f"{name}: {src}")
                     seen += 1
         self.assertGreater(seen, 8)
 
     def test_accents_match_the_design(self):
-        """The runtime accent (progress, meter) must be the colour the images were drawn with."""
-        accents = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["accents"]
+        """The runtime accent (progress, meter) must be the colour the images were drawn with, in both themes."""
+        themes = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["themes"]
         src = (ROOT / "media" / "core" / "MediaLayout.cs").read_text()
-        block = re.search(r"Accents = \{([^}]*)\}", src).group(1)
-        cs = ["#" + h[4:].lower() for h in re.findall(r"0x[0-9A-Fa-f]{8}", block)]
-        self.assertEqual(cs, accents)
+        for sfx in ("n", "d"):
+            block = re.search(r'p\.Suffix = "_%s";.*?Accents = new uint\[\] \{([^}]*)\}' % sfx, src, re.S).group(1)
+            cs = ["#" + h[4:].lower() for h in re.findall(r"0x[0-9A-Fa-f]{8}", block)]
+            self.assertEqual(cs, themes[sfx]["accents"], sfx)
+
+    def test_day_theme_is_readable(self):
+        """WCAG AA (4.5:1) in sunlight: accents as text on the background, white text and artwork on tiles and buttons."""
+        def lum(h):
+            ch = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in ch]
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+        def contrast(a, b):
+            hi, lo = sorted((lum(a), lum(b)), reverse=True)
+            return (hi + 0.05) / (lo + 0.05)
+
+        day = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["themes"]["d"]
+        for accent in day["accents"]:
+            for bg in day["bg"]:
+                self.assertGreaterEqual(contrast(accent, bg), 4.5, f"{accent} on {bg}")
+        for top, _ in day["tiles"]:
+            self.assertGreaterEqual(contrast("#ffffff", top), 4.5, f"white on tile {top}")
+
+    def test_both_themes_have_the_same_images(self):
+        shipped = {p.stem for p in (self.prog / "ICONS").glob("*.png")}
+        night = {s[:-2] for s in shipped if s.endswith("_n")}
+        self.assertEqual(night, {s[:-2] for s in shipped if s.endswith("_d")})
+        self.assertGreater(len(night), 100)
 
     def test_design_images_are_opaque_before_flattening(self):
         """Flattening would hide transparency behind a guessed colour; the rendered design must not need it."""
         sys.path.insert(0, str(ROOT / "tools"))
         import png_flatten
-        for p in sorted(build_media_app.ICON_SRC.glob("*_n.png")):
+        for p in sorted(build_media_app.ICON_SRC.glob("*_[nd].png")):
             data = p.read_bytes()
             if data[25] == 2:
                 continue   # RGB: opaque by format

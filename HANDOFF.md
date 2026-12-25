@@ -34,8 +34,8 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    listen:USB_MTP_IPOD:20 --music`, then this R1b run, then an event-driven `meta`. Each run needs its own go and passes
    the fake-SDK rehearsal already (`tools/tests/test_svc_probe.py`).
 3. **The Media screen is now a standalone app, not a LIVE plugin (owner, 2026-12-25): [docs/59](docs/59-media-app-plan.md).**
-   Built off-car: `media/core` (design v2, IT/EN, TrackTracker so a BT skip never keeps the old title; mock-ups in
-   `media/mockup/out/`, sheet `sheet_media_it.png`), `src/MediaApp` (`VP2Media.exe`, proven reads only), tests green. Device order: **A1** read-only `.reg` dump → **A2** `vp2shot.py media 45` (unregistered
+   Built off-car: `media/core` (design v5 with night and day themes, IT/EN, TrackTracker so a BT skip never keeps the old title; mock-ups in
+   `media/mockup/out/`, sheets `sheet_it_day.png` / `sheet_it_night.png`), `src/MediaApp` (`VP2Media.exe`, proven reads only), tests green. Device order: **A1** read-only `.reg` dump → **A2** `vp2shot.py media 45` (unregistered
    stick run with screenshots) → **A3** registration (needs hard rule 5 lifted in writing for the exact folder/keys) → A4.
    Design v4 (ambient colour per album; `MediaLayout.Ambient`/`Flat` fallbacks). **Radio screen** in the same app:
    [docs/60](docs/60-radio-screen-plan.md), built off-car; its reader is pending until `svc radio`/`lists` run on the unit.

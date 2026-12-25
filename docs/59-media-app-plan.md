@@ -10,8 +10,8 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night theme | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 27 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Design v2 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_media_it.png`) | 83 opaque images (964 KB), 36 screens, 0 text overflows against the real glyphs |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 47 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Design v5 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 224 opaque images in two themes (2.8 MB), 104 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
 | Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |
@@ -87,6 +87,16 @@ chip on these screens: the icon says it. Waiting and loading screens show three 
 playing meter). Hints are never cut (test); the no-service hint is now "Premi MEDIA per la schermata di serie". Shared
 with the Radio screen (`MediaLayout.Status`). 4 tone backgrounds replace `bg_msg_n`: 112 images in total.
 
+**Day theme (0.4.0, design v5):** light background, dark text, and accents darkened until they reach 4.5:1 as text on it
+(tested); covers, station tiles and the play button stay saturated with white artwork, so an album keeps its colour family.
+Every image exists as `_n` and `_d`, runtime colours come from `Palette.Night` / `Palette.Day` (`MediaLayout.cs`), and a
+screen never mixes the two (test). The night images and draw lists are unchanged by this. The unit gives apps no
+day/night, brightness or light-sensor API (docs/34, docs/36) and the headlight state is vehicle data (rule 1), so
+`SunClock` **calculates sunrise and sunset** for central Italy from the unit's clock, summer time included; if the clock
+was never set (year before 2024) day is 7:00–19:00. Limits: a tunnel or garage by day stays light, and a wrong unit date
+gives the wrong season. After a theme change CAFE holds the drawn images of both themes until focus loss (docs/33), so
+A2/A4 memory readings should include one change.
+
 **APPS menu icons (0.3.0):** `VP2Media.png` (32×32) and `_SC`/`_SCD` (100×30) are drawn in `design.py` like the
 factory's `UConnectApp_SC.png`: white artwork on transparency (8-bit RGBA, tested; the menu button draws its own
 plate), a ring with a note and a red arc, and the word MEDIA; disabled in grey. Whether the menu keeps the alpha is
@@ -98,4 +108,4 @@ seen at A3.
 - One player per media type per process (the native SDK caches the first one; docs/57 R1b).
 - Exceptions never reach the GUI framework (guards on timers, events, paint, worker); 3 failed polls → "service not
   available", the MEDIA key always leads to the factory screen.
-- Night theme only for now; strings in English and Italian from the start; the screen language is Italian.
+- Theme by the calculated sun (§5); strings in English and Italian from the start; the screen language is Italian.

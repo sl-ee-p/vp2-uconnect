@@ -87,6 +87,7 @@ namespace Media.Core
         public Lang Language = Lang.It;
         public bool ControlsEnabled;          // only after R2 (owner go per command kind)
         public string Clock = "";             // "02:35", from the unit's clock; "" hides it
+        public bool Night = true;             // theme: SunClock.IsNight(unit clock)
         public long NowMs = -1;               // drives the playing indicator; -1: no animation
     }
 
@@ -127,6 +128,7 @@ namespace Media.Core
         public static MediaModel Build(MediaReading r, MediaContext ctx)
         {
             MediaModel m = BuildCore(r, ctx.Language, ctx.ControlsEnabled);
+            m.Night = ctx.Night;
             m.Clock = ctx.Clock ?? "";
             if (m.Kind == MediaScreen.Track && m.Playing && ctx.NowMs >= 0) m.EqPhase = (int)(ctx.NowMs / EqStepMs % 4);
             if ((m.Kind == MediaScreen.Waiting || m.Kind == MediaScreen.Loading) && ctx.NowMs >= 0) m.BusyPhase = (int)(ctx.NowMs / EqStepMs % 3);

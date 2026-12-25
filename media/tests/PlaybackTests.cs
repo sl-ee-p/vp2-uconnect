@@ -77,7 +77,7 @@ namespace NavLink.Tests
                 {
                     if (o.Kind == DrawKind.Image) Assert.False(o.Image.IndexOf("_v") >= 0, "neutral image: " + o.Image);
                     if (o.Kind == DrawKind.Rect && o.H == MediaLayout.ProgH && o.X == MediaLayout.ColX && o.W < MediaLayout.ColW)
-                        Assert.Equal(MediaColors.Accents[0], o.Color, "neutral accent on the progress fill");
+                        Assert.Equal(Palette.Night.Accents[0], o.Color, "neutral accent on the progress fill");
                 }
             }
             finally { MediaLayout.Ambient = true; }

@@ -10,5 +10,5 @@ export NODE_PATH CHROME_PATH
 rm -rf out/icons_svg out/draw mockup/out
 python3 mockup/design.py out/icons_svg
 mono out/Media.Harness.exe out/draw
-node ../navlink/mockup/render.js out/icons_svg out/draw mockup/out
+SHEET_SCALE=1 node ../navlink/mockup/render.js out/icons_svg out/draw mockup/out "VP2Media mock-ups"
 cp out/icons_svg/design_manifest.json mockup/out/design_manifest.json

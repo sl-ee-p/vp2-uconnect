@@ -18,41 +18,43 @@ namespace Media.Harness
             string outDir = args[0];
             Directory.CreateDirectory(outDir);
             ApproxMeasurer meas = new ApproxMeasurer();
-            StringBuilder index = new StringBuilder("[");
-            int n = 0;
-            Dictionary<string, int> used = new Dictionary<string, int>();
+            // Names end in _LANG_THEME: render.js puts them on that review sheet.
             foreach (Lang L in new Lang[] { Lang.It, Lang.En })
-                foreach (MediaReading r in MediaTests.Readings())
-                    foreach (bool ctl in new bool[] { false, true })
-                    {
-                        MediaModel m = MediaDisplay.Build(r, MediaTests.Context(L, ctl));
-                        if (ctl && !m.ControlsShown) continue;
-                        string name = m.Kind.ToString().ToLowerInvariant() + "_" + L.ToString().ToLowerInvariant() + (ctl ? "_ctl" : "");
-                        int k;
-                        used.TryGetValue(name, out k);
-                        used[name] = k + 1;
-                        if (k > 0) name += "_" + (k + 1).ToString();
-                        File.WriteAllText(Path.Combine(outDir, name + ".json"), Json(name, m.Kind.ToString(), MediaLayout.Render(m, meas)));
-                        index.Append(n++ == 0 ? "" : ",").Append('"').Append(name).Append('"');
-                    }
-            // Radio screens (docs/60)
-            foreach (Lang L in new Lang[] { Lang.It, Lang.En })
-                foreach (RadioReading r in RadioTests.Readings())
+                foreach (bool night in new bool[] { true, false })
                 {
-                    MediaContext c = RadioTests.Ctx(L);
-                    RadioModel m = RadioDisplay.Build(r, c);
-                    string name = "radio_" + m.Kind.ToString().ToLowerInvariant() + "_" + L.ToString().ToLowerInvariant();
-                    int k;
-                    used.TryGetValue(name, out k);
-                    used[name] = k + 1;
-                    if (k > 0) name += "_" + (k + 1).ToString();
-                    File.WriteAllText(Path.Combine(outDir, name + ".json"), Json(name, m.Kind.ToString(), RadioLayout.Render(m, meas)));
-                    index.Append(n++ == 0 ? "" : ",").Append('"').Append(name).Append('"');
+                    foreach (MediaReading r in MediaTests.Readings())
+                        foreach (bool ctl in new bool[] { false, true })
+                        {
+                            MediaContext c = MediaTests.Context(L, ctl);
+                            c.Night = night;
+                            MediaModel m = MediaDisplay.Build(r, c);
+                            if (ctl && !m.ControlsShown) continue;
+                            Write(outDir, m.Kind.ToString().ToLowerInvariant() + (ctl ? "_ctl" : ""), L, night, m.Kind.ToString(), MediaLayout.Render(m, meas));
+                        }
+                    // Radio screens (docs/60)
+                    foreach (RadioReading r in RadioTests.Readings())
+                    {
+                        MediaContext c = RadioTests.Ctx(L);
+                        c.Night = night;
+                        RadioModel m = RadioDisplay.Build(r, c);
+                        Write(outDir, "radio_" + m.Kind.ToString().ToLowerInvariant(), L, night, m.Kind.ToString(), RadioLayout.Render(m, meas));
+                    }
                 }
-            index.Append(']');
-            File.WriteAllText(Path.Combine(outDir, "index.json"), index.ToString());
-            Console.WriteLine("wrote " + n + " draw lists to " + outDir);
+            File.WriteAllText(Path.Combine(outDir, "index.json"), "[\"" + string.Join("\",\"", names.ToArray()) + "\"]");
+            Console.WriteLine("wrote " + names.Count + " draw lists to " + outDir);
             return 0;
+        }
+
+        static readonly List<string> names = new List<string>();
+
+        /// <summary>One draw list; a repeated screen gets a number: track_2_it_night.</summary>
+        static void Write(string outDir, string stem, Lang L, bool night, string screen, List<DrawOp> ops)
+        {
+            string suffix = "_" + L.ToString().ToLowerInvariant() + (night ? "_night" : "_day");
+            string name = stem + suffix;
+            for (int k = 2; names.Contains(name); k++) name = stem + "_" + k + suffix;
+            names.Add(name);
+            File.WriteAllText(Path.Combine(outDir, name + ".json"), Json(name, screen, ops));
         }
 
         static string Json(string name, string screen, List<DrawOp> ops)
