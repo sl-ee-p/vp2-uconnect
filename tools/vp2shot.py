@@ -12,10 +12,10 @@
                                                     phone over PCF (needs guarded answering with answerNav=on)
   vp2shot.py svc STEP... [--wait S] [--music]       src/SvcProbe/Svc.exe: READ-ONLY factory radio/media/audio reads
                                                     (audio | radio | lists | media:TYPE | meta:TYPE |
-                                                    listen:audio|TYPE:S | wait:MS), docs/57 R1-R1c; --music adds
+                                                    listen:audio|TYPE:S | evmeta:TYPE:S | wait:MS), docs/57 R1-R1c; --music adds
                                                     test MP3s; rehearse new calls first (test_svc_probe.py)
   vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
-  vp2shot.py media SECONDS [--wait S] [--steps ...] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
+  vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
@@ -198,7 +198,7 @@ def svc(steps, wait, music=False):
     return out
 
 
-def media_probe(seconds, wait, steps):
+def media_probe(seconds, wait, steps, music=False):
     """docs/59 A2: VP2Media.exe from the stick, unregistered, for SECONDS; it starts Drive.exe for screenshots."""
     import build_media_app
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
@@ -210,6 +210,9 @@ def media_probe(seconds, wait, steps):
     app = build_media_app.build(RESEARCH / "apps" / f"stick-{stamp}")
     shutil.copy(app / "VP2Media.exe", t / "AutoLaunch" / "VP2Media.exe")
     shutil.copytree(app / "ICONS", t / "AutoLaunch" / "ICONS")
+    if music:
+        import make_test_music
+        make_test_music.make(t / "MUSIC")
     (t / "AutoLaunch" / "S" / "STEPS.TXT").write_text("\r\n".join(steps) + "\r\n")
     stick("cycle", str(t))
     time.sleep(wait)
@@ -303,6 +306,7 @@ def main():
     p.add_argument("seconds", type=int)
     p.add_argument("--wait", type=int, default=150)
     p.add_argument("--steps", nargs="+", default=["wait:8000", "shot", "wait:6000", "shot"])
+    p.add_argument("--music", action="store_true", help="add the test tracks, so the track screen has something to show")
     p = sp.add_parser("drive")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=60)
@@ -310,7 +314,7 @@ def main():
     if a.cmd == "regs":
         regs(a.wait)
     elif a.cmd == "media":
-        media_probe(a.seconds, a.wait, a.steps)
+        media_probe(a.seconds, a.wait, a.steps, a.music)
     elif a.cmd == "svc":
         svc(a.steps, a.wait, a.music)
     elif a.cmd == "nav":

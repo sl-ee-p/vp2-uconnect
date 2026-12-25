@@ -22,6 +22,8 @@ waiting. Controls are drawn **dimmed** until play/pause/next are proven (R2). Me
 
 ## 2. Device steps (each needs its own owner go; docs/01 rules 4, 5, 9; crash lock must be clear)
 
+Commands, pass and abort criteria, and the draft rule 5 lift for A3: [docs/61](61-car-session-checklist.md).
+
 | Step | What | New on the unit | Pass | Rollback |
 |---|---|---|---|---|
 | **A1** read-only | Stick script dumps `\Applications\AppsRegSave_1.reg`, `_2.reg`, `AppsLUM.reg`, `AppMgrSettings.reg` and lists `\Applications\` | nothing written | files read back; free `AppSCPosition` (2..5), used `AppID`s and the exact value names under `HKLM\Applications\<App>` known | none needed |

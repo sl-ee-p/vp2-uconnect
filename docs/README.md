@@ -96,6 +96,7 @@ Start with **01** for operational status and hard rules, **02** for the proven p
 | [58-incident-2026-12-25-media-probe-reset.md](58-incident-2026-12-25-media-probe-reset.md) | **Incident 2026-12-25:** our media probe crashed, the unit reset and switched off; timeline, root cause, crash lock and fake-SDK rehearsal added so it cannot recur |
 | [59-media-app-plan.md](59-media-app-plan.md) | **VP2Media:** our own full-screen Media app in the factory APPS menu (owner decision 2026-12-25): what is built off-car, device steps A1–A5 |
 | [60-radio-screen-plan.md](60-radio-screen-plan.md) | **Radio screen** in the same app: model, StationTracker (no stale RDS), layout and mock-ups built off-car; reader pending until the radio reads are proven |
+| [61-car-session-checklist.md](61-car-session-checklist.md) | **Checklist for the next car sessions:** A1, R1c runs 1–4, A2: exact commands, pass criteria, how to abort, checks afterwards; **draft** of the rule 5 lift for A3 (not approved) |
 
 ## Historical Evidence
 

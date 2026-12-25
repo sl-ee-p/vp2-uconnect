@@ -21,7 +21,7 @@ priority; radio and other screens wait until the owner says otherwise.** Recomme
 the process's first `createInstance` asks for it. Then our probe called `GetCurrentPlaylist` before the list was ready
 (its bug): the probe died, the unit **reset ~2 min later and switched itself off** (key out). Fixed in `Svc.cs`, not run.
 
-**Next action:**
+**Next action** (checklist with exact commands, pass/abort criteria and the draft rule 5 lift: **[docs/61](docs/61-car-session-checklist.md)**):
 1. **The owner switches the radio on in the car** (the unit is off since 2026-12-25 01:54 CET; nothing remote can wake it).
    Then: `adb shell dumpsys battery` → `USB powered: true`; `python3 tools/vp2stick.py unlock` (5 min power watch; the
    crash lock blocks every stick until then); `drive wait:6000 shot`; if the cold-boot disclaimer is up,

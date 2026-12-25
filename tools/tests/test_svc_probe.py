@@ -154,6 +154,45 @@ class SvcAgainstFakes(unittest.TestCase):
         self.assertIn('"NO_ERROR handle=64201"', log)
         self.assertIn('TitleName="Prova Quattro"', log)
 
+    def test_evmeta_reads_only_after_the_messages(self):
+        """docs/57 run 4: playlist and cover are read once each, after their own message, and the client is unregistered."""
+        r, log, calls, out = self.run_svc("evmeta:USB_MTP_IPOD:5")
+        self.assertEqual(r.returncode, 0, log)
+        self.assertIn('TitleName="Prova Due è"', log)
+        self.assertEqual((out / "ART_USB_MTP_IPOD.BIN").stat().st_size, 3091)
+        self.assertLess(log.index("msg WM_MEDIA_BROWSE_CURRENT_PLAYLIST"), log.index("> GetCurrentPlaylistInfo"))
+        self.assertLess(log.index("msg WM_MEDIA_CTRL_ALBUM_ART"), log.index("> GetAlbumArtData"))
+        for once in ("BrowseCurrentPlaylist", "GetCurrentPlaylistInfo", "GetCurrentPlaylist", "GetAlbumArt", "GetAlbumArtData"):
+            self.assertEqual(calls.count("Media." + once), 1, once)
+        self.assertEqual(calls[-1], "Media.UnregisterMediaPlayerClient")
+        self.assertEqual(vp2lock.problems(out), [])
+
+    def test_evmeta_without_messages_reads_nothing(self):
+        r, log, calls, out = self.run_svc("evmeta:USB_MTP_IPOD:1", FAKE_NEVER_FILL="1", FAKE_ART_MS="5000")
+        self.assertIn("no ready message: GetCurrentPlaylist skipped", log)
+        self.assertIn("no art message: GetAlbumArtData skipped", log)
+        self.assertNotIn("Media.GetCurrentPlaylist", calls)
+        self.assertNotIn("Media.GetAlbumArtData", calls)
+        self.assertEqual(calls[-1], "Media.UnregisterMediaPlayerClient")
+        self.assertIn("end fails=2", log)
+        self.assertEqual(vp2lock.problems(out), [], "a clean end must not lock")
+
+    def test_one_half_of_meta_makes_only_its_own_calls(self):
+        for step in ("meta:USB_MTP_IPOD", "evmeta:USB_MTP_IPOD:5"):
+            r, log, calls, out = self.run_svc(step + ":list")
+            self.assertIn('TitleName="Prova Uno"', log)
+            self.assertFalse([c for c in calls if "AlbumArt" in c], step)
+            r, log, calls, out = self.run_svc(step + ":art")
+            self.assertTrue((out / "ART_USB_MTP_IPOD.BIN").exists(), log)
+            self.assertFalse([c for c in calls if "Playlist" in c or "Brows" in c], step)
+
+    def test_a_booting_unit_is_left_alone_and_locks(self):
+        """A reset re-runs the attached stick at boot: no factory call before 3 minutes of uptime."""
+        r, log, calls, out = self.run_svc("meta:USB_MTP_IPOD", FAKE_UPTIME_MS="20000")
+        self.assertEqual(calls, [])
+        self.assertIn("ABORT: uptime 20 s", log)
+        self.assertTrue(vp2lock.problems(out))
+
     def test_every_call_is_announced_before_it_runs(self):
         r, log, calls, out = self.run_svc("audio", "media:USB_MTP_IPOD")
         names = re.findall(r" > (.+)$", log, re.M)

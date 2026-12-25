@@ -14,14 +14,20 @@
 //                  GetAlbumArtData polled once a second, up to 8 times, into a 1 MB buffer pre-filled with 0xA5; the
 //                  written length is logged and the bytes are saved to OUT_DIR\ART_<TYPE>.BIN). The buffer size of GetAlbumArtData is undocumented: only run it
 //                  with covers far below 1 MB (our test files: ~20 KB).
+//                  meta:TYPE:list / meta:TYPE:art: only the playlist / only the cover (docs/01 rule 9: one new call per run).
 //   listen:WHAT:S  R1c (docs/57): a hidden window of our own registers ONE client, WHAT = audio (IAudio.RegisterAudioClient)
 //                  or a MediaType (IMediaPlayer.RegisterMediaPlayerClient on a player created WITH browsing), logs every
 //                  WM_AUDIO_* / WM_MEDIA_* / WM_BC_* message for S seconds (at most 60), then unregisters (in finally)
 //                  and destroys the window. One registration per step; run one listen step per run (docs/01 rule 9).
+//   evmeta:TYPE:S[:list|:art]  R1c run 4 (docs/57, docs/61): meta driven by messages instead of polling. Registers like listen:, asks for
+//                  the playlist, and reads it only after WM_MEDIA_BROWSE_CURRENT_PLAYLIST has arrived AND
+//                  GetCurrentPlaylistInfo reports TotalNumberOfResults > 0; then one GetAlbumArt request and one
+//                  GetAlbumArtData after WM_MEDIA_CTRL_ALBUM_ART. Whatever does not arrive within S seconds (at most 30
+//                  each) is skipped, never read. To be reviewed against what run 2 shows before it goes to the car.
 //   wait:MS
 // Only Get*/Current* members and the read-only browse requests above are called: no Seek, SetPreset, SetFrequency,
 // SetWaveband, SetDeckStatus, SetTrackPosition, SetVolume, SetMute, SetEntertainmentSource, PlaySelectedBrowsedItem;
-// client registration only in listen:, always undone before the step ends. Built with -define:FAKE_WIN for the Mono
+// client registration only in listen: and evmeta:, always undone before the step ends. Built with -define:FAKE_WIN for the Mono
 // rehearsal (src/SvcProbe/fake/FakeWin.cs replaces coredll's window functions). Every call is timed and logged with
 // all struct fields to OUT_DIR\SVC_LOG.TXT. Arms src/Common/Watchdog.cs (120 s). The native clients these classes create
 // live in this process and end when it exits.
@@ -41,6 +47,17 @@ namespace Vp2Svc
     {
         static string logPath;
         static int fails;
+        const uint MinUptimeMs = 180000;
+
+#if FAKE_WIN
+        static uint Uptime()
+        {
+            string v = Environment.GetEnvironmentVariable("FAKE_UPTIME_MS");
+            return v == null || v.Length == 0 ? 3600000 : uint.Parse(v);
+        }
+#else
+        static uint Uptime() { return unchecked((uint)Environment.TickCount); }
+#endif
 
         static void Log(string s)
         {
@@ -109,6 +126,13 @@ namespace Vp2Svc
                 for (int i = 0; i < lines.Length; i++) steps[i + 1] = lines[i].Trim();
             }
             Log("start Svc (read-only) " + string.Join(" ", steps, 1, steps.Length - 1));
+            // A reset re-runs the attached stick at boot (docs/56 §6): never call the factory SDK on a booting unit.
+            uint up = Uptime();
+            if (up < MinUptimeMs)
+            {
+                Log("ABORT: uptime " + up / 1000 + " s < " + MinUptimeMs / 1000 + " s (boot re-run of the stick); nothing called");
+                return 3;
+            }
             Vp2Common.Watchdog.Arm(120, Log);
             for (int i = 1; i < steps.Length; i++)
             {
@@ -122,7 +146,16 @@ namespace Vp2Svc
                     else if (st == "lists") Lists();
                     else if (st.StartsWith("media:")) Media((MediaPlayerTypes.MediaType)Enum.Parse(typeof(MediaPlayerTypes.MediaType), st.Substring(6), false));
                     else if (st.StartsWith("listen:")) Listen(st.Substring(7));
-                    else if (st.StartsWith("meta:")) Meta(args[0], (MediaPlayerTypes.MediaType)Enum.Parse(typeof(MediaPlayerTypes.MediaType), st.Substring(5), false));
+                    else if (st.StartsWith("evmeta:"))
+                    {
+                        string part = Part(ref st);
+                        EventMeta(args[0], st.Substring(7), part);
+                    }
+                    else if (st.StartsWith("meta:"))
+                    {
+                        string part = Part(ref st);
+                        Meta(args[0], (MediaPlayerTypes.MediaType)Enum.Parse(typeof(MediaPlayerTypes.MediaType), st.Substring(5), false), part);
+                    }
                     else if (st.StartsWith("wait:")) System.Threading.Thread.Sleep(int.Parse(st.Substring(5)));
                     else { Log("unknown step"); fails++; }
                 }
@@ -130,6 +163,14 @@ namespace Vp2Svc
             }
             Log("end fails=" + fails);
             return fails == 0 ? 0 : 1;
+        }
+
+        /** ":list" or ":art" at the end of a meta step: only that half, so one run makes one new call (docs/01 rule 9). */
+        static string Part(ref string step)
+        {
+            foreach (string p in new string[] { "list", "art" })
+                if (step.EndsWith(":" + p)) { step = step.Substring(0, step.Length - p.Length - 1); return p; }
+            return "";
         }
 
         static void Audio()
@@ -201,11 +242,11 @@ namespace Vp2Svc
         }
         const int ArtBuffer = 1 << 20;
 
-        static void Meta(string outDir, MediaPlayerTypes.MediaType type)
+        static void Meta(string outDir, MediaPlayerTypes.MediaType type, string part)
         {
             IMediaPlayer p = (IMediaPlayer)Try("MediaPlayer.createInstance(" + type + ", browsing=true)", delegate { return MediaPlayer.createInstance(type, true); });
             if (p == null) return;
-            IMediaPlayerContentBrowser br = (IMediaPlayerContentBrowser)Try("GetBrowsingControl", delegate { return p.GetBrowsingControl(); });
+            IMediaPlayerContentBrowser br = part == "art" ? null : (IMediaPlayerContentBrowser)Try("GetBrowsingControl", delegate { return p.GetBrowsingControl(); });
             Try("GetTrackInformation", delegate { MediaPlayerTypes.TrackInformation v = new MediaPlayerTypes.TrackInformation(); p.GetTrackInformation(out v); return v; });
             if (br != null)
             {
@@ -237,6 +278,7 @@ namespace Vp2Svc
                     }
                 }
             }
+            if (part == "list") return;
             // One GetAlbumArt request only: each call returns a new, increasing value (1, 2, 3 ... on 2026-12-25), so it
             // starts a new request instead of polling. Then GetAlbumArtData is polled once a second.
             ushort h = 0;
@@ -244,12 +286,18 @@ namespace Vp2Svc
             Log("  handle=" + h);
             if (r0 == null || (MediaPlayerTypes.AlbumArtReturn)r0 == MediaPlayerTypes.AlbumArtReturn.NO_DATA
                 || (MediaPlayerTypes.AlbumArtReturn)r0 == MediaPlayerTypes.AlbumArtReturn.ERROR) return;
+            ReadArt(outDir, type, p, 8);
+        }
+
+        /** GetAlbumArtData, at most `tries` times once a second while it says DATA_PENDING; the bytes go to OUT_DIR. */
+        static void ReadArt(string outDir, MediaPlayerTypes.MediaType type, IMediaPlayer p, int tries)
+        {
             IntPtr buf = System.Runtime.InteropServices.Marshal.AllocHGlobal(ArtBuffer);
             try
             {
                 byte[] fill = new byte[ArtBuffer];
                 int a0 = Environment.TickCount;
-                for (int k = 0; k < 8; k++)
+                for (int k = 0; k < tries; k++)
                 {
                     for (int i = 0; i < fill.Length; i++) fill[i] = 0xA5;
                     System.Runtime.InteropServices.Marshal.Copy(fill, 0, buf, ArtBuffer);
@@ -300,10 +348,12 @@ namespace Vp2Svc
         }
 
         static int heard;
+        static readonly Dictionary<int, int> arrived = new Dictionary<int, int>();   // message -> how often, since Forget
 
         static void Heard(int m, IntPtr w, IntPtr l, string via)
         {
             heard++;
+            lock (arrived) { int n; arrived.TryGetValue(m, out n); arrived[m] = n + 1; }
             Log("msg " + WmName(m) + " w=0x" + w.ToInt32().ToString("x") + " l=0x" + l.ToInt32().ToString("x") + " (" + via + ")");
         }
 
@@ -345,6 +395,77 @@ namespace Vp2Svc
                 if (registered && p != null) Try("UnregisterMediaPlayerClient", delegate { return p.UnregisterMediaPlayerClient(h); });
                 Win.Destroy(h);
             }
+        }
+
+        /** Pump until message m has arrived (since the last Forget) or ms have passed. */
+        static bool WaitFor(IntPtr h, int m, int ms)
+        {
+            int t0 = Environment.TickCount;
+            while (true)
+            {
+                lock (arrived) if (arrived.ContainsKey(m)) { Log(WmName(m) + " after " + (Environment.TickCount - t0) + " ms"); return true; }
+                if (Environment.TickCount - t0 >= ms) { Log(WmName(m) + " did not arrive in " + ms + " ms"); return false; }
+                Win.Pump(h, 100);
+            }
+        }
+
+        static void Forget(int m) { lock (arrived) arrived.Remove(m); }
+
+        const int WM_PLAYLIST = 0x812, WM_ART = 0x80E;
+
+        static void EventMeta(string outDir, string arg, string part)
+        {
+            int c = arg.LastIndexOf(':');
+            MediaPlayerTypes.MediaType type = (MediaPlayerTypes.MediaType)Enum.Parse(typeof(MediaPlayerTypes.MediaType), arg.Substring(0, c), false);
+            int ms = Math.Min(30, int.Parse(arg.Substring(c + 1))) * 1000;
+            IntPtr h = Win.Create();
+            if (h == IntPtr.Zero) { Log("no window"); fails++; return; }
+            IMediaPlayer p = null;
+            bool registered = false;
+            try
+            {
+                p = (IMediaPlayer)Try("MediaPlayer.createInstance(" + type + ", browsing=true)", delegate { return MediaPlayer.createInstance(type, true); });
+                if (p == null) return;
+                registered = Equals(Try("RegisterMediaPlayerClient", delegate { return p.RegisterMediaPlayerClient(h); }), true);
+                if (!registered) { fails++; return; }
+                IMediaPlayerContentBrowser br = part == "art" ? null : (IMediaPlayerContentBrowser)Try("GetBrowsingControl", delegate { return p.GetBrowsingControl(); });
+                if (br != null) EventPlaylist(br, h, ms);
+                if (part != "list") EventArt(outDir, type, p, h, ms);
+            }
+            finally
+            {
+                if (registered) Try("UnregisterMediaPlayerClient", delegate { return p.UnregisterMediaPlayerClient(h); });
+                Win.Destroy(h);
+            }
+        }
+
+        static void EventPlaylist(IMediaPlayerContentBrowser br, IntPtr h, int ms)
+        {
+            MediaPlayerTypes.BrowseTypeValues want = new MediaPlayerTypes.BrowseTypeValues();
+            want.Title = true; want.Artist = true; want.Album = true;
+            MediaPlayerTypes.RequestElements req = new MediaPlayerTypes.RequestElements();
+            req.Start = 0; req.NumberOfResults = 20;
+            Forget(WM_PLAYLIST);
+            object e = Try("BrowseCurrentPlaylist", delegate { MediaPlayerTypes.MediaBrowsingError r = br.BrowseCurrentPlaylist(ref req, want); return r + " handle=" + req.Handle; });
+            if (e == null || !((string)e).StartsWith("NO_ERROR")) { fails++; return; }
+            if (!WaitFor(h, WM_PLAYLIST, ms)) { Log("no ready message: GetCurrentPlaylist skipped"); fails++; return; }
+            MediaPlayerTypes.RequestInfo info = new MediaPlayerTypes.RequestInfo();
+            Try("GetCurrentPlaylistInfo", delegate { return br.GetCurrentPlaylistInfo(req.Handle, out info) + " " + Show(info); });
+            if (info.TotalNumberOfResults == 0) { Log("ready message but an empty list: GetCurrentPlaylist skipped"); fails++; return; }
+            req.NumberOfResults = (ushort)Math.Min(20, (int)info.TotalNumberOfResults);
+            Try("GetCurrentPlaylist", delegate { MediaPlayerTypes.MetaDataItem[] v; MediaPlayerTypes.MediaBrowsingError r = br.GetCurrentPlaylist(ref req, out v); return r + " " + Show(v); });
+        }
+
+        static void EventArt(string outDir, MediaPlayerTypes.MediaType type, IMediaPlayer p, IntPtr wnd, int ms)
+        {
+            ushort h = 0;
+            Forget(WM_ART);
+            object r0 = Try("GetAlbumArt", delegate { MediaPlayerTypes.AlbumArtReturn v = p.GetAlbumArt(ref h); return v; });
+            Log("  handle=" + h);
+            if (r0 == null || (MediaPlayerTypes.AlbumArtReturn)r0 == MediaPlayerTypes.AlbumArtReturn.NO_DATA
+                || (MediaPlayerTypes.AlbumArtReturn)r0 == MediaPlayerTypes.AlbumArtReturn.ERROR) return;
+            if (!WaitFor(wnd, WM_ART, ms)) { Log("no art message: GetAlbumArtData skipped"); fails++; return; }
+            ReadArt(outDir, type, p, 1);
         }
 
 #if FAKE_WIN

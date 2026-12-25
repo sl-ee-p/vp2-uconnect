@@ -49,6 +49,8 @@ the tuner stops), shows dots instead of flashing "Nessun nome stazione" for the 
 
 ## 4. Device steps (owner go each; crash lock clear; one new call per run, docs/01 rule 9)
 
+0. Split `svc radio` / `svc lists` into single-call steps first: as written they make eight and five new calls in one run
+   (rule 9; docs/61 §2).
 1. With the radio on: `vp2shot.py svc audio radio` (station, signal, RT, preset sizes), compared with the factory Radio
    screen; then `svc lists` (presets). Rehearsed already against the fakes (`test_svc_probe.py`).
 2. Move `RadioReader.cs` into the app build, extend the IL allowlist with the proven calls, pass every

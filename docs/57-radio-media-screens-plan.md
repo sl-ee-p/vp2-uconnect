@@ -105,6 +105,9 @@ message logged by name with wParam/lParam and whether it was sent or posted, unr
 Rehearsed against the fakes (`test_svc_probe.py`: notifications logged, unregister always last, `meta` works after a
 media `listen` in the same process). What the unit actually sends, and when, is unknown until it runs.
 
+*(Exact commands, pass and abort criteria: [docs/61](61-car-session-checklist.md); there runs 3 and 4 are split so that each
+makes one new call.)*
+
 **Car order once the unit is back on and unlocked (owner go for each; one new call per run, docs/01 rule 9):**
 
 | Run | Steps | New on the unit | Pass |
@@ -112,7 +115,7 @@ media `listen` in the same process). What the unit actually sends, and when, is 
 | 1 | `svc listen:audio:20` | `RegisterAudioClient` + window | messages logged or none; `end` line; unit fine for 3 min |
 | 2 | `svc wait:20000 listen:USB_MTP_IPOD:20 --music` | `RegisterMediaPlayerClient` | `WM_MEDIA_CTRL_TIME_POSITION` while the MP3 plays |
 | 3 | `svc wait:25000 meta:USB_MTP_IPOD --music` | `GetCurrentPlaylist` (fixed) | 4 titles "Prova …", cover bytes |
-| 4 | event-driven `meta` (waits for 0x812 / 0x80E instead of polling) | — (code to write after run 2) | as run 3, no polling |
+| 4 | `svc wait:25000 evmeta:USB_MTP_IPOD:30 --music` (waits for 0x812 / 0x80E instead of polling; written and rehearsed 2026-12-25, to be reviewed after run 2) | — | as run 3, no polling |
 
 **App side of run 4 (2026-12-25, off-car only):** the event-driven path is written and rehearsed in the app behind
 `VP2_EVENTS` (docs/59 §7): late, doubled, reordered and lost messages. It stays out of the app until runs 1–4 pass.

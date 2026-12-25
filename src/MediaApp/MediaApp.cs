@@ -37,7 +37,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.8.1";
+        public const string Version = "0.8.2";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -53,6 +53,13 @@ namespace Vp2Media
             AppTrace.Open(Path.Combine(dir, probe ? "MEDIA_LOG.TXT" : "MediaTrace.txt"), !probe);
             AppTrace.Write("start " + AppName + " " + Version + (probe ? " probe" : " app") + " args=" + string.Join(" ", args));
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(OnUnhandled);
+            uint up = unchecked((uint)Environment.TickCount);
+            if (probe && up < 180000)
+            {
+                // A reset re-runs the attached stick at boot (docs/56 §6): never call the factory SDK on a booting unit.
+                AppTrace.Write("ABORT: uptime " + (up / 1000).ToString() + " s < 180 s (boot re-run of the stick); nothing called");
+                return 3;
+            }
             int rc = 0;
             IntPtr hwnd = IntPtr.Zero;
             try
