@@ -10,7 +10,7 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 77 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 84 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Design v6 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 226 opaque images in two themes, 152 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
@@ -150,6 +150,7 @@ its listed calls.
 | Switch | Adds | Unproven until |
 |---|---|---|
 | `VP2_EVENTS` | `Register*Client` / `Unregister*Client`, `BrowseCurrentPlaylist`, `GetCurrentPlaylistInfo`, `GetCurrentPlaylist`; browsing also on the Bluetooth player | docs/57 runs 1–4 |
+| `VP2_ART` | `GetAlbumArt`, `GetAlbumArtData` (§9) | docs/57 runs 3b, 4b |
 | `VP2_RADIO` | the tuner reads of `RadioReader.cs`; the app then shows the Radio screen by itself (docs/60 §5) | docs/60 §4 |
 
 **Events are hints.** A `WM_AUDIO_*` / `WM_MEDIA_*` message only means "read now"; its parameters are ignored, because what
@@ -199,3 +200,22 @@ is dropped on focus loss, as CAFE does (docs/33). Set the limit from the A2/A4 m
 **Watchdogs, reviewed:** AppManager's watchdog is fed by the GUI timer, so it covers a hung GUI, not a hung worker; the
 heartbeat covers that. The stick probe's own watchdog (`src/Common/Watchdog.cs`) **terminates the process, possibly inside
 a factory call**: after it has fired, treat the unit as after a crash (the tools set the lock, docs/58).
+
+## 9. Album covers (0.10.0, off-car only; the read is not in the shipped app)
+
+Cover bytes → `ArtFile` (JPEG or PNG header, 16–1200 px, at most 1 MB, else refused before decoding) → `ArtImages.Decode`
+(System.Drawing) → `ArtImage.Square` (middle square, averaged down to 140 px) → `ArtStore` → `ArtImage.Compose` (rounded
+corners filled from the background the cover sits on, every pixel opaque) → drawn at the cover's place.
+
+- **Whose cover?** Nothing in a picture says so, and the SDK may lag as with titles (§8). A cover is asked for only once the
+  track has played 4 s, or was 5 s in when first seen. So a new album shows the placeholder for about 4 s, once; skipping through songs
+  asks for nothing. Album **and** artist are the key ("Greatest Hits").
+- **Memory:** `ArtStore` keeps 25 covers (2 MB), the least recently used goes first; an album without a usable cover is
+  remembered and not asked for again. CAFE cannot drop single images (docs/33), so at most 25 covers are drawn between two
+  focus losses; after that the placeholder.
+- On a skip the cover goes together with the title, also within one album, and returns with the new title.
+- **Reading** (`pending/ArtReader.cs`, switch `VP2_ART`, needs `VP2_EVENTS`): one request at a time, `GetAlbumArtData` only after
+  message 0x80E, given up after 10 s. Open: the SDK never says how large the picture is, and cannot be told how large our
+  1 MB buffer is (run 3b, docs/61).
+- **Tests:** real JPEG and PNG files through the app's own code (`tools/tests/test_album_art.py`, Mono with libgdiplus), the
+  chain against the fakes (`rehearsal/ArtRehearsal.cs`). **Not verified:** the unit's own decoder, and how long it takes there.

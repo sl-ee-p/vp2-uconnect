@@ -41,7 +41,8 @@ def version():
 
 # Unproven factory calls (docs/01 rule 9): switch -> files of src/MediaApp/pending/ it adds, see src/MediaApp/Wiring.cs.
 # build(), the only way to an installable app or a stick, takes no switches: these are for the rehearsal and IL tests.
-PENDING = {"VP2_EVENTS": ["EventClient.cs", "MetadataReader.cs"], "VP2_RADIO": ["RadioReader.cs"]}
+PENDING = {"VP2_EVENTS": ["EventClient.cs", "MetadataReader.cs"], "VP2_ART": ["ArtReader.cs"],
+           "VP2_RADIO": ["RadioReader.cs"]}
 PENDING_REFS = {"VP2_RADIO": ["GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL"]}   # assemblies the shipped app does not need
 
 

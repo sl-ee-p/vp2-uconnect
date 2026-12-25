@@ -39,7 +39,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.9.0";
+        public const string Version = "0.10.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -205,7 +205,7 @@ namespace Vp2Media
             Size = new Size(MediaLayout.Width, MediaLayout.Height);
             Text = Program.AppName;
             BackColor = System.Drawing.Color.Black;
-            worker = new MediaWorker(window, new LogLine(AppTrace.Write));
+            worker = new MediaWorker(window, new LogLine(AppTrace.Write), new ArtImages());
             widget = new MediaWidget(worker, Path.Combine(dir, "ICONS"));
             Controls.Add(widget);
             HardKeyDown += Guard.Event<HardKeyEventArgs>("HardKeyDown", new EventHandler<HardKeyEventArgs>(OnHardKey));
@@ -359,11 +359,33 @@ namespace Vp2Media
             return f;
         }
 
+        /// <summary>An album cover with its corners on the background it is drawn on; the placeholder if anything is missing.</summary>
+        private Image Cover(int id, string background)
+        {
+            try
+            {
+                Pixels art = worker.Covers.Get(id);
+                Bitmap bg = Icon(background) as Bitmap;
+                if (art != null && bg != null)
+                    return ArtImages.ToBitmap(ArtImage.Compose(art, ArtImages.Read(bg, new Rectangle(MediaLayout.CoverX, MediaLayout.CoverY, art.W, art.H))));
+            }
+            catch (Exception ex) { AppTrace.Fail("cover", ex); }
+            return Icon(background.Replace("bg_track_v", "cover_v").Replace("bg_track_", "cover_none_"));
+        }
+
         /// <summary>Icons are loaded once and kept (the same Image object every frame: CAFE caches by image).</summary>
         private Image Icon(string stem)
         {
             Image img;
             if (images.TryGetValue(stem, out img)) return img;
+            int id;
+            string background;
+            if (MediaLayout.IsArt(stem, out id, out background))
+            {
+                img = Cover(id, background);
+                images[stem] = img;
+                return img;
+            }
             string p = Path.Combine(iconDir, stem + ".png");
             try { img = File.Exists(p) ? new Bitmap(p) : null; }
             catch (Exception ex) { img = null; AppTrace.Write("icon " + stem + ": " + ex.GetType().Name); }

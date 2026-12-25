@@ -19,7 +19,7 @@ namespace Rehearsal
             FakeClock.Manual = false;
             World.Tracks = 9; World.TrackNo = 1;
             log = new List<string>();
-            return new MediaWorker(FakeWin.Create(), new LogLine(delegate(string s) { lock (log) log.Add(s); }));
+            return new MediaWorker(FakeWin.Create(), new LogLine(delegate(string s) { lock (log) log.Add(s); }), new FakeDecoder());
         }
 
         static bool Within(int ms, Func<bool> done)

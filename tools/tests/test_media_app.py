@@ -294,7 +294,7 @@ public static class Driver
 {
     public static int Main(string[] a)
     {
-        Vp2Media.MediaSession s = new Vp2Media.MediaSession(new Vp2Media.Wiring(IntPtr.Zero, delegate(string l) { }), delegate(string l) { });
+        Vp2Media.MediaSession s = new Vp2Media.MediaSession(new Vp2Media.Wiring(IntPtr.Zero, delegate(string l) { }, null), delegate(string l) { });
         s.Open();
         bool changed;
         for (int i = 0; i < 3; i++) { s.Turn(i * 6000, new DateTime(2026, 12, 25, 12, 0, 0), out changed); }
@@ -313,7 +313,7 @@ public static class Driver
             for n in ("Audio", "Broadcast"):
                 mcs("-target:library", win, f"-define:FAKE_{n.upper()}", "-out:" + str(t / f"Continental.{n}.dll"), str(FAKE / "FakeAudioBroadcast.cs"))
             (t / "Driver.cs").write_text(self.DRIVER)
-            files = [f for f in build_media_app.sources(switches) if Path(f).name not in ("MediaApp.cs", "Watchdog.cs")]
+            files = [f for f in build_media_app.sources(switches) if Path(f).name not in ("MediaApp.cs", "ArtImages.cs", "Watchdog.cs")]
             mcs("-out:" + str(t / "Driver.exe"), *[f"-define:{s}" for s in switches],
                 *["-r:" + str(t / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")], str(t / "Driver.cs"), *files)
             out = []

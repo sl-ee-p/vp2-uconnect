@@ -97,6 +97,20 @@ namespace Media.Core
 
         static uint Accent(MediaModel m, Palette p) { return p.AccentFor(Ambient ? m.CoverVariant : -1); }
 
+        /// <summary>Name of a cover image: the cover's number and the background its corners are filled with.</summary>
+        public static string ArtName(int id, string background) { return "art:" + id.ToString() + ":" + background; }
+
+        /// <summary>Takes such a name apart; false for an ordinary image.</summary>
+        public static bool IsArt(string image, out int id, out string background)
+        {
+            id = 0; background = "";
+            if (!image.StartsWith("art:")) return false;
+            int c = image.IndexOf(':', 4);
+            id = int.Parse(image.Substring(4, c - 4));
+            background = image.Substring(c + 1);
+            return true;
+        }
+
         /// <summary>Bar heights (px) of the playing indicator per phase: three bars, like a level meter.</summary>
         static readonly int[] Eq = { 6, 12, 9,  12, 7, 14,  9, 14, 6,  14, 9, 11 };
 
@@ -155,7 +169,8 @@ namespace Media.Core
         static void Track(List<DrawOp> ops, MediaModel m, Palette p, ITextMeasurer meas)
         {
             // Cover panel (placeholder until album art is proven, docs/57 R1b); an untagged track gets the dial.
-            if (m.DialNumber.Length > 0 && m.TitleIsFallback && m.Title.Length > 0 && m.CoverVariant < 0) Dial(ops, m, p, meas);
+            if (m.ArtId > 0) ops.Add(Img(ArtName(m.ArtId, "bg_track" + Sfx(m) + p.Suffix), CoverX, CoverY, CoverPx, CoverPx));
+            else if (m.DialNumber.Length > 0 && m.TitleIsFallback && m.Title.Length > 0 && m.CoverVariant < 0) Dial(ops, m, p, meas);
             else ops.Add(Img(Sfx(m).Length > 0 ? "cover" + Sfx(m) + p.Suffix : "cover_none" + p.Suffix, CoverX, CoverY, CoverPx, CoverPx));
 
             Chip(ops, m, p, meas, ColX, ChipY, ColX + ColW);

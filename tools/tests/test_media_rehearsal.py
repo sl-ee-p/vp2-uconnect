@@ -19,6 +19,7 @@ from test_media_app import FAKE, HAVE_MONO, HAVE_REFS, PROVEN, mcs  # noqa: E402
 PENDING_CALLS = {
     "VP2_EVENTS": {"RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
                    "GetBrowsingControl", "BrowseCurrentPlaylist", "GetCurrentPlaylistInfo", "GetCurrentPlaylist"},
+    "VP2_ART": {"GetAlbumArt", "GetAlbumArtData"},
     "VP2_RADIO": {"'.ctor'", "get_AmFmTunerState", "GetStationInfo", "GetSignalInfo", "GetRdsRadioText", "GetAmPresetListSize",
                   "GetFmPresetListSize", "GetAmPresetList", "GetFmPresetList"},
 }
@@ -35,7 +36,7 @@ class Rehearsal(unittest.TestCase):
             for name in ("Audio", "Broadcast"):
                 mcs("-target:library", win, f"-define:FAKE_{name.upper()}", "-out:" + str(t / f"Continental.{name}.dll"),
                     str(FAKE / "FakeAudioBroadcast.cs"))
-            files = [f for f in app.sources(switches) if Path(f).name not in ("MediaApp.cs", "Watchdog.cs")]
+            files = [f for f in app.sources(switches) if Path(f).name not in ("MediaApp.cs", "ArtImages.cs", "Watchdog.cs")]
             files += [str(p) for p in sorted((ROOT / "src" / "MediaApp" / "rehearsal").glob("*.cs"))]
             files.append(str(ROOT / "navlink" / "tests" / "TestFramework.cs"))
             mcs("-out:" + str(t / "Rehearsal.exe"), win, *[f"-define:{s}" for s in switches],

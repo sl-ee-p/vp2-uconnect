@@ -75,6 +75,8 @@ namespace Media.Core
 
         private readonly IMediaFeed feed;
         private readonly IMetadataFeed metadata;   // null until metadata reads are proven
+        private ArtLoader art;                     // null until cover reads are proven
+        private ArtStore covers;
         private readonly IRadioFeed radio;         // null until tuner reads are proven: "the radio is playing" is shown instead
         private readonly MediaEvents events;
         private readonly LogLine log;
@@ -104,6 +106,13 @@ namespace Media.Core
             frame = new ScreenFrame(MediaDisplay.Build(null, ctx), null);
         }
 
+        /// <summary>Album covers (docs/59 §9): only in builds that can read them.</summary>
+        public void UseArt(IArtFeed feed, IImageDecoder decoder, ArtStore store)
+        {
+            covers = store;
+            art = new ArtLoader(feed, decoder, store, new LogLine(Log));
+        }
+
         public ScreenFrame Frame { get { return frame; } }
         public MediaContext Context { get { return ctx; } }
         public int Polls { get { return polls; } }
@@ -122,7 +131,9 @@ namespace Media.Core
             ctx.Clock = local.ToString("HH:mm");
             ctx.Night = SunClock.IsNight(local);
             MediaReading shown = tracked == null ? null : tracker.Show(tracked, nowMs);
+            if (art != null) art.Step(shown, tracker.Generation, tracker.Settled(nowMs), hints, nowMs);
             MediaModel m = motion.Apply(MediaDisplay.Build(clock.Apply(shown, nowMs), ctx), tracker.Generation, nowMs);
+            if (covers != null && m.Kind == MediaScreen.Track && m.Title.Length > 0 && !m.TitleIsFallback) m.ArtId = covers.Find(ArtStore.Key(shown.Album, shown.Artist));
             RadioModel s = station == null ? null : radioMotion.Apply(RadioDisplay.Build(station, ctx), nowMs);
             string k = s == null ? MediaDisplay.Key(m) : "radio|" + RadioDisplay.Key(s);
             if (k == key) return false;

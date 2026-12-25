@@ -69,6 +69,7 @@ namespace Vp2Fake
         public static int FillMs, ArtMs;
         public static bool NeverFill;
         public static byte[] Art;              // null: no cover
+        public static int ArtRequests, ArtReads;
         // radio
         public static bool Tuning;
         public static int Frequency, Pty;
@@ -103,7 +104,7 @@ namespace Vp2Fake
             Source = "ENTERTAINMENT_USB"; Deck = "PLAY"; Event = "NORMAL_OPERATION";
             TrackNo = 1; Tracks = 4; PositionS = 0; DurationS = 120;
             Throw = false; HangMs = 0; CreateThrows = 0; Playlist = new List<string[]>(); Bt = null;
-            FillMs = 1500; ArtMs = 2000; NeverFill = false; Art = null;
+            FillMs = 1500; ArtMs = 2000; NeverFill = false; Art = null; ArtRequests = ArtReads = 0;
             Tuning = false; Frequency = 102500; Pty = 10; Ps = "RTL102.5"; RadioText = null; TunerCalls = 0; TunerThrow = false; Presets = new List<object[]>();
             NativeFaults = OpenHandles = MaxOpenHandles = Clients = Reads = 0;
             Commands = new List<string>();

@@ -47,6 +47,12 @@ namespace Media.Core
         /// <summary>Increases on every track change; tag metadata requests with it.</summary>
         public int Generation { get { return generation; } }
 
+        /// <summary>The track has played long enough for the SDK to have caught up with it, whatever it reports.</summary>
+        public bool Settled(long nowMs)
+        {
+            return id != null && (nowMs - changedAt >= StaleHoldMs || (firstSight && lastPos >= FirstSightS));
+        }
+
         /// <summary>Feed every poll. Returns a copy with the metadata that is safe to show for this track.</summary>
         public MediaReading Apply(MediaReading r, long nowMs)
         {
@@ -62,7 +68,7 @@ namespace Media.Core
             else if (newId != id || restart)
             {
                 bool early = title != null && earlyFrom != null && nowMs - earlyAt < EarlyMs;
-                unsure = !early && !Settled();
+                unsure = !early && !TitleSettled();
                 if (early) prevTitle = earlyFrom;
                 else if (title != null) prevTitle = title;
                 firstSight = id == null || r.Source != source;
@@ -104,7 +110,7 @@ namespace Media.Core
         {
             if (gen != generation) return false;
             string c = Clean(t);
-            if (c != null && c != title && Settled()) { earlyFrom = title; earlyAt = nowMs; }
+            if (c != null && c != title && TitleSettled()) { earlyFrom = title; earlyAt = nowMs; }
             title = c; artist = Clean(ar); album = Clean(al);
             metaAt = nowMs;
             metaPos = lastPos;
@@ -149,7 +155,7 @@ namespace Media.Core
             return title == prevTitle || unsure;
         }
 
-        private bool Settled() { return title != null && !Suspect(); }
+        private bool TitleSettled() { return title != null && !Suspect(); }
 
         /// <summary>True when `r` only adds a duration to the identity `old` had without one.</summary>
         private static bool Refines(string old, MediaReading r)

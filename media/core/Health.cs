@@ -58,25 +58,35 @@ namespace Media.Core
         /// from the unit's memory readings (docs/59 A2/A4).</summary>
         public const int MaxOptionalBytes = 2500000;
 
+        /// <summary>Album covers, 78 KB each at 4 bytes a pixel: 25 between two focus losses, then placeholders.</summary>
+        public const int MaxArtBytes = 2000000;
+
         private readonly Dictionary<string, int> drawn = new Dictionary<string, int>();
-        private int optional, total;
+        private int optional, art, total;
 
         public int Images { get { return drawn.Count; } }
         public int OptionalBytes { get { return optional; } }
+        public int ArtBytes { get { return art; } }
         public int TotalBytes { get { return total; } }
 
         /// <summary>Focus lost: CAFE has dropped everything.</summary>
-        public void Reset() { drawn.Clear(); optional = total = 0; }
+        public void Reset() { drawn.Clear(); optional = art = total = 0; }
 
-        static bool Optional(string image) { return image.IndexOf("_v") > 0; }
+        static bool Art(string image) { return image.StartsWith("art:"); }
+        static bool Optional(string image) { return image.IndexOf("_v") > 0 && !Art(image); }
 
         /// <summary>Count a draw list's images; false (nothing counted) when its new optional ones exceed the limit.</summary>
         public bool Admit(List<DrawOp> ops)
         {
-            int extra = 0;
+            int extra = 0, covers = 0;
             for (int i = 0; i < ops.Count; i++)
-                if (ops[i].Kind == DrawKind.Image && Optional(ops[i].Image) && !drawn.ContainsKey(ops[i].Image)) extra += Bytes(ops[i]);
+            {
+                if (ops[i].Kind != DrawKind.Image || drawn.ContainsKey(ops[i].Image)) continue;
+                if (Optional(ops[i].Image)) extra += Bytes(ops[i]);
+                else if (Art(ops[i].Image)) covers += Bytes(ops[i]);
+            }
             if (extra > 0 && optional + extra > MaxOptionalBytes) return false;
+            if (covers > 0 && art + covers > MaxArtBytes) return false;
             for (int i = 0; i < ops.Count; i++)
             {
                 DrawOp o = ops[i];
@@ -85,6 +95,7 @@ namespace Media.Core
                 drawn[o.Image] = b;
                 total += b;
                 if (Optional(o.Image)) optional += b;
+                else if (Art(o.Image)) art += b;
             }
             return true;
         }
@@ -115,6 +126,18 @@ namespace Media.Core
         {
             List<DrawOp> ops = MediaLayout.Render(m, meas);
             if (Budget.Admit(ops)) return ops;
+            if (m.ArtId > 0)
+            {
+                // Which of the two is over its limit? First without the cover, in the album's colour ...
+                MediaModel plain = m.WithoutArt();
+                ops = MediaLayout.Render(plain, meas);
+                if (Budget.Admit(ops)) return ops;
+                // ... then the cover on the neutral background.
+                MediaModel grey = m.Neutral();
+                grey.ArtId = m.ArtId;
+                ops = MediaLayout.Render(grey, meas);
+                if (Budget.Admit(ops)) return ops;
+            }
             ops = MediaLayout.Render(m.Neutral(), meas);
             Budget.Admit(ops);
             return ops;

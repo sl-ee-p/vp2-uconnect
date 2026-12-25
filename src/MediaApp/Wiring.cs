@@ -3,6 +3,7 @@
 // from src/MediaApp/pending/ and exists for the rehearsal against the fake SDK (src/MediaApp/rehearsal/) until its calls are
 // proven on the unit (docs/01 rule 9, docs/61):
 //   VP2_EVENTS     client registration, playlist browsing (EventClient.cs, MetadataReader.cs; docs/57 R1b/R1c)
+//   VP2_ART        album covers (ArtReader.cs; docs/59 §9). Needs VP2_EVENTS to ever read one
 //   VP2_RADIO      the AM/FM tuner reads (RadioReader.cs; docs/60). Without it: "the radio is playing", as before
 // No windows and no threads here: MediaApp.cs and the rehearsal drive it the same way.
 using System;
@@ -13,20 +14,30 @@ namespace Vp2Media
     public sealed class Wiring
     {
         private readonly LogLine log;
+        private readonly IImageDecoder decoder;
+        private readonly ArtStore covers = new ArtStore();
         private readonly FactoryReader reader = new FactoryReader();   // one per process: the native SDK keeps one player per type
         private readonly MediaEvents events = new MediaEvents();
 #if VP2_EVENTS
         private readonly EventClient client;
         private readonly MetadataReader metadata;
 #endif
+#if VP2_ART
+        private readonly ArtReader art;
+#endif
 #if VP2_RADIO
         private readonly RadioReader radio = new RadioReader();
 #endif
 
         /// <summary>window: receives the SDK's messages when VP2_EVENTS is compiled in; unused otherwise.</summary>
-        public Wiring(IntPtr window, LogLine log)
+        public Wiring(IntPtr window, LogLine log, IImageDecoder decoder)
         {
             this.log = log;
+            this.decoder = decoder;
+#if VP2_ART
+            art = new ArtReader(log);
+            reader.Hooks.Add(art);
+#endif
 #if VP2_EVENTS
             client = new EventClient(window, log);
             metadata = new MetadataReader(log);
@@ -36,6 +47,7 @@ namespace Vp2Media
 #endif
         }
 
+        public ArtStore Covers { get { return covers; } }
         public MediaEvents Events { get { return events; } }
         public FactoryReader Reader { get { return reader; } }
 
@@ -47,7 +59,11 @@ namespace Vp2Media
             client.Open();
             metadata.Reset();
 #endif
-            return new MediaEngine(reader, Metadata(), Radio(), events, log);
+            MediaEngine e = new MediaEngine(reader, Metadata(), Radio(), events, log);
+#if VP2_ART
+            e.UseArt(art, decoder, covers);
+#endif
+            return e;
         }
 
         private IMetadataFeed Metadata()

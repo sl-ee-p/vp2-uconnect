@@ -226,6 +226,7 @@ namespace Continental.Media
         public MediaPlayerTypes.AlbumArtReturn GetAlbumArt(ref ushort Handle)
         {
             Fake.Called("GetAlbumArt");
+            World.ArtRequests++;
             if (World.On && World.Art == null) return MediaPlayerTypes.AlbumArtReturn.NO_DATA;
             if (artFirst < 0 || World.On)
             {
@@ -241,6 +242,7 @@ namespace Continental.Media
         public MediaPlayerTypes.AlbumArtReturn GetAlbumArtData(IntPtr ImageData)
         {
             Fake.Called("GetAlbumArtData");
+            World.ArtReads++;
             if (artFirst < 0) return MediaPlayerTypes.AlbumArtReturn.NO_DATA;
             if (FakeClock.Now - artFirst < (World.On ? World.ArtMs : Fake.Env("FAKE_ART_MS", 2000))) return MediaPlayerTypes.AlbumArtReturn.DATA_PENDING;
             if (World.On)

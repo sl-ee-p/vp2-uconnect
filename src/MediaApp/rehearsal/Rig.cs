@@ -20,6 +20,29 @@ namespace Rehearsal
         public string[] Fields { get { return new string[] { Title, Artist, Album }; } }
     }
 
+    /// <summary>A cover file of the rehearsal: a real PNG header (400x300), then one colour byte.</summary>
+    public sealed class FakeDecoder : IImageDecoder
+    {
+        public static int Calls;
+        public static byte[] File(int colour)
+        {
+            byte[] d = new byte[40];
+            byte[] head = new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R', 0, 0, 1, 0x90, 0, 0, 1, 0x2C };
+            Array.Copy(head, d, head.Length);
+            d[30] = (byte)colour;
+            d[39] = 1;
+            return d;
+        }
+        public Pixels Decode(byte[] data)
+        {
+            Calls++;
+            if (data[30] == 255) throw new OutOfMemoryException("fake");
+            Pixels p = new Pixels(400, 300);
+            for (int i = 0; i < p.Argb.Length; i++) p.Argb[i] = unchecked((int)0xFF000000) | data[30];
+            return p;
+        }
+    }
+
     public sealed class Rig
     {
         public const string Usb = "ENTERTAINMENT_USB", Bt = "ENTERTAINMENT_BT", Fm = "ENTERTAINMENT_TUNER_FM", Am = "ENTERTAINMENT_TUNER_AM";
@@ -57,7 +80,7 @@ namespace Rehearsal
         {
             FakeClock.Reset(startTick);
             lastTick = startTick;
-            Wiring = new Wiring(Window, new LogLine(Write));
+            Wiring = new Wiring(Window, new LogLine(Write), new FakeDecoder());
             Session = new MediaSession(Wiring, new LogLine(Write));
             Session.Open();
         }

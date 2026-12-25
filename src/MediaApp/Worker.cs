@@ -22,12 +22,14 @@ namespace Vp2Media
         private volatile bool running;
         private volatile bool stalled;
 
-        public MediaWorker(IntPtr window, LogLine log)
+        public MediaWorker(IntPtr window, LogLine log, IImageDecoder decoder)
         {
             this.log = log;
-            wiring = new Wiring(window, log);
+            wiring = new Wiring(window, log, decoder);
             session = new MediaSession(wiring, log);
         }
+
+        public ArtStore Covers { get { return wiring.Covers; } }
 
         public int Version { get { lock (gate) { return version; } } }
 

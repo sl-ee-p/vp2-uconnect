@@ -111,12 +111,22 @@ namespace Media.Core
         public string Clock = "";
         public int EqPhase = -1;                           // 0..3 while playing (animated bars); -1: none
         public int BusyPhase = -1;                         // 0..2 waiting, loading or awaiting a title (animated dots); -1: none
+        public int ArtId;                                  // cover in the ArtStore; 0: none, the placeholder is drawn
         public int CoverVariant = -1;                      // 0..7 tinted placeholder by album/artist; -1: neutral
+        /// <summary>The same screen with the placeholder cover.</summary>
+        public MediaModel WithoutArt()
+        {
+            MediaModel m = (MediaModel)MemberwiseClone();
+            m.ArtId = 0;
+            return m;
+        }
+
         /// <summary>The same screen without its album colour (ImageBudget).</summary>
         public MediaModel Neutral()
         {
             MediaModel m = (MediaModel)MemberwiseClone();
             m.CoverVariant = -1;
+            m.ArtId = 0;
             return m;
         }
 
@@ -241,7 +251,7 @@ namespace Media.Core
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
                 + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.ControlsEnabled + "|" + m.Shuffle + "|" + m.Repeat
                 + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.BusyPhase.ToString() + "|" + m.CoverVariant.ToString()
-                + "|" + m.DialNumber + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
+                + "|" + m.DialNumber + "|" + m.ArtId.ToString() + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
         }
 
         static void Message(MediaModel m, MediaScreen k, string title, string sub, string icon, Lang L)
