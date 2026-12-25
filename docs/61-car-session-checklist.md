@@ -64,7 +64,7 @@ python3 tools/vp2shot.py drive shot restart wait:40000 poweron wait:6000 shot --
 |---|---|
 | Command | `python3 tools/vp2shot.py regs` (waits 60 s) |
 | New on the unit | nothing: `CMD.EXE` copies files to the stick, as the earlier listings did |
-| Pass | `R9_DONE.TXT: R_DONE`; `AppsRegSave_1.reg`, `AppsRegSave_2.reg`, `AppsLUM.reg`, `AppMgrSettings.reg` copied and **not** 0 bytes |
+| Pass | `R9_DONE.TXT: R_DONE`; `AppsRegSave_1.reg`, `AppsRegSave_2.reg`, `AppsLUM.reg`, `AppMgrSettings.reg` copied and **not** 0 bytes (`AppMgrSettings.reg` is 0 bytes on the unit too, seen 2026-12-25) |
 | Fail | `R9_DONE` missing → look at `R_COPY_REG.TXT`. 0-byte files → the live registry is the only copy: A3 needs another way to back up |
 | Read off | see §4.3: every value marked **A1** |
 | Afterwards | §0.4. Keep the files outside the repo |
@@ -79,7 +79,7 @@ its result line. Common failure: a `> name` line with nothing after it names the
 | **1** | `python3 tools/vp2shot.py svc listen:audio:20` | `RegisterAudioClient`, and its `UnregisterAudioClient` at the end (they cannot be tried apart) | `RegisterAudioClient (…) = True`; `listened 20… ms, N SDK messages`. N = 0 is a result too: nothing changed meanwhile | `False` or an exception: no audio events; the app stays with polling. Go on with run 2 on another day |
 | **2** | `python3 tools/vp2shot.py svc wait:20000 listen:USB_MTP_IPOD:20 --music` | `RegisterMediaPlayerClient`, `UnregisterMediaPlayerClient` | `WM_MEDIA_CTRL_TIME_POSITION` about once a second while the test track plays | no messages at all: run 4 is pointless, and so is `VP2_EVENTS`; keep polling |
 | **3a** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:list --music --wait 150` | `GetCurrentPlaylist` (the call that crashed on 25 Dec, now guarded) | `TotalNumberOfResults=4`, then four titles `Prova Uno` … `Prova Quattro`, artist `VP2 Probe` | `playlist not ready: … skipped` and `fails=1` is a **clean** end: the list never fills by polling → go to 4a |
-| **3b** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:art --music --wait 150` | `GetAlbumArtData` | `SUCCESS`; `bytes written` 10–30 KB, first bytes `FF-D8`; `ART_USB_MTP_IPOD.BIN` opens as our test cover | stays `DATA_PENDING` after 8 tries: clean end → go to 4b |
+| **3b** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:art --music --wait 150` | `GetAlbumArtData` | `SUCCESS`; `bytes written` about 3,092 for track 1 (our four covers are 1.6–4.6 KB), first bytes `FF-D8`; `ART_USB_MTP_IPOD.BIN` opens as our test cover | stays `DATA_PENDING` after 8 tries: clean end → go to 4b |
 | **4a** | `python3 tools/vp2shot.py svc wait:25000 evmeta:USB_MTP_IPOD:30:list --music --wait 150` | none if 2 and 3a passed (their combination) | `WM_MEDIA_BROWSE_CURRENT_PLAYLIST after … ms`, then the four titles | `did not arrive`: the message is not sent for this list; note which messages did come |
 | **4b** | `python3 tools/vp2shot.py svc wait:25000 evmeta:USB_MTP_IPOD:30:art --music --wait 150` | none if 2 and 3b passed | `WM_MEDIA_CTRL_ALBUM_ART after … ms`, then the cover | as 4a |
 
@@ -171,6 +171,19 @@ keys and the files have to be right. Nothing of this has ever been done on the u
 | `AppLabel` | BINARY | one entry, language 99, `VP2 Media`, no phonetics | A1 for the form |
 | `AppSCLabel` | BINARY | one entry, language 99, empty (the icon carries the word) | A1 for the form |
 | `CategoryID`, `StartTimeout`, `ExtendedInit` | DWORD | 1, 60, 0 | — |
+
+**A1 result (2026-12-25, DEVICE; readback `20261225-102029-regs`, no VIN in the files).** Only `UConnectApp` is registered.
+- **The keys have subkeys, so the text of §4.1 has to be rewritten before approval:** `HKLM\Applications\UConnectApp` holds no values, only the
+  empty subkeys `APP_PROG_ENTRIES` and `APP_USER_ENTRIES`; all manifest values sit in
+  `HKLM\Application_Manifests\UConnectApp\APP_MANIFEST`, not directly under the app's key.
+- Taken: `AppID` 0, `AppSCPosition` 1, `AppSWI` `a35`. No app is registered in slots 2..5.
+- Lengths: `AppSWI` 3, `AppBIPID` 18, `ConflictingApps` 320 bytes, as proposed.
+- Labels carry **no phonetics byte**: `AppSCLabel` = `01 63 00 00`; `AppLabel` = `01 63`, `Uconnect LIVE` in UTF-16, `00 00` (docs/25 §4.3
+  expects a count byte after the text: to be settled before A3).
+- `RequiredFirmware` is `8.0.44.1`; the others are as proposed (`FGA`, `*`, `*`, `*`).
+- `AppMgrSettings.reg` is 0 bytes **on the unit itself** (its own listing says so): the copy did not fail.
+- Files are UTF-16 LE without BOM, LF line ends, values newest first. `AppsLUM.reg` has one 77-byte record for `UConnectApp`.
+- Not read: the live registry. That it equals the files is INFERRED.
 
 ### 4.4 Has to exist before a go for A3
 

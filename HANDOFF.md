@@ -40,6 +40,8 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
   tests need Mono with `libgdiplus` and `libmono-system-drawing4.0-cil` (installed on the dev box 2026-12-25) and `ffmpeg`; the
   mock-ups need `playwright-core` in `/tmp/pw` (`npm install --prefix /tmp/pw playwright-core@1.57.0` if /tmp was cleared).
 
+**Car session of 2026-12-25 (day): unit on, lock cleared, opening check and A1 passed (docs/61 §4.3). Next: R1c run 1, with a go.**
+
 **RESUME HERE (written 2026-12-25, end of the second off-car session, VP2Media 0.11.7):** the off-car backlog and its stretch list are
 **finished**; nothing is half done, everything is pushed. The next step needs the owner and the car:
 1. The owner switches the radio on → [docs/61](docs/61-car-session-checklist.md) §0.1 (power check, `unlock`, screenshots).
