@@ -10,8 +10,8 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → model → 400×240 draw list, Italian + English, night theme | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Theme/Fit) | 11 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Icons and mock-ups | `media/mockup/icons.py`, `media/build_mockups.sh` → `media/mockup/out/` | 28 icons, 20 screens, 0 text overflows against the real glyphs |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night theme | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 19 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Design v2 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_media_it.png`) | 19 opaque images, 20 screens, 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
 | Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |
@@ -34,7 +34,32 @@ waiting. Controls are drawn **dimmed** until play/pause/next are proven (R2). Me
 screens do, inside UConnectApp); which hard keys reach it (`HardKeyDown` is logged); does the unit start an unsigned EXE
 through AppManager (docs/25 §6: UNKNOWN; stick EXEs through the AutoLauncher do run).
 
-## 3. Rules kept in the code
+## 4. Never the previous song's title (owner, 2026-12-25)
+
+The owner sees the factory Media screen keep the old song after a Bluetooth track change. `Media.Core.TrackTracker`
+sits between every poll and the screen:
+- each reading gets a track identity (source | track number | count | duration); an identity change, or the position
+  jumping back to the start on the same identity (BT often reports no track numbers), starts a new generation and
+  **drops the old title, artist and album on that same poll**; a duration that only becomes known (BT reports 0 first)
+  is not a change;
+- metadata is accepted only for the generation it was requested in: a late answer for the previous track is dropped;
+- right after a change, a title equal to the previous track's is held back for up to 4 s while metadata is read again
+  (the SDK still holding the old AVRCP data); BT metadata is re-read every 5 s while playing, USB once per track;
+- polling every 500 ms repaints on any change of the model key; R1c events, once proven, will trigger an immediate poll.
+Tests: `media/tests/TrackTrackerTests.cs` (skip with only a new duration, skip with only a position reset, late answer,
+stale SDK title, same song twice, duration becoming known, seek forward, BT refresh, source change).
+
+## 5. Design v2 (owner: "much better than the first mock-up")
+
+Gradient background with a soft accent glow, a 140 px cover panel (placeholder art until album art is proven), the
+source chip and track counter, a big title (two lines at a smaller size when long, then the artist), a thin red progress
+bar with a knob and the times, and a solid control bar with skip buttons, a round accent play/pause button (grey while
+commands are not proven) and shuffle/repeat marks. The unit ignores PNG alpha, so every image is opaque: images on the
+gradient are cut from the exact background patch they cover at build time, and must be drawn there (test). **Open for
+A2:** whether `DrawString` over a background image draws cleanly on the unit; if not, `MediaLayout.Flat = true` draws
+solid colours instead (same layout).
+
+## 6. Rules kept in the code
 
 - No factory call that is not proven on the unit **and** rehearsed against the fakes (IL allowlist test).
 - One player per media type per process (the native SDK caches the first one; docs/57 R1b).

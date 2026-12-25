@@ -68,6 +68,32 @@ class Build(unittest.TestCase):
         shipped = {p.stem for p in (self.prog / "ICONS").glob("*.png")}
         self.assertEqual(stems - shipped, set())
 
+    def test_composited_images_are_drawn_where_they_were_composited(self):
+        """The unit ignores PNG alpha: an image cut from the background must sit exactly on its patch (design.py PLACED)."""
+        manifest = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["placed"]
+        out = self.tmp / "media-out2"
+        subprocess.run([str(ROOT / "media" / "build.sh"), str(out)], check=True, capture_output=True)
+        draw = self.tmp / "draw2"
+        subprocess.run(["mono", str(out / "Media.Harness.exe"), str(draw)], check=True, capture_output=True)
+        seen = 0
+        for name in json.loads((draw / "index.json").read_text()):
+            for op in json.loads((draw / f"{name}.json").read_text())["ops"]:
+                if op["k"] == "image" and op["src"] in manifest:
+                    self.assertEqual([op["x"], op["y"]], manifest[op["src"]], f"{name}: {op['src']}")
+                    seen += 1
+        self.assertGreater(seen, 20)
+
+    def test_design_images_are_opaque_before_flattening(self):
+        """Flattening would hide transparency behind a guessed colour; the rendered design must not need it."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        import png_flatten
+        for p in sorted(build_media_app.ICON_SRC.glob("*_n.png")):
+            data = p.read_bytes()
+            if data[25] == 2:
+                continue   # RGB: opaque by format
+            w, h, rgba = png_flatten.decode_rgba(data)
+            self.assertTrue(all(rgba[i] == 255 for i in range(3, len(rgba), 4)), p.name)
+
     def test_il_calls_only_proven_factory_members(self):
         il, called = build_media_app.factory_calls(self.prog / f"{build_media_app.APP}.exe")
         self.assertIn("GetTimePosition", called, "IL parse broke")

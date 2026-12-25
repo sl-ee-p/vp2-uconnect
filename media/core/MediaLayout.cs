@@ -1,6 +1,9 @@
-// Media screen 400x240 layout (docs/59). Emits the same draw list as NavLink.Core.Layout (rectangles, lines, PNG images
-// at native size, text), restricted to what the 12.x Continental GraphicsContext offers. Icons are file stems; the
-// app ships them flattened onto the theme background (PNG alpha is ignored on the unit, docs/03 HelloNav 0.1.0).
+// Media screen 400x240 layout (docs/59 §5, design v2). Emits the NavLink.Core draw list (rectangles, lines, PNG images at
+// native size, text): all the 12.x Continental GraphicsContext offers. The look comes from pre-rendered PNGs
+// (media/mockup/design.py): a gradient background, a cover panel, a round play button. The unit ignores PNG alpha, so
+// every image that sits on the gradient is composited at build time onto the exact patch of background it covers; such
+// images must be drawn at the positions in Placed (checked by tools/tests/test_media_app.py against the design manifest).
+// Flat = true draws solid colours instead of the background images (fallback if text over images draws badly on the unit).
 using System;
 using System.Collections.Generic;
 using NavLink.Core;
@@ -9,17 +12,33 @@ namespace Media.Core
 {
     public enum MediaButton { None, Previous, PlayPause, Next }
 
+    /// <summary>Night palette (0xAARRGGBB). Accent: a warm red in keeping with the car.</summary>
+    public static class MediaColors
+    {
+        public const uint Bg = 0xFF0E0F12, Bar = 0xFF0C0D10, BarLine = 0xFF23262C, Fg = 0xFFF3F4F6, Fg2 = 0xFFB9BDC7,
+            Dim = 0xFF737884, Accent = 0xFFE8424F, Track = 0xFF2A2D34, Note = 0xFFFFB547;
+    }
+
     public static class MediaLayout
     {
         public const int Width = 400, Height = 240;
-        public const int HeadH = 36, CtlY = 196, CtlH = Height - CtlY, CtlIconPx = 32, SrcIconPx = 24, MsgIconPx = 72;
-        public const int BarX = 12, BarY = 166, BarW = Width - 2 * BarX, BarH = 6;
-        public const uint Amber = 0xFFE0A000;
+        public const int CoverX = 14, CoverY = 30, CoverPx = 140;
+        public const int ColX = 170, ColW = Width - ColX - 14;
+        public const int ChipY = 32, ChipIconPx = 18;
+        public const int BarTop = 186, ProgY = 152, ProgH = 4;
+        public const int SkipPx = 36, PlayPx = 48, IndPx = 20;
+        public const int MsgIconX = 168, MsgIconY = 54, MsgIconPx = 64;
 
-        /// <summary>Touch zones of the control row: the whole third of the row, so a gloved finger hits it.</summary>
+        /// <summary>Draw solid colours instead of the background images.</summary>
+        public static bool Flat;
+
+        /// <summary>Images composited onto the background: stem prefix -> fixed position (x, y).</summary>
+        public static readonly string[] Placed = {
+            "cover_none", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "168,54" };
+
         public static MediaButton Hit(MediaModel m, int x, int y)
         {
-            if (m == null || !m.ControlsShown || !m.ControlsEnabled || y < CtlY || y >= Height || x < 0 || x >= Width) return MediaButton.None;
+            if (m == null || !m.ControlsShown || !m.ControlsEnabled || y < BarTop || y >= Height || x < 0 || x >= Width) return MediaButton.None;
             if (x < Width / 3) return MediaButton.Previous;
             if (x < Width * 2 / 3) return MediaButton.PlayPause;
             return MediaButton.Next;
@@ -28,93 +47,101 @@ namespace Media.Core
         public static List<DrawOp> Render(MediaModel m, ITextMeasurer meas)
         {
             List<DrawOp> ops = new List<DrawOp>();
-            Theme t = m.Night ? Theme.Night : Theme.Day;
-            ops.Add(Rect(0, 0, Width, Height, t.Bg));
-            Header(ops, m, t, meas);
-            if (m.Kind == MediaScreen.Track) Track(ops, m, t, meas);
-            else Message(ops, m, t, meas);
+            bool track = m.Kind == MediaScreen.Track;
+            if (Flat)
+            {
+                ops.Add(Rect(0, 0, Width, Height, MediaColors.Bg));
+                if (track) { ops.Add(Rect(0, BarTop, Width, Height - BarTop, MediaColors.Bar)); ops.Add(Line(0, BarTop, Width - 1, BarTop, MediaColors.BarLine)); }
+            }
+            else ops.Add(Img(track ? "bg_track_n" : "bg_msg_n", 0, 0, Width, Height));
+            if (track) Track(ops, m, meas);
+            else Message(ops, m, meas);
             return ops;
         }
 
-        static void Header(List<DrawOp> ops, MediaModel m, Theme t, ITextMeasurer meas)
+        static void Chip(List<DrawOp> ops, MediaModel m, ITextMeasurer meas, int x, int y, int right)
         {
-            ops.Add(Rect(0, 0, Width, HeadH, t.Bar));
-            int x = 10;
-            if (m.SourceIcon.Length > 0)
-            {
-                ops.Add(Img(m.SourceIcon + "_" + t.Suffix, x, (HeadH - SrcIconPx) / 2, SrcIconPx, SrcIconPx));
-                x += SrcIconPx + 8;
-            }
-            int cw = m.Counter.Length > 0 ? meas.Width(m.Counter, 22) : 0;
-            if (cw > 0) ops.Add(Txt(Width - 10 - cw, 7, cw, 22, "FONT_22R", t.Fg2, m.Counter, Align.Right));
-            int lw = Width - 10 - cw - 12 - x;
-            if (m.SourceLabel.Length > 0 && lw > 0) ops.Add(Txt(x, 7, lw, 22, "FONT_22R", t.Fg, Layout.Fit(m.SourceLabel, 22, lw, meas), Align.Left));
+            int cw = m.Counter.Length > 0 ? meas.Width(m.Counter, 18) : 0;
+            if (cw > 0) ops.Add(Txt(right - cw, y, cw, 18, "FONT_18R", MediaColors.Dim, m.Counter, Align.Right));
+            int lx = x;
+            if (m.SourceIcon.Length > 0) { ops.Add(Img(m.SourceIcon + "_n", x, y, ChipIconPx, ChipIconPx)); lx += ChipIconPx + 6; }
+            int lw = right - (cw > 0 ? cw + 10 : 0) - lx;
+            if (m.SourceLabel.Length > 0 && lw > 20)
+                ops.Add(Txt(lx, y, lw, 18, "FONT_18R", MediaColors.Fg2, Layout.Fit(m.SourceLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture), 18, lw, meas), Align.Left));
         }
 
-        static void Track(List<DrawOp> ops, MediaModel m, Theme t, ITextMeasurer meas)
+        static void Track(List<DrawOp> ops, MediaModel m, ITextMeasurer meas)
         {
-            const int tx = 12, tw = Width - 24;
-            string[] title = Layout.Wrap(m.Title, 32, tw, 1, meas);
-            int y = 48;
-            if (m.Title.Length > 0 && meas.Width(m.Title, 32) > tw)
-            {
-                title = Layout.Wrap(m.Title, 26, tw, 2, meas);
-                for (int i = 0; i < title.Length; i++) ops.Add(Txt(tx, 44 + i * 30, tw, 26, "FONT_26R", m.TitleIsFallback ? t.Fg2 : t.Fg, title[i], Align.Left));
-                y = 44 + title.Length * 30 + 4;
-            }
-            else if (m.Title.Length > 0)
-            {
-                ops.Add(Txt(tx, 46, tw, 32, "FONT_32R", m.TitleIsFallback ? t.Fg2 : t.Fg, title[0], Align.Left));
-                y = 88;
-            }
-            if (m.Artist.Length > 0 && y <= 130)
-            {
-                ops.Add(Txt(tx, y, tw, 24, "FONT_24R", t.Fg2, Layout.Fit(m.Artist, 24, tw, meas), Align.Left));
-                y += 30;
-            }
-            if (m.Album.Length > 0 && y <= 136) ops.Add(Txt(tx, y, tw, 20, "FONT_20R", t.Dim, Layout.Fit(m.Album, 20, tw, meas), Align.Left));
+            // Cover panel (placeholder until album art is proven, docs/57 R1b).
+            ops.Add(Img("cover_none_n", CoverX, CoverY, CoverPx, CoverPx));
 
-            // Progress bar and times.
+            Chip(ops, m, meas, ColX, ChipY, ColX + ColW);
+
+            int y = 60;
+            uint tc = m.TitleIsFallback ? MediaColors.Fg2 : MediaColors.Fg;
+            if (m.Title.Length > 0)
+            {
+                if (meas.Width(m.Title, 30) <= ColW)
+                {
+                    ops.Add(Txt(ColX, y, ColW, 30, "FONT_30R", tc, m.Title, Align.Left));
+                    y += 38;
+                }
+                else
+                {
+                    string[] lines = Layout.Wrap(m.Title, 24, ColW - 6, 2, meas);   // margin: the estimate runs ~1 px short at 24 px
+                    for (int i = 0; i < lines.Length; i++) ops.Add(Txt(ColX, y - 2 + i * 28, ColW, 24, "FONT_24R", tc, lines[i], Align.Left));
+                    y += lines.Length * 28 + 6;
+                }
+            }
+            // Artist before album: after a two-line title there is room for one more line, and it is the artist.
+            if (m.Artist.Length > 0 && y <= 124)
+            {
+                ops.Add(Txt(ColX, y, ColW, 20, "FONT_20R", MediaColors.Fg2, Layout.Fit(m.Artist, 20, ColW, meas), Align.Left));
+                y += 26;
+            }
+            if (m.Album.Length > 0 && y <= 124) ops.Add(Txt(ColX, y, ColW, 18, "FONT_18R", MediaColors.Dim, Layout.Fit(m.Album, 18, ColW, meas), Align.Left));
+
+            // Progress and times.
             if (m.ProgressPermille >= 0)
             {
-                ops.Add(Rect(BarX, BarY, BarW, BarH, t.Track));
-                int fill = BarW * Math.Max(0, Math.Min(1000, m.ProgressPermille)) / 1000;
-                if (fill > 0) ops.Add(Rect(BarX, BarY, fill, BarH, t.Accent));
+                ops.Add(Rect(ColX, ProgY, ColW, ProgH, MediaColors.Track));
+                int fill = ColW * Math.Max(0, Math.Min(1000, m.ProgressPermille)) / 1000;
+                if (fill > 0) ops.Add(Rect(ColX, ProgY, fill, ProgH, MediaColors.Accent));
+                if (fill >= 2 && fill <= ColW - 2) ops.Add(Rect(ColX + fill - 2, ProgY - 3, 4, ProgH + 6, MediaColors.Fg));   // knob
             }
-            int ty = BarY + BarH + 4;
-            if (m.Elapsed.Length > 0) ops.Add(Txt(BarX, ty, 90, 18, "FONT_18R", t.Fg2, m.Elapsed, Align.Left));
+            int ty = ProgY + 10;
+            if (m.Elapsed.Length > 0) ops.Add(Txt(ColX, ty, 80, 16, "FONT_16R", MediaColors.Fg2, m.Elapsed, Align.Left));
             if (m.Remaining.Length > 0)
             {
-                int rw = meas.Width(m.Remaining, 18);
-                ops.Add(Txt(BarX + BarW - rw, ty, rw, 18, "FONT_18R", t.Fg2, m.Remaining, Align.Right));
+                int rw = meas.Width(m.Remaining, 16);
+                ops.Add(Txt(ColX + ColW - rw, ty, rw, 16, "FONT_16R", MediaColors.Dim, m.Remaining, Align.Right));
             }
             if (m.StateNote.Length > 0)
             {
-                int nw = Math.Min(180, meas.Width(m.StateNote, 18));
-                ops.Add(Txt((Width - nw) / 2, ty, nw, 18, "FONT_18R", Amber, Layout.Fit(m.StateNote, 18, 180, meas), Align.Center));
+                int nw = Math.Min(110, meas.Width(m.StateNote, 16));
+                ops.Add(Txt(ColX + (ColW - nw) / 2, ty, nw, 16, "FONT_16R", MediaColors.Note, Layout.Fit(m.StateNote, 16, 110, meas), Align.Center));
             }
 
-            // Control row: previous | play/pause | next. Disabled until the commands are proven (R2): "_off" icons.
             if (!m.ControlsShown) return;
-            ops.Add(Line(0, CtlY, Width - 1, CtlY, t.Bar));
             string off = m.ControlsEnabled ? "" : "_off";
-            int iy = CtlY + (CtlH - CtlIconPx) / 2;
-            ops.Add(Img("ctl_prev" + off + "_" + t.Suffix, Width / 6 - CtlIconPx / 2, iy, CtlIconPx, CtlIconPx));
-            ops.Add(Img((m.Playing ? "ctl_pause" : "ctl_play") + off + "_" + t.Suffix, Width / 2 - CtlIconPx / 2, iy, CtlIconPx, CtlIconPx));
-            ops.Add(Img("ctl_next" + off + "_" + t.Suffix, Width * 5 / 6 - CtlIconPx / 2, iy, CtlIconPx, CtlIconPx));
-            ops.Add(Line(Width / 3, CtlY + 8, Width / 3, Height - 8, t.Bar));
-            ops.Add(Line(Width * 2 / 3, CtlY + 8, Width * 2 / 3, Height - 8, t.Bar));
+            int cy = BarTop + (Height - BarTop) / 2;
+            ops.Add(Img("btn_prev" + off + "_n", Width / 2 - 100 - SkipPx / 2, cy - SkipPx / 2, SkipPx, SkipPx));
+            ops.Add(Img((m.Playing ? "btn_pause" : "btn_play") + off + "_n", Width / 2 - PlayPx / 2, cy - PlayPx / 2, PlayPx, PlayPx));
+            ops.Add(Img("btn_next" + off + "_n", Width / 2 + 100 - SkipPx / 2, cy - SkipPx / 2, SkipPx, SkipPx));
+            if (m.Shuffle) ops.Add(Img("ind_shuffle_n", 18, cy - IndPx / 2, IndPx, IndPx));
+            if (m.Repeat) ops.Add(Img("ind_repeat_n", Width - 18 - IndPx, cy - IndPx / 2, IndPx, IndPx));
         }
 
-        static void Message(List<DrawOp> ops, MediaModel m, Theme t, ITextMeasurer meas)
+        static void Message(List<DrawOp> ops, MediaModel m, ITextMeasurer meas)
         {
-            if (m.MessageIcon.Length > 0) ops.Add(Img(m.MessageIcon + "_" + t.Suffix, (Width - MsgIconPx) / 2, HeadH + 16, MsgIconPx, MsgIconPx));
-            string[] lines = Layout.Wrap(m.Message, 26, Width - 24, 2, meas);
-            int y = HeadH + 16 + MsgIconPx + 14;
-            for (int i = 0; i < lines.Length; i++) ops.Add(Txt(12, y + i * 30, Width - 24, 26, "FONT_26R", t.Fg, lines[i], Align.Center));
-            y += lines.Length * 30 + 4;
-            if (m.MessageSub.Length > 0 && y + 20 <= Height)
-                ops.Add(Txt(12, y, Width - 24, 20, "FONT_20R", t.Fg2, Layout.Fit(m.MessageSub, 20, Width - 24, meas), Align.Center));
+            if (m.SourceLabel.Length > 0) Chip(ops, m, meas, ColX, ChipY, ColX + ColW);
+            if (m.MessageIcon.Length > 0) ops.Add(Img(m.MessageIcon + "_n", MsgIconX, MsgIconY, MsgIconPx, MsgIconPx));
+            string[] lines = Layout.Wrap(m.Message, 26, Width - 40, 2, meas);
+            int y = MsgIconY + MsgIconPx + 12;
+            for (int i = 0; i < lines.Length; i++) ops.Add(Txt(20, y + i * 30, Width - 40, 26, "FONT_26R", MediaColors.Fg, lines[i], Align.Center));
+            y += lines.Length * 30 + 6;
+            if (m.MessageSub.Length > 0 && y + 18 <= Height)
+                ops.Add(Txt(20, y, Width - 40, 18, "FONT_18R", MediaColors.Fg2, Layout.Fit(m.MessageSub, 18, Width - 40, meas), Align.Center));
         }
 
         static DrawOp Rect(int x, int y, int w, int h, uint c)

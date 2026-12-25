@@ -1,0 +1,37 @@
+{
+ "placed": {
+  "cover_none_n": [
+   14,
+   30
+  ],
+  "src_bt_n": [
+   170,
+   32
+  ],
+  "src_usb_n": [
+   170,
+   32
+  ],
+  "st_bt_n": [
+   168,
+   54
+  ],
+  "st_error_n": [
+   168,
+   54
+  ],
+  "st_media_n": [
+   168,
+   54
+  ],
+  "st_nofiles_n": [
+   168,
+   54
+  ]
+ },
+ "track_bg_only": [
+  "cover_none_n",
+  "src_bt_n",
+  "src_usb_n"
+ ]
+}

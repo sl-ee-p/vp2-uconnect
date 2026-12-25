@@ -7,7 +7,7 @@ Writes OUT_DIR/VP2Media/PROG/ in the layout AppManager expects (docs/25 §2.1):
   VP2Media.exe                .NET CF 3.5 WinExe: src/MediaApp + media/core + navlink/core + src/Common/Watchdog.cs
   VP2Media.png                32x32 RGBA list icon
   VP2Media_SC.png, _SCD.png   100x30 RGBA APPS-menu shortcut (enabled / disabled)
-  ICONS/*.png                 screen icons (night set) flattened onto the colour they are drawn on (no PNG alpha on the unit)
+  ICONS/*.png                 design v2 images (night set; opaque, composited at build: no PNG alpha on the unit)
 Nothing here touches the unit; installing is a separate, owner-approved step (docs/59 A3).
 """
 import re
@@ -31,8 +31,8 @@ REF_FILES = ["GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_SYSTEM_V3_5_0_0_CNEUTR
              "GAC_CONTINENTAL.APPMANAGEMENT_V1_0_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.GENERAL.LOGGER_V1_0_0_0_CNEUTRAL_1.DLL",
              "GAC_CONTINENTAL.AUDIO_V1_0_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.MEDIA_V1_0_0_0_CNEUTRAL_1.DLL"]
 ICON_SRC = ROOT / "media" / "mockup" / "out" / "icons"
-HEADER_BG = "1a1a1a"   # Theme.Night.Bar: the source icons sit on the header bar
-SCREEN_BG = "000000"   # Theme.Night.Bg
+# design v2 images are opaque by construction (media/mockup/design.py); flattening onto the bar colour is a safety net
+SAFETY_BG = "0c0d10"
 
 
 def version():
@@ -93,10 +93,11 @@ def screen_icons(prog):
     icons.mkdir(parents=True, exist_ok=True)
     pngs = sorted(ICON_SRC.glob("*_n.png"))
     if not pngs:
-        sys.exit(f"no icons in {ICON_SRC}: run media/build_mockups.sh")
+        sys.exit(f"no images in {ICON_SRC}: run media/build_mockups.sh")
     for p in pngs:
-        bg = HEADER_BG if p.name.startswith("src_") else SCREEN_BG
-        (icons / p.name).write_bytes(png_flatten.flatten(p.read_bytes(), png_flatten.parse_rgb(bg)))
+        data = p.read_bytes()
+        opaque = data[25] == 2   # IHDR colour type 2 = RGB without alpha: nothing to flatten
+        (icons / p.name).write_bytes(data if opaque else png_flatten.flatten(data, png_flatten.parse_rgb(SAFETY_BG)))
     return len(pngs)
 
 

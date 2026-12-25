@@ -1,0 +1,181 @@
+"""Media screen design v2 (docs/59 §5): every image as SVG, original artwork from simple geometry.
+
+    python3 media/mockup/design.py OUTDIR
+
+The unit draws PNGs without alpha, so nothing here relies on transparency:
+  - bg_track_n / bg_msg_n (400x240): gradient background with a soft accent glow; bg_track_n has the solid control bar;
+  - images that sit on the gradient (cover placeholder, source icons, message icons) are drawn ON TOP OF THE EXACT PATCH
+    of background they cover (same gradient, viewBox cropped to their position): positions in PLACED below, which must
+    match Media.Core.MediaLayout.Placed (checked by tools/tests/test_media_app.py via OUTDIR/design_manifest.json);
+  - control-bar images are drawn on the bar's solid colour.
+navlink/mockup/render.js rasterises the SVGs (Chromium); tools/build_media_app.py ships the PNGs.
+"""
+import json
+import os
+import sys
+
+W, H, BAR = 400, 240, 186
+BG_TOP, BG_BOTTOM, BAR_C, BAR_LINE = "#17191e", "#08090b", "#0c0d10", "#23262c"
+FG, FG2, DIM, ACCENT, NOTE = "#f3f4f6", "#b9bdc7", "#737884", "#e8424f", "#ffb547"
+OFF_GLYPH, OFF_PLATE = "#4a4e57", "#24272d"
+
+# stem prefix -> (x, y, px): images composited onto the gradient (MediaLayout.Placed)
+PLACED = {"cover_none": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (168, 54, 64)}
+
+
+def background(track):
+    body = ('<defs><linearGradient id="bgv" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="{BG_TOP}"/><stop offset="1" stop-color="{BG_BOTTOM}"/></linearGradient>'
+            '<radialGradient id="glow" cx="84" cy="96" r="190" gradientUnits="userSpaceOnUse">'
+            f'<stop offset="0" stop-color="{ACCENT}" stop-opacity="0.20"/>'
+            f'<stop offset="0.55" stop-color="{ACCENT}" stop-opacity="0.05"/>'
+            f'<stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient></defs>'
+            f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#bgv)"/>'
+            f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#glow)"/>')
+    if track:
+        body += (f'<rect x="0" y="{BAR}" width="{W}" height="{H - BAR}" fill="{BAR_C}"/>'
+                 f'<rect x="0" y="{BAR}" width="{W}" height="1" fill="{BAR_LINE}"/>')
+    return body
+
+
+def svg(body, w, h, view=None):
+    vb = view or (0, 0, w, h)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{vb[0]} {vb[1]} {vb[2]} {vb[3]}">'
+            f'{body}</svg>\n')
+
+
+def placed(stem, overlay, track_bg):
+    """overlay is drawn in screen coordinates; the result is the screen patch at the image's position."""
+    pre = next(p for p in PLACED if stem.startswith(p))
+    x, y, px = PLACED[pre]
+    return svg(background(track_bg) + overlay(x, y, px), px, px, (x, y, px, px)), (x, y)
+
+
+def g(x, y, px, body):
+    """Glyph drawn in a 120-unit box, placed at (x, y) with size px."""
+    return f'<g transform="translate({x} {y}) scale({px / 120:.5f})">{body}</g>'
+
+
+def tri(points, col):
+    return '<path d="M' + " L".join(f"{a} {b}" for a, b in points) + f' Z" fill="{col}"/>'
+
+
+# ---- glyphs (120-unit box)
+def note(col):
+    return (f'<rect x="44" y="18" width="10" height="62" fill="{col}"/>'
+            f'<path d="M44 18 L92 8 L92 28 L54 36 Z" fill="{col}"/>'
+            f'<rect x="82" y="10" width="10" height="60" fill="{col}"/>'
+            f'<ellipse cx="35" cy="84" rx="19" ry="14" fill="{col}"/><ellipse cx="73" cy="74" rx="19" ry="14" fill="{col}"/>')
+
+
+def usb(col):
+    return (f'<path d="M60 10 L60 98" stroke="{col}" stroke-width="10" fill="none"/>' + tri([(60, 0), (44, 24), (76, 24)], col)
+            + f'<circle cx="60" cy="104" r="13" fill="{col}"/>'
+            f'<path d="M60 80 L28 60 L28 42 M60 66 L92 46 L92 34" stroke="{col}" stroke-width="9" fill="none" stroke-linejoin="round"/>'
+            f'<circle cx="28" cy="36" r="10" fill="{col}"/><rect x="82" y="18" width="20" height="18" fill="{col}"/>')
+
+
+def bt(col, sw=11):
+    return (f'<path d="M32 36 L86 84 L60 108 L60 12 L86 36 L32 84" stroke="{col}" stroke-width="{sw}" fill="none" '
+            'stroke-linejoin="round" stroke-linecap="round"/>')
+
+
+def play(col):
+    return tri([(40, 24), (40, 96), (98, 60)], col)
+
+
+def pause(col):
+    return f'<rect x="32" y="26" width="20" height="68" rx="3" fill="{col}"/><rect x="68" y="26" width="20" height="68" rx="3" fill="{col}"/>'
+
+
+def skip(col, forward):
+    body = tri([(14, 26), (14, 94), (62, 60)], col) + tri([(58, 26), (58, 94), (104, 60)], col) + \
+        f'<rect x="100" y="26" width="10" height="68" rx="2" fill="{col}"/>'
+    return body if forward else f'<g transform="translate(120 0) scale(-1 1)">{body}</g>'
+
+
+def shuffle(col):
+    return (f'<path d="M10 34 L36 34 L80 86 L100 86 M10 86 L36 86 L80 34 L100 34" stroke="{col}" stroke-width="11" fill="none" '
+            'stroke-linejoin="round"/>' + tri([(96, 18), (118, 34), (96, 50)], col) + tri([(96, 70), (118, 86), (96, 102)], col))
+
+
+def repeat(col):
+    return (f'<path d="M22 66 L22 36 L92 36 M98 54 L98 84 L28 84" stroke="{col}" stroke-width="11" fill="none" stroke-linejoin="round"/>'
+            + tri([(88, 18), (112, 36), (88, 54)], col) + tri([(32, 66), (8, 84), (32, 102)], col))
+
+
+# ---- composited images
+def cover(x, y, px):
+    cx, cy, r = x + px / 2, y + px / 2, px / 2
+    rings = "".join(f'<circle cx="{cx}" cy="{cy}" r="{r * k:.1f}" fill="none" stroke="#353a45" stroke-width="1.2"/>'
+                    for k in (0.86, 0.74, 0.62, 0.50))
+    return ('<defs><linearGradient id="cov" x1="0" y1="0" x2="1" y2="1">'
+            '<stop offset="0" stop-color="#30343e"/><stop offset="1" stop-color="#16181d"/></linearGradient></defs>'
+            f'<rect x="{x}" y="{y}" width="{px}" height="{px}" rx="12" fill="url(#cov)"/>'
+            f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{px - 1}" height="{px - 1}" rx="12" fill="none" stroke="#3b404b" stroke-width="1"/>'
+            + rings + f'<circle cx="{cx}" cy="{cy}" r="{r * 0.30:.1f}" fill="#24272e"/>'
+            + g(cx - px * 0.15, cy - px * 0.15, px * 0.30, note("#6b717d")))
+
+
+def chip(glyph):
+    return lambda x, y, px: g(x, y, px, glyph(FG2))
+
+
+def message(kind):
+    def draw(x, y, px):
+        c = x + px / 2
+        plate = f'<circle cx="{c}" cy="{y + px / 2}" r="{px / 2 - 1}" fill="#1b1e24" stroke="#2e323b" stroke-width="1.5"/>'
+        inner = g(x + px * 0.22, y + px * 0.22, px * 0.56, {
+            "st_media": note(FG2),
+            "st_nofiles": note(DIM) + f'<path d="M14 106 L106 14" stroke="{ACCENT}" stroke-width="11" stroke-linecap="round"/>',
+            "st_bt": bt(FG2, 10),
+            "st_error": tri([(60, 8), (114, 106), (6, 106)], NOTE) + '<rect x="54" y="40" width="12" height="36" fill="#1b1e24"/>'
+                        '<rect x="54" y="84" width="12" height="12" fill="#1b1e24"/>',
+        }[kind])
+        return plate + inner
+    return draw
+
+
+# ---- control bar (solid background)
+def bar_icon(px, body):
+    return svg(f'<rect x="0" y="0" width="{px}" height="{px}" fill="{BAR_C}"/>' + g(0, 0, px, body), px, px)
+
+
+def play_button(glyph, enabled):
+    plate = ACCENT if enabled else OFF_PLATE
+    col = "#ffffff" if enabled else OFF_GLYPH
+    return (f'<rect x="0" y="0" width="120" height="120" fill="{BAR_C}"/><circle cx="60" cy="60" r="58" fill="{plate}"/>'
+            + f'<g transform="translate(30 30) scale(0.5)">{glyph(col)}</g>')
+
+
+def main(outdir):
+    os.makedirs(outdir, exist_ok=True)
+    manifest = {}
+    files = {}
+    files["bg_track_n"] = svg(background(True), W, H)
+    files["bg_msg_n"] = svg(background(False), W, H)
+    for stem, (overlay, track_bg) in {
+        "cover_none_n": (cover, True),
+        "src_usb_n": (chip(usb), True), "src_bt_n": (chip(bt), True),
+        "st_media_n": (message("st_media"), False), "st_nofiles_n": (message("st_nofiles"), False),
+        "st_bt_n": (message("st_bt"), False), "st_error_n": (message("st_error"), False),
+    }.items():
+        files[stem], manifest[stem] = placed(stem, overlay, track_bg)
+    for on, suffix in ((True, ""), (False, "_off")):
+        col = FG if on else OFF_GLYPH
+        files[f"btn_prev{suffix}_n"] = bar_icon(36, skip(col, False))
+        files[f"btn_next{suffix}_n"] = bar_icon(36, skip(col, True))
+        files[f"btn_play{suffix}_n"] = svg(play_button(play, on), 48, 48, (0, 0, 120, 120))
+        files[f"btn_pause{suffix}_n"] = svg(play_button(pause, on), 48, 48, (0, 0, 120, 120))
+    files["ind_shuffle_n"] = bar_icon(20, shuffle(ACCENT))
+    files["ind_repeat_n"] = bar_icon(20, repeat(ACCENT))
+    for stem, text in files.items():
+        with open(os.path.join(outdir, stem + ".svg"), "w") as f:
+            f.write(text)
+    with open(os.path.join(outdir, "design_manifest.json"), "w") as f:
+        json.dump({"placed": manifest, "track_bg_only": sorted(k for k in manifest if not k.startswith("st_"))}, f, indent=1, sort_keys=True)
+    print(f"wrote {len(files)} SVG images to {outdir}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "media/out/design_svg")

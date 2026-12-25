@@ -1,0 +1,114 @@
+// TrackTracker tests: the factory screen's "old song still shown after a Bluetooth skip" must never happen in ours.
+using System;
+using Media.Core;
+
+namespace NavLink.Tests
+{
+    public static class TrackTrackerTests
+    {
+        static MediaReading Bt(int no, int count, int pos, int dur, string title)
+        {
+            MediaReading r = new MediaReading();
+            r.Source = MediaSource.Bluetooth; r.Deck = Deck.Play; r.TrackNo = no; r.TrackCount = count; r.PositionS = pos; r.DurationS = dur;
+            r.Title = title; if (title != null) r.Artist = "Artist of " + title;
+            return r;
+        }
+
+        [Test]
+        public static void SkipWithChangedDurationDropsTheOldTitleAtOnce()
+        {
+            TrackTracker t = new TrackTracker();
+            Assert.Equal("Song A", t.Apply(Bt(0, 0, 60, 200, "Song A"), 0).Title, "A shown");
+            MediaReading r = t.Apply(Bt(0, 0, 1, 180, null), 500);   // skip: BT gives no track numbers, only a new duration
+            Assert.Null(r.Title, "old title gone on the very first poll of the new track");
+            Assert.Null(r.Artist, "old artist gone too");
+            Assert.True(t.NeedsMetadata(500), "metadata requested at once");
+        }
+
+        [Test]
+        public static void SkipThatOnlyResetsThePosition()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 150, 0, "Song A"), 0);
+            Assert.Null(t.Apply(Bt(0, 0, 1, 0, null), 500).Title, "position back to the start = new track");
+        }
+
+        [Test]
+        public static void LateAnswerForThePreviousTrackIsIgnored()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(3, 10, 60, 200, null), 0);
+            int genA = t.Generation;
+            t.Apply(Bt(4, 10, 0, 240, null), 1000);                   // next track before A's metadata came back
+            Assert.False(t.OnMetadata(genA, "Song A", "X", "Y", 1100), "late answer refused");
+            Assert.Null(t.Apply(Bt(4, 10, 1, 240, null), 1500).Title, "still nothing shown for track 4");
+            Assert.True(t.OnMetadata(t.Generation, "Song B", "X", "Y", 1600), "current answer accepted");
+            Assert.Equal("Song B", t.Apply(Bt(4, 10, 2, 240, null), 2000).Title, "B shown");
+        }
+
+        [Test]
+        public static void StaleSdkTitleIsHeldBackThenAccepted()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
+            // the SDK still reports A's title for the new track (the factory screen's bug)
+            Assert.Null(t.Apply(Bt(0, 0, 1, 180, "Song A"), 500).Title, "suspect: hidden");
+            Assert.True(t.NeedsMetadata(1000), "asked again while suspect");
+            Assert.Equal("Song B", t.Apply(Bt(0, 0, 2, 180, "Song B"), 1500).Title, "real title shown as soon as it changes");
+            // a song that genuinely follows itself is shown after the hold
+            TrackTracker u = new TrackTracker();
+            u.Apply(Bt(0, 0, 60, 200, "Same"), 0);
+            u.Apply(Bt(0, 0, 1, 200, "Same"), 500);
+            Assert.Null(u.Apply(Bt(0, 0, 2, 200, "Same"), 1000).Title, "within the hold");
+            Assert.Equal("Same", u.Apply(Bt(0, 0, 5, 200, "Same"), 500 + TrackTracker.StaleHoldMs).Title, "after the hold");
+        }
+
+        [Test]
+        public static void DurationBecomingKnownIsNotATrackChange()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 0, 0, "Song B"), 0);                      // BT: duration 0 at first
+            Assert.Equal("Song B", t.Apply(Bt(0, 0, 1, 180, null), 500).Title, "same track, title kept");
+            Assert.Equal(1, t.Generation, "one generation");
+        }
+
+        [Test]
+        public static void PlayingOnNeedsNoChurn()
+        {
+            TrackTracker t = new TrackTracker();
+            MediaReading u = new MediaReading();
+            u.Source = MediaSource.Usb; u.Deck = Deck.Play; u.TrackNo = 1; u.TrackCount = 4; u.DurationS = 120;
+            for (int s = 0; s < 60; s++)
+            {
+                u.PositionS = s; u.Title = s == 0 ? "Prova Uno" : null;
+                Assert.Equal("Prova Uno", t.Apply(u, s * 1000).Title, "kept at " + s);
+            }
+            u.PositionS = 100;                                         // seek forward: same track
+            Assert.Equal("Prova Uno", t.Apply(u, 61000).Title, "seek forward keeps the title");
+            Assert.False(t.NeedsMetadata(61000), "USB: once per track");
+            Assert.Equal(1, t.Generation, "no spurious generations");
+        }
+
+        [Test]
+        public static void BluetoothMetadataIsRefreshed()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 10, 200, "Song A"), 0);
+            Assert.False(t.NeedsMetadata(1000), "fresh");
+            Assert.True(t.NeedsMetadata(TrackTracker.BtRefreshMs), "refresh on BT");
+        }
+
+        [Test]
+        public static void SourceChangeResets()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(1, 4, 10, 200, "Song A"), 0);
+            MediaReading u = new MediaReading();
+            u.Source = MediaSource.Usb; u.TrackNo = 1; u.TrackCount = 4; u.PositionS = 10; u.DurationS = 200;
+            Assert.Null(t.Apply(u, 500).Title, "BT title never shown for USB");
+            MediaReading radio = new MediaReading(); radio.Source = MediaSource.Radio;
+            t.Apply(radio, 600);
+            Assert.False(t.NeedsMetadata(700), "no metadata reads on the radio");
+        }
+    }
+}

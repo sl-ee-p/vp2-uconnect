@@ -8,7 +8,7 @@ namespace NavLink.Tests
 {
     public static class MediaTests
     {
-        static readonly string[] Fonts = { "FONT_18R", "FONT_20R", "FONT_22R", "FONT_24R", "FONT_26R", "FONT_32R" };
+        static readonly string[] Fonts = { "FONT_16R", "FONT_18R", "FONT_20R", "FONT_24R", "FONT_26R", "FONT_30R" };
 
         static MediaReading Usb(Deck d, int no, int count, int pos, int dur)
         {
@@ -156,8 +156,11 @@ namespace NavLink.Tests
             int titleLines = 0;
             string last = "";
             foreach (DrawOp o in ops)
-                if (o.Kind == DrawKind.Text && o.Font == "FONT_26R") { titleLines++; last = o.Text; }
+                if (o.Kind == DrawKind.Text && o.Font == "FONT_24R") { titleLines++; last = o.Text; }
             Assert.Equal(2, titleLines, "two title lines");
+            bool artist = false;
+            foreach (DrawOp o in ops) if (o.Kind == DrawKind.Text && o.Text == "Artista") artist = true;
+            Assert.True(artist, "the artist is still shown under a two-line title");
             Assert.True(last.EndsWith("…"), "ellipsis on the last line: " + last);
         }
 

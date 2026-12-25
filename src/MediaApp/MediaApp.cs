@@ -10,7 +10,8 @@
 //                                         EXE) on OUT_DIR\STEPS.TXT for screenshots (the AutoLauncher runs one launch
 //                                         at a time, so screenshots must come from inside the probe)
 //
-// Data: FactoryReader (proven reads only) polled every 500 ms on a guarded worker thread while the screen is active.
+// Data: FactoryReader (proven reads only) polled every 500 ms on a guarded worker thread while the screen is active;
+// every reading goes through Media.Core.TrackTracker so a track change can never keep the previous title on screen.
 // Drawing: Media.Core MediaDisplay + MediaLayout draw list replayed in one widget (as HelloNav, VERIFIED on the unit).
 // No commands (play/pause/next) until R2; no browsing, events or album art until proven (docs/57). No CAN, no vehicle
 // data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
@@ -268,7 +269,9 @@ namespace Vp2Media
         private void Loop(int gen)
         {
             FactoryReader reader = Reader.Shared;
+            TrackTracker tracker = new TrackTracker();   // never the old song's title for a new track (docs/59 §4)
             string lastKey = null, lastErr = "";
+            int lastGen = 0;
             int t0 = Environment.TickCount, polls = 0;
             while (running && gen == generation && Environment.TickCount - t0 < MaxRunMs)
             {
@@ -278,6 +281,14 @@ namespace Vp2Media
                 if (reader.LastError != lastErr) { AppTrace.Write("poll error: " + reader.LastError); lastErr = reader.LastError; }
                 if (polls <= 3) AppTrace.Write("poll #" + polls.ToString() + " " + (Environment.TickCount - p0).ToString() + " ms source=" + r.Source + " deck=" + r.Deck
                     + " track=" + r.TrackNo + "/" + r.TrackCount + " time=" + r.PositionS + "/" + r.DurationS);
+                r = tracker.Apply(r, Environment.TickCount);
+                if (tracker.Generation != lastGen)
+                {
+                    AppTrace.Write("track change gen=" + tracker.Generation.ToString() + " id=" + TrackTracker.Identity(r));
+                    lastGen = tracker.Generation;
+                }
+                // Metadata reads (R1b) plug in here once proven: if (tracker.NeedsMetadata(now)) read, then
+                // tracker.OnMetadata(genAtRequest, ...), so a late answer for the previous track is dropped.
                 MediaModel m = MediaDisplay.Build(r, Lang.It, false);
                 string key = MediaDisplay.Key(m);
                 if (key != lastKey)
@@ -330,11 +341,11 @@ namespace Vp2Media
 
         protected override void OnWidgetPaint(GraphicsContext gfx)
         {
-            try { Paint(gfx); }
+            try { PaintContent(gfx); }
             catch (Exception ex) { AppTrace.Fail("paint", ex); }
         }
 
-        private void Paint(GraphicsContext gfx)
+        private void PaintContent(GraphicsContext gfx)
         {
             base.OnWidgetPaint(gfx);
             int v = worker.Version;
@@ -362,7 +373,7 @@ namespace Vp2Media
                     int tw = Math.Min(op.W, measurer.Width(op.Text, op.FontPx));
                     int x = op.Align == NavLink.Core.Align.Center ? op.X + (op.W - tw) / 2 : op.Align == NavLink.Core.Align.Right ? op.X + op.W - tw : op.X;
                     int h = Math.Max(op.H, op.FontPx * 3 / 2);
-                    gfx.DrawString(op.Text, Font(op.Font), c, new RectangleF(x, op.Y, op.X + op.W - x + 4, h));
+                    gfx.DrawString(op.Text, FontFor(op.Font), c, new RectangleF(x, op.Y, op.X + op.W - x + 4, h));
                     break;
                 case DrawKind.Image:
                     Image img = Icon(op.Image);
@@ -371,7 +382,7 @@ namespace Vp2Media
             }
         }
 
-        private ContiFontTypes.Fonts Font(string name)
+        private ContiFontTypes.Fonts FontFor(string name)
         {
             ContiFontTypes.Fonts f;
             if (fonts.TryGetValue(name, out f)) return f;
