@@ -1,0 +1,203 @@
+// Media.Core tests (Mono; runner from navlink/tests/TestFramework.cs). Readings are the unit's own from 2026-12-25 (docs/03).
+using System;
+using System.Collections.Generic;
+using Media.Core;
+using NavLink.Core;
+
+namespace NavLink.Tests
+{
+    public static class MediaTests
+    {
+        static readonly string[] Fonts = { "FONT_18R", "FONT_20R", "FONT_22R", "FONT_24R", "FONT_26R", "FONT_32R" };
+
+        static MediaReading Usb(Deck d, int no, int count, int pos, int dur)
+        {
+            MediaReading r = new MediaReading();
+            r.Source = MediaSource.Usb; r.Deck = d; r.TrackNo = no; r.TrackCount = count; r.PositionS = pos; r.DurationS = dur;
+            return r;
+        }
+
+        [Test]
+        public static void EmptyStickShowsTheFactoryMessage()
+        {
+            MediaReading r = Usb(Deck.Stop, 0, 0, 0, 0);   // unit 2026-12-25 R1: probe stick, FILE_TRACK_NOT_FOUND
+            r.NoFiles = true;
+            MediaModel m = MediaDisplay.Build(r, Lang.It, false);
+            Assert.Equal(MediaScreen.NoMedia, m.Kind, "kind");
+            Assert.Equal("Nessun file multimediale trovato", m.Message, "same words as the factory Media screen");
+            Assert.Equal("USB", m.SourceLabel, "source");
+        }
+
+        [Test]
+        public static void TestMusicWithoutMetadata()
+        {
+            // unit 2026-12-25 R1b run 1: PLAY, 4 tracks, track 1, 120 s, position 28 s
+            MediaModel m = MediaDisplay.Build(Usb(Deck.Play, 1, 4, 28, 120), Lang.It, false);
+            Assert.Equal(MediaScreen.Track, m.Kind, "kind");
+            Assert.Equal("Brano 1", m.Title, "fallback title");
+            Assert.True(m.TitleIsFallback, "fallback flag");
+            Assert.Equal("1 di 4", m.Counter, "counter");
+            Assert.Equal("0:28", m.Elapsed, "elapsed");
+            Assert.Equal("-1:32", m.Remaining, "remaining");
+            Assert.Equal(233, m.ProgressPermille, "progress");
+            Assert.True(m.Playing, "playing");
+            Assert.Equal("", m.StateNote, "no note while playing");
+            Assert.True(m.ControlsShown && !m.ControlsEnabled, "controls shown, disabled until R2");
+        }
+
+        [Test]
+        public static void MetadataWhenKnown()
+        {
+            MediaReading r = Usb(Deck.Pause, 2, 4, 61, 120);
+            r.Title = " Prova Due è "; r.Artist = "VP2 Probe"; r.Album = "R1b Test";
+            MediaModel m = MediaDisplay.Build(r, Lang.En, false);
+            Assert.Equal("Prova Due è", m.Title, "trimmed title");
+            Assert.False(m.TitleIsFallback, "real title");
+            Assert.Equal("VP2 Probe", m.Artist, "artist");
+            Assert.Equal("Paused", m.StateNote, "paused note");
+            Assert.False(m.Playing, "not playing");
+            Assert.Equal("2 of 4", m.Counter, "English counter");
+        }
+
+        [Test]
+        public static void BluetoothConnectedButIdle()
+        {
+            MediaReading r = new MediaReading();
+            r.Source = MediaSource.Bluetooth; r.Deck = Deck.Loading; r.TrackCount = 0;   // unit: LOAD_CONNECT, 0 tracks
+            MediaModel m = MediaDisplay.Build(r, Lang.It, false);
+            Assert.Equal(MediaScreen.BtIdle, m.Kind, "kind");
+            Assert.Equal("Avvia la riproduzione sul telefono", m.MessageSub, "hint");
+            Assert.Equal("src_bt", m.SourceIcon, "header icon kept");
+        }
+
+        [Test]
+        public static void RadioAndServiceErrors()
+        {
+            MediaReading r = new MediaReading();
+            r.Source = MediaSource.Radio;
+            Assert.Equal(MediaScreen.OtherSource, MediaDisplay.Build(r, Lang.It, false).Kind, "radio");
+            Assert.Equal("È attiva la radio", MediaDisplay.Build(r, Lang.It, false).Message, "radio text");
+            r.ServiceOk = false;
+            Assert.Equal(MediaScreen.NoService, MediaDisplay.Build(r, Lang.It, false).Kind, "no service");
+            Assert.Equal(MediaScreen.Waiting, MediaDisplay.Build(null, Lang.It, false).Kind, "no reading yet");
+            Assert.Equal(MediaScreen.Waiting, MediaDisplay.Build(new MediaReading(), Lang.It, false).Kind, "unknown source");
+        }
+
+        [Test]
+        public static void ClockFormat()
+        {
+            Assert.Equal("0:00", MediaDisplay.Clock(-5), "negative");
+            Assert.Equal("4:05", MediaDisplay.Clock(245), "minutes");
+            Assert.Equal("1:02:03", MediaDisplay.Clock(3723), "hours");
+            MediaModel m = MediaDisplay.Build(Usb(Deck.Play, 1, 1, 500, 120), Lang.It, false);
+            Assert.Equal("2:00", m.Elapsed, "position clamped to the duration");
+            Assert.Equal(1000, m.ProgressPermille, "full bar");
+            m = MediaDisplay.Build(Usb(Deck.Play, 1, 1, 10, 0), Lang.It, false);
+            Assert.Equal(-1, m.ProgressPermille, "no duration, no bar");
+            Assert.Equal("", m.Remaining, "no remaining");
+        }
+
+        [Test]
+        public static void TouchZonesOnlyWhenEnabled()
+        {
+            MediaModel off = MediaDisplay.Build(Usb(Deck.Play, 1, 4, 28, 120), Lang.It, false);
+            Assert.Equal(MediaButton.None, MediaLayout.Hit(off, 200, 220), "disabled");
+            MediaModel on = MediaDisplay.Build(Usb(Deck.Play, 1, 4, 28, 120), Lang.It, true);
+            Assert.Equal(MediaButton.Previous, MediaLayout.Hit(on, 10, 230), "prev");
+            Assert.Equal(MediaButton.PlayPause, MediaLayout.Hit(on, 200, 200), "play");
+            Assert.Equal(MediaButton.Next, MediaLayout.Hit(on, 399, 239), "next");
+            Assert.Equal(MediaButton.None, MediaLayout.Hit(on, 200, 150), "above the row");
+            MediaReading r = new MediaReading(); r.Source = MediaSource.Radio;
+            Assert.Equal(MediaButton.None, MediaLayout.Hit(MediaDisplay.Build(r, Lang.It, true), 200, 220), "message screen");
+        }
+
+        [Test]
+        public static void StringsComplete()
+        {
+            Dictionary<string, bool> seen = new Dictionary<string, bool>();
+            for (int i = 0; i < MediaStrings.Count; i++)
+            {
+                string k = MediaStrings.KeyAt(i);
+                Assert.False(seen.ContainsKey(k), "duplicate key " + k);
+                seen[k] = true;
+                Assert.True(MediaStrings.English(i).Length > 0 && MediaStrings.Italian(i).Length > 0, "both languages: " + k);
+            }
+        }
+
+        [Test]
+        public static void EveryScreenStaysInsideAndUsesUnitFonts()
+        {
+            ApproxMeasurer meas = new ApproxMeasurer();
+            foreach (MediaModel m in Samples())
+                foreach (DrawOp o in MediaLayout.Render(m, meas))
+                {
+                    string what = m.Kind + " " + o.Kind + " '" + o.Text + o.Image + "'";
+                    if (o.Kind == DrawKind.Line)
+                    {
+                        Assert.True(o.X >= 0 && o.W < 400 && o.Y >= 0 && o.H < 240, "line inside: " + what);
+                        continue;
+                    }
+                    Assert.True(o.X >= 0 && o.Y >= 0 && o.X + o.W <= 400 && o.Y + o.H <= 240, "inside 400x240: " + what);
+                    if (o.Kind == DrawKind.Text)
+                    {
+                        Assert.True(Array.IndexOf(Fonts, o.Font) >= 0, "unit font: " + what);
+                        Assert.True(meas.Width(o.Text, o.FontPx) <= o.W + 1, "text fits its box: " + what);
+                    }
+                }
+        }
+
+        [Test]
+        public static void LongTitleWrapsToTwoLinesWithEllipsis()
+        {
+            MediaReading r = Usb(Deck.Play, 3, 12, 10, 300);
+            r.Title = "Un titolo davvero molto lungo che non entra in una sola riga dello schermo da quattrocento pixel";
+            r.Artist = "Artista";
+            List<DrawOp> ops = MediaLayout.Render(MediaDisplay.Build(r, Lang.It, false), new ApproxMeasurer());
+            int titleLines = 0;
+            string last = "";
+            foreach (DrawOp o in ops)
+                if (o.Kind == DrawKind.Text && o.Font == "FONT_26R") { titleLines++; last = o.Text; }
+            Assert.Equal(2, titleLines, "two title lines");
+            Assert.True(last.EndsWith("…"), "ellipsis on the last line: " + last);
+        }
+
+        [Test]
+        public static void KeyChangesWithTheClock()
+        {
+            string a = MediaDisplay.Key(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 28, 120), Lang.It, false));
+            string b = MediaDisplay.Key(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 29, 120), Lang.It, false));
+            string c = MediaDisplay.Key(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 29, 120), Lang.It, false));
+            Assert.False(a == b, "a second later repaints");
+            Assert.Equal(b, c, "same reading, same key");
+        }
+
+        /// <summary>One model per screen, both languages; also used by the mock-up harness.</summary>
+        public static List<MediaModel> Samples()
+        {
+            List<MediaModel> list = new List<MediaModel>();
+            foreach (Lang L in new Lang[] { Lang.It, Lang.En })
+                foreach (MediaReading r in Readings())
+                {
+                    list.Add(MediaDisplay.Build(r, L, false));
+                    list.Add(MediaDisplay.Build(r, L, true));
+                }
+            list.Add(MediaDisplay.Build(null, Lang.It, false));
+            return list;
+        }
+
+        public static List<MediaReading> Readings()
+        {
+            List<MediaReading> l = new List<MediaReading>();
+            MediaReading r = Usb(Deck.Stop, 0, 0, 0, 0); r.NoFiles = true; l.Add(r);
+            l.Add(Usb(Deck.Play, 1, 4, 28, 120));
+            r = Usb(Deck.Pause, 2, 4, 61, 120); r.Title = "Prova Due è"; r.Artist = "VP2 Probe"; r.Album = "R1b Test"; l.Add(r);
+            r = Usb(Deck.Play, 7, 128, 3725, 4210);
+            r.Title = "Un titolo davvero molto lungo che non entra in una sola riga dello schermo";
+            r.Artist = "Un artista con un nome altrettanto lungo e complicato"; r.Album = "Album dal nome lunghissimo, edizione speciale"; l.Add(r);
+            r = new MediaReading(); r.Source = MediaSource.Bluetooth; r.Deck = Deck.Loading; r.TrackCount = 0; l.Add(r);
+            r = new MediaReading(); r.Source = MediaSource.Radio; l.Add(r);
+            r = new MediaReading(); r.ServiceOk = false; l.Add(r);
+            return l;
+        }
+    }
+}

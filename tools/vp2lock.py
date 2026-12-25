@@ -26,6 +26,7 @@ END_MARKERS = {
     "ERG_LOG.TXT": " end rc=",
     "PROC_LOG.TXT": " end rc=",
     "TAP_LOG.TXT": " end rc=",
+    "MEDIA_LOG.TXT": " end rc=",
 }
 
 

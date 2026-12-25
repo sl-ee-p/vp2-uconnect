@@ -14,6 +14,8 @@
                                                     (audio | radio | lists | media:TYPE | meta:TYPE |
                                                     listen:audio|TYPE:S | wait:MS), docs/57 R1-R1c; --music adds
                                                     test MP3s; rehearse new calls first (test_svc_probe.py)
+  vp2shot.py media SECONDS [--wait S] [--steps ...] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
+                                                    it starts Drive.exe (--steps, default two shots) for screenshots
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
@@ -25,6 +27,7 @@ Needs the unit on and the phone set up as in tools/vp2stick.py (ANDROID_SERIAL).
 """
 import argparse
 import datetime
+import shutil
 import subprocess
 import sys
 import time
@@ -194,6 +197,32 @@ def svc(steps, wait, music=False):
     return out
 
 
+def media_probe(seconds, wait, steps):
+    """docs/59 A2: VP2Media.exe from the stick, unregistered, for SECONDS; it starts Drive.exe for screenshots."""
+    import build_media_app
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = RESEARCH / "sticks" / f"{stamp}-media"
+    al.script_tree(CMD_EXE, t, "run", run_cmd("VP2Media.exe", f"probe {int(seconds)} drive"))
+    (t / "AutoLaunch" / "S").mkdir()
+    (t / "AutoLaunch" / "S" / "README.TXT").write_bytes(b"output target\r\n")
+    build_exe(t / "AutoLaunch" / "Drive.exe", DRIVE_SRCS)
+    app = build_media_app.build(RESEARCH / "apps" / f"stick-{stamp}")
+    shutil.copy(app / "VP2Media.exe", t / "AutoLaunch" / "VP2Media.exe")
+    shutil.copytree(app / "ICONS", t / "AutoLaunch" / "ICONS")
+    (t / "AutoLaunch" / "S" / "STEPS.TXT").write_text("\r\n".join(steps) + "\r\n")
+    stick("cycle", str(t))
+    time.sleep(wait)
+    out = RESEARCH / "readback" / f"{stamp}-media"
+    stick("pull", str(out))
+    s = out / "AutoLaunch" / "S"
+    for f in ("S9_DONE.TXT", "MEDIA_LOG.TXT", "DRIVE_LOG.TXT"):
+        p = s / f
+        print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
+    if list(s.glob("BLK_*.RAW")) or list(s.glob("SHOT_*")):
+        subprocess.run([sys.executable, str(ROOT / "tools" / "fb2png.py"), str(s)], check=False)
+    return out
+
+
 def tap_selftest():
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-tap-selftest", 0, 0, "Tap.exe", TAP_SRC, "selftest")
@@ -251,11 +280,17 @@ def main():
     p.add_argument("seconds", type=int)
     p.add_argument("--it", action="store_true")
     p.add_argument("--wait", type=int, default=0)
+    p = sp.add_parser("media")
+    p.add_argument("seconds", type=int)
+    p.add_argument("--wait", type=int, default=150)
+    p.add_argument("--steps", nargs="+", default=["wait:8000", "shot", "wait:6000", "shot"])
     p = sp.add_parser("drive")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=60)
     a = ap.parse_args()
-    if a.cmd == "svc":
+    if a.cmd == "media":
+        media_probe(a.seconds, a.wait, a.steps)
+    elif a.cmd == "svc":
         svc(a.steps, a.wait, a.music)
     elif a.cmd == "nav":
         nav(a.seconds, a.it, a.wait)

@@ -1,5 +1,6 @@
 # build outputs
 navlink/out/
+media/out/
 __pycache__/
 *.pyc
 # never commit proprietary firmware

@@ -16,6 +16,10 @@ Media order: R1 `audio media:USB_MTP_IPOD media:BT_MEDIA` → R1b track metadata
 `WM_AUDIO` events → R2 `SetDeckStatus` PLAY/PAUSE and `SetTrackPosition` NEXT/PREVIOUS (owner go per kind) → R3 Media
 plugin → R4 polish.
 
+**Host decision (owner, 2026-12-25):** the Media screen is a **standalone full-screen app** in the factory APPS menu, not a
+LIVE plugin: plan and device steps in [docs/59](59-media-app-plan.md). This doc stays the plan for the data side
+(R1–R2); "R3 screens" below is now docs/59.
+
 ## 1. Goal and limits
 
 Our own 400×240 Radio and Media screens in a LIVE plugin (option C of docs/39): station name, frequency, RDS text, signal,

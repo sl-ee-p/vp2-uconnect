@@ -33,7 +33,10 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    **Better order (docs/57 "R1c status" table):** run 1 `svc listen:audio:20`, run 2 `svc wait:20000
    listen:USB_MTP_IPOD:20 --music`, then this R1b run, then an event-driven `meta`. Each run needs its own go and passes
    the fake-SDK rehearsal already (`tools/tests/test_svc_probe.py`).
-3. Then R3, the Media plugin (docs/57 §3): only reads and events proven on the unit; browsing in a stick EXE first.
+3. **The Media screen is now a standalone app, not a LIVE plugin (owner, 2026-12-25): [docs/59](docs/59-media-app-plan.md).**
+   Built off-car: `media/core` (screen, IT/EN, mock-ups in `media/mockup/out/screens/`), `src/MediaApp` (`VP2Media.exe`,
+   proven reads only), tests green. Device order: **A1** read-only `.reg` dump → **A2** `vp2shot.py media 45` (unregistered
+   stick run with screenshots) → **A3** registration (needs hard rule 5 lifted in writing for the exact folder/keys) → A4.
 
 **Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on
 24 Dec, but factory-service calls are new: ask once); never key 03 with the key out; start `drive` lists with `wait:6000`

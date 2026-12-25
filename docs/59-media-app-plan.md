@@ -1,0 +1,43 @@
+# 59 — VP2Media: our own full-screen Media app (plan, 2026-12-25)
+
+*Owner's decision (2026-12-25): the Media screen is **our own standalone full-screen app** with a 1-tap shortcut in the
+factory **APPS** menu, **not** a Uconnect LIVE plugin. The factory Media screen stays where it is (MEDIA key); changing
+or replacing the factory screen itself is out (docs/37, docs/39 option D: no API; patching breaks hard rules 2 and 5).
+Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
+registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
+
+## 1. What exists (off-car, 2026-12-25)
+
+| Part | Where | State |
+|---|---|---|
+| Screen core: reading → model → 400×240 draw list, Italian + English, night theme | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Theme/Fit) | 11 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Icons and mock-ups | `media/mockup/icons.py`, `media/build_mockups.sh` → `media/mockup/out/` | 28 icons, 20 screens, 0 text overflows against the real glyphs |
+| Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
+| App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
+| Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |
+
+Screens: track (title or "Brano N", artist, album, counter "3 di 12", progress, elapsed/remaining, play state),
+"Nessun file multimediale trovato", BT connected but idle, another source active (radio), service not available,
+waiting. Controls are drawn **dimmed** until play/pause/next are proven (R2). Metadata appears once R1b is proven.
+
+## 2. Device steps (each needs its own owner go; docs/01 rules 4, 5, 9; crash lock must be clear)
+
+| Step | What | New on the unit | Pass | Rollback |
+|---|---|---|---|---|
+| **A1** read-only | Stick script dumps `\Applications\AppsRegSave_1.reg`, `_2.reg`, `AppsLUM.reg`, `AppMgrSettings.reg` and lists `\Applications\` | nothing written | files read back; free `AppSCPosition` (2..5), used `AppID`s and the exact value names under `HKLM\Applications\<App>` known | none needed |
+| **A2** stick run | `vp2shot.py media 45`: `VP2Media.exe` from the stick, **unregistered** (`probe` mode), starts `Drive.exe` for two screenshots | an unsigned EXE with a `Continental.GUI` screen outside AppManager; the reader inside a GUI app | `MEDIA_LOG.TXT` ends with `end rc=0`; screenshots show our screen with live data; factory MEDIA/RADIO keys fine afterwards | process exits by itself (timer + watchdog); remote restart if not |
+| **A3** registration | **Needs hard rule 5 lifted in writing** for exactly: folder `\Applications\VP2Media\`, keys `HKLM\Applications\VP2Media` + `HKLM\Application_Manifests\VP2Media`, and the matching lines in `AppsRegSave_1/2.reg`. Backup of every `.reg` first; install and **tested** removal script (both layers: live HKLM and `.reg`, docs/25 §4.2) | AppManager registration of our own app | after a power cycle the APPS menu shows the VP2Media shortcut; LIVE still starts | removal script, then `.reg` restore from the backup |
+| **A4** first open | Open from APPS; screenshots, BACK/MEDIA/RADIO keys, the trace | `RegisterToAppManager`, watchdog, `WM_APPMGR_STOP_APP` | our screen live; factory keys leave it; reopens | A3 removal |
+| A5+ | Features as they are proven (docs/57): metadata (R1b), events (R1c), then play/pause/next (R2, owner go per command kind) | one new call per run | — | app update = file replace |
+
+**Open questions A2/A4 must answer:** does a standalone `Continental.GUI` screen draw over the HMI (the plugins'
+screens do, inside UConnectApp); which hard keys reach it (`HardKeyDown` is logged); does the unit start an unsigned EXE
+through AppManager (docs/25 §6: UNKNOWN; stick EXEs through the AutoLauncher do run).
+
+## 3. Rules kept in the code
+
+- No factory call that is not proven on the unit **and** rehearsed against the fakes (IL allowlist test).
+- One player per media type per process (the native SDK caches the first one; docs/57 R1b).
+- Exceptions never reach the GUI framework (guards on timers, events, paint, worker); 3 failed polls → "service not
+  available", the MEDIA key always leads to the factory screen.
+- Night theme only for now; strings in English and Italian from the start; the screen language is Italian.

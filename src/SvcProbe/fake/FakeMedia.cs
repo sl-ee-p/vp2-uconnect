@@ -13,7 +13,8 @@
 //     timing is a guess): posts WM_MEDIA_CTRL_DECK_STATUS at once and WM_MEDIA_CTRL_TIME_POSITION once a second until
 //     UnregisterMediaPlayerClient; a registered client also gets WM_MEDIA_BROWSE_CURRENT_PLAYLIST when the playlist is
 //     filled and WM_MEDIA_CTRL_ALBUM_ART when the cover is ready.
-// Environment: FAKE_FILL_MS, FAKE_ART_MS, FAKE_NEVER_FILL=1 (the list never fills). Calls are appended to FAKE_CALLS
+// Environment: FAKE_FILL_MS, FAKE_ART_MS, FAKE_NEVER_FILL=1 (the list never fills), FAKE_DECK / FAKE_EVENT (enum names),
+// FAKE_TRACKS (track count, default 4), FAKE_THROW=1 (every read throws, as a dead service would). Calls are appended to FAKE_CALLS
 // (a file path) if set, one "Media.<member>" per line, so tests can check what was called.
 using System;
 using System.Collections.Generic;
@@ -25,9 +26,10 @@ namespace Continental.Media
     public class MediaPlayerTypes
     {
         public enum MediaType { CD = 0, USB_MTP_IPOD = 1, USB_MTP_IPOD_2 = 2, ANALOGUE = 3, BT_MEDIA = 4, EXT_CD = 5, SD_CARD = 6, UNKNOWN = 0xff }
-        public enum DeckStatus { PLAY = 0, STOP = 1, PAUSE = 2, LOAD_CONNECT = 3, UNLOAD_DISCONNECT = 4 }
+        public enum DeckStatus { PLAY = 0, STOP = 1, PAUSE = 2, LOAD_CONNECT = 3, UNLOAD_DISCONNECT = 4, SEARCH_FORWARD = 5, SEARCH_BACKWARD = 6,
+            FAST_FORWARD = 7, FAST_BACKWARD = 8, STOP_FFRW = 0x22, MEDIA_TIMEOUT = 0x50, READ_ANALYSIS = 0x51 }
         public enum DeckEvent { NORMAL_OPERATION = 0, DECK_ERROR = 1 }
-        public enum MediaEvent { NORMAL_OPERATION = 0, FILE_TRACK_NOT_FOUND = 0x11 }
+        public enum MediaEvent { NORMAL_OPERATION = 0, END_OF_FILE = 7, END_OF_TRACKLIST = 9, FILE_TRACK_NOT_FOUND = 0x11, FILTER_WITH_NO_MEDIA_FILE_TRACK = 0x12 }
         public enum RandomMode { OFF = 0, ON = 0x0c }
         public enum RepeatMode { OFF = 0 }
         public enum DeviceClass { NONE = 0, UNKNOWN = 1, DATABASE_DEVICE = 2, MSD = 3 }
@@ -87,8 +89,15 @@ namespace Continental.Media
             return v == null || v.Length == 0 ? def : int.Parse(v);
         }
 
+        public static T Pick<T>(string env, T def)
+        {
+            string v = Environment.GetEnvironmentVariable(env);
+            return v == null || v.Length == 0 ? def : (T)Enum.Parse(typeof(T), v, false);
+        }
+
         public static void Called(string member)
         {
+            if (Environment.GetEnvironmentVariable("FAKE_THROW") == "1") throw new InvalidOperationException("fake: service down");
             string p = Environment.GetEnvironmentVariable("FAKE_CALLS");
             if (p != null && p.Length > 0) File.AppendAllText(p, "Media." + member + "\n");
         }
@@ -129,13 +138,14 @@ namespace Continental.Media
             v = new MediaPlayerTypes.DeviceInfo();
             v.DeviceClass = MediaPlayerTypes.DeviceClass.MSD; v.DeviceName = "fake (00000000:07e03c00)"; v.DeviceType = MediaPlayerTypes.DeviceType.MSD;
         }
-        public MediaPlayerTypes.DeckStatus GetDeckStatus() { Fake.Called("GetDeckStatus"); return MediaPlayerTypes.DeckStatus.PLAY; }
+        public MediaPlayerTypes.DeckStatus GetDeckStatus() { Fake.Called("GetDeckStatus"); return Fake.Pick("FAKE_DECK", MediaPlayerTypes.DeckStatus.PLAY); }
         public MediaPlayerTypes.DeckEvent GetDeckEvent() { Fake.Called("GetDeckEvent"); return MediaPlayerTypes.DeckEvent.NORMAL_OPERATION; }
-        public MediaPlayerTypes.MediaEvent GetMediaEvent() { Fake.Called("GetMediaEvent"); return MediaPlayerTypes.MediaEvent.NORMAL_OPERATION; }
+        public MediaPlayerTypes.MediaEvent GetMediaEvent() { Fake.Called("GetMediaEvent"); return Fake.Pick("FAKE_EVENT", MediaPlayerTypes.MediaEvent.NORMAL_OPERATION); }
         public void GetTrackInformation(out MediaPlayerTypes.TrackInformation v)
         {
             Fake.Called("GetTrackInformation");
-            v = new MediaPlayerTypes.TrackInformation(); v.CurrentNumberOfTracks = 4; v.CurrentRelativeTrackPosition = 1;
+            v = new MediaPlayerTypes.TrackInformation(); v.CurrentNumberOfTracks = (uint)Fake.Env("FAKE_TRACKS", 4);
+            v.CurrentRelativeTrackPosition = v.CurrentNumberOfTracks > 0 ? 1u : 0u;
         }
         public uint GetTrackPosition() { Fake.Called("GetTrackPosition"); return 1; }
         public void GetTimeInformation(out MediaPlayerTypes.TimeInformation v)

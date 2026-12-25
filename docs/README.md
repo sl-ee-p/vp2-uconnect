@@ -94,6 +94,7 @@ Start with **01** for operational status and hard rules, **02** for the proven p
 | [56-remote-control.md](56-remote-control.md) | **Remote control without anyone in the car:** phone-stick loop, `vp2shot.py` commands, `Drive.exe` steps, all bezel key codes, touch format and coordinates, screenshot surfaces, safety rules (VERIFIED on the unit 2026-12-24) |
 | [57-radio-media-screens-plan.md](57-radio-media-screens-plan.md) | Plan for our own Media (priority) and Radio screens: factory media/audio APIs, phases R1–R4, R1/R1b results |
 | [58-incident-2026-12-25-media-probe-reset.md](58-incident-2026-12-25-media-probe-reset.md) | **Incident 2026-12-25:** our media probe crashed, the unit reset and switched off; timeline, root cause, crash lock and fake-SDK rehearsal added so it cannot recur |
+| [59-media-app-plan.md](59-media-app-plan.md) | **VP2Media:** our own full-screen Media app in the factory APPS menu (owner decision 2026-12-25): what is built off-car, device steps A1–A5 |
 
 ## Historical Evidence
 

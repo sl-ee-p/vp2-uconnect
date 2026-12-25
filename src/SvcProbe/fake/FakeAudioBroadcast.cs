@@ -42,7 +42,15 @@ namespace Continental.Audio
 
     class FakeAudio : IAudio
     {
-        public AudioTypes.AudioSource CurrentEntertainmentAudioSource { get { return AudioTypes.AudioSource.ENTERTAINMENT_USB; } }
+        public AudioTypes.AudioSource CurrentEntertainmentAudioSource
+        {
+            get
+            {
+                if (Environment.GetEnvironmentVariable("FAKE_THROW") == "1") throw new InvalidOperationException("fake: service down");
+                string v = Environment.GetEnvironmentVariable("FAKE_SOURCE");
+                return v == null || v.Length == 0 ? AudioTypes.AudioSource.ENTERTAINMENT_USB : (AudioTypes.AudioSource)Enum.Parse(typeof(AudioTypes.AudioSource), v, false);
+            }
+        }
         public AudioTypes.AudioSourceState CurrentEntertainmentSourceState { get { return AudioTypes.AudioSourceState.SOURCE_ACTIVE; } }
         public AudioTypes.AudioSource CurrentInformationAudioSource { get { return AudioTypes.AudioSource.UNKNOWN; } }
         public AudioTypes.AudioSourceState CurrentInformationSourceState { get { return AudioTypes.AudioSourceState.SOURCE_INACTIVE; } }
