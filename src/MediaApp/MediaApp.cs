@@ -40,12 +40,13 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.14.0";
+        public const string Version = "0.16.1";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
         private static WFTimer wdTimer;
         private static MediaScreen screen;
+        private static MediaWorker worker;
         private static bool closing;
 
         [MTAThread]
@@ -65,13 +66,17 @@ namespace Vp2Media
             }
             int rc = 0;
             IntPtr hwnd = IntPtr.Zero;
+            Pictures.LoadAhead(Path.Combine(AppDir(), "ICONS"));
+            // Before anything of the window: registering with AppManager takes 0.8 s, and the music does not need to wait for it.
+            worker = new MediaWorker(IntPtr.Zero, new LogLine(AppTrace.Write), new ArtImages());
+            worker.Start();
             try
             {
                 if (probe)
                 {
                     int seconds = Math.Max(5, Math.Min(90, int.Parse(args[2])));
                     Vp2Common.Watchdog.Arm(seconds + 30, new Action<string>(AppTrace.Write));
-                    screen = new MediaScreen(AppDir(), IntPtr.Zero);   // images lie beside the EXE; dir is the log folder
+                    screen = new MediaScreen(worker, IntPtr.Zero);
                     if (args.Length >= 4 && args[3] == "drive")
                     {
                         driveDir = dir;
@@ -96,7 +101,7 @@ namespace Vp2Media
                     appMgr.RegisterToAppManager(AppName, hwnd);
                     ApplicationManager.StartParameters = args;
                     ApplicationManager.RegisterAppWndProc(new WndProcCallback(OnWndProc));
-                    screen = new MediaScreen(AppDir(), hwnd);
+                    screen = new MediaScreen(worker, hwnd);
                     ApplicationManager.DefaultScreen = screen;
                     if (lifecycle.RegisterWatchdog(hwnd, 65535))
                     {
@@ -118,10 +123,12 @@ namespace Vp2Media
             }
             finally
             {
-                if (screen != null) { screen.StopWorker("exit"); screen.JoinWorker(); }
+                worker.Stop("exit");
+                worker.Join(3000);
                 if (!probe) Cleanup(hwnd);
             }
             AppTrace.Write("end rc=" + rc.ToString());
+            AppTrace.Now();
             return rc;
         }
 
@@ -184,6 +191,7 @@ namespace Vp2Media
         private static void OnUnhandled(object sender, UnhandledExceptionEventArgs e)
         {
             AppTrace.Write("UNHANDLED " + (e.ExceptionObject == null ? "?" : e.ExceptionObject.ToString()));
+            AppTrace.Now();
         }
 
         private static void Cleanup(IntPtr hwnd)
@@ -201,13 +209,14 @@ namespace Vp2Media
         private readonly MediaWorker worker;
         private readonly MediaWidget widget;
 
-        public MediaScreen(string dir, IntPtr window)
+        public MediaScreen(MediaWorker worker, IntPtr window)
         {
+            this.worker = worker;
+            worker.Attach(window);
             Size = new Size(MediaLayout.Width, MediaLayout.Height);
             Text = Program.AppName;
             BackColor = System.Drawing.Color.Black;
-            worker = new MediaWorker(window, new LogLine(AppTrace.Write), new ArtImages());
-            widget = new MediaWidget(worker, Path.Combine(dir, "ICONS"));
+            widget = new MediaWidget(worker);
             Controls.Add(widget);
             HardKeyDown += Guard.Event<HardKeyEventArgs>("HardKeyDown", new EventHandler<HardKeyEventArgs>(OnHardKey));
         }
@@ -222,24 +231,20 @@ namespace Vp2Media
         protected override void OnDeactivate(EventArgs e)
         {
             AppTrace.Write("deactivated");
-            worker.Stop("deactivated");
+            worker.StopSoon(Environment.TickCount);
             widget.Forget();
             base.OnDeactivate(e);
         }
 
-        public void StopWorker(string why) { worker.Stop(why); }
-
-        public void JoinWorker() { worker.Join(3000); }
-
         /// <summary>A window message from the factory SDK.</summary>
-        public void OnMessage(int msg) { if (worker.OnMessage(msg)) widget.Hurry(); }
+        public void OnMessage(int msg) { worker.OnMessage(msg); }
 
         private void OnHardKey(object sender, HardKeyEventArgs e)
         {
             // Which keys reach a standalone app is not known yet (docs/61 A2b): log number, name and meaning (Wiring.KeysEnabled).
             ScreenFrame f = worker.Frame;
             AppTrace.Write(ControlMap.Describe(f, (int)e.Key) + (Wiring.KeysEnabled ? "" : " (keys are only logged)"));
-            if (Wiring.KeysEnabled && worker.Post(ControlMap.Key(f, (int)e.Key))) widget.Hurry();
+            if (Wiring.KeysEnabled) worker.Post(ControlMap.Key(f, (int)e.Key));
         }
     }
 
@@ -250,20 +255,24 @@ namespace Vp2Media
         private readonly WFTimer timer;
         private readonly UnitFont measurer = new UnitFont();
         private readonly ScreenPainter painter;
-        private readonly Dictionary<string, Image> images = new Dictionary<string, Image>();
         private readonly Dictionary<string, ImageResource> uploaded = new Dictionary<string, ImageResource>();
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
         private readonly Dictionary<int, Pen> pens = new Dictionary<int, Pen>();
-        private readonly string iconDir;
-        private const int IdleMs = 200, HurryMs = 50, HurryTicks = 20;
-        private int painted = -1, paints, paintMs, paintMax, hurry;
+        private const int IdleMs = 500;
+        private readonly EventHandler refresh, painted1;
+        private int painted = -1, paints, asked;
+        private readonly Canvas canvas = new Canvas();
+        private readonly Meter own = new Meter(), whole = new Meter(), pixels = new Meter();
+        private string minute = "";
         private readonly TapTracker taps = new TapTracker();
         private int tapsLogged;
 
-        public MediaWidget(MediaWorker worker, string iconDir)
+        public MediaWidget(MediaWorker worker)
         {
             this.worker = worker;
-            this.iconDir = iconDir;
+            refresh = new EventHandler(OnChanged);
+            painted1 = new EventHandler(OnPainted);
+            worker.Changed += new EventHandler(OnWorker);
             painter = new ScreenPainter(measurer);
             Size = new Size(MediaLayout.Width, MediaLayout.Height);
             Location = new Point(0, 0);
@@ -292,7 +301,7 @@ namespace Vp2Media
         {
             if (painter.Pressed == b) return;
             painter.Pressed = b;
-            InvalidateWidget();
+            Refresh();
         }
 
         private void OnRelease(object sender, MouseEventArgs e)
@@ -303,64 +312,96 @@ namespace Vp2Media
                 Command c = taps.Release(worker.Frame, e.X, e.Y);
                 bool sent = worker.Post(c);
                 if (++tapsLogged <= 20 || sent) AppTrace.Write("tap " + e.X.ToString() + "," + e.Y.ToString() + " " + c.ToString() + (sent ? "" : " (not sent)"));
-                if (sent) Hurry();
             }
             catch (Exception ex) { AppTrace.Fail("release", ex); }
         }
 
         private void OnTick(object sender, EventArgs e)
         {
-            worker.Check(Environment.TickCount);
-            if (worker.Version != painted) InvalidateWidget();
-            if (hurry > 0 && --hurry == 0) timer.Interval = IdleMs;
+            int now = Environment.TickCount;
+            worker.Check(now);
+            if (worker.Version != painted) Refresh();
+            else Ask(canvas.Again(now));
+            AppTrace.Idle(now);
         }
 
-        /// <summary>A message says that something changed: look for the new model every 50 ms for the next second.</summary>
-        public void Hurry()
+        /// <summary>Worker thread: show the new picture now, not at the next tick (which is only a net).</summary>
+        private void OnWorker(object sender, EventArgs e)
         {
-            if (hurry == 0) timer.Interval = HurryMs;
-            hurry = HurryTicks;
+            try { BeginInvoke(refresh); }
+            catch (Exception) { }                  // no window yet, or no more
         }
 
-        /// <summary>Focus lost: CAFE has dropped every image (docs/33), so ours can go too.</summary>
+        private void OnChanged(object sender, EventArgs e)
+        {
+            try { if (worker.Version != painted) Refresh(); }
+            catch (Exception ex) { AppTrace.Fail("refresh", ex); }
+        }
+
+        /// <summary>The worker has a new picture: repaint what differs from the one on the screen (media/core/Dirty.cs).</summary>
+        private void Refresh()
+        {
+            painted = worker.Version;
+            ScreenFrame f = worker.Frame;
+            if (f.Media.Clock != minute) { minute = f.Media.Clock; canvas.Lost(); }      // once a minute everything, whatever happened to the screen
+            Ask(canvas.Show(painter.Ops(f), Environment.TickCount));
+        }
+
+        private void Ask(Area a) { if (!a.Empty) InvalidateWidget(new Rectangle(a.X, a.Y, a.W, a.H)); }
+
+        /// <summary>Focus lost: CAFE has dropped every image (docs/33), so they are uploaded again. The decoded ones stay (about 0.5 MB a
+        /// theme): reading them again took 0.4 s at every opening.</summary>
         public void Forget()
         {
-            images.Clear();
+            Summary();
+            canvas.Lost();
             uploaded.Clear();
             painter.Budget.Reset();
         }
 
         protected override void OnWidgetPaint(GraphicsContext gfx)
         {
-            int v = worker.Version;
             try { PaintContent(gfx); }
-            catch (Exception ex) { AppTrace.Fail("paint", ex); }
-            finally { painted = v; }   // also after a failure: the next model is the next try, not the next tick
+            catch (Exception ex) { AppTrace.Fail("paint", ex); }   // the area is no longer due: the next picture is the next try
         }
 
         private void PaintContent(GraphicsContext gfx)
         {
             base.OnWidgetPaint(gfx);
-            ScreenFrame f = worker.Frame;
             int t0 = Environment.TickCount;
-            List<DrawOp> ops = painter.Ops(f);
+            if (canvas.Ops == null) canvas.Show(painter.Ops(worker.Frame), t0);
+            RectangleF c = gfx.ClipBounds;
+            Area clip = Area.Whole.Cut(new Area((int)Math.Max(0, c.X), (int)Math.Max(0, c.Y), (int)Math.Min(4000, Math.Ceiling(c.Width)), (int)Math.Min(4000, Math.Ceiling(c.Height))));
+            List<DrawOp> ops = canvas.Paint(clip);
             for (int i = 0; i < ops.Count; i++) Draw(gfx, ops[i]);
-            Timed(f, ops.Count, Environment.TickCount - t0);
+            Timed(clip, ops.Count, t0);
+#if VP2_BENCH
+            if (paints == 5) Bench.Run(gfx, Path.Combine(Program.AppDir(), "ICONS"));
+#endif
         }
 
-        /// <summary>The first paints one by one, then a summary every 500: the paint cost is an open question (docs/59 A2).</summary>
-        private void Timed(ScreenFrame f, int ops, int ms)
+        /// <summary>The first paints one by one, then a summary every 500. The framework finishes the picture after this handler returns
+        /// (Screen.RedrawContent), on this thread: a message posted now arrives when that is done.</summary>
+        private void Timed(Area clip, int ops, int t0)
         {
+            int ms = unchecked(Environment.TickCount - t0);
             paints++;
-            paintMs += ms;
-            paintMax = Math.Max(paintMax, ms);
-            if (paints <= 10) AppTrace.Write("paint #" + paints.ToString() + " screen=" + f.Name + " ops=" + ops.ToString() + " " + ms.ToString() + " ms");
-            else if (paints % 500 == 0)
-            {
-                AppTrace.Write("paints=" + paints.ToString() + " avg=" + (paintMs / 500).ToString() + " max=" + paintMax.ToString() + " ms images="
-                    + painter.Budget.Images.ToString() + " bytes=" + painter.Budget.TotalBytes.ToString());
-                paintMs = paintMax = 0;
-            }
+            own.Add(ms);
+            pixels.Add(clip.W * clip.H);
+            asked = t0;
+            if (paints <= 12) AppTrace.Write("paint #" + paints.ToString() + " " + clip.ToString() + " ops=" + ops.ToString() + " " + ms.ToString() + " ms");
+            BeginInvoke(painted1);
+            if (paints % 500 == 0) Summary();
+        }
+
+        private void OnPainted(object sender, EventArgs e) { whole.Add(unchecked(Environment.TickCount - asked)); }
+
+        private void Summary()
+        {
+            if (own.Count == 0) return;
+            AppTrace.Write("paints=" + paints.ToString() + " own=" + own.ToString() + " whole=" + whole.ToString() + " ms pixels=" + pixels.ToString() + " (mean/max of " + own.Count.ToString()
+                + ") images=" + painter.Budget.Images.ToString() + " bytes=" + painter.Budget.TotalBytes.ToString() + " managed=" + (GC.GetTotalMemory(false) / 1024).ToString() + " KB");
+            own.Reset(); whole.Reset(); pixels.Reset();
         }
 
         private void Draw(GraphicsContext gfx, DrawOp op)
@@ -416,23 +457,10 @@ namespace Vp2Media
         {
             ImageResource r;
             if (uploaded.TryGetValue(stem, out r)) return r;
-            Image img = Icon(stem);
+            Image img = Pictures.Get(stem);
             r = img == null ? null : new ImageResource(img);
             uploaded[stem] = r;
             return r;
-        }
-
-        /// <summary>Icons are loaded once and kept.</summary>
-        private Image Icon(string stem)
-        {
-            Image img;
-            if (images.TryGetValue(stem, out img)) return img;
-            string p = Path.Combine(iconDir, stem + ".png");
-            try { img = File.Exists(p) ? new Bitmap(p) : null; }
-            catch (Exception ex) { img = null; AppTrace.Write("icon " + stem + ": " + ex.GetType().Name); }
-            if (img == null) AppTrace.Write("icon missing " + stem);
-            images[stem] = img;
-            return img;
         }
     }
 
@@ -461,39 +489,54 @@ namespace Vp2Media
         }
     }
 
-    /// <summary>Line log with time stamps; in app mode capped at 32 KB with one .prev generation.</summary>
+    /// <summary>Line log with time stamps; in app mode capped at 32 KB with one .prev generation, and written in batches (LineBuffer).</summary>
     internal static class AppTrace
     {
         private const long MaxBytes = 32 * 1024;
         private static readonly object gate = new object();
         private static string path;
-        private static bool rotate;
+        private static bool app;
         private static readonly LogGate repeats = new LogGate();
+        private static readonly LineBuffer waiting = new LineBuffer();
 
-        public static void Open(string p, bool rotateAtLimit) { path = p; rotate = rotateAtLimit; }
+        public static void Open(string p, bool isApp) { path = p; app = isApp; }
 
         public static void Write(string s)
         {
             if (path == null) return;
             lock (gate)
             {
-                s = repeats.Pass(s, Environment.TickCount);
+                int now = Environment.TickCount;
+                s = repeats.Pass(s, now);
                 if (s == null) return;
-                try
-                {
-                    if (rotate && File.Exists(path) && new FileInfo(path).Length > MaxBytes)
-                    {
-                        string prev = path + ".prev";
-                        if (File.Exists(prev)) File.Delete(prev);
-                        File.Move(path, prev);
-                    }
-                    using (StreamWriter w = new StreamWriter(path, true))
-                        w.WriteLine(DateTime.Now.ToString("yyMMdd HH:mm:ss.fff") + " " + s);
-                }
-                catch (Exception) { }
+                if (waiting.Add(DateTime.Now.ToString("yyMMdd HH:mm:ss.fff") + " " + s, now) || !app) Flush();      // the stick probe: every line at once
             }
         }
 
-        public static void Fail(string where, Exception ex) { Write("FAIL " + where + ": " + ex.GetType().Name + ": " + ex.Message); }
+        /// <summary>GUI timer.</summary>
+        public static void Idle(int tick) { lock (gate) { if (waiting.Due(tick)) Flush(); } }
+
+        /// <summary>The process ends, or something went wrong.</summary>
+        public static void Now() { lock (gate) { Flush(); } }
+
+        private static void Flush()
+        {
+            string[] lines = waiting.Take();
+            if (lines.Length == 0) return;
+            try
+            {
+                if (app && File.Exists(path) && new FileInfo(path).Length > MaxBytes)
+                {
+                    string prev = path + ".prev";
+                    if (File.Exists(prev)) File.Delete(prev);
+                    File.Move(path, prev);
+                }
+                using (StreamWriter w = new StreamWriter(path, true))
+                    for (int i = 0; i < lines.Length; i++) w.WriteLine(lines[i]);
+            }
+            catch (Exception) { }
+        }
+
+        public static void Fail(string where, Exception ex) { Write("FAIL " + where + ": " + ex.GetType().Name + ": " + ex.Message); Now(); }
     }
 }

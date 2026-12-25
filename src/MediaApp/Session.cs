@@ -35,6 +35,7 @@ namespace Vp2Media
             engine.Context.Language = Lang.It;
             engine.Context.ControlsEnabled = Wiring.ControlsEnabled;
             engine.Context.CommandKinds = Wiring.CommandKinds;
+            engine.Polled = new AfterPoll(Polled);
             engine.GoToBluetooth = BluetoothFirst && (engine.Context.Allowed & CommandKind.Source) != 0;
             commands.Clear();
             failures = 0;
@@ -44,7 +45,7 @@ namespace Vp2Media
         public int Turn(int tick, DateTime local, out bool changed)
         {
             changed = false;
-            long now = clock.Read(tick);
+            long now = turnAt = clock.Read(tick);
             try
             {
                 if (engine == null) Open();
@@ -52,7 +53,6 @@ namespace Vp2Media
                 changed = engine.Step(now, local);
                 if (changed || failures > 0) { Frame = engine.Frame; changed = true; }
                 failures = 0;
-                if (engine.TakeBluetooth()) Send(new Command(AppCommand.Bluetooth, 0), now);
                 return engine.SleepMs(now);
             }
             catch (Exception ex)
@@ -74,6 +74,15 @@ namespace Vp2Media
         {
             for (Command c = commands.Take(engine.Playing, engine.Context.Allowed, tick); c != null; c = commands.Take(engine.Playing, engine.Context.Allowed, tick))
                 Send(c, now);
+        }
+
+        private long turnAt;
+
+        /// <summary>Bluetooth first, as it needs up to 3 s to start; then the registrations (180 ms each on the unit).</summary>
+        private void Polled()
+        {
+            if (engine.TakeBluetooth()) Send(new Command(AppCommand.Bluetooth, 0), turnAt);
+            wiring.Register();
         }
 
         private void Send(Command c, long now)

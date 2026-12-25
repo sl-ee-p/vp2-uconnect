@@ -131,7 +131,7 @@ def main():
         (t / "Cov.cs").write_text(COV)
         copies = []
         for f in map(Path, app.sources(app.PENDING)):
-            if f.name in ("MediaApp.cs", "ArtImages.cs", "Watchdog.cs"):
+            if f.name in ("MediaApp.cs", "ArtImages.cs", "Pictures.cs", "Watchdog.cs"):
                 continue
             d = t / f.name
             text = f.read_text()

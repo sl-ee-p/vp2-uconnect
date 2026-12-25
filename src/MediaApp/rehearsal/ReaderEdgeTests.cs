@@ -162,7 +162,8 @@ namespace Rehearsal
             w.Start();                                                       // twice is once
             int t0 = Environment.TickCount;
             while (w.Frame.Media.Kind != MediaScreen.Track && Environment.TickCount - t0 < 3000) Thread.Sleep(10);
-            Assert.False(w.OnMessage(0x808), "a time message wakes nobody");
+            Assert.True(w.OnMessage(0x808), "a time message: read the position now");
+            Assert.False(w.OnMessage(0x756), "volume wakes nobody");
             World.TrackNo = 2;
             Assert.True(w.OnMessage(0x804), "a track message does");
             Assert.False(w.Post(new Command(AppCommand.None, 0)), "nothing to send");

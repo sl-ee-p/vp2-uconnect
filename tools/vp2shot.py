@@ -19,6 +19,7 @@
   vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
   vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
+  vp2shot.py bench                                  docs/59 §12: the app from the stick, timing images, texts and rectangles
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
@@ -233,7 +234,21 @@ def service_stick(name, src, steps, wait, music, first):
     return out
 
 
-def media_probe(seconds, wait, steps, music=False):
+def bench(wait):
+    """docs/59 §12: the app from the stick with src/MediaApp/bench/, on the background in several file formats."""
+    import build_media_app
+    src = build_media_app.COFANO / "night" / "background.png"
+
+    def prepare(tree):
+        build_media_app.compile_exe(tree / "VP2Media.exe", [build_media_app.BENCH])
+        for name, args in (("a_rgb.png", ["-pix_fmt", "rgb24"]), ("b_rgba.png", ["-pix_fmt", "rgba"]), ("c_24.bmp", ["-pix_fmt", "bgr24"]),
+                           ("d_565.bmp", ["-pix_fmt", "rgb565le"]), ("e_32.bmp", ["-pix_fmt", "bgra"])):
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(src), *args, str(tree / "ICONS" / f"bench_{name}")], check=True)
+        shutil.copy(build_media_app.COFANO / "night" / "btn_play_normal.png", tree / "ICONS" / "bench_f_button.png")
+    return media_probe(35, wait, ["wait:28000", "shot"], prepare=prepare)
+
+
+def media_probe(seconds, wait, steps, music=False, prepare=None):
     """docs/59 A2: VP2Media.exe from the stick, unregistered, for SECONDS; it starts Drive.exe for screenshots."""
     import build_media_app
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
@@ -245,6 +260,8 @@ def media_probe(seconds, wait, steps, music=False):
     app = build_media_app.build(RESEARCH / "apps" / f"stick-{stamp}")
     shutil.copy(app / "VP2Media.exe", t / "AutoLaunch" / "VP2Media.exe")
     shutil.copytree(app / "ICONS", t / "AutoLaunch" / "ICONS")
+    if prepare:
+        prepare(t / "AutoLaunch")
     if music:
         import make_test_music
         make_test_music.make(t / "MUSIC")
@@ -343,6 +360,7 @@ def main():
     p.add_argument("--it", action="store_true")
     p.add_argument("--wait", type=int, default=0)
     sp.add_parser("regs").add_argument("--wait", type=int, default=60)
+    sp.add_parser("bench").add_argument("--wait", type=int, default=110)
     p = sp.add_parser("media")
     p.add_argument("seconds", type=int)
     p.add_argument("--wait", type=int, default=150)
@@ -355,6 +373,8 @@ def main():
     a = ap.parse_args()
     if a.cmd == "regs":
         regs(a.wait)
+    elif a.cmd == "bench":
+        bench(a.wait)
     elif a.cmd == "media":
         media_probe(a.seconds, a.wait, a.steps, a.music)
     elif a.cmd == "act":

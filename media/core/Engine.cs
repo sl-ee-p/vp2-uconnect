@@ -11,6 +11,7 @@ using NavLink.Core;
 namespace Media.Core
 {
     public delegate void LogLine(string s);
+    public delegate void AfterPoll();
 
     /// <summary>One poll of the factory services; never throws.</summary>
     public interface IMediaFeed
@@ -70,6 +71,8 @@ namespace Media.Core
     public sealed class MediaEngine
     {
         public const int PollMs = 500, TickMs = 200, FailPollMs = 2000;
+        /// <summary>While the unit announces every second (EventHint.Time), a poll follows each message, and the regular one is only a net.</summary>
+        public const int BeatPollMs = 1400, BeatLostMs = 1600;
         /// <summary>After a hint: read at once, then twice more, since the message may come before the SDK's data.</summary>
         const int EventGapMs = 50, FollowUp1Ms = 120, FollowUp2Ms = 300;
 
@@ -98,6 +101,8 @@ namespace Media.Core
         private long readingSince;
         private readonly BluetoothFirst first = new BluetoothFirst();
         private bool askBluetooth;
+        private long beatAt = -BeatLostMs;
+        private bool beat, moving = true;          // moving: something on the screen changes between polls
         private long animation;                    // moves one step per regular poll, so that squares and clock share a repaint
 
         public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, IRadioFeed radio, MediaEvents events, LogLine log)
@@ -119,6 +124,10 @@ namespace Media.Core
 
         /// <summary>Go to Bluetooth when this engine starts (BluetoothFirst). The caller sends the command.</summary>
         public bool GoToBluetooth;
+
+        /// <summary>After every poll and before a title is asked for: the caller sends what is due and registers for messages (Session.cs).
+        /// In this order, because at the start each of these steps costs the driver time (docs/59 §12).</summary>
+        public AfterPoll Polled;
 
         /// <summary>True once per request: send AppCommand.Bluetooth now.</summary>
         public bool TakeBluetooth() { bool b = askBluetooth; askBluetooth = false; return b; }
@@ -142,13 +151,18 @@ namespace Media.Core
         {
             int hints = events == null ? EventHint.None : events.Take();
             if ((hints & (EventHint.State | EventHint.Radio)) != 0) Hurry(nowMs);
+            if ((hints & EventHint.Time) != 0) { beat = true; beatAt = nowMs; }
             bool regular = nowMs >= nextPoll;
             if (regular) animation += MediaDisplay.EqStepMs;
-            if (regular || EventDue(nowMs)) Poll(nowMs);
+            if (regular || EventDue(nowMs))
+            {
+                Poll(nowMs);
+                if (GoToBluetooth && first.Due(tracked, nowMs)) askBluetooth = true;
+                if (Polled != null) Polled();
+            }
             if ((hints & EventHint.Track) != 0) tracker.Doubt();
-            if (metadata != null) Metadata(hints, nowMs);
+            if (metadata != null && (events == null || events.Enabled)) Metadata(hints, nowMs);
 
-            if (GoToBluetooth && first.Due(tracked, nowMs)) askBluetooth = true;
             ctx.Switching = first.Pending(tracked, nowMs);
             ctx.NowMs = animation;
             ctx.Clock = local.ToString("HH:mm");
@@ -159,6 +173,7 @@ namespace Media.Core
             if (!reading) readingSince = nowMs;
             ctx.ReadingMs = nowMs - readingSince;
             MediaModel m = motion.Apply(MediaDisplay.Build(clock.Apply(shown, nowMs), ctx), tracker.Generation, nowMs);
+            moving = motion.Moving || m.BusyPhase >= 0 || station != null || (m.Kind == MediaScreen.Track && !tracker.Settled(nowMs));
             if (covers != null && m.Kind == MediaScreen.Track && m.Title.Length > 0 && !m.TitleIsFallback) m.ArtId = covers.Find(ArtStore.Key(shown.Album, shown.Artist));
             RadioModel s = station == null ? null : radioMotion.Apply(RadioDisplay.Build(station, ctx), nowMs);
             string k = s == null ? MediaDisplay.Key(m) : "radio|" + RadioDisplay.Key(s);
@@ -171,9 +186,10 @@ namespace Media.Core
         /// <summary>How long the worker may sleep after a step (a hint wakes it earlier).</summary>
         public int SleepMs(long nowMs)
         {
-            long until = Math.Min(nextPoll, nowMs + TickMs);
+            long until = moving ? Math.Min(nextPoll, nowMs + TickMs) : nextPoll;
+            if (beat) until = Math.Min(until, lastPoll + EventGapMs);
             if (followUps > 0) until = Math.Min(until, EventPollAt());
-            return (int)Math.Max(10, Math.Min(TickMs, until - nowMs));
+            return (int)Math.Max(10, Math.Min(FailPollMs, until - nowMs));
         }
 
         private long EventPollAt()
@@ -184,6 +200,7 @@ namespace Media.Core
 
         private bool EventDue(long nowMs)
         {
+            if (beat && nowMs >= lastPoll + EventGapMs) return true;
             if (followUps == 0 || nowMs < EventPollAt()) return false;
             followUps--;
             return true;
@@ -192,7 +209,8 @@ namespace Media.Core
         private void Poll(long nowMs)
         {
             lastPoll = nowMs;
-            nextPoll = nowMs + PollMs;
+            beat = false;
+            nextPoll = nowMs + (moving || nowMs - beatAt > BeatLostMs ? PollMs : BeatPollMs);
             MediaReading r = feed.Poll();
             polls++;
             if (feed.LastError != lastError) { Log("poll error: " + feed.LastError); lastError = feed.LastError; }

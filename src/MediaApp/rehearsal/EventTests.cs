@@ -270,6 +270,8 @@ namespace Rehearsal
             r.Session.Close();
             Assert.Equal(0, World.Clients, "all undone when the screen goes away");
             r.Reopen();
+            Assert.Equal(0, World.Clients, "nothing before the first poll: that one is in a hurry");
+            r.Run(100);
             Assert.Equal(3, World.Clients, "and back");
             r.Session.Close();
             r.Session.Close();
@@ -288,6 +290,64 @@ namespace Rehearsal
             r.Reopen();                                 // both engines call their first track generation 1
             r.Run(8000);
             Assert.Equal(l[2].Title, r.Model.Title, "track 3's own title in the end (track 1's never shown: checked every step)");
+        }
+
+        /// <summary>The unit's own beat: one message a second while a song plays (docs/59 §12).</summary>
+        static void Beat(Rig r, Func<bool> on)
+        {
+            FakeWin.Every(1000, delegate { return false; }, delegate
+            {
+                if (World.Deck != "PLAY") return;
+                World.PositionS++;
+                if (on()) Rig.Notify(TimePosition);
+            });
+        }
+
+        [Test]
+        public static void TheClockRunsOnTheUnitsBeat()
+        {
+            Rig r = New();
+            r.PlayBt(Rig.Album(1)[0], 0);
+            World.DurationS = 200; World.PositionS = 20;
+            bool beating = true;
+            Beat(r, delegate { return beating; });
+            r.Run(5000);
+            int polls = r.Engine.Polls, steps = r.Steps, late = 0, was = World.PositionS;
+            r.After = delegate(Rig x)
+            {
+                if (World.PositionS == was) return;                  // a new second: this turn must already show it
+                was = World.PositionS;
+                if (x.Model.Elapsed != MediaDisplay.Clock(was)) late++;
+            };
+            r.Run(60000);
+            Assert.Equal(0, late, "every second at once");
+            Assert.True(r.Engine.Polls - polls <= 66, "one read a second: " + (r.Engine.Polls - polls));
+            Assert.True(r.Steps - steps <= 140, "and hardly any other turn: " + (r.Steps - steps));
+            beating = false;                                         // the messages stop, the song does not
+            r.After = null;
+            polls = r.Engine.Polls;
+            r.Run(20000);
+            Assert.True(r.Engine.Polls - polls >= 36, "back to asking twice a second: " + (r.Engine.Polls - polls));
+            Assert.True(r.Model.Elapsed == MediaDisplay.Clock(World.PositionS) || r.Model.Elapsed == MediaDisplay.Clock(World.PositionS - 1), "and right, to half a second: " + r.Model.Elapsed);
+        }
+
+        [Test]
+        public static void ASkipOnTheBeatIsSeenAsFastAsBefore()
+        {
+            Rig r = New();
+            r.After = delegate(Rig x) { x.NoStaleTitle(); };
+            List<Song> l = Rig.Album(6);
+            r.PlayBt(l[0], 0);
+            Beat(r, delegate { return true; });
+            r.Run(8000);
+            for (int i = 1; i < l.Count; i++)
+            {
+                r.PlayBt(l[i], 200);
+                r.Run(1500);
+                Assert.True(r.Model.Title.Length == 0 || r.Model.Title == l[i].Title, "also without its own message: " + r.Model.Title);
+                r.Run(8000);
+                Assert.Equal(l[i].Title, r.Model.Title, "the new title");
+            }
         }
     }
 }

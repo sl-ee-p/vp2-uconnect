@@ -30,7 +30,7 @@ PASS = {
     P + "svc wait:3000 evmeta:BT_MEDIA:20:list": [r"WM_MEDIA_BROWSE_CURRENT_PLAYLIST after \d+ ms", "NumberOfResults=1", "R1b Test.*VP2 Probe.*Prova Uno", "UnregisterMediaPlayerClient .* = True", "end fails=0"],
     P + "svc wait:25000 evmeta:USB_MTP_IPOD:30:art --music --wait 150": [r"WM_MEDIA_CTRL_ALBUM_ART after \d+ ms", "GetAlbumArtData .* = SUCCESS", "UnregisterMediaPlayerClient .* = True", "end fails=0"],
     A + "read": [r"(?i)UConnectApp\\APP_MANIFEST", "AppSCPosition = dword 00000001", "VP2Media: none", "end rc=0"],
-    A + "install": ["checks passed", "files copied and compared: 120", "manifest written and read back: 28 values", "end rc=0"],
+    A + "install": ["checks passed", "files copied and compared: 9", "manifest written and read back: 28 values", "end rc=0"],
     A + "remove": ["removed", "end rc=0"],
 }
 # calls that have never run on the unit, and the one run of the list where each is made first

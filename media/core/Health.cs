@@ -51,6 +51,43 @@ namespace Media.Core
         }
     }
 
+    /// <summary>Log lines wait here and go to the unit's flash together: opening and closing the file took about 35 ms a line on the unit, 0.7 s
+    /// of the start (2026-12-25). At most HoldMs or MaxLines can be lost if the process dies.</summary>
+    public sealed class LineBuffer
+    {
+        public const int HoldMs = 2000, MaxLines = 40;
+        private readonly List<string> lines = new List<string>();
+        private int since;
+
+        /// <summary>True: write them now.</summary>
+        public bool Add(string line, int tick)
+        {
+            if (lines.Count == 0) since = tick;
+            lines.Add(line);
+            return lines.Count >= MaxLines;
+        }
+
+        public bool Due(int tick) { return lines.Count > 0 && unchecked(tick - since) >= HoldMs; }
+
+        /// <summary>All of them, and the buffer is empty again.</summary>
+        public string[] Take()
+        {
+            string[] l = lines.ToArray();
+            lines.Clear();
+            return l;
+        }
+    }
+
+    /// <summary>Count, mean and maximum of a duration, for one line in the log.</summary>
+    public sealed class Meter
+    {
+        private int n, sum, max;
+        public int Count { get { return n; } }
+        public void Add(int v) { n++; sum += v; if (v > max) max = v; }
+        public void Reset() { n = sum = max = 0; }
+        public override string ToString() { return n == 0 ? "-" : (sum / n).ToString() + "/" + max.ToString(); }
+    }
+
     public sealed class ImageBudget
     {
         /// <summary>For images beyond the neutral set, at 4 bytes a pixel (the worst CAFE format, docs/33): about five album

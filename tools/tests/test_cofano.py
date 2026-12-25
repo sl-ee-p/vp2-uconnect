@@ -1,6 +1,7 @@
 """The owner's Media screen design (media/cofano) against the code that draws it (media/core/CofanoLayout.cs)."""
 import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -48,13 +49,70 @@ class Cofano(unittest.TestCase):
         ring = [int(n) for n in re.findall(r"\d+", re.search(r"int\[\] Ring = \{([^}]*)\}", src).group(1))]
         self.assertEqual(ring, [n for i in range(1, 41) for n in PLACES[f"progress_{i:02d}"]])
 
+    def test_the_sheet_holds_every_image_pixel_by_pixel(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build_media_app.screen_icons(Path(tmp))
+            shipped = build_media_app.shipped_images(Path(tmp) / "ICONS")
+            for theme in ("night", "day"):
+                sheet_w, sheet_h, sheet = build_media_app.rgb((Path(tmp) / "ICONS" / f"cf_sheet_{theme[0]}.png").read_bytes())
+                self.assertLessEqual((sheet_w, sheet_h), (400, 240), "no larger than the background, which the unit is known to take")
+                for name, data in build_media_app.theme_images(theme).items():
+                    w, h, raw = build_media_app.rgb(data)
+                    file, x, y, pw, ph = shipped[f"cf_{name}_{theme[0]}"]
+                    if pw == 0:
+                        self.assertEqual(build_media_app.rgb(file.read_bytes()), (w, h, raw), name)
+                        continue
+                    self.assertEqual((pw, ph), (w, h), name)
+                    part = b"".join(sheet[((y + r) * sheet_w + x) * 3:((y + r) * sheet_w + x + w) * 3] for r in range(h))
+                    self.assertEqual(part, raw, name)
+
+    CUT = r"""
+using System; using System.Drawing; using System.IO;
+namespace Vp2Media
+{
+    internal static class AppTrace { public static void Write(string s) { } public static void Fail(string w, Exception e) { Console.WriteLine(w + e); } }
+    static class CutTest
+    {
+        static int Main(string[] a)
+        {
+            Pictures.LoadAhead(a[0]);
+            int n = 0;
+            foreach (string f in Directory.GetFiles(a[1], "*.png"))
+            {
+                string stem = Path.GetFileNameWithoutExtension(f);
+                if (stem == "logo") continue;                                   // the badge, if it is there
+                Bitmap want = new Bitmap(f), got = (Bitmap)Pictures.Get("cf_" + stem + "_" + a[2]);
+                if (got == null || got.Size != want.Size) { Console.WriteLine("size " + stem); return 1; }
+                for (int y = 0; y < want.Height; y++)
+                    for (int x = 0; x < want.Width; x++)
+                        if ((want.GetPixel(x, y).ToArgb() & 0xffffff) != (got.GetPixel(x, y).ToArgb() & 0xffffff)) { Console.WriteLine("pixel " + stem); return 1; }
+                n++;
+            }
+            Console.WriteLine(n);
+            return 0;
+        }
+    }
+}"""
+
+    @unittest.skipUnless(shutil.which("mono") and shutil.which("mcs"), "mono/mcs not installed")
+    def test_the_app_cuts_every_image_out_of_the_sheet(self):
+        """0.16.0 drew parts of the cached sheet: the unit ignored where they start and showed the badge everywhere (2026-12-25)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            build_media_app.screen_icons(Path(tmp))
+            (Path(tmp) / "cut.cs").write_text(self.CUT)
+            subprocess.run(["mcs", f"-out:{tmp}/cut.exe", "-r:System.Drawing", f"{tmp}/cut.cs", str(ROOT / "src" / "MediaApp" / "Pictures.cs"),
+                            str(ROOT / "media" / "core" / "SunClock.cs")], check=True, capture_output=True)
+            for theme in ("night", "day"):
+                r = subprocess.run(["mono", f"{tmp}/cut.exe", f"{tmp}/ICONS", str(COFANO / theme), theme[0]], capture_output=True, text=True)
+                self.assertEqual((r.returncode, r.stdout.strip()), (0, str(len(PLACES) - 2)), theme)
+
     def test_the_badge_stays_out_of_the_repo_and_gets_into_the_app(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(build_media_app.screen_icons(Path(tmp)), 2 * (len(PLACES) - 1))
             for theme in ("night", "day"):
                 badge = build_media_app.BADGE / f"logo_{theme}.png"
                 want = badge if badge.exists() else COFANO / theme / "logo.png"
-                self.assertEqual((Path(tmp) / "ICONS" / f"cf_logo_{theme[0]}.png").read_bytes(), want.read_bytes())
+                self.assertEqual(build_media_app.theme_images(theme)["logo"], want.read_bytes())
                 if badge.exists():
                     self.assertNotEqual(badge.read_bytes(), (COFANO / theme / "logo.png").read_bytes(), "the public copy is the plain one")
                     self.assertEqual(struct.unpack(">II", badge.read_bytes()[16:24]), (56, 56))

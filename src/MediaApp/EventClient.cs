@@ -12,27 +12,36 @@ namespace Vp2Media
 {
     public sealed class EventClient : IPlayerHook
     {
-        private readonly IntPtr window;
+        private IntPtr window;
         private readonly LogLine log;
         private IAudio audio;
         private readonly List<IMediaPlayer> players = new List<IMediaPlayer>();
-        private bool open, audioOn;
+        private bool open, audioOn, pending;
         private readonly List<IMediaPlayer> playersOn = new List<IMediaPlayer>();
 
         public EventClient(IntPtr window, LogLine log) { this.window = window; this.log = log; }
 
-        /// <summary>The worker starts: register what is known, and from now on every player as it is created.</summary>
+        /// <summary>GUI thread: the app's window, which exists only after the first poll may have run.</summary>
+        public void Attach(IntPtr w) { window = w; }
+
+        /// <summary>The worker starts: from the next Register on, what is known and every player as it is created.</summary>
         public void Open()
         {
-            if (window == IntPtr.Zero) return;       // stick probe: no window to send to
-            open = true;
+            open = pending = true;
+        }
+
+        public void AudioReady(IAudio a) { audio = a; pending = true; }
+
+        public void PlayerReady(IMediaPlayer p, MediaSource s) { players.Add(p); pending = true; }
+
+        /// <summary>Not inside the poll: a registration takes 180 ms on the unit, and the first poll is what everything waits for.</summary>
+        public void Register()
+        {
+            if (!open || !pending || window == IntPtr.Zero) return;      // the stick probe never has a window
+            pending = false;
             if (audio != null) Add(audio);
             for (int i = 0; i < players.Count; i++) Add(players[i]);
         }
-
-        public void AudioReady(IAudio a) { audio = a; if (open) Add(a); }
-
-        public void PlayerReady(IMediaPlayer p, MediaSource s) { players.Add(p); if (open) Add(p); }
 
         private void Add(IAudio a)
         {

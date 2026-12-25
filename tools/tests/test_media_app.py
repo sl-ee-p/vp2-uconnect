@@ -71,19 +71,20 @@ class Build(unittest.TestCase):
                 if op["k"] == "image" and not name.startswith("radio_"):       # the Radio screen is not in the app yet
                     stems.add(op["src"])
         self.assertTrue(stems)
-        shipped = {p.stem for p in (self.prog / "ICONS").glob("*.png")}
-        self.assertEqual(stems - shipped, set())
+        self.assertEqual(stems - set(build_media_app.shipped_images(self.prog / "ICONS")), set())
 
     def test_images_are_looked_for_beside_the_exe(self):
         """A2 on 2026-12-25: the stick probe looked for them in its log folder and drew none."""
         src = (ROOT / "src" / "MediaApp" / "MediaApp.cs").read_text()
-        self.assertEqual(re.findall(r"new MediaScreen\((.+?), ", src), ["AppDir()", "AppDir()"])
+        self.assertEqual(re.findall(r"Pictures\.LoadAhead\((.+)\);", src), ['Path.Combine(AppDir(), "ICONS")'])
 
     def test_images_go_through_the_factory_cache(self):
         """GraphicsContext.DrawImage copies every pixel at every paint: 300 ms a frame on the unit (A2, 2026-12-25)."""
         src = (ROOT / "src" / "MediaApp" / "MediaApp.cs").read_text()
         self.assertNotIn("gfx.DrawImage", src)
         self.assertNotIn("replaceNativeImage", src)
+        self.assertEqual(re.findall(r"\.Draw\(gfx, [^;]*;", src), [".Draw(gfx, op.X, op.Y);"],
+                         "whole images only: the unit ignores the source position of a cached one (0.16.0 on the unit, 2026-12-25)")
 
     def test_composited_images_are_drawn_where_they_were_composited(self):
         """The unit ignores PNG alpha: an image cut from the background must sit exactly on its patch (design.py PLACED)."""
@@ -147,7 +148,7 @@ class Build(unittest.TestCase):
             self.assertGreaterEqual(contrast("#e1e4ea", top), 4.5, f"TileFg2 on night tile {top}")
 
     def test_both_themes_have_the_same_images(self):
-        shipped = {p.stem for p in (self.prog / "ICONS").glob("*.png")}
+        shipped = set(build_media_app.shipped_images(self.prog / "ICONS")) - {"cf_sheet_n", "cf_sheet_d"}
         night = {s[:-2] for s in shipped if s.endswith("_n")}
         self.assertEqual(night, {s[:-2] for s in shipped if s.endswith("_d")})
         self.assertEqual(len(night), 58)
@@ -317,7 +318,7 @@ public static class Driver
             for n in ("Audio", "Broadcast"):
                 mcs("-target:library", win, f"-define:FAKE_{n.upper()}", "-out:" + str(t / f"Continental.{n}.dll"), str(FAKE / "FakeAudioBroadcast.cs"))
             (t / "Driver.cs").write_text(self.DRIVER)
-            files = [f for f in build_media_app.sources(switches) if Path(f).name not in ("MediaApp.cs", "ArtImages.cs", "Watchdog.cs")]
+            files = [f for f in build_media_app.sources(switches) if Path(f).name not in ("MediaApp.cs", "ArtImages.cs", "Pictures.cs", "Watchdog.cs")]
             mcs("-out:" + str(t / "Driver.exe"), *[f"-define:{s}" for s in switches],
                 *["-r:" + str(t / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")], str(t / "Driver.cs"), *files)
             out = []

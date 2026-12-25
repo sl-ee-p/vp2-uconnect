@@ -7,11 +7,13 @@ Writes OUT_DIR/VP2Media/PROG/ in the layout AppManager expects (docs/25 §2.1):
   VP2Media.exe                .NET CF 3.5 WinExe: src/MediaApp + media/core + navlink/core + src/Common/Watchdog.cs
   VP2Media.png                32x32 RGBA list icon
   VP2Media_SC.png, _SCD.png   100x30 RGBA APPS-menu shortcut (enabled / disabled)
-  ICONS/cf_*.png              the Media screen's images (night _n and day _d; opaque: no PNG alpha on the unit), media/cofano
+  ICONS/cf_background_*.png   the Media screen's background, night _n and day _d (media/cofano)
+  ICONS/cf_sheet_*.png, .txt  all its other images in one, and where each lies (docs/59 §12)
 Nothing here touches the unit; installing is a separate, owner-approved step (docs/59 A3).
 """
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -47,10 +49,14 @@ BROADCAST = ["GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL"]            # a
 PENDING_REFS = {"VP2_RADIO": BROADCAST, "VP2_RADIO_COMMANDS": BROADCAST}
 
 
+BENCH = "VP2_BENCH"          # the stick probe that measures drawing (vp2shot.py bench): src/MediaApp/bench/, no factory media call
+
+
 def sources(switches=()):
     files = sorted((ROOT / "navlink" / "core").glob("*.cs")) + sorted((ROOT / "media" / "core").glob("*.cs"))
     files += sorted((ROOT / "src" / "MediaApp").glob("*.cs")) + [ROOT / "src" / "Common" / "Watchdog.cs"]
-    files += [ROOT / "src" / "MediaApp" / "pending" / f for s in switches for f in PENDING[s]]
+    files += [ROOT / "src" / "MediaApp" / "pending" / f for s in switches for f in PENDING.get(s, [])]
+    files += sorted((ROOT / "src" / "MediaApp" / "bench").glob("*.cs")) if BENCH in switches else []
     return [str(f) for f in files]
 
 
@@ -73,19 +79,74 @@ def app_icons(prog):
         (prog / f"{APP}{stem}.png").write_bytes(src.read_bytes())
 
 
+def _png(w, h, raw):
+    """The smallest lossless PNG that ffmpeg makes of RGB bytes: the unit needs less time to read it."""
+    return min((subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-i", "-", "-pred", pred, "-compression_level", "9",
+                                "-f", "image2pipe", "-c:v", "png", "-"], input=bytes(raw), capture_output=True, check=True).stdout
+                for pred in ("none", "sub", "up", "avg", "paeth", "mixed")), key=len)
+
+
+def rgb(data):
+    """(width, height, RGB bytes) of a PNG without alpha."""
+    if data[24] != 8 or data[25] != 2:
+        sys.exit("not 8-bit RGB (the design's images are opaque)")
+    w, h = struct.unpack(">II", data[16:24])
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], input=data, capture_output=True, check=True).stdout
+    return w, h, raw
+
+
+def sheet_places(sizes, width=400):
+    """Shelves, the tallest images first: name -> (x, y), and the height."""
+    places, x, y, shelf = {}, 0, 0, 0
+    for name, (w, h) in sorted(sizes.items(), key=lambda s: (-s[1][1], s[0])):
+        if x + w > width:
+            x, y, shelf = 0, y + shelf, 0
+        places[name] = (x, y)
+        x, shelf = x + w, max(shelf, h)
+    return places, y + shelf
+
+
+def theme_images(theme):
+    """name -> PNG of media/cofano/THEME. The logo is the owner's badge if it is there, else plain."""
+    badge = BADGE / f"logo_{theme}.png"
+    return {p.stem: (badge if p.stem == "logo" and badge.exists() else p).read_bytes() for p in sorted((COFANO / theme).glob("*.png"))}
+
+
+def shipped_images(icons):
+    """Image names the app finds in an ICONS folder, as Pictures.cs resolves them: name -> (file, x, y, w, h), w 0 for a whole file."""
+    images = {p.stem: (p, 0, 0, 0, 0) for p in Path(icons).glob("*.png")}
+    for line in (Path(icons) / "cf_sheet.txt").read_text().splitlines():
+        name, *place = line.split(" ")
+        for t in "nd":
+            images[f"cf_{name}_{t}"] = (Path(icons) / f"cf_sheet_{t}.png", *map(int, place))
+    return images
+
+
 def screen_icons(prog):
-    """The images of media/cofano under the names CofanoLayout.cs draws. The logo is the owner's badge if it is there, else plain."""
+    """ICONS/: per theme the background and one sheet with all other images, and cf_sheet.txt with their places (src/MediaApp/Pictures.cs)."""
     icons = prog / "ICONS"
-    icons.mkdir(parents=True, exist_ok=True)
-    n = 0
+    if icons.exists():
+        shutil.rmtree(icons)
+    icons.mkdir(parents=True)
+    n, text = 0, None
     for theme in ("night", "day"):
-        for p in sorted((COFANO / theme).glob("*.png")):
-            badge = BADGE / f"logo_{theme}.png"
-            data = (badge if p.stem == "logo" and badge.exists() else p).read_bytes()
-            if data[24] != 8 or data[25] != 2:
-                sys.exit(f"{p}: not 8-bit RGB (the unit ignores alpha)")
-            (icons / f"cf_{p.stem}_{theme[0]}.png").write_bytes(data)
-            n += 1
+        images = {name: rgb(data) for name, data in theme_images(theme).items()}
+        w, h, raw = images.pop("background")
+        (icons / f"cf_background_{theme[0]}.png").write_bytes(_png(w, h, raw))
+        places, height = sheet_places({name: i[:2] for name, i in images.items()})
+        sheet = bytearray(400 * height * 3)
+        for name, (x, y) in places.items():
+            w, h, raw = images[name]
+            for row in range(h):
+                at = ((y + row) * 400 + x) * 3
+                sheet[at:at + w * 3] = raw[row * w * 3:(row + 1) * w * 3]
+        (icons / f"cf_sheet_{theme[0]}.png").write_bytes(_png(400, height, sheet))
+        lines = "".join(f"{name} {x} {y} {images[name][0]} {images[name][1]}\r\n" for name, (x, y) in sorted(places.items()))
+        if text not in (None, lines):
+            sys.exit("the two themes have images of different sizes")
+        text = lines
+        n += len(images) + 1
+    (icons / "cf_sheet.txt").write_bytes(text.encode("ascii"))
     return n
 
 

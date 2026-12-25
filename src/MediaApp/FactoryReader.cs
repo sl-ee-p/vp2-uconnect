@@ -123,7 +123,8 @@ namespace Vp2Media
             uint pos;
             p.GetTimePosition(out pos);
             r.PositionS = (int)pos;                         // seconds (unit: 28 -> 54 over 26 s)
-            r.Shuffle = p.GetRandomMode() == MediaPlayerTypes.RandomMode.ON;     // Bluetooth reads 11 and 2: neither on nor off (unit, 2026-12-25)
+            if (r.Source == MediaSource.Bluetooth) return;    // reads 11 and 2 there: neither on nor off (unit, 2026-12-25)
+            r.Shuffle = p.GetRandomMode() == MediaPlayerTypes.RandomMode.ON;
             r.Repeat = p.GetRepeatMode() == MediaPlayerTypes.RepeatMode.ON;
         }
 

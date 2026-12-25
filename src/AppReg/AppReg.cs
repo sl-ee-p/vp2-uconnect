@@ -147,7 +147,9 @@ namespace Vp2AppReg
             Add(v, "RequiredMIPS", 1);
             Add(v, "ConflictingApps", new byte[320]);
             Add(v, "AppLabel", Label("VP2 Media"));
-            Add(v, "CategoryID", 1);
+            // Not UConnectApp's 1: starting an app of category 1 stops the running one of category 1, and only that (CVTOAPPMANAGERDRV.DLL
+            // 0x100427c0, STATIC). With another number both can run. 0, 254 and 255 mean something else to AppManager.
+            Add(v, "CategoryID", 2);
             Add(v, "AppSCLabel", Label(""));                 // the icon carries the word
             Add(v, "AppSCPosition", Slot);
             Add(v, "AutoStartPriority", 0);
@@ -304,7 +306,17 @@ namespace Vp2AppReg
             Need(Directory.Exists(Prog), "no folder " + Prog);
             Need(File.Exists(Path.Combine(payload, App + ".exe")), "no " + App + ".exe in the payload");
             CopyAll(payload);
+            DropOldImages(Path.Combine(payload, "ICONS"), Path.Combine(Prog, "ICONS"));
             Log("updated");
+        }
+
+        /// <summary>Images of an older version that the new one no longer has. Only after everything new is there and compared.</summary>
+        static void DropOldImages(string from, string to)
+        {
+            int n = 0;
+            foreach (string f in Directory.GetFiles(to))
+                if (!File.Exists(Path.Combine(from, Path.GetFileName(f)))) { File.Delete(f); n++; }
+            Log("old images removed: " + n.ToString());
         }
 
         // ---- remove ----

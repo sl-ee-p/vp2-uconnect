@@ -37,7 +37,7 @@ namespace Vp2Media
         private readonly RadioReader radio = new RadioReader();
 #endif
 
-        /// <summary>window: receives the SDK's messages; IntPtr.Zero (stick probe): none, so no titles.</summary>
+        /// <summary>window: receives the SDK's messages; IntPtr.Zero: none yet (Attach), and without messages the engine asks for no titles.</summary>
         public Wiring(IntPtr window, LogLine log, IImageDecoder decoder)
         {
             this.log = log;
@@ -53,6 +53,9 @@ namespace Vp2Media
             reader.Hooks.Add(metadata);
             events.Enabled = window != IntPtr.Zero;
         }
+
+        /// <summary>GUI thread: from now on messages can come, so titles can be asked for.</summary>
+        public void Attach(IntPtr window) { client.Attach(window); events.Enabled = window != IntPtr.Zero; }
 
         private string commandError = "";
         public string CommandError { get { return commandError; } }
@@ -82,16 +85,11 @@ namespace Vp2Media
             events.Take();
             client.Open();
             metadata.Reset();
-            MediaEngine e = new MediaEngine(reader, Metadata(), Radio(), events, log);
+            MediaEngine e = new MediaEngine(reader, metadata, Radio(), events, log);
 #if VP2_ART
             e.UseArt(art, decoder, covers);
 #endif
             return e;
-        }
-
-        private IMetadataFeed Metadata()
-        {
-            return events.Enabled ? metadata : null;     // without messages an answer is never read: do not ask
         }
 
         private IRadioFeed Radio()
@@ -102,6 +100,9 @@ namespace Vp2Media
             return null;
 #endif
         }
+
+        /// <summary>Registers for messages whatever is known and not registered yet (worker thread, after a poll).</summary>
+        public void Register() { client.Register(); }
 
         /// <summary>The worker ends (worker thread).</summary>
         public void Close()

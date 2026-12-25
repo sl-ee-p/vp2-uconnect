@@ -361,6 +361,17 @@ pixel again at each paint. Since 0.11.9 images go through `Continental.GUI.Resou
 (uploaded once, drawn by number, uploaded again after a cache clear; the service itself drops old images when the cache is full). With the
 cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
 
-**Left on the table on purpose:** each repaint still fills the whole screen (about 140,000 pixels). Repainting only what changed would
-save most of that, but needs clipping or drawing part of an image, which nobody has seen work on the unit. **Decide by the paint times in
-A2's log:** under about 50 ms nothing needs doing; above, first try `Motion.Enabled = false`, then a slower meter, then partial repaints.
+**Since 0.16.1 (2026-12-25, measured on the unit):**
+
+| | 0.14.0 | 0.16.1 | How |
+|---|---|---|---|
+| App start → request for Bluetooth | 4.0 s | 1.7 s | worker starts before the window; the request goes out before the registrations; log lines written in batches (35 ms each before) |
+| Coming back to the app → request | 2.3 s | 0.8 s | a focus that is lost for less than 1 s no longer stops the worker; decoded images are kept |
+| A second that passes | 96,000 px, 24–29 ms | 11,000 px, 14 ms | only the changed area is repainted (`media/core/Dirty.cs`) through the framework's own dirty rectangle |
+| Reads while playing | 2 a second | 1 a second | the read follows the unit's own message `WM_MEDIA_CTRL_TIME_POSITION`; without it, twice a second as before |
+
+- **Images:** a small file costs about 38 ms (8 read, 17 decode, 13 upload), so all but the backgrounds lie in one sheet per theme
+  (`tools/build_media_app.py`). PNG is as good as BMP. **The unit ignores the source position when it draws part of a cached image**, so the app cuts
+  the sheet up in memory (`src/MediaApp/Pictures.cs`) and draws whole images only (test).
+- Once a minute, with the clock, the whole screen is repainted, whatever may have happened to it.
+- Still slow, and not ours: the 11 s in which the unit closes Uconnect LIVE. Way out: [63](63-beyond-the-factory-screen.md) §3.

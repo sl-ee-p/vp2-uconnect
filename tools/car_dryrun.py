@@ -137,8 +137,9 @@ class Unit:
             assert re.fullmatch(r"probe \d+ drive", args), args
             assert self.path(exe).with_name("Drive.exe").exists(), "the app starts Drive.exe from its own folder"
             self.check_steps(out / "STEPS.TXT")
-            have = {p.name for p in self.path(exe).with_name("ICONS").glob("*.png")}
-            want = {f"cf_{p.stem}_{t[0]}.png" for t in ("night", "day") for p in (ROOT / "media" / "cofano" / t).glob("*.png")}
+            import build_media_app
+            have = set(build_media_app.shipped_images(self.path(exe).with_name("ICONS"))) - {"cf_sheet_n", "cf_sheet_d"}
+            want = {f"cf_{p.stem}_{t[0]}" for t in ("night", "day") for p in (ROOT / "media" / "cofano" / t).glob("*.png")}
             assert have == want, "images missing on the stick"
             (out / "MEDIA_LOG.TXT").write_text("261225 00:00:00.000 end rc=0\n")
             (out / "DRIVE_LOG.TXT").write_text("261225 00:00:00.000 end rc=0\n")

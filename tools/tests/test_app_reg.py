@@ -199,9 +199,11 @@ class AppReg(unittest.TestCase):
         before = self.values("Application_Manifests/VP2Media/APP_MANIFEST")
         self.assertTrue(before)
         (self.payload / "VP2Media.exe").write_bytes(b"new")
+        (self.payload / "ICONS" / "a_d.png").unlink()
         rc, log, _ = self.run_reg("update", self.payload)
         self.assertEqual(rc, 0, log)
         self.assertEqual((self.apps / "VP2Media" / "PROG" / "VP2Media.exe").read_bytes(), b"new")
+        self.assertEqual({p.name for p in (self.apps / "VP2Media" / "PROG" / "ICONS").iterdir()}, {"a_n.png"}, "an image that the new version has not is removed")
         self.assertEqual(self.values("Application_Manifests/VP2Media/APP_MANIFEST"), before)
 
     def test_read_writes_nothing(self):

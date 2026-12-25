@@ -1,5 +1,5 @@
 // What painting costs (docs/59 §12): the app's own engine plays a minute of each situation; counted are repaints, draw ops, the
-// pixels they touch, and repaints that would draw exactly the same picture again. The unit's real cost per op is unknown until
+// pixels of the areas repainted (media/core/Dirty.cs; the whole screen has 96,000), and repaints that would draw exactly the same picture again. The unit's real cost per op is unknown until
 // A2; these numbers are what we can influence. Table: Media.Harness.exe --paint
 using System;
 using System.Collections.Generic;
@@ -38,6 +38,7 @@ namespace NavLink.Tests
             Cost c = new Cost();
             c.Name = name;
             MediaEngine e = new MediaEngine(f, null, f, new MediaEvents(), null);
+            PaperScreen paper = new PaperScreen();
             ScreenPainter p = new ScreenPainter(new UnitFont());
             DateTime local = new DateTime(2026, 12, 25, 12, 0, 30);
             string last = "";
@@ -45,6 +46,7 @@ namespace NavLink.Tests
             {
                 f.Now = t;
                 bool changed = e.Step(t, local.AddMilliseconds(t));
+                if (changed && t < 10000) paper.Show(p.Ops(e.Frame), (int)t, false);
                 if (changed && t >= 10000)                       // the first ten seconds are the start, not the steady state
                 {
                     List<DrawOp> ops = p.Ops(e.Frame);
@@ -52,8 +54,11 @@ namespace NavLink.Tests
                     foreach (DrawOp o in ops)
                     {
                         b.Append(o.Kind).Append(o.X).Append(',').Append(o.Y).Append(',').Append(o.W).Append(',').Append(o.H).Append(o.Color).Append(o.Image).Append(o.Text).Append(';');
-                        c.Pixels += o.Kind == DrawKind.Line ? Math.Max(Math.Abs(o.W - o.X), Math.Abs(o.H - o.Y)) + 1 : o.W * o.H;
                     }
+                    long before = paper.Pixels;
+                    paper.Show(ops, (int)t, false);
+                    if (c.Repaints % 7 == 0) paper.Check(name + " at " + t);
+                    c.Pixels += paper.Pixels - before;
                     c.Repaints++;
                     c.Ops += ops.Count;
                     c.MaxOps = Math.Max(c.MaxOps, ops.Count);
@@ -96,6 +101,7 @@ namespace NavLink.Tests
                 Assert.True(c.MaxOps <= 60, c.Name + ": ops in one picture: " + c.MaxOps);
             }
             Assert.True(All()[1].Repaints <= 62, "a song: once a second, with the time: " + All()[1].Repaints);
+            Assert.True(All()[1].Pixels / All()[1].Repaints < 16000, "a song: a sixth of the screen on average: " + All()[1].Pixels / All()[1].Repaints);
             Assert.True(All()[2].Repaints <= 1, "paused: only for the clock: " + All()[2].Repaints);
         }
 

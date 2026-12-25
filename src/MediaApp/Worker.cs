@@ -21,6 +21,9 @@ namespace Vp2Media
         private volatile int generation;
         private volatile bool running;
         private volatile bool stalled;
+        public const int LeaveMs = 1000;
+        private bool leaving;          // GUI thread only
+        private int leftAt;
 
         public MediaWorker(IntPtr window, LogLine log, IImageDecoder decoder)
         {
@@ -28,6 +31,12 @@ namespace Vp2Media
             wiring = new Wiring(window, log, decoder);
             session = new MediaSession(wiring, log);
         }
+
+        /// <summary>The app's window, as soon as it exists.</summary>
+        public void Attach(IntPtr window) { wiring.Attach(window); wake.Set(); }
+
+        /// <summary>A new picture is ready. Raised on the worker's thread, now and then on the GUI thread.</summary>
+        public event EventHandler Changed;
 
         public ArtStore Covers { get { return wiring.Covers; } }
 
@@ -37,6 +46,7 @@ namespace Vp2Media
 
         public void Start()
         {
+            leaving = false;
             if (running) return;
             running = true;
             int gen = ++generation;
@@ -58,6 +68,10 @@ namespace Vp2Media
             wake.Set();
             log("worker stop (" + why + ")");
         }
+
+        /// <summary>The screen went away. The unit takes the focus and gives it back within 0.1 s while it opens the app, and stopping
+        /// and starting again cost 2 s there (2026-12-25): so stop only if it stays away (Check).</summary>
+        public void StopSoon(int tick) { leaving = running; leftAt = tick; }
 
         /// <summary>Before the process ends: let a running factory call return, so it does not die inside the SDK (docs/58).</summary>
         public bool Join(int ms)
@@ -88,6 +102,7 @@ namespace Vp2Media
         /// <summary>GUI thread, every timer tick: when a factory call hangs, show that instead of an old song.</summary>
         public void Check(int tick)
         {
+            if (leaving && unchecked(tick - leftAt) >= LeaveMs) { leaving = false; Stop("deactivated"); }
             if (!running || stalled || !heart.Stalled(tick)) return;
             stalled = true;
             log("worker stalled: no turn for " + Heartbeat.StallMs.ToString() + " ms");
@@ -96,7 +111,14 @@ namespace Vp2Media
 
         private void Publish(int gen, ScreenFrame f)
         {
-            lock (gate) { if (gen == generation) { frame = f; version++; } }
+            lock (gate)
+            {
+                if (gen != generation) return;
+                frame = f;
+                version++;
+            }
+            EventHandler h = Changed;
+            if (h != null) h(this, EventArgs.Empty);
         }
 
         private bool Mine(int gen) { return running && gen == generation; }
@@ -111,7 +133,9 @@ namespace Vp2Media
 
         private void Run(int gen)
         {
-            int turns = 0;
+            int turns = 0, begun = Environment.TickCount;
+            Meter busy = new Meter();
+            Meter first = new Meter();
             try
             {
                 lock (sdk)
@@ -122,8 +146,9 @@ namespace Vp2Media
                         while (Mine(gen))
                         {
                             bool changed;
-                            int sleep = session.Turn(Environment.TickCount, DateTime.Now, out changed);
-                            turns++;
+                            int t0 = Environment.TickCount;
+                            int sleep = session.Turn(t0, DateTime.Now, out changed);
+                            (turns++ == 0 ? first : busy).Add(unchecked(Environment.TickCount - t0));
                             if (!Mine(gen)) break;
                             heart.Beat(Environment.TickCount);
                             if (changed || stalled) { stalled = false; Publish(gen, session.Frame); }
@@ -136,7 +161,8 @@ namespace Vp2Media
             catch (Exception ex) { log("worker died: " + ex.GetType().Name + ": " + ex.Message); }
             finally
             {
-                log("worker end gen=" + gen.ToString() + " turns=" + turns.ToString());
+                log("worker end gen=" + gen.ToString() + " turns=" + turns.ToString() + " in " + (unchecked(Environment.TickCount - begun) / 1000).ToString()
+                    + " s; first " + first.ToString() + ", then " + busy.ToString() + " ms");
                 if (gen == generation) { running = false; heart.Stop(); }   // Start may begin a new one
             }
         }

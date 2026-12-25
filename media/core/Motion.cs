@@ -88,12 +88,16 @@ namespace Media.Core
         private int generation, shown = -1, from = -1;   // progress bar, permille
         private long sweepAt = -1;
 
+        /// <summary>A fade or the ring's way back is under way.</summary>
+        public bool Moving;
+
         /// <summary>Feed every model; `gen` is TrackTracker.Generation.</summary>
         public MediaModel Apply(MediaModel m, int gen, long nowMs)
         {
             if (m.Kind != MediaScreen.Track)
             {
                 onTrack = false; shown = -1; sweepAt = -1;
+                Moving = false;
                 return m;
             }
             bool pending;
@@ -111,6 +115,7 @@ namespace Media.Core
             generation = gen;
             int p = Motion.Progress(sweepAt, nowMs);
             if (m.ProgressPermille >= 0 && p < 1000) m.ProgressPermille = from + (m.ProgressPermille - from) * p / 1000;
+            Moving = pending || p < 1000 || m.TitleFade < 1000 || m.ArtistFade < 1000 || m.AlbumFade < 1000;
             shown = m.ProgressPermille;
             onTrack = true;
             return m;
