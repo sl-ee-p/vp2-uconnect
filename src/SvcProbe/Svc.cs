@@ -50,6 +50,7 @@ namespace Vp2Svc
         /** Run one read, log its duration and result (structs field by field). */
         static object Try(string name, Call c)
         {
+            Log("> " + name);  // before the call: a native fault kills the process without a trace (docs/58)
             int t0 = Environment.TickCount;
             try
             {

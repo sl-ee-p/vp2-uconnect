@@ -1,0 +1,91 @@
+// Fake Continental.Audio and Continental.Broadcast for the off-car rehearsal of src/SvcProbe/Svc.cs (docs/58 §5). Built
+// twice, once per assembly name (-define:FAKE_AUDIO / -define:FAKE_BROADCAST). Values copy the unit's reads of
+// 2026-12-25 (docs/03); only the members Svc uses exist.
+using System;
+
+#if FAKE_AUDIO
+namespace Continental.Audio
+{
+    public class AudioTypes
+    {
+        public enum MuteState { MUTE_INACTIVE = 0, MUTE_ACTIVE = 1 }
+        public enum AudioSource
+        {
+            UNKNOWN = 0, JINGLE = 1, PDC = 2, TA = 3, TEL = 4, TEL_RING = 5, SPEECH_PROMPT = 6, ENTERTAINMENT_DAB = 7,
+            ENTERTAINMENT_SDARS = 8, ENTERTAINMENT_USB = 9, ENTERTAINMENT_CD = 10, ENTERTAINMENT_BT = 11, ENTERTAINMENT_AUXIN = 12,
+            ENTERTAINMENT_USB_2 = 13, ENTERTAINMENT_TUNER_AM = 14, ENTERTAINMENT_TUNER_FM = 15, ENTERTAINMENT_STREAMING = 16,
+            ENTERTAINMENT_SD_CARD = 17, ENTERTAINMENT_VIA_MOBILE = 18
+        }
+        public enum AudioSourceState { UNKNOWN = 0, SOURCE_STOPPED = 1, SOURCE_PAUSED = 2, SOURCE_ACTIVE = 3, SOURCE_INACTIVE = 4, SOURCE_PENDING = 5 }
+        public enum AudioSourceAvailability { UNKNOWN = 0, NOT_AVAILABLE = 1, AVAILABLE_NOT_READY = 2, AVAILABLE = 3 }
+    }
+
+    public interface IAudio
+    {
+        AudioTypes.AudioSource CurrentEntertainmentAudioSource { get; }
+        AudioTypes.AudioSourceState CurrentEntertainmentSourceState { get; }
+        AudioTypes.AudioSource CurrentInformationAudioSource { get; }
+        AudioTypes.AudioSourceState CurrentInformationSourceState { get; }
+        AudioTypes.MuteState CurrentMuteState { get; }
+        int CurrentVolume { get; }
+        byte MaxVolume { get; }
+        byte MaxVolumeForApps { get; }
+        AudioTypes.AudioSourceAvailability GetEntertainmentSourceAvailability(AudioTypes.AudioSource source);
+    }
+
+    public class AudioCoreFactory
+    {
+        public static IAudio getAudioCoreInterface() { return new FakeAudio(); }
+    }
+
+    class FakeAudio : IAudio
+    {
+        public AudioTypes.AudioSource CurrentEntertainmentAudioSource { get { return AudioTypes.AudioSource.ENTERTAINMENT_USB; } }
+        public AudioTypes.AudioSourceState CurrentEntertainmentSourceState { get { return AudioTypes.AudioSourceState.SOURCE_ACTIVE; } }
+        public AudioTypes.AudioSource CurrentInformationAudioSource { get { return AudioTypes.AudioSource.UNKNOWN; } }
+        public AudioTypes.AudioSourceState CurrentInformationSourceState { get { return AudioTypes.AudioSourceState.SOURCE_INACTIVE; } }
+        public AudioTypes.MuteState CurrentMuteState { get { return AudioTypes.MuteState.MUTE_INACTIVE; } }
+        public int CurrentVolume { get { return 8; } }
+        public byte MaxVolume { get { return 38; } }
+        public byte MaxVolumeForApps { get { return 28; } }
+        public AudioTypes.AudioSourceAvailability GetEntertainmentSourceAvailability(AudioTypes.AudioSource source)
+        {
+            return AudioTypes.AudioSourceAvailability.AVAILABLE;
+        }
+    }
+}
+#endif
+
+#if FAKE_BROADCAST
+namespace Continental.Broadcast
+{
+    public class AmFmTypes
+    {
+        public enum TunerState { Tuning = 0, Tuned = 1 }
+        public enum Waveband { Unknown = 0, FM = 1, LW = 2, MW = 3, SW = 4 }
+        public struct AmFmStationInfo { public string PsName; public Waveband Waveband; public ushort ProgramID; public uint Frequency; public byte Pty; }
+        public struct AmFmSignalInfo { public int SignalStrength; public int Quality; }
+        public struct AmFmDateTime { public byte Hour; public byte Minutes; public byte Day; public byte Month; public ushort Year; }
+        public struct AmFmPreset { public string PsName; public Waveband Waveband; public uint Frequency; public byte Empty; public byte Selection; }
+        public struct FmStationListEntry { public uint Index; public string PsName; public uint Frequency; }
+    }
+
+    public class AmFmTuner
+    {
+        public AmFmTypes.TunerState AmFmTunerState { get { return AmFmTypes.TunerState.Tuned; } }
+        public bool GetStationInfo(out AmFmTypes.AmFmStationInfo v)
+        {
+            v = new AmFmTypes.AmFmStationInfo(); v.Waveband = AmFmTypes.Waveband.MW; v.Frequency = 576; return true;
+        }
+        public bool GetSignalInfo(out AmFmTypes.AmFmSignalInfo v) { v = new AmFmTypes.AmFmSignalInfo(); return true; }
+        public bool GetRdsRadioText(out string v) { v = ""; return false; }
+        public bool GetRdsDateTime(out AmFmTypes.AmFmDateTime v) { v = new AmFmTypes.AmFmDateTime(); return false; }
+        public ushort GetAmPresetListSize() { return 0; }
+        public ushort GetFmPresetListSize() { return 0; }
+        public ushort GetFmStationListSize() { return 0; }
+        public bool GetAmPresetList(ref AmFmTypes.AmFmPreset[] v, ushort start, ushort count) { return false; }
+        public bool GetFmPresetList(ref AmFmTypes.AmFmPreset[] v, ushort start, ushort count) { return false; }
+        public bool GetFmStationList(ref AmFmTypes.FmStationListEntry[] v, ushort start, ushort count) { return false; }
+    }
+}
+#endif

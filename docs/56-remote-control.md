@@ -120,8 +120,11 @@ Gotchas: GDI (`GetDC(NULL)`) is black; Toolhelp module walks need `TH32CS_GETALL
    decision 2026-12-24; was 20 min). Unpowered USB on the phone (`online 0`) marks a real power-off.
 8. **A crash in a factory media client can reset the unit** (2026-12-25: `GetCurrentPlaylist` on a list not ready
    killed `Svc.exe`; the unit reset ~2 min later at the next stick attach and then switched itself off with the key
-   out; only the owner can switch it back on). After any probe that dies without its `end` log line, stop and check
-   the phone's USB power before attaching another stick.
+   out; only the owner can switch it back on; [docs/58](58-incident-2026-12-25-media-probe-reset.md)). **Enforced by the
+   tools:** `vp2stick.py pull` checks every EXE log for its end line (and Drive's uptime ABORT, watchdog kills) and
+   sets the crash lock `~/research/vp2/STICK_LOCK.TXT`; `attach`/`cycle` refuse while it is set and whenever the phone
+   sees no USB power; `vp2stick.py unlock` clears it only after 5 minutes of unbroken USB power with no stick attached.
+   Never delete the lock file by hand.
 
 ## 7. M4 guarded answering (companion 0.5.0)
 

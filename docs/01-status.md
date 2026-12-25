@@ -22,6 +22,9 @@ and tested off-car, aiming at phone navigation on the VP2 display.
 | Phone side | VP2 Companion 0.4.4 (on the test Redmi; OsmAnd → NavLink, own PCF stack, RFCOMM, Observe); no data sent to the car | [05](05-companion-and-pcf.md) |
 | PCF link | VP2 dials RFCOMM after an ignition cycle and sends SYN to 192.168.1.100:50001 (never answered) | [05](05-companion-and-pcf.md) §2 |
 
+> **2026-12-25: our media probe crashed and the unit reset, then switched off.** Cause, timeline and the guards added:
+> [docs/58](58-incident-2026-12-25-media-probe-reset.md). Hard rule 9 below came out of it.
+
 ## Hard rules (binding unless the owner lifts one in writing)
 
 1. **No CAN** manipulation, no vehicle-data access, no UDS/PROXI coding, no Diagnostic Server use. *Lifted by the owner for one change only (2026-12-24): Radio Off Delay coding bytes `0x010081AE`, `0x010084AD`, `0x0100859A` set from `00` to `02` (180 min); see [03](03-device-log.md).*
@@ -35,6 +38,12 @@ and tested off-car, aiming at phone navigation on the VP2 display.
 7. Firmware and extracted proprietary files stay **outside the repo** (`~/research/vp2/`) and are never redistributed. No
    further firmware downloads without approval.
 8. Label evidence: VERIFIED/DEVICE (seen on the unit), OWNER (owner's report), STATIC (code reading), INFERRED, UNKNOWN.
+9. **Factory-service calls (added 2026-12-25 after the unit reset, [58](58-incident-2026-12-25-media-probe-reset.md)):**
+   a call that has never run on the unit goes to the car only after it has run against the fake SDK
+   (`tools/tests/test_svc_probe.py` green, IL allowlist test included), **one new call per run, last in the step list**.
+   Native results are read only after a ready signal whose meaning is known. A stick run that ends without its end line
+   sets the **crash lock** (`tools/vp2lock.py`): **stop, tell the owner**, no further stick until `vp2stick.py unlock`
+   has seen 5 minutes of steady USB power.
 
 The original phase rules (A–E) are in [archive/00](archive/00-rules-and-scope.md).
 

@@ -3,6 +3,12 @@
 **Read first:** [docs/01-status.md](docs/01-status.md) (state, hard rules), [docs/24 §0](docs/24-evidence-and-unknowns.md) (what is
 seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-guide.md) (recipe).
 
+> ### ⚠ 2026-12-25: the unit was reset by our probe and is OFF
+> Our `Svc.exe` read the media playlist before the SDK had filled it (a probe bug); the process died, the unit reset
+> ~2 min later at the next stick attach and then switched itself off (key out). **Read
+> [docs/58](docs/58-incident-2026-12-25-media-probe-reset.md) before any device contact.** New: hard rule 9 (docs/01),
+> the crash lock (set now; `vp2stick.py unlock` after switch-on), fake-SDK rehearsal (`tools/tests/test_svc_probe.py`).
+
 ## START HERE (next session, written 2026-12-25)
 
 **Current milestone: our own Media screen** — plan [docs/57](docs/57-radio-media-screens-plan.md) §0. **Media is the absolute
@@ -17,11 +23,13 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 
 **Next action:**
 1. **The owner switches the radio on in the car** (the unit is off since 2026-12-25 01:54 CET; nothing remote can wake it).
-   Then check: `adb shell dumpsys battery` → `USB powered: true`; `drive wait:6000 shot`; if the cold-boot disclaimer is up,
+   Then: `adb shell dumpsys battery` → `USB powered: true`; `python3 tools/vp2stick.py unlock` (5 min power watch; the
+   crash lock blocks every stick until then); `drive wait:6000 shot`; if the cold-boot disclaimer is up,
    `drive wait:6000 touch:200,150 wait:3000 shot`; then keys 06/05 as in R1.
 2. **New owner go needed** (a native media call reset the unit): `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD
-   --music --wait 150` (fixed probe; `monodis` re-check first). Watch the phone's USB power for 3 min afterwards
-   (docs/56 rule 8) before attaching anything else.
+   --music --wait 150`. The fixed probe passes the fake-SDK rehearsal (`tools/tests/test_svc_probe.py`: titles + cover
+   read, never-filling list skipped, the old bug dies and locks, IL allowlist). Afterwards `vp2stick.py unlock` if the
+   lock was set; otherwise still wait 3 min watching `USB powered` before the next stick.
 3. If the playlist never fills by polling: R1c (own message window, `WM_MEDIA`) before more R1b. Album art likewise.
 
 **Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on

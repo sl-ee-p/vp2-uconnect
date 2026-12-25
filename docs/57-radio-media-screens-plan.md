@@ -87,6 +87,7 @@ unit reset.** Learned:
   the caller; never in the HMI's plugin process until proven in a stick EXE. A plugin needs its own guard against this.
 - `GetAlbumArt(ref h)`: each call makes a new request (h = 1, 2, 3 …) and returned `DATA_PENDING` for 10 s; probably
   answered by a `WM_MEDIA` message (R1c). Now: one request, then poll `GetAlbumArtData` (not run).
+- Incident write-up and the guards added: [docs/58](58-incident-2026-12-25-media-probe-reset.md) (hard rule 9 in docs/01).
 - Next R1b run (owner go needed, after the unit is back on): `wait:25000 meta:USB_MTP_IPOD` alone, with the fixed probe
   (polls `GetCurrentPlaylistInfo` up to 15 s for `TotalNumberOfResults > 0`, skips `GetCurrentPlaylist` otherwise).
   If the list never fills by polling, it needs R1c's message window first.

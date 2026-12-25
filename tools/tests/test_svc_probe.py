@@ -1,0 +1,158 @@
+"""Off-car rehearsal of src/SvcProbe/Svc.cs against fake Continental SDK assemblies under Mono (docs/58 §5).
+
+The fakes (src/SvcProbe/fake/) copy what the unit did on 2026-12-25: the native media player is reused per type, the
+playlist fills asynchronously, and reading it before it is filled ends the process at once. A new factory-service call
+goes to the car only after it has run here (docs/01 hard rule 9).
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import vp2lock  # noqa: E402
+
+SVC = ROOT / "src" / "SvcProbe" / "Svc.cs"
+WATCHDOG = ROOT / "src" / "Common" / "Watchdog.cs"
+FAKE = ROOT / "src" / "SvcProbe" / "fake"
+REFS = Path.home() / "research" / "vp2" / "phaseZ" / "refs"
+HAVE_MONO = shutil.which("mono") and shutil.which("mcs")
+
+# Every factory member Svc may call. Anything else in its IL (Set*, Seek, Register*, PlaySelectedBrowsedItem, ...)
+# fails test_il_calls_only_allowed_members.
+ALLOWED = {
+    "'.ctor'", "createInstance", "getAudioCoreInterface", "BrowseCurrentPlaylist",
+    "GetCurrentPlaylist", "GetCurrentPlaylistInfo", "GetBrowsingCapabilities", "GetBrowsingControl",
+    "GetAlbumArt", "GetAlbumArtData",
+    "GetDeviceInfo", "GetDeckStatus", "GetDeckEvent", "GetMediaEvent", "GetTrackInformation", "GetTrackPosition",
+    "GetTimeInformation", "GetTimePosition", "GetRandomMode", "GetRepeatMode",
+    "GetEntertainmentSourceAvailability", "get_CurrentEntertainmentAudioSource", "get_CurrentEntertainmentSourceState",
+    "get_CurrentInformationAudioSource", "get_CurrentInformationSourceState", "get_CurrentMuteState",
+    "get_CurrentVolume", "get_MaxVolume", "get_MaxVolumeForApps",
+    "get_AmFmTunerState", "GetStationInfo", "GetSignalInfo", "GetRdsRadioText", "GetRdsDateTime",
+    "GetAmPresetListSize", "GetFmPresetListSize", "GetFmStationListSize", "GetAmPresetList", "GetFmPresetList",
+    "GetFmStationList",
+}
+
+# The readiness test that crashed the unit on 2026-12-25 (docs/58 §3).
+OLD_READY = "if (info.NumberOfResults > 0 || info.TotalNumberOfResults > 0) break;"
+NEW_READY = "if (info.TotalNumberOfResults > 0) break;"
+OLD_GUARD = "if (info.TotalNumberOfResults == 0) {"
+
+
+def mcs(*args):
+    r = subprocess.run(["mcs"] + list(args), capture_output=True, text=True)
+    if r.returncode:
+        raise AssertionError("mcs failed:\n" + r.stdout + r.stderr)
+
+
+@unittest.skipUnless(HAVE_MONO, "mono/mcs not installed")
+class SvcAgainstFakes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="svcfake-"))
+        mcs("-target:library", "-out:" + str(cls.tmp / "Continental.Media.dll"), str(FAKE / "FakeMedia.cs"))
+        for name, define in (("Audio", "FAKE_AUDIO"), ("Broadcast", "FAKE_BROADCAST")):
+            mcs("-target:library", "-define:" + define, "-out:" + str(cls.tmp / f"Continental.{name}.dll"),
+                str(FAKE / "FakeAudioBroadcast.cs"))
+        cls.build(SVC.read_text(), "Svc.exe")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    @classmethod
+    def build(cls, source, exe):
+        src = cls.tmp / (exe + ".cs")
+        src.write_text(source)
+        mcs("-out:" + str(cls.tmp / exe), *["-r:" + str(cls.tmp / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")],
+            str(src), str(WATCHDOG))
+
+    def run_svc(self, *steps, exe="Svc.exe", **env):
+        out = Path(tempfile.mkdtemp(dir=self.tmp))
+        calls = out / "calls.txt"
+        e = dict(os.environ, FAKE_CALLS=str(calls), FAKE_FILL_MS="300", FAKE_ART_MS="300")
+        e.update(env)
+        r = subprocess.run(["mono", str(self.tmp / exe), str(out)] + list(steps), env=e, capture_output=True,
+                           text=True, timeout=90)
+        log = (out / "SVC_LOG.TXT").read_text(encoding="utf-8", errors="replace")
+        made = calls.read_text().split() if calls.exists() else []
+        return r, log, made, out
+
+    def test_meta_waits_for_the_list_then_reads_titles_and_cover(self):
+        r, log, calls, out = self.run_svc("meta:USB_MTP_IPOD")
+        self.assertEqual(r.returncode, 0, log)
+        self.assertIn("end fails=0", log)
+        for title in ("Prova Uno", "Prova Due è", "Prova Tre", "Prova Quattro"):
+            self.assertIn(f'TitleName="{title}"', log)
+        self.assertEqual(calls.count("Media.GetCurrentPlaylist"), 1)
+        self.assertEqual(calls.count("Media.BrowseCurrentPlaylist"), 1)
+        self.assertEqual(calls.count("Media.GetAlbumArt"), 1, "one album art request per run (docs/58 §5)")
+        art = out / "ART_USB_MTP_IPOD.BIN"
+        self.assertEqual(art.stat().st_size, 3091)
+        self.assertEqual(art.read_bytes()[:2], b"\xff\xd8")
+        self.assertEqual(vp2lock.problems(out), [])
+
+    def test_list_that_never_fills_is_never_read(self):
+        r, log, calls, out = self.run_svc("meta:USB_MTP_IPOD", FAKE_NEVER_FILL="1")
+        self.assertIn("playlist not ready: GetCurrentPlaylist skipped", log)
+        self.assertNotIn("Media.GetCurrentPlaylist", calls)
+        self.assertIn("end fails=1", log)
+        self.assertEqual(vp2lock.problems(out), [], "a clean end, even with a fail, must not lock")
+
+    def test_browsing_after_a_plain_player_in_the_same_process_fails_safely(self):
+        r, log, calls, out = self.run_svc("media:USB_MTP_IPOD", "meta:USB_MTP_IPOD")
+        self.assertIn('BrowseCurrentPlaylist (', log)
+        self.assertIn('"GENERAL_ERROR handle=0"', log)
+        self.assertNotIn("Media.GetCurrentPlaylist", calls)
+        self.assertIn("end fails=0", log)
+
+    def test_the_2026_12_25_readiness_bug_dies_and_locks(self):
+        """The probe as it ran on the car: the fake must kill it like the unit did, and the lock must notice."""
+        src = SVC.read_text()
+        self.assertIn(NEW_READY, src)
+        self.assertIn(OLD_GUARD, src)
+        old = src.replace(NEW_READY, OLD_READY).replace(OLD_GUARD, "if (false) {")
+        self.build(old, "SvcOld.exe")
+        r, log, calls, out = self.run_svc("meta:USB_MTP_IPOD", exe="SvcOld.exe")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("end fails=", log)
+        self.assertTrue(log.rstrip().endswith("> GetCurrentPlaylist"), "the pre-call line must name the fatal call")
+        found = vp2lock.problems(out)
+        self.assertEqual(len(found), 1)
+        self.assertIn("no end line", found[0])
+
+    def test_every_call_is_announced_before_it_runs(self):
+        r, log, calls, out = self.run_svc("audio", "media:USB_MTP_IPOD")
+        names = re.findall(r" > (.+)$", log, re.M)
+        done = re.findall(r"\d \d\d:\d\d:\d\d\.\d{3} (?!> |== |start |end )(.+?) \(\d+ ms\)", log)
+        self.assertGreater(len(names), 20)
+        self.assertEqual(names, done)
+
+
+@unittest.skipUnless(shutil.which("monodis") and shutil.which("mcs") and REFS.is_dir(), "monodis or the reference assemblies missing")
+class SvcIlAgainstRealRefs(unittest.TestCase):
+    def test_il_calls_only_allowed_members(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import vp2shot
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "Svc.exe"
+            vp2shot.build_exe(exe, vp2shot.SVC_SRC, vp2shot.SVC_REFS)
+            for ref in vp2shot.SVC_REFS:
+                shutil.copy(ref, tmp)
+                name = re.search(r"CONTINENTAL\.(\w+)_V", ref.name).group(1).capitalize()
+                shutil.copy(ref, Path(tmp) / f"Continental.{name}.dll")
+            il = subprocess.run(["monodis", str(exe)], capture_output=True, text=True, cwd=tmp).stdout
+        called = set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.\w+\][^:]*::([A-Za-z_.']+)", il))
+        self.assertTrue(called, "no factory calls found: IL parse broke")
+        self.assertEqual(called - ALLOWED, set())
+        self.assertNotIn("InitializeArray", il)
+
+
+if __name__ == "__main__":
+    unittest.main()

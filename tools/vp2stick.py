@@ -10,6 +10,10 @@ port offers to whatever host is plugged in.
   vp2stick.py attach | detach | status
   vp2stick.py pull OUT_DIR          # detach, then copy the image's files out
   vp2stick.py cycle SRC_DIR         # detach, build, attach (stick "re-insert")
+  vp2stick.py unlock [--minutes 5]  # clear the crash lock after N minutes of steady USB power
+
+Safety (docs/58): attach refuses while the crash lock (tools/vp2lock.py) is set or while the phone sees no USB power
+(the unit is off). pull checks the readback and sets the lock when an EXE did not end cleanly.
 
 Needs: adb root on the phone (userdebug), a kernel with mass_storage in
 configfs, WiFi adb (set ANDROID_SERIAL or --serial host:port). USB adb drops
@@ -20,6 +24,10 @@ import os
 import shlex
 import subprocess
 import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2lock  # noqa: E402
 
 DIR = "/data/local/tmp/vp2gad"
 IMG = DIR + "/stick.img"
@@ -49,7 +57,17 @@ def detach(serial):
        " ln -s {g}/functions/ffs.adb {g}/configs/b.1/function0; echo {u} > {g}/UDC".format(g=G, u=UDC))
 
 
+def usb_powered(serial):
+    """True when the host on the phone's USB port supplies power (the unit is on)."""
+    return "USB powered: true" in sh(serial, "dumpsys battery", check=False)
+
+
 def attach(serial):
+    reason = vp2lock.locked()
+    if reason:
+        sys.exit("STICK LOCK set (docs/58): no attach until `vp2stick.py unlock` passes.\n" + reason)
+    if not usb_powered(serial):
+        sys.exit("no USB power from the host: the unit is off (or the phone is unplugged); not attaching")
     if sh(serial, "test -s %s && echo ok" % IMG).strip() != "ok":
         sys.exit("no image on the phone: run build first")
     if sh(serial, "grep -c ' %s/mnt ' /proc/mounts" % DIR, check=False).strip() not in ("", "0"):
@@ -87,6 +105,26 @@ def pull(serial, out):
     sh(serial, mount_script("cp -r mnt/. {d}/out/".format(d=DIR), ro=True))
     adb(serial, "pull", DIR + "/out/.", out)
     print("files copied to", out)
+    vp2lock.check(out)
+
+
+def unlock(serial, minutes, poll=10, sleep=time.sleep):
+    """Clear the crash lock only after `minutes` of unbroken USB power (a pending reset or switch-off shows first)."""
+    if not vp2lock.locked():
+        print("no lock")
+        return True
+    if attached(serial):
+        sys.exit("a stick is attached: detach first (the watch must run with no stick)")
+    print("lock:\n" + vp2lock.locked())
+    checks = max(1, int(minutes * 60 / poll))
+    for i in range(checks):
+        if not usb_powered(serial):
+            print("USB power lost during the watch (check %d of %d): lock kept; the unit reset or is off" % (i + 1, checks))
+            return False
+        sleep(poll)
+    vp2lock.unlock()
+    print("USB power steady for %g min: lock cleared" % minutes)
+    return True
 
 
 def main():
@@ -102,11 +140,14 @@ def main():
     sp.add_parser("detach")
     sp.add_parser("status")
     sp.add_parser("pull").add_argument("out")
+    sp.add_parser("unlock").add_argument("--minutes", type=float, default=5)
     a = ap.parse_args()
     s = a.serial
     if a.cmd == "build":
         build(s, a.src, a.label, a.size_mb)
     elif a.cmd == "cycle":
+        if vp2lock.locked():
+            attach(s)  # refuses with the lock's reason before anything is built
         build(s, a.src, a.label, a.size_mb)
         attach(s)
         print("attached")
@@ -121,6 +162,8 @@ def main():
               sh(s, "cat /sys/class/udc/*/state").strip())
     elif a.cmd == "pull":
         pull(s, a.out)
+    elif a.cmd == "unlock":
+        sys.exit(0 if unlock(s, a.minutes) else 1)
 
 
 if __name__ == "__main__":
