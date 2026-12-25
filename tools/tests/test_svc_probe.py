@@ -37,6 +37,8 @@ ALLOWED = {
     "get_AmFmTunerState", "GetStationInfo", "GetSignalInfo", "GetRdsRadioText", "GetRdsDateTime",
     "GetAmPresetListSize", "GetFmPresetListSize", "GetFmStationListSize", "GetAmPresetList", "GetFmPresetList",
     "GetFmStationList",
+    # R1c listen: only inside listen:, always undone in finally (tested below)
+    "RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
 }
 
 # The readiness test that crashed the unit on 2026-12-25 (docs/58 §3).
@@ -56,9 +58,11 @@ class SvcAgainstFakes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="svcfake-"))
-        mcs("-target:library", "-out:" + str(cls.tmp / "Continental.Media.dll"), str(FAKE / "FakeMedia.cs"))
+        win = "-r:" + str(cls.tmp / "FakeWin.dll")
+        mcs("-target:library", "-out:" + str(cls.tmp / "FakeWin.dll"), str(FAKE / "FakeWin.cs"))
+        mcs("-target:library", win, "-out:" + str(cls.tmp / "Continental.Media.dll"), str(FAKE / "FakeMedia.cs"))
         for name, define in (("Audio", "FAKE_AUDIO"), ("Broadcast", "FAKE_BROADCAST")):
-            mcs("-target:library", "-define:" + define, "-out:" + str(cls.tmp / f"Continental.{name}.dll"),
+            mcs("-target:library", win, "-define:" + define, "-out:" + str(cls.tmp / f"Continental.{name}.dll"),
                 str(FAKE / "FakeAudioBroadcast.cs"))
         cls.build(SVC.read_text(), "Svc.exe")
 
@@ -70,8 +74,8 @@ class SvcAgainstFakes(unittest.TestCase):
     def build(cls, source, exe):
         src = cls.tmp / (exe + ".cs")
         src.write_text(source)
-        mcs("-out:" + str(cls.tmp / exe), *["-r:" + str(cls.tmp / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")],
-            str(src), str(WATCHDOG))
+        mcs("-define:FAKE_WIN", "-out:" + str(cls.tmp / exe), "-r:" + str(cls.tmp / "FakeWin.dll"),
+            *["-r:" + str(cls.tmp / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")], str(src), str(WATCHDOG))
 
     def run_svc(self, *steps, exe="Svc.exe", **env):
         out = Path(tempfile.mkdtemp(dir=self.tmp))
@@ -126,6 +130,29 @@ class SvcAgainstFakes(unittest.TestCase):
         found = vp2lock.problems(out)
         self.assertEqual(len(found), 1)
         self.assertIn("no end line", found[0])
+
+    def test_listen_media_logs_notifications_and_always_unregisters(self):
+        r, log, calls, out = self.run_svc("listen:USB_MTP_IPOD:3")
+        self.assertEqual(r.returncode, 0, log)
+        self.assertIn("msg WM_MEDIA_CTRL_DECK_STATUS w=0x0", log)
+        self.assertGreaterEqual(log.count("msg WM_MEDIA_CTRL_TIME_POSITION"), 2)
+        self.assertIn("createInstance(USB_MTP_IPOD,True)", calls[0])
+        self.assertEqual(calls[-1], "Media.UnregisterMediaPlayerClient")
+        self.assertIn("end fails=0", log)
+        self.assertEqual(vp2lock.problems(out), [])
+
+    def test_listen_audio(self):
+        r, log, calls, out = self.run_svc("listen:audio:1")
+        self.assertIn("msg WM_AUDIO_ENT_SRC_STATE_CHANGED w=0x3", log)
+        self.assertIn("UnregisterAudioClient (", log)
+        self.assertIn("end fails=0", log)
+
+    def test_listen_then_meta_in_one_process_sees_the_ready_messages(self):
+        """The browsing player made by listen is reused by meta (native cache), so meta works after it."""
+        r, log, calls, out = self.run_svc("listen:USB_MTP_IPOD:1", "meta:USB_MTP_IPOD")
+        self.assertIn('BrowseCurrentPlaylist (', log)
+        self.assertIn('"NO_ERROR handle=64201"', log)
+        self.assertIn('TitleName="Prova Quattro"', log)
 
     def test_every_call_is_announced_before_it_runs(self):
         r, log, calls, out = self.run_svc("audio", "media:USB_MTP_IPOD")

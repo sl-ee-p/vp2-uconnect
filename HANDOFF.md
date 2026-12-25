@@ -30,7 +30,10 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    --music --wait 150`. The fixed probe passes the fake-SDK rehearsal (`tools/tests/test_svc_probe.py`: titles + cover
    read, never-filling list skipped, the old bug dies and locks, IL allowlist). Afterwards `vp2stick.py unlock` if the
    lock was set; otherwise still wait 3 min watching `USB powered` before the next stick.
-3. If the playlist never fills by polling: R1c (own message window, `WM_MEDIA`) before more R1b. Album art likewise.
+   **Better order (docs/57 "R1c status" table):** run 1 `svc listen:audio:20`, run 2 `svc wait:20000
+   listen:USB_MTP_IPOD:20 --music`, then this R1b run, then an event-driven `meta`. Each run needs its own go and passes
+   the fake-SDK rehearsal already (`tools/tests/test_svc_probe.py`).
+3. Then R3, the Media plugin (docs/57 §3): only reads and events proven on the unit; browsing in a stick EXE first.
 
 **Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on
 24 Dec, but factory-service calls are new: ask once); never key 03 with the key out; start `drive` lists with `wait:6000`

@@ -14,15 +14,22 @@
 //                  GetAlbumArtData polled once a second, up to 8 times, into a 1 MB buffer pre-filled with 0xA5; the
 //                  written length is logged and the bytes are saved to OUT_DIR\ART_<TYPE>.BIN). The buffer size of GetAlbumArtData is undocumented: only run it
 //                  with covers far below 1 MB (our test files: ~20 KB).
+//   listen:WHAT:S  R1c (docs/57): a hidden window of our own registers ONE client, WHAT = audio (IAudio.RegisterAudioClient)
+//                  or a MediaType (IMediaPlayer.RegisterMediaPlayerClient on a player created WITH browsing), logs every
+//                  WM_AUDIO_* / WM_MEDIA_* / WM_BC_* message for S seconds (at most 60), then unregisters (in finally)
+//                  and destroys the window. One registration per step; run one listen step per run (docs/01 rule 9).
 //   wait:MS
 // Only Get*/Current* members and the read-only browse requests above are called: no Seek, SetPreset, SetFrequency,
-// SetWaveband, SetDeckStatus, SetTrackPosition, SetVolume, SetMute, SetEntertainmentSource, PlaySelectedBrowsedItem,
-// no client registration. Every call is timed and logged with
+// SetWaveband, SetDeckStatus, SetTrackPosition, SetVolume, SetMute, SetEntertainmentSource, PlaySelectedBrowsedItem;
+// client registration only in listen:, always undone before the step ends. Built with -define:FAKE_WIN for the Mono
+// rehearsal (src/SvcProbe/fake/FakeWin.cs replaces coredll's window functions). Every call is timed and logged with
 // all struct fields to OUT_DIR\SVC_LOG.TXT. Arms src/Common/Watchdog.cs (120 s). The native clients these classes create
 // live in this process and end when it exits.
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using Continental.Audio;
 using Continental.Broadcast;
@@ -114,6 +121,7 @@ namespace Vp2Svc
                     else if (st == "radio") Radio();
                     else if (st == "lists") Lists();
                     else if (st.StartsWith("media:")) Media((MediaPlayerTypes.MediaType)Enum.Parse(typeof(MediaPlayerTypes.MediaType), st.Substring(6), false));
+                    else if (st.StartsWith("listen:")) Listen(st.Substring(7));
                     else if (st.StartsWith("meta:")) Meta(args[0], (MediaPlayerTypes.MediaType)Enum.Parse(typeof(MediaPlayerTypes.MediaType), st.Substring(5), false));
                     else if (st.StartsWith("wait:")) System.Threading.Thread.Sleep(int.Parse(st.Substring(5)));
                     else { Log("unknown step"); fails++; }
@@ -259,5 +267,169 @@ namespace Vp2Svc
             }
             finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(buf); }
         }
+        // ---- R1c: notifications to our own window ----
+
+        static readonly Dictionary<int, string> WmNames = new Dictionary<int, string>();
+
+        static string WmName(int m)
+        {
+            if (WmNames.Count == 0)
+            {
+                string[] names = {
+                    "750 WM_AUDIO_NEW_JINGLE_STATUS", "751 WM_AUDIO_ENT_SRC_CHANGED", "752 WM_AUDIO_ENT_SRC_NOT_CHANGED",
+                    "753 WM_AUDIO_ENT_SRC_STATE_CHANGED", "754 WM_AUDIO_INFO_SRC_CHANGED", "755 WM_AUDIO_INFO_SRC_STATE_CHANGED",
+                    "756 WM_AUDIO_VOLUME_CHANGED", "757 WM_AUDIO_MUTE_STATE_CHANGED",
+                    "800 WM_MEDIA_CTRL_DEVICE_STATUS", "801 WM_MEDIA_CTRL_DECK_STATUS", "802 WM_MEDIA_CTRL_DECK_EVENT",
+                    "803 WM_MEDIA_CTRL_TRACK_POSITION", "804 WM_MEDIA_CTRL_TRACK_INFORMATION", "805 WM_MEDIA_CTRL_RANDOM_MODE",
+                    "806 WM_MEDIA_CTRL_REPEAT_MODE", "807 WM_MEDIA_CTRL_TIME_INFORMATION", "808 WM_MEDIA_CTRL_TIME_POSITION",
+                    "809 WM_MEDIA_CTRL_MEDIA_EVENT", "80a WM_MEDIA_CTRL_ERROR", "80b WM_MEDIA_CTRL_DEVICE_ERROR",
+                    "80c WM_MEDIA_CTRL_SCAN_MODE", "80d WM_MEDIA_CTRL_SELECT_AUX_PLAYER", "80e WM_MEDIA_CTRL_ALBUM_ART",
+                    "80f WM_MEDIA_BROWSE_CAPABILITIES", "810 WM_MEDIA_BROWSE_FOLDER_DATA", "811 WM_MEDIA_BROWSE_META_DATA",
+                    "812 WM_MEDIA_BROWSE_CURRENT_PLAYLIST", "813 WM_MEDIA_BROWSE_SELECTED_ITEM", "814 WM_MEDIA_BROWSE_SORTING_ORDER",
+                    "815 WM_MEDIA_BROWSE_ERROR", "81a WM_MEDIA_CTRL_SET_TIME_POSITION" };
+                foreach (string n in names) WmNames[Convert.ToInt32(n.Substring(0, 3), 16)] = n.Substring(4);
+            }
+            string name;
+            return WmNames.TryGetValue(m, out name) ? name : "0x" + m.ToString("x");
+        }
+
+        /** Messages of the factory SDKs: WM_AUDIO 0x750-0x799, WM_MEDIA 0x800-0x849, WM_BC 0xB00-0xB4F. */
+        static bool SdkMessage(int m)
+        {
+            return (m >= 0x750 && m <= 0x799) || (m >= 0x800 && m <= 0x849) || (m >= 0xB00 && m <= 0xB4F);
+        }
+
+        static int heard;
+
+        static void Heard(int m, IntPtr w, IntPtr l, string via)
+        {
+            heard++;
+            Log("msg " + WmName(m) + " w=0x" + w.ToInt32().ToString("x") + " l=0x" + l.ToInt32().ToString("x") + " (" + via + ")");
+        }
+
+        static void Listen(string arg)
+        {
+            int c = arg.LastIndexOf(':');
+            string what = arg.Substring(0, c);
+            int seconds = Math.Min(60, int.Parse(arg.Substring(c + 1)));
+            IntPtr h = Win.Create();
+            Log("window 0x" + h.ToInt32().ToString("x"));
+            if (h == IntPtr.Zero) { fails++; return; }
+            IAudio a = null;
+            IMediaPlayer p = null;
+            bool registered = false;
+            heard = 0;
+            try
+            {
+                if (what == "audio")
+                {
+                    a = (IAudio)Try("AudioCoreFactory.getAudioCoreInterface", delegate { return AudioCoreFactory.getAudioCoreInterface(); });
+                    if (a == null) return;
+                    registered = Equals(Try("RegisterAudioClient", delegate { return a.RegisterAudioClient(h); }), true);
+                }
+                else
+                {
+                    MediaPlayerTypes.MediaType type = (MediaPlayerTypes.MediaType)Enum.Parse(typeof(MediaPlayerTypes.MediaType), what, false);
+                    p = (IMediaPlayer)Try("MediaPlayer.createInstance(" + type + ", browsing=true)", delegate { return MediaPlayer.createInstance(type, true); });
+                    if (p == null) return;
+                    registered = Equals(Try("RegisterMediaPlayerClient", delegate { return p.RegisterMediaPlayerClient(h); }), true);
+                }
+                if (!registered) { fails++; return; }
+                int t0 = Environment.TickCount;
+                Win.Pump(h, seconds * 1000);
+                Log("listened " + (Environment.TickCount - t0) + " ms, " + heard + " SDK messages");
+            }
+            finally
+            {
+                if (registered && a != null) Try("UnregisterAudioClient", delegate { return a.UnregisterAudioClient(h); });
+                if (registered && p != null) Try("UnregisterMediaPlayerClient", delegate { return p.UnregisterMediaPlayerClient(h); });
+                Win.Destroy(h);
+            }
+        }
+
+#if FAKE_WIN
+        static class Win
+        {
+            public static IntPtr Create() { return Vp2Fake.FakeWin.Create(); }
+            public static void Destroy(IntPtr h) { Vp2Fake.FakeWin.Destroy(h); }
+            public static void Pump(IntPtr h, int ms)
+            {
+                int end = Environment.TickCount + ms;
+                while (Environment.TickCount - end < 0)
+                {
+                    Vp2Fake.FakeWin.Msg m;
+                    while (Vp2Fake.FakeWin.Take(h, out m)) if (SdkMessage(m.Message)) Heard(m.Message, m.WParam, m.LParam, "posted");
+                    System.Threading.Thread.Sleep(20);
+                }
+            }
+        }
+#else
+        /** A hidden 1x1 popup window (never shown, so it cannot take focus or touches) with a pump on this thread. Window
+            calls as in src/TapTool/Tap.cs (VERIFIED on the unit 2026-12-24). Sent messages arrive in WndProc, posted
+            ones in the pump; both are logged. */
+        static class Win
+        {
+            const int WS_POPUP = unchecked((int)0x80000000);
+            delegate int WndProcFn(IntPtr h, int m, IntPtr w, IntPtr l);
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct WNDCLASS
+            {
+                public int style; public IntPtr lpfnWndProc; public int cbClsExtra, cbWndExtra;
+                public IntPtr hInstance, hIcon, hCursor, hbrBackground, lpszMenuName, lpszClassName;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct MSG { public IntPtr hwnd; public int message; public IntPtr wParam, lParam; public int time, x, y; }
+
+            [DllImport("coredll.dll")] static extern short RegisterClassW(ref WNDCLASS wc);
+            [DllImport("coredll.dll")]
+            static extern IntPtr CreateWindowExW(int ex, string cls, string title, int style, int x, int y, int w, int h,
+                                                 IntPtr parent, IntPtr menu, IntPtr inst, IntPtr param);
+            [DllImport("coredll.dll")] static extern bool DestroyWindow(IntPtr h);
+            [DllImport("coredll.dll")] static extern int DefWindowProcW(IntPtr h, int m, IntPtr w, IntPtr l);
+            [DllImport("coredll.dll")] static extern bool PeekMessageW(out MSG m, IntPtr h, int min, int max, int remove);
+            [DllImport("coredll.dll")] static extern int DispatchMessageW(ref MSG m);
+            [DllImport("coredll.dll")] static extern IntPtr GetModuleHandleW(IntPtr name);
+
+            static WndProcFn proc;   // kept alive: the native side holds a pointer to it
+            static bool pumping;     // messages seen by WndProc while Pump is dispatching were posted, else sent
+
+            static int Proc(IntPtr h, int m, IntPtr w, IntPtr l)
+            {
+                if (SdkMessage(m)) { Heard(m, w, l, pumping ? "posted" : "sent"); return 0; }
+                return DefWindowProcW(h, m, w, l);
+            }
+
+            public static IntPtr Create()
+            {
+                proc = new WndProcFn(Proc);
+                WNDCLASS wc = new WNDCLASS();
+                wc.lpfnWndProc = Marshal.GetFunctionPointerForDelegate(proc);
+                wc.hInstance = GetModuleHandleW(IntPtr.Zero);
+                wc.lpszClassName = Marshal.StringToBSTR("Vp2SvcListen");  // as Tap.cs: CF has no StringToHGlobalUni
+                if (RegisterClassW(ref wc) == 0) Log("RegisterClass failed (may already exist)");
+                return CreateWindowExW(0, "Vp2SvcListen", "", WS_POPUP, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
+            }
+
+            public static void Destroy(IntPtr h) { if (h != IntPtr.Zero) DestroyWindow(h); }
+
+            public static void Pump(IntPtr h, int ms)
+            {
+                int end = Environment.TickCount + ms;
+                MSG msg;
+                while (Environment.TickCount - end < 0)
+                {
+                    while (PeekMessageW(out msg, IntPtr.Zero, 0, 0, 1))
+                    {
+                        pumping = true;
+                        DispatchMessageW(ref msg);
+                        pumping = false;
+                    }
+                    System.Threading.Thread.Sleep(20);
+                }
+            }
+        }
+#endif
     }
 }

@@ -92,6 +92,24 @@ unit reset.** Learned:
   (polls `GetCurrentPlaylistInfo` up to 15 s for `TotalNumberOfResults > 0`, skips `GetCurrentPlaylist` otherwise).
   If the list never fills by polling, it needs R1c's message window first.
 
+**R1c status (2026-12-25, off-car only):** the SDK confirms the asynchronous model: `WM_MEDIA_BROWSE_CURRENT_PLAYLIST`
+(0x812) and `WM_MEDIA_CTRL_ALBUM_ART` (0x80E) exist beside the `WM_MEDIA_CTRL_*` state messages (0x800–0x81A) and
+`WM_AUDIO_*` (0x750–0x757); clients register with `IMediaPlayer.RegisterMediaPlayerClient(hWnd)` /
+`IAudio.RegisterAudioClient(hWnd)`. `Svc.exe` has a `listen:audio:S` / `listen:TYPE:S` step: a hidden 1×1 popup window
+of our own (window calls as in Tap.exe, VERIFIED 2026-12-24; the hidden variant is new), one registration, every SDK
+message logged by name with wParam/lParam and whether it was sent or posted, unregister in `finally`, at most 60 s.
+Rehearsed against the fakes (`test_svc_probe.py`: notifications logged, unregister always last, `meta` works after a
+media `listen` in the same process). What the unit actually sends, and when, is unknown until it runs.
+
+**Car order once the unit is back on and unlocked (owner go for each; one new call per run, docs/01 rule 9):**
+
+| Run | Steps | New on the unit | Pass |
+|---|---|---|---|
+| 1 | `svc listen:audio:20` | `RegisterAudioClient` + window | messages logged or none; `end` line; unit fine for 3 min |
+| 2 | `svc wait:20000 listen:USB_MTP_IPOD:20 --music` | `RegisterMediaPlayerClient` | `WM_MEDIA_CTRL_TIME_POSITION` while the MP3 plays |
+| 3 | `svc wait:25000 meta:USB_MTP_IPOD --music` | `GetCurrentPlaylist` (fixed) | 4 titles "Prova …", cover bytes |
+| 4 | event-driven `meta` (waits for 0x812 / 0x80E instead of polling) | — (code to write after run 2) | as run 3, no polling |
+
 **Effort:** R1–R2 high (unknown factory behaviour, careful device work); R3 medium; R4 low–medium.
 
 ## 4. Risks and fallbacks

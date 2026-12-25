@@ -1,6 +1,6 @@
 // Fake Continental.Audio and Continental.Broadcast for the off-car rehearsal of src/SvcProbe/Svc.cs (docs/58 §5). Built
 // twice, once per assembly name (-define:FAKE_AUDIO / -define:FAKE_BROADCAST). Values copy the unit's reads of
-// 2026-12-25 (docs/03); only the members Svc uses exist.
+// 2026-12-25 (docs/03); only the members Svc uses exist. The audio part needs FakeWin.dll (-r:).
 using System;
 
 #if FAKE_AUDIO
@@ -31,6 +31,8 @@ namespace Continental.Audio
         byte MaxVolume { get; }
         byte MaxVolumeForApps { get; }
         AudioTypes.AudioSourceAvailability GetEntertainmentSourceAvailability(AudioTypes.AudioSource source);
+        bool RegisterAudioClient(IntPtr hWnd);
+        bool UnregisterAudioClient(IntPtr hWnd);
     }
 
     public class AudioCoreFactory
@@ -51,6 +53,22 @@ namespace Continental.Audio
         public AudioTypes.AudioSourceAvailability GetEntertainmentSourceAvailability(AudioTypes.AudioSource source)
         {
             return AudioTypes.AudioSourceAvailability.AVAILABLE;
+        }
+
+        // R1c guess (not seen on the unit): one WM_AUDIO_ENT_SRC_STATE_CHANGED right after registration.
+        static IntPtr client = IntPtr.Zero;
+        public bool RegisterAudioClient(IntPtr hWnd)
+        {
+            if (hWnd == IntPtr.Zero) return false;
+            client = hWnd;
+            Vp2Fake.FakeWin.Post(hWnd, 0x753, (int)AudioTypes.AudioSourceState.SOURCE_ACTIVE, 0);
+            return true;
+        }
+        public bool UnregisterAudioClient(IntPtr hWnd)
+        {
+            if (client != hWnd) return false;
+            client = IntPtr.Zero;
+            return true;
         }
     }
 }

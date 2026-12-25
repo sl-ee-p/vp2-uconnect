@@ -11,7 +11,9 @@
   vp2shot.py nav SECONDS [--it] [--wait S]         src/NavProbe/NavProbe.exe: NavLink v1 client (navlink/core) polling the
                                                     phone over PCF (needs guarded answering with answerNav=on)
   vp2shot.py svc STEP... [--wait S] [--music]       src/SvcProbe/Svc.exe: READ-ONLY factory radio/media/audio reads
-                                                    (audio | radio | lists | media:TYPE | wait:MS), docs/57 R1
+                                                    (audio | radio | lists | media:TYPE | meta:TYPE |
+                                                    listen:audio|TYPE:S | wait:MS), docs/57 R1-R1c; --music adds
+                                                    test MP3s; rehearse new calls first (test_svc_probe.py)
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or

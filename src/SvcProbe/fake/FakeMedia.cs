@@ -8,7 +8,11 @@
 //   - GetCurrentPlaylist before the list is filled ends the process at once with no managed exception (on the unit it
 //     was a native fault that killed Svc.exe, and the unit reset ~2 min later);
 //   - GetAlbumArt returns DATA_PENDING and a new, increasing value on every call; GetAlbumArtData returns DATA_PENDING
-//     until FAKE_ART_MS (default 2000) after the first request, then writes a 3 KB JPEG-like block and SUCCESS.
+//     until FAKE_ART_MS (default 2000) after the first request, then writes a 3 KB JPEG-like block and SUCCESS;
+//   - RegisterMediaPlayerClient(hWnd) (R1c, not seen on the unit yet: the message flow is the SDK's WM_MEDIA_* list, the
+//     timing is a guess): posts WM_MEDIA_CTRL_DECK_STATUS at once and WM_MEDIA_CTRL_TIME_POSITION once a second until
+//     UnregisterMediaPlayerClient; a registered client also gets WM_MEDIA_BROWSE_CURRENT_PLAYLIST when the playlist is
+//     filled and WM_MEDIA_CTRL_ALBUM_ART when the cover is ready.
 // Environment: FAKE_FILL_MS, FAKE_ART_MS, FAKE_NEVER_FILL=1 (the list never fills). Calls are appended to FAKE_CALLS
 // (a file path) if set, one "Media.<member>" per line, so tests can check what was called.
 using System;
@@ -58,6 +62,8 @@ namespace Continental.Media
 
     public interface IMediaPlayer
     {
+        bool RegisterMediaPlayerClient(IntPtr hWnd);
+        bool UnregisterMediaPlayerClient(IntPtr hWnd);
         void GetDeviceInfo(out MediaPlayerTypes.DeviceInfo DeviceInfo);
         MediaPlayerTypes.DeckStatus GetDeckStatus();
         MediaPlayerTypes.DeckEvent GetDeckEvent();
@@ -85,6 +91,16 @@ namespace Continental.Media
         {
             string p = Environment.GetEnvironmentVariable("FAKE_CALLS");
             if (p != null && p.Length > 0) File.AppendAllText(p, "Media." + member + "\n");
+        }
+
+        public const int WM_MEDIA_CTRL_DECK_STATUS = 0x801, WM_MEDIA_CTRL_TIME_POSITION = 0x808,
+            WM_MEDIA_CTRL_ALBUM_ART = 0x80e, WM_MEDIA_BROWSE_CURRENT_PLAYLIST = 0x812;
+        public static IntPtr Client = IntPtr.Zero;  // one registered client window (the SDK's list, simplified)
+
+        public static void Notify(int msg, int w)
+        {
+            IntPtr h = Client;
+            if (h != IntPtr.Zero) Vp2Fake.FakeWin.Post(h, msg, w, 0);
         }
 
         public static readonly string[] Titles = { "Prova Uno", "Prova Due è", "Prova Tre", "Prova Quattro" };
@@ -132,10 +148,36 @@ namespace Continental.Media
         public MediaPlayerTypes.RepeatMode GetRepeatMode() { Fake.Called("GetRepeatMode"); return MediaPlayerTypes.RepeatMode.OFF; }
         public IMediaPlayerContentBrowser GetBrowsingControl() { Fake.Called("GetBrowsingControl"); return browser; }
 
+        public bool RegisterMediaPlayerClient(IntPtr hWnd)
+        {
+            Fake.Called("RegisterMediaPlayerClient");
+            if (hWnd == IntPtr.Zero) return false;
+            Fake.Client = hWnd;
+            Fake.Notify(Fake.WM_MEDIA_CTRL_DECK_STATUS, (int)MediaPlayerTypes.DeckStatus.PLAY);
+            int t0 = Environment.TickCount;
+            Vp2Fake.FakeWin.Every(1000, delegate { return Fake.Client != hWnd; },
+                delegate { Fake.Notify(Fake.WM_MEDIA_CTRL_TIME_POSITION, 28 + (Environment.TickCount - t0) / 1000); });
+            return true;
+        }
+
+        public bool UnregisterMediaPlayerClient(IntPtr hWnd)
+        {
+            Fake.Called("UnregisterMediaPlayerClient");
+            if (Fake.Client != hWnd) return false;
+            Fake.Client = IntPtr.Zero;
+            return true;
+        }
+
         public MediaPlayerTypes.AlbumArtReturn GetAlbumArt(ref ushort Handle)
         {
             Fake.Called("GetAlbumArt");
-            if (artFirst < 0) artFirst = Environment.TickCount;
+            if (artFirst < 0)
+            {
+                artFirst = Environment.TickCount;
+                int wait = Fake.Env("FAKE_ART_MS", 2000);
+                Vp2Fake.FakeWin.Every(wait, delegate { return Environment.TickCount - artFirst > wait + 50; },
+                    delegate { if (Environment.TickCount - artFirst >= wait) Fake.Notify(Fake.WM_MEDIA_CTRL_ALBUM_ART, 0); });
+            }
             Handle = ++artCounter;
             return MediaPlayerTypes.AlbumArtReturn.DATA_PENDING;
         }
@@ -182,6 +224,12 @@ namespace Continental.Media
             if (!enabled) { req.Handle = 0; return MediaPlayerTypes.MediaBrowsingError.GENERAL_ERROR; }
             started = Environment.TickCount;
             handle = 64201;
+            if (Environment.GetEnvironmentVariable("FAKE_NEVER_FILL") != "1")
+            {
+                int wait = Fake.Env("FAKE_FILL_MS", 1500), t0 = started;
+                Vp2Fake.FakeWin.Every(wait, delegate { return Environment.TickCount - t0 > wait + 50; },
+                    delegate { if (Environment.TickCount - t0 >= wait) Fake.Notify(Fake.WM_MEDIA_BROWSE_CURRENT_PLAYLIST, 4); });
+            }
             req.Handle = handle;
             return MediaPlayerTypes.MediaBrowsingError.NO_ERROR;
         }
