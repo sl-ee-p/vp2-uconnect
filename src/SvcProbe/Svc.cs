@@ -252,9 +252,9 @@ namespace Vp2Svc
             {
                 Try("GetBrowsingCapabilities", delegate { MediaPlayerTypes.BrowsingCapabilities v = new MediaPlayerTypes.BrowsingCapabilities(); return br.GetBrowsingCapabilities(out v) + " " + Show(v); });
                 MediaPlayerTypes.BrowseTypeValues want = new MediaPlayerTypes.BrowseTypeValues();
-                want.Title = true; want.Artist = true; want.Album = true; want.TrackNumber = true; want.PlayTime = true; want.Filename = true;
+                Wanted(ref want, type);
                 MediaPlayerTypes.RequestElements req = new MediaPlayerTypes.RequestElements();
-                req.Start = 1; req.NumberOfResults = Rows(p);
+                req.Start = 1; req.NumberOfResults = Rows(p, type);
                 if (req.NumberOfResults == 0) { Log("no tracks: playlist not requested"); fails++; return; }
                 object e = Try("BrowseCurrentPlaylist", delegate { MediaPlayerTypes.MediaBrowsingError r = br.BrowseCurrentPlaylist(ref req, want); return r + " handle=" + req.Handle; });
                 if (e != null && ((string)e).StartsWith("NO_ERROR"))
@@ -290,9 +290,19 @@ namespace Vp2Svc
             ReadArt(outDir, type, p, 8);
         }
 
-        /** Rows to ask for: the tracks there are, at most 20 (the reply reports as many rows as were asked for). */
-        static ushort Rows(IMediaPlayer p)
+        /** Bluetooth answers with the texts of the track that plays, one for each of these three. USB answers with one text per
+            row, the title: every field beyond it is read out of the next bytes and comes back wrong (docs/58 §9). */
+        static void Wanted(ref MediaPlayerTypes.BrowseTypeValues want, MediaPlayerTypes.MediaType type)
         {
+            want.Title = true;
+            want.Artist = want.Album = type == MediaPlayerTypes.MediaType.BT_MEDIA;
+        }
+
+        /** Rows to ask for: the tracks there are, at most 20 (the reply reports as many rows as were asked for). Bluetooth sends
+            ONE row whatever was asked for: a second one would be read past the end of the answer. */
+        static ushort Rows(IMediaPlayer p, MediaPlayerTypes.MediaType type)
+        {
+            if (type == MediaPlayerTypes.MediaType.BT_MEDIA) return 1;
             MediaPlayerTypes.TrackInformation t = new MediaPlayerTypes.TrackInformation();
             Try("GetTrackInformation (rows)", delegate { p.GetTrackInformation(out t); return t; });
             return (ushort)Math.Min(20, (int)t.CurrentNumberOfTracks);
@@ -440,7 +450,7 @@ namespace Vp2Svc
                 registered = Equals(Try("RegisterMediaPlayerClient", delegate { return p.RegisterMediaPlayerClient(h); }), true);
                 if (!registered) { fails++; return; }
                 IMediaPlayerContentBrowser br = part == "art" ? null : (IMediaPlayerContentBrowser)Try("GetBrowsingControl", delegate { return p.GetBrowsingControl(); });
-                if (br != null) EventPlaylist(p, br, h, ms);
+                if (br != null) EventPlaylist(type, p, br, h, ms);
                 if (part != "list") EventArt(outDir, type, p, h, ms);
             }
             finally
@@ -450,12 +460,12 @@ namespace Vp2Svc
             }
         }
 
-        static void EventPlaylist(IMediaPlayer p, IMediaPlayerContentBrowser br, IntPtr h, int ms)
+        static void EventPlaylist(MediaPlayerTypes.MediaType type, IMediaPlayer p, IMediaPlayerContentBrowser br, IntPtr h, int ms)
         {
             MediaPlayerTypes.BrowseTypeValues want = new MediaPlayerTypes.BrowseTypeValues();
-            want.Title = true; want.Artist = true; want.Album = true;
+            Wanted(ref want, type);
             MediaPlayerTypes.RequestElements req = new MediaPlayerTypes.RequestElements();
-            req.Start = 1; req.NumberOfResults = Rows(p);
+            req.Start = 1; req.NumberOfResults = Rows(p, type);
             if (req.NumberOfResults == 0) { Log("no tracks: playlist not requested"); fails++; return; }
             object e = Try("BrowseCurrentPlaylist", delegate { MediaPlayerTypes.MediaBrowsingError r = br.BrowseCurrentPlaylist(ref req, want); return r + " handle=" + req.Handle; });
             if (e == null || !((string)e).StartsWith("NO_ERROR")) { fails++; return; }

@@ -289,6 +289,7 @@ namespace Continental.Media
         bool open;
         uint first;      // item asked for, from 1
         ushort rows;
+        bool more;       // more than the title was asked for
 
         public Browser(MediaPlayerTypes.MediaType type, bool enabled) { this.type = type; this.enabled = enabled; }
 
@@ -299,6 +300,13 @@ namespace Continental.Media
             if (World.On) return started >= 0 && !World.NeverFill && Total > 0 && FakeClock.Now - started >= World.FillMs;
             return started >= 0 && Environment.GetEnvironmentVariable("FAKE_NEVER_FILL") != "1"
                 && FakeClock.Now - started >= Fake.Env("FAKE_FILL_MS", 1500);
+        }
+
+        static string Swapped(string s)
+        {
+            char[] c = s.ToCharArray();
+            for (int i = 0; i < c.Length; i++) c[i] = (char)((c[i] & 0xFF) << 8 | c[i] >> 8);
+            return new string(c);
         }
 
         public MediaPlayerTypes.MediaBrowsingError GetBrowsingCapabilities(out MediaPlayerTypes.BrowsingCapabilities v)
@@ -316,7 +324,7 @@ namespace Continental.Media
             if (World.On && World.BrowseError == "BrowseCurrentPlaylist") return MediaPlayerTypes.MediaBrowsingError.GENERAL_ERROR;
             if (!enabled) { req.Handle = 0; return MediaPlayerTypes.MediaBrowsingError.GENERAL_ERROR; }
             started = FakeClock.Now;
-            first = Math.Max(1u, req.Start); rows = req.NumberOfResults;
+            first = Math.Max(1u, req.Start); rows = req.NumberOfResults; more = filter.Artist || filter.Album;
             handle = World.On ? (ushort)(handle == 0 ? 64201 : handle + 1) : (ushort)64201;
             if (World.On && !open) { open = true; World.OpenHandles++; World.MaxOpenHandles = Math.Max(World.MaxOpenHandles, World.OpenHandles); }
             if (World.On ? !World.NeverFill : Environment.GetEnvironmentVariable("FAKE_NEVER_FILL") != "1")
@@ -343,6 +351,7 @@ namespace Continental.Media
             Fake.Called("GetCurrentPlaylist");
             if (!Filled() || req.Start == 0 || req.Start - 1 + req.NumberOfResults > rows || req.Handle != handle)
                 Fake.Fault("GetCurrentPlaylist (no rows yet, row 0, rows past the end, or a closed handle)");
+            if (type == MediaPlayerTypes.MediaType.BT_MEDIA && rows != 1) Fake.Fault("GetCurrentPlaylist (Bluetooth sends one row)");
             list = new MediaPlayerTypes.MetaDataItem[req.NumberOfResults];
             if (World.On && World.BrowseError == "GetCurrentPlaylist")
             {
@@ -356,7 +365,10 @@ namespace Continental.Media
                 if (item >= Total) continue;     // rows past the last track stay empty
                 string[] t = !World.On ? new string[] { Fake.Titles[item], "VP2 Probe", "R1b Test" }
                     : type == MediaPlayerTypes.MediaType.BT_MEDIA ? World.Bt : World.Playlist[item];
-                list[i].TitleName = t[0]; list[i].ArtistName = t[1]; list[i].AlbumName = t[2];
+                list[i].TitleName = t[0];
+                if (!more) continue;
+                bool bt = type == MediaPlayerTypes.MediaType.BT_MEDIA;      // USB sends the title only (unit, 2026-12-25; docs/58 §9)
+                list[i].ArtistName = bt ? t[1] : Swapped(t[0]); list[i].AlbumName = bt ? t[2] : t[0];
             }
             if (open) { open = false; World.OpenHandles--; }
             started = -1;

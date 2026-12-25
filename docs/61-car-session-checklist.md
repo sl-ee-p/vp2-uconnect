@@ -78,7 +78,7 @@ its result line. Common failure: a `> name` line with nothing after it names the
 |---|---|---|---|---|
 | **1** | `python3 tools/vp2shot.py svc listen:audio:20` | `RegisterAudioClient`, and its `UnregisterAudioClient` at the end (they cannot be tried apart) | `RegisterAudioClient (…) = True`; `listened 20… ms, N SDK messages`. N = 0 is a result too: nothing changed meanwhile | `False` or an exception: no audio events; the app stays with polling. Go on with run 2 on another day |
 | **2** | `python3 tools/vp2shot.py svc wait:20000 listen:USB_MTP_IPOD:20 --music` | `RegisterMediaPlayerClient`, `UnregisterMediaPlayerClient` | `WM_MEDIA_CTRL_TIME_POSITION` about once a second while the test track plays | no messages at all: run 4 is pointless, and so is `VP2_EVENTS`; keep polling |
-| **3a** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:list --music --wait 150` | `GetCurrentPlaylist` (the call that crashed on 25 Dec, now guarded) | `NumberOfResults=4`, then four titles `Prova Uno` … `Prova Quattro`, artist `VP2 Probe` | `playlist not ready: … skipped` and `fails=1` is a **clean** end: the list never fills by polling → go to 4a |
+| **3a** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:list --music --wait 150` | `GetCurrentPlaylist` (the call that crashed on 25 Dec, now guarded) | `NumberOfResults=4`, then four titles `Prova Uno` … `Prova Quattro` (no artist or album: docs/58 §9) | `playlist not ready: … skipped` and `fails=1` is a **clean** end: the list never fills by polling → go to 4a |
 | **3b** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:art --music --wait 150` | `GetAlbumArtData` | `SUCCESS`; `bytes written` about 3,092 for track 1 (our four covers are 1.6–4.6 KB), first bytes `FF-D8`; `ART_USB_MTP_IPOD.BIN` opens as our test cover | stays `DATA_PENDING` after 8 tries: clean end → go to 4b |
 | **4a** | `python3 tools/vp2shot.py svc wait:25000 evmeta:USB_MTP_IPOD:30:list --music --wait 150` | none if 2 and 3a passed (their combination) | `WM_MEDIA_BROWSE_CURRENT_PLAYLIST after … ms`, then the four titles | `did not arrive`: the message is not sent for this list; note which messages did come |
 | **4b** | `python3 tools/vp2shot.py svc wait:25000 evmeta:USB_MTP_IPOD:30:art --music --wait 150` | none if 2 and 3b passed | `WM_MEDIA_CTRL_ALBUM_ART after … ms`, then the cover | as 4a |
@@ -96,6 +96,22 @@ its result line. Common failure: a `> name` line with nothing after it names the
 - **Not covered by any run yet:** browsing on Bluetooth, a playlist `Start` above 0, a request for one item (all used by
   the app's `MetadataReader`), and the radio reads. `svc radio` makes eight new calls in one run, so under rule 9 it has to be
   split into single steps before it goes to the car (docs/60 §4).
+
+## 2b. Bluetooth (priority: the owner listens over Bluetooth, not USB; 2026-12-25)
+
+What we expect and why: docs/58 §9. No read so far was made while a phone was streaming.
+
+Phone: the Redmi (paired with the car, audio allowed) connects and plays the quiet test tracks; Companion off, so nothing answers on PCF. The unit's
+source is set to Bluetooth on the factory Media screen. The phone can skip by itself: `adb shell input keyevent 87`.
+
+| Run | Command | New call | Pass | If not |
+|---|---|---|---|---|
+| **B1** | `python3 tools/vp2shot.py svc audio media:BT_MEDIA wait:5000 media:BT_MEDIA`, then `drive wait:6000 key:06 wait:3000 shot` | none | source `ENTERTAINMENT_BT`, deck `PLAY`, time running; the factory screen shows our test title | source not Bluetooth: attaching the stick changed it; set it again and repeat |
+| **B2** | `python3 tools/vp2shot.py svc wait:3000 listen:BT_MEDIA:45`, and skip on the phone about 20 s after `attached` | `createInstance(BT_MEDIA, true)`, `RegisterMediaPlayerClient` on Bluetooth | messages arrive; note which ones the skip sends, and in what order | no messages: titles by the timed re-read only; B3 needs the ready message, so stop |
+| **B3** | `python3 tools/vp2shot.py svc wait:3000 evmeta:BT_MEDIA:20:list` | `BrowseCurrentPlaylist` and `GetCurrentPlaylist` on Bluetooth | one row with the right title, artist and album | empty texts: the AVRCP version (docs/58 §9). No end line: crash lock, stop |
+
+Then the app with titles (`VP2_EVENTS` proven, `PROVEN` extended) by `vp2app.py update`: its first run on the unit, own go.
+The owner's own phone is a separate check: its AVRCP version decides.
 
 ## 3. A2 — our app from the stick, unregistered
 

@@ -164,7 +164,7 @@ namespace Rehearsal
             World.Playlist = new List<string[]>();
             foreach (Song s in list) World.Playlist.Add(s.Fields);
             World.Tracks = list.Count; World.TrackNo = no; World.DurationS = list[no - 1].Duration; World.PositionS = 0; World.Deck = "PLAY";
-            Playing = list[no - 1];
+            Playing = new Song(list[no - 1].Title, "", "", list[no - 1].Duration);   // USB gives the title only (docs/58 §9)
         }
 
         /// <summary>A Bluetooth skip: duration and position change now, the SDK's title follows after lagMs.</summary>

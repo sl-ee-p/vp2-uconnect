@@ -182,6 +182,20 @@ class SvcAgainstFakes(unittest.TestCase):
         self.assertIn("end fails=2", log)
         self.assertEqual(vp2lock.problems(out), [], "a clean end must not lock")
 
+    def test_bluetooth_asks_for_one_row_and_gets_all_three_texts(self):
+        for step in ("meta:BT_MEDIA:list", "evmeta:BT_MEDIA:5:list"):
+            r, log, calls, out = self.run_svc(step, FAKE_TRACKS="12")
+            self.assertEqual(r.returncode, 0, log)
+            self.assertIn('AlbumName="R1b Test", ArtistName="VP2 Probe"', log)
+            self.assertIn('TitleName="Prova Uno"', log)
+            self.assertNotIn("Prova Due", log)
+        self.build(SVC.read_text().replace("if (type == MediaPlayerTypes.MediaType.BT_MEDIA) return 1;", ""), "SvcRows.exe")
+        self.dies("SvcRows.exe", "meta:BT_MEDIA:list", FAKE_TRACKS="12")
+
+    def test_usb_asks_for_the_title_only(self):
+        r, log, calls, out = self.run_svc("meta:USB_MTP_IPOD:list")
+        self.assertIn('AlbumName=null, ArtistName=null', log)
+
     def test_one_half_of_meta_makes_only_its_own_calls(self):
         for step in ("meta:USB_MTP_IPOD", "evmeta:USB_MTP_IPOD:5"):
             r, log, calls, out = self.run_svc(step + ":list")

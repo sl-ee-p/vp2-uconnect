@@ -8,8 +8,9 @@
 // One request at a time (each opens a native handle that only GetCurrentPlaylist closes), one item per request, given up
 // after TimeoutMs and then not repeated for BackoffMs. An answer carries the generation it was asked for; the engine drops
 // it when the track has changed since.
-// Unproven besides the calls themselves: Start > 1 (run 4, docs/61), browsing on Bluetooth, and that the current
-// Bluetooth track is item 1.
+// Bluetooth (docs/58 §9, STATIC): the answer is one row, title, artist and album of the track that plays, whatever Start says; more than one row
+// must never be asked for. USB answers with the title only: any other field is garbage, so only the title is asked for.
+// Unproven besides the calls themselves: Start > 1 (run 4, docs/61), browsing on Bluetooth.
 using System;
 using System.Collections.Generic;
 using Continental.Audio;
@@ -55,7 +56,8 @@ namespace Vp2Media
             request.Start = onUsb ? (uint)track.TrackNo : 1;
             request.NumberOfResults = 1;
             MediaPlayerTypes.BrowseTypeValues want = new MediaPlayerTypes.BrowseTypeValues();
-            want.Title = true; want.Artist = true; want.Album = true;
+            want.Title = true;
+            want.Artist = want.Album = !onUsb;
             hinted = false;
             MediaPlayerTypes.MediaBrowsingError e;
             try { e = b.BrowseCurrentPlaylist(ref request, want); }

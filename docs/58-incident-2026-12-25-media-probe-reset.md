@@ -113,3 +113,21 @@ field cannot be the ready signal. `ENTMEDIANATIVESDK.DLL` (12.00.24.01, disassem
 **Now in the code:** request and read from 1, as many rows as there are tracks; read only when rows are stored and, in `evmeta`, after the
 message with our own handle. `pending/MetadataReader.cs` had the same fault (`TrackNo - 1`) and is fixed. The fake SDK had copied our
 wrong belief, so its rehearsals could not notice; it now follows the library, and the row 0 read is a test that must die.
+
+## 9. What the playlist request really returns (2026-12-25, STATIC, 12.00.24.01)
+
+`ENTMEDIAAPP.DLL` answers `BrowseCurrentPlaylist` in two ways:
+
+- **USB, as in run 4a** (`BRONPLSCN::createAudioMediaStream`, `0x100aeffc`): **one text per row, the title.** The SDK
+  still parses one text per field asked for, so with title, artist and album it reads the last two from the wrong place. That is why
+  album repeated the title and artist was the title one byte off. **Ask for the title only.**
+- **Bluetooth** (`CUSBThreadSCALI::handleSelectCurAudioListInf`, `0x10090f14`): the texts of the **track that plays now**, from
+  `MediaGetCurrentStatus`: title, artist and album (up to 79 characters each), one for each field asked for, **as one row whatever number was asked
+  for**. Asking for more rows makes the SDK read past the answer, so **always ask for one**. The old probe asked for as many rows as there are tracks.
+  - Only if the phone speaks AVRCP 1.3, 1.4 or 1.5 (`isBtNPL`, `0x1008f680`); otherwise, 1.6 included, the texts are empty.
+  - The unit's own "unknown" texts are cleared before sending (`clearUnknownBtMetadata`).
+  - After a metadata change (`wmTrackMetadataUpdate`, `0x1008cf04`) the unit sends track and time information again, and no text: the
+    title has to be asked for again.
+- **No album covers over Bluetooth:** the Bluetooth player has only `CBaseImpl::getAlbumArt … not implemented`, and the media application says the same.
+
+Not seen on the unit yet: docs/61 §2b.
