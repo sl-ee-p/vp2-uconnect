@@ -54,9 +54,9 @@ async function main() {
         if (!fs.existsSync(png)) missing.add(o.src);
         body += `<img src="file://${png}" style="position:absolute;left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;image-rendering:pixelated">`;
       } else if (o.k === 'text') {
-        body += `<div class="t" data-i="${i}" data-w="${o.w}" style="position:absolute;left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;` +
+        body += `<div class="t" data-i="${i}" data-w="${o.w}" data-tw="${o.tw || ''}" style="position:absolute;left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;` +
           `font:${o.px}px/${o.px}px ${FONT};color:${o.c};text-align:${o.a};white-space:pre;overflow:visible">` +
-          `<span>${esc(o.t)}</span></div>`;
+          `<span style="display:inline-block;transform-origin:${o.a} center">${esc(o.t)}</span></div>`;
       }
     });
     const html = path.join(tmp, name + '.html');
@@ -64,7 +64,10 @@ async function main() {
     await page.setViewportSize({ width: 400, height: 240 });
     await page.goto('file://' + html);
     const texts = await page.$$eval('div.t', els => els.map(e => {
-      const w = e.firstChild.getBoundingClientRect().width;
+      // tw (media screens): the text's width in the unit's own font; the stand-in font is squeezed to it
+      const s = e.firstChild, natural = s.getBoundingClientRect().width;
+      if (e.dataset.tw && natural) s.style.transform = `scaleX(${+e.dataset.tw / natural})`;
+      const w = Math.round(s.getBoundingClientRect().width * 100) / 100;
       return { text: e.textContent, px: parseInt(e.style.fontSize, 10), box: +e.dataset.w, real: Math.ceil(w) };
     }));
     for (const x of texts) widths.set(`${x.px} ${x.text}`, { text: x.text, px: x.px, real: x.real });

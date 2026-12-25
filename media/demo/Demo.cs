@@ -154,7 +154,7 @@ namespace Media.Demo
             MediaEngine e = new MediaEngine(u, u, u, new MediaEvents(), null);
             e.UseArt(u, u, covers);
             e.Context.Language = L;
-            ScreenPainter painter = new ScreenPainter(new ApproxMeasurer());
+            ScreenPainter painter = new ScreenPainter(new UnitFont());
             budget = painter.Budget;
             StringBuilder b = new StringBuilder("[");
             int next = 0, frames = 0;
@@ -237,6 +237,8 @@ namespace Media.Demo
         }
 
         /// <summary>[kind, x, y, w, h, colour | image | text, ...] per op: 0 rect, 1 image, 2 text, 3 line.</summary>
+        static readonly UnitFont unitFont = new UnitFont();
+
         static string Ops(List<DrawOp> ops)
         {
             StringBuilder b = new StringBuilder("[");
@@ -246,7 +248,7 @@ namespace Media.Demo
                 int k = o.Kind == DrawKind.Rect ? 0 : o.Kind == DrawKind.Image ? 1 : o.Kind == DrawKind.Text ? 2 : 3;
                 b.Append(i > 0 ? "," : "").Append('[').Append(k).Append(',').Append(o.X).Append(',').Append(o.Y).Append(',').Append(o.W).Append(',').Append(o.H).Append(',');
                 b.Append(k == 1 ? Q(o.Image) : "\"" + (o.Color & 0xFFFFFF).ToString("x6") + "\"");
-                if (k == 2) b.Append(',').Append(o.FontPx).Append(',').Append(Q(o.Text)).Append(',').Append((int)o.Align);
+                if (k == 2) b.Append(',').Append(o.FontPx).Append(',').Append(Q(o.Text)).Append(',').Append((int)o.Align).Append(',').Append(unitFont.Width(o.Text, o.FontPx));
                 b.Append(']');
             }
             return b.Append(']').ToString();

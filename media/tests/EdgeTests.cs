@@ -11,7 +11,7 @@ namespace NavLink.Tests
 {
     public static class EdgeTests
     {
-        static readonly ApproxMeasurer Meas = new ApproxMeasurer();
+        static readonly UnitFont Meas = new UnitFont();
 
         static string Dump(List<DrawOp> ops)
         {

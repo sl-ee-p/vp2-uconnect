@@ -73,7 +73,7 @@ namespace NavLink.Tests
             MediaLayout.Ambient = false;
             try
             {
-                foreach (DrawOp o in MediaLayout.Render(m, new ApproxMeasurer()))
+                foreach (DrawOp o in MediaLayout.Render(m, new UnitFont()))
                 {
                     if (o.Kind == DrawKind.Image) Assert.False(o.Image.IndexOf("_v") >= 0, "neutral image: " + o.Image);
                     if (o.Kind == DrawKind.Rect && o.H == MediaLayout.ProgH && o.X == MediaLayout.ColX && o.W < MediaLayout.ColW)

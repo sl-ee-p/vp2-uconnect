@@ -29,7 +29,7 @@ namespace NavLink.Tests
             MediaReading dead = new MediaReading(); dead.ServiceOk = false;
             Assert.Equal("amber", MediaColors.ToneOf(MediaDisplay.Build(dead, Lang.It, false).MessageIcon), "errors: amber");
             bool bg = false;
-            foreach (DrawOp o in MediaLayout.Render(m, new ApproxMeasurer())) if (o.Image == "bg_msg_blue_n") bg = true;
+            foreach (DrawOp o in MediaLayout.Render(m, new UnitFont())) if (o.Image == "bg_msg_blue_n") bg = true;
             Assert.True(bg, "drawn on the blue background");
         }
 
@@ -89,7 +89,7 @@ namespace NavLink.Tests
         [Test]
         public static void UntaggedTrackGetsTheDialTaggedTheCover()
         {
-            ApproxMeasurer meas = new ApproxMeasurer();
+            UnitFont meas = new UnitFont();
             List<DrawOp> ops = MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 60, 120), Lang.It, false), meas);
             Assert.True(Draws(ops, "dial_") && !Draws(ops, "cover_"), "dial instead of the cover");
             Assert.Equal(16, Lit(ops), "half the song: the first 16 of 31 dots");
@@ -185,7 +185,7 @@ namespace NavLink.Tests
         [Test]
         public static void EveryScreenStaysInsideAndUsesUnitFonts()
         {
-            ApproxMeasurer meas = new ApproxMeasurer();
+            UnitFont meas = new UnitFont();
             foreach (MediaModel m in Samples())
                 foreach (DrawOp o in MediaLayout.Render(m, meas))
                 {
@@ -210,7 +210,7 @@ namespace NavLink.Tests
             MediaReading r = Usb(Deck.Play, 3, 12, 10, 300);
             r.Title = "Un titolo davvero molto lungo che non entra in una sola riga dello schermo da quattrocento pixel";
             r.Artist = "Artista";
-            List<DrawOp> ops = MediaLayout.Render(MediaDisplay.Build(r, Lang.It, false), new ApproxMeasurer());
+            List<DrawOp> ops = MediaLayout.Render(MediaDisplay.Build(r, Lang.It, false), new UnitFont());
             int titleLines = 0;
             string last = "";
             foreach (DrawOp o in ops)

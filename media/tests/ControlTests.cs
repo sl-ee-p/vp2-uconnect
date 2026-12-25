@@ -46,7 +46,7 @@ namespace NavLink.Tests
         [Test]
         public static void ButtonsReactWhereTheyAreDrawn()
         {
-            ApproxMeasurer meas = new ApproxMeasurer();
+            UnitFont meas = new UnitFont();
             Dictionary<string, string> want = new Dictionary<string, string>();
             want["btn_prev"] = "Previous"; want["btn_pause"] = "Pause"; want["btn_play"] = "Play"; want["btn_next"] = "Next";
             want["btn_seekdn"] = "SeekDown"; want["btn_seekup"] = "SeekUp";
@@ -80,7 +80,7 @@ namespace NavLink.Tests
             ScreenFrame f = Media(Deck.Play, CommandKind.PlayPause);
             Assert.Equal("Pause/None/None", Tap(f, 200, 213) + "/" + Tap(f, 100, 213) + "/" + Tap(f, 300, 213), "only play/pause");
             List<string> images = new List<string>();
-            foreach (DrawOp o in MediaLayout.Render(f.Media, new ApproxMeasurer())) if (o.Kind == DrawKind.Image) images.Add(o.Image);
+            foreach (DrawOp o in MediaLayout.Render(f.Media, new UnitFont())) if (o.Kind == DrawKind.Image) images.Add(o.Image);
             Assert.True(images.Contains("btn_pause_n") && images.Contains("btn_prev_off_n") && images.Contains("btn_next_off_n"), "and drawn that way");
             f = Radio(CommandKind.Preset);
             Assert.Equal("Preset 1/None", Tap(f, 95, 213) + "/" + Tap(f, 20, 213), "presets without seek");

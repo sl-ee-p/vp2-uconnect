@@ -146,7 +146,7 @@ namespace NavLink.Tests
         [Test]
         public static void RadioKeepsItsColourWhileTuning()
         {
-            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            RadioMotion motion = new RadioMotion(new UnitFont());
             MediaContext c = RadioTests.Ctx(Lang.It);
             RadioReading r = new RadioReading(); r.Band = Band.FM; r.Frequency = 102500; r.Ps = "RTL102.5";
             int a = motion.Apply(RadioDisplay.Build(r, c), 0).Variant;
@@ -175,7 +175,7 @@ namespace NavLink.Tests
         /// <summary>The mock-up strip: the RadioText at rest, and just after and well after each roll.</summary>
         public static List<RadioModel> Roll(MediaContext ctx)
         {
-            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            RadioMotion motion = new RadioMotion(new UnitFont());
             List<RadioModel> l = new List<RadioModel>();
             foreach (long t in new long[] { 0, 2 * RadioMotion.RollMs, 2 * RadioMotion.RollMs + 1000 }) l.Add(motion.Apply(RadioDisplay.Build(Station(LongText), ctx), t));
             return l;
@@ -184,7 +184,7 @@ namespace NavLink.Tests
         static string Shown(RadioModel m)
         {
             string s = "";
-            foreach (DrawOp o in RadioLayout.Render(m, new ApproxMeasurer()))
+            foreach (DrawOp o in RadioLayout.Render(m, new UnitFont()))
                 if (o.Kind == DrawKind.Text && o.Font == "FONT_18R" && o.X == MediaLayout.ColX && o.Y >= 100) s += (s.Length > 0 ? "/" : "") + o.Text;
             return s;
         }
@@ -192,13 +192,13 @@ namespace NavLink.Tests
         [Test]
         public static void LongRadioTextRollsThroughEveryWordAndRestarts()
         {
-            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            RadioMotion motion = new RadioMotion(new UnitFont());
             MediaContext c = RadioTests.Ctx(Lang.It);
             string first = null, seen = "";
             int repaints = 0;
             string key = null;
             RadioModel m = null;
-            int lines = RadioLayout.TextLines(RadioDisplay.Build(Station(LongText), c), new ApproxMeasurer()).Length;
+            int lines = RadioLayout.TextLines(RadioDisplay.Build(Station(LongText), c), new UnitFont()).Length;
             Assert.Equal(3, lines, "three lines for two rows");
             long cycle = (lines - 2 + 3) * RadioMotion.RollMs;
             for (long t = 0; t < cycle; t += Tick)
@@ -220,7 +220,7 @@ namespace NavLink.Tests
         [Test]
         public static void ShortRadioTextStaysAndARollFadesOnlyTheNewLine()
         {
-            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            RadioMotion motion = new RadioMotion(new UnitFont());
             MediaContext c = RadioTests.Ctx(Lang.It);
             string key = RadioDisplay.Key(motion.Apply(RadioDisplay.Build(Station("Linus e Nicola"), c), 0));
             for (long t = 0; t < 60000; t += Tick)
@@ -234,7 +234,7 @@ namespace NavLink.Tests
         [Test]
         public static void AGapInTheRadioTextDoesNotRestartItANewTextDoes()
         {
-            RadioMotion motion = new RadioMotion(new ApproxMeasurer());
+            RadioMotion motion = new RadioMotion(new UnitFont());
             MediaContext c = RadioTests.Ctx(Lang.It);
             motion.Apply(RadioDisplay.Build(Station(LongText), c), 0);
             motion.Apply(RadioDisplay.Build(Station(LongText), c), 6000);

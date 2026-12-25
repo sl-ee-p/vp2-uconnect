@@ -40,7 +40,7 @@ function draw(){const f=frame();if(f===shown)return;shown=f;g.setTransform(2,0,0
   else if(k==3){g.fillStyle='#'+v;g.fillRect(Math.min(x,w),Math.min(y,h),Math.abs(w-x)+1,Math.abs(h-y)+1)}
   else if(k==1){if(v.startsWith('art:')){g.save();g.beginPath();g.roundRect(x,y,w,h,12);g.clip();g.drawImage(cover[v.split(':')[1]],x,y,w,h);g.restore()}else g.drawImage(img[v],x,y,w,h)}
   else{const[px,s,al]=[o[6],o[7],o[8]];g.font=px+"px 'DejaVu Sans Condensed','Arial Narrow','Roboto Condensed','DejaVu Sans',sans-serif";g.fillStyle='#'+v;g.textAlign=['left','center','right'][al];
-   g.fillText(s,al==1?x+w/2:al==2?x+w:x,y+px*.06,w)}}}
+   g.fillText(s,al==1?x+w/2:al==2?x+w:x,y+px*.06,o[9]||w)}}}
 function mmss(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function ui(){const w=T[lang];document.documentElement.lang=lang;$('h').textContent=w.h;$('note').textContent=w.note;$('lang').textContent=w.lang;$('play').textContent=playing?w.pause:w.play;
  $('seek').setAttribute('aria-label',w.seek);$('c').setAttribute('role','img');$('c').setAttribute('aria-label',w.screen);

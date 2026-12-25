@@ -18,7 +18,7 @@ namespace Rehearsal
             public readonly Rig R;
             readonly Random rnd;
             readonly List<Song> usb = new List<Song>(), phone = new List<Song>();
-            readonly ScreenPainter painter = new ScreenPainter(new ApproxMeasurer());
+            readonly ScreenPainter painter = new ScreenPainter(new UnitFont());
             readonly Dictionary<string, bool> images = new Dictionary<string, bool>();
             Song btSong;
             int usbNo = 1, startedAt, basePos;

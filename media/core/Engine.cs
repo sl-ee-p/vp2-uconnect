@@ -89,7 +89,7 @@ namespace Media.Core
         private MediaReading tracked;
         private readonly RadioStabilizer radioStable = new RadioStabilizer();
         private readonly StationTracker stations = new StationTracker();
-        private readonly RadioMotion radioMotion = new RadioMotion(new ApproxMeasurer());
+        private readonly RadioMotion radioMotion = new RadioMotion(new UnitFont());
         private RadioReading station;              // null: AM/FM is not playing
         private ScreenFrame frame;
         private string key, lastError = "", radioError = "";

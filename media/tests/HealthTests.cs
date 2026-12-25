@@ -52,7 +52,7 @@ namespace NavLink.Tests
         [Test]
         public static void AlbumColoursStopAtTheImageBudget()
         {
-            ScreenPainter p = new ScreenPainter(new ApproxMeasurer());
+            ScreenPainter p = new ScreenPainter(new UnitFont());
             int coloured = 0;
             foreach (bool night in new bool[] { true, false })
                 for (int v = 0; v < 8; v++) if (Coloured(p.Ops(Track(v, night)))) coloured++;
@@ -67,7 +67,7 @@ namespace NavLink.Tests
         [Test]
         public static void EveryNeutralImageTogetherStaysUnderTheDocumentedSum()
         {
-            ScreenPainter p = new ScreenPainter(new ApproxMeasurer());
+            ScreenPainter p = new ScreenPainter(new UnitFont());
             foreach (bool night in new bool[] { true, false })
                 foreach (bool ctl in new bool[] { true, false })
                 {

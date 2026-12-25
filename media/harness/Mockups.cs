@@ -22,7 +22,7 @@ namespace Media.Harness
             string outDir = args[0];
             if (args.Length > 1) { MediaLayout.Flat = args[1] == "flat"; MediaLayout.Ambient = args[1] != "plain"; }
             Directory.CreateDirectory(outDir);
-            ApproxMeasurer meas = new ApproxMeasurer();
+            UnitFont meas = new UnitFont();
             // Names end in _LANG_THEME: render.js puts them on that review sheet.
             foreach (Lang L in new Lang[] { Lang.It, Lang.En })
                 foreach (bool night in new bool[] { true, false })
@@ -72,6 +72,8 @@ namespace Media.Harness
             File.WriteAllText(Path.Combine(outDir, name + ".json"), Json(name, screen, ops));
         }
 
+        static readonly UnitFont unitFont = new UnitFont();   // tw: the width on the unit; render.js draws the stand-in font that wide
+
         static string Json(string name, string screen, List<DrawOp> ops)
         {
             StringBuilder b = new StringBuilder();
@@ -87,7 +89,8 @@ namespace Media.Harness
                 if (o.Kind == DrawKind.Image) b.Append(",\"src\":").Append(Q(o.Image));
                 if (o.Kind == DrawKind.Text)
                     b.Append(",\"font\":").Append(Q(o.Font)).Append(",\"px\":").Append(o.FontPx)
-                     .Append(",\"t\":").Append(Q(o.Text)).Append(",\"a\":").Append(Q(o.Align.ToString().ToLowerInvariant()));
+                     .Append(",\"t\":").Append(Q(o.Text)).Append(",\"a\":").Append(Q(o.Align.ToString().ToLowerInvariant()))
+                     .Append(",\"tw\":").Append(unitFont.Width(o.Text, o.FontPx));
                 b.Append('}');
             }
             b.Append("]}");

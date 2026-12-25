@@ -127,7 +127,7 @@ namespace NavLink.Tests
         [Test]
         public static void TheCoverIsDrawnOnItsOwnBackground()
         {
-            ScreenPainter p = new ScreenPainter(new ApproxMeasurer());
+            ScreenPainter p = new ScreenPainter(new UnitFont());
             string name = CoverOf(p.Ops(Track(7, 3)));
             Assert.Equal("art:7:bg_track_v3_n", name, "number and background");
             int id; string bg;
@@ -138,7 +138,7 @@ namespace NavLink.Tests
         [Test]
         public static void CoversHaveTheirOwnBudget()
         {
-            ScreenPainter p = new ScreenPainter(new ApproxMeasurer());
+            ScreenPainter p = new ScreenPainter(new UnitFont());
             int covers = 0;
             for (int i = 1; i <= 60; i++)
             {

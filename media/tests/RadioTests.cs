@@ -183,7 +183,7 @@ namespace NavLink.Tests
             RadioReading r = Fm(99700, "DEEJAY", null);
             r.Presets.Add(P("RTL102.5", 102500)); r.Presets.Add(P("Virgin", 104500));
             List<string> texts = new List<string>();
-            foreach (DrawOp o in RadioLayout.Render(RadioDisplay.Build(r, Ctx(Lang.It)), new ApproxMeasurer()))
+            foreach (DrawOp o in RadioLayout.Render(RadioDisplay.Build(r, Ctx(Lang.It)), new UnitFont()))
                 if (o.Kind == DrawKind.Text) texts.Add(o.Text);
             Assert.True(texts.Contains("102.5"), "RTL102.5 does not fit 70 px: its frequency instead");
             Assert.True(texts.Contains("Virgin"), "a name that fits stays");
@@ -204,7 +204,7 @@ namespace NavLink.Tests
         [Test]
         public static void StatusTextsAreNeverCut()
         {
-            ApproxMeasurer meas = new ApproxMeasurer();
+            UnitFont meas = new UnitFont();
             foreach (Lang L in new Lang[] { Lang.It, Lang.En })
             {
                 foreach (RadioReading r in Readings())
@@ -244,7 +244,7 @@ namespace NavLink.Tests
         [Test]
         public static void EveryRadioScreenStaysInside()
         {
-            ApproxMeasurer meas = new ApproxMeasurer();
+            UnitFont meas = new UnitFont();
             foreach (Lang L in new Lang[] { Lang.It, Lang.En })
                 foreach (RadioReading r in Readings())
                     foreach (DrawOp o in RadioLayout.Render(RadioDisplay.Build(r, Ctx(L)), meas))

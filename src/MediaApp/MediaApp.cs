@@ -40,7 +40,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.11.9";
+        public const string Version = "0.11.10";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -249,7 +249,7 @@ namespace Vp2Media
     {
         private readonly MediaWorker worker;
         private readonly WFTimer timer;
-        private readonly ApproxMeasurer measurer = new ApproxMeasurer();
+        private readonly UnitFont measurer = new UnitFont();
         private readonly ScreenPainter painter;
         private readonly Dictionary<string, Image> images = new Dictionary<string, Image>();
         private readonly Dictionary<string, ImageResource> uploaded = new Dictionary<string, ImageResource>();

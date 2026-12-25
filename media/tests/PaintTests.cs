@@ -38,7 +38,7 @@ namespace NavLink.Tests
             Cost c = new Cost();
             c.Name = name;
             MediaEngine e = new MediaEngine(f, null, f, new MediaEvents(), null);
-            ScreenPainter p = new ScreenPainter(new ApproxMeasurer());
+            ScreenPainter p = new ScreenPainter(new UnitFont());
             DateTime local = new DateTime(2026, 12, 25, 12, 0, 30);
             string last = "";
             for (long t = 0; t < 70000; )

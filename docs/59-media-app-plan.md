@@ -6,7 +6,7 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (VP2Media 0.11.9, 2026-12-25)
+## 1. What exists (VP2Media 0.11.10, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
@@ -150,6 +150,11 @@ would need images for every colour pair. Mock-ups: `change_*`. The Radio screen 
 factory's `UConnectApp_SC.png`: white artwork on transparency (8-bit RGBA, tested; the menu button draws its own
 plate), a ring with a note and a red arc, and the word MEDIA; disabled in grey. Whether the menu keeps the alpha is
 seen at A3.
+
+**Text widths (0.11.10):** the unit's fonts are bitmaps in `resource.file`; `tools/make_font_widths.py` reads their advance widths into
+`media/core/UnitFontWidths.cs` (widths only, no glyphs), and `UnitFont` measures with them. They match the unit's screen within 3 px, which is
+the side bearing (`media/tests/UnitFontTests.cs`). The estimate used before was wrong by up to 26 px on centred lines. The mock-ups and the demo
+draw their stand-in font at the unit's width.
 
 ## 6. Rules kept in the code
 

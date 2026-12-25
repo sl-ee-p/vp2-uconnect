@@ -17,7 +17,7 @@ namespace NavLink.Tests
             public Dictionary<string, int> All = new Dictionary<string, int>();     // image -> bytes, every colour and state
         }
 
-        static readonly ApproxMeasurer Meas = new ApproxMeasurer();
+        static readonly UnitFont Meas = new UnitFont();
 
         static void Count(List<Row> rows, string screen, List<DrawOp> ops)
         {

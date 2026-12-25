@@ -49,7 +49,7 @@ namespace NavLink.Tests
         [Test]
         public static void EveryImageOnAScreenIsOfItsTheme()
         {
-            ApproxMeasurer meas = new ApproxMeasurer();
+            UnitFont meas = new UnitFont();
             foreach (bool night in new bool[] { true, false })
             {
                 string sfx = night ? "_n" : "_d";
