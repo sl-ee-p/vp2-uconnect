@@ -26,7 +26,7 @@ namespace Rehearsal
         public readonly IntPtr Window = FakeWin.Create();
         public readonly List<string> Log = new List<string>();
         public readonly Wiring Wiring;
-        public MediaEngine Engine;
+        public readonly MediaSession Session;
         public DateTime Local = new DateTime(2026, 12, 25, 12, 0, 0);
         /// <summary>Messages reach the app (false: the app only polls, as shipped).</summary>
         public bool Pump = true;
@@ -36,8 +36,20 @@ namespace Rehearsal
         /// <summary>The song that was playing at the engine's last poll: what the screen may show.</summary>
         public Song Seen;
         public Song Playing;
-        private readonly MonoClock clock = new MonoClock();
+        /// <summary>The last things that happened, for a failure message.</summary>
+        public readonly Queue<string> History = new Queue<string>();
+        public void Note(string s) { History.Enqueue(FakeClock.Now + " " + s); if (History.Count > 14) History.Dequeue(); }
+        /// <summary>The last step read the unit.</summary>
+        public bool GoodPoll;
         private int polls, lastTick;
+        private bool failed, unseen;
+        private int lastBegun;
+        // Songs begun since the last good read: more than one, and the app saw a single change (docs/59 §8, limits).
+        private readonly List<Begun> started = new List<Begun>(), between = new List<Begun>();
+        private sealed class Begun { public Song S; public int At; }
+        /// <summary>How long a title from in between may stand: the hold, one request and a late message.</summary>
+        public const int BetweenMs = 8000;
+        public int BetweenShown;
 
         public Rig() : this(1000) { }
 
@@ -45,15 +57,36 @@ namespace Rehearsal
         {
             FakeClock.Reset(startTick);
             lastTick = startTick;
-            Wiring = new Wiring(Window, new LogLine(Log.Add));
-            Engine = Wiring.Open();
+            Wiring = new Wiring(Window, new LogLine(Write));
+            Session = new MediaSession(Wiring, new LogLine(Write));
+            Session.Open();
         }
 
         /// <summary>A new unit in its default state, before `new Rig()`.</summary>
         public static void Fresh() { World.Reset(); MediaPlayer.FakeForget(); }
 
-        public long Now { get { return clock.Read(FakeClock.Now); } }
-        public MediaModel Model { get { return Engine.Model; } }
+        /// <summary>Set: the log throws once, which makes a turn fail inside the engine.</summary>
+        public int LogThrows;
+
+        private void Write(string s)
+        {
+            if (LogThrows > 0) { LogThrows--; throw new InvalidOperationException("test: log"); }
+            Log.Add(s);
+            Note(s);
+        }
+
+        public MediaEngine Engine { get { return Session.Engine; } }
+        public MediaModel Model { get { return Session.Model; } }
+
+        public void Reopen()
+        {
+            Session.Close();
+            Session.Model = MediaSession.Waiting(Local);
+            Session.Open();
+            polls = 0;
+            Seen = null;
+            failed = false;
+        }
 
         /// <summary>One turn of the worker loop in MediaApp.cs: messages, step, sleep.</summary>
         public void Step()
@@ -62,12 +95,34 @@ namespace Rehearsal
             while (FakeWin.Take(Window, out m)) if (Pump) Wiring.Events.Post(m.Message);
             Local = Local.AddMilliseconds(unchecked(FakeClock.Now - lastTick));
             lastTick = FakeClock.Now;
-            if (Engine.Step(Now, Local)) Repaints++;
+            bool changed;
+            int left = Session.Turn(FakeClock.Now, Local, out changed);
+            if (changed) Repaints++;
             Steps++;
-            if (Engine.Polls != polls) { polls = Engine.Polls; Seen = Playing; }
+            GoodPoll = false;
+            if (Session.Failures > 0) failed = true;   // this turn drew nothing; the next one will
+            else if (Engine != null && (failed || Engine.Polls != polls))
+            {
+                // A failed read or a moment without a source tells nothing: the last good reading stays up to 2 s (Stabilizer).
+                failed = false;
+                polls = Engine.Polls;
+                GoodPoll = Wiring.Reader.Failures == 0 && World.Source != "UNKNOWN";
+                if (GoodPoll)
+                {
+                    if (started.Count > 1 && Seen != null)
+                    {
+                        Begun b = new Begun(); b.S = Seen; b.At = FakeClock.Now; between.Add(b);   // same duration as now: no change at all
+                    }
+                    if (started.Count > 1) unseen = true;                                  // the app saw one change for these
+                    else if (started.Count > 0 && unchecked(started[0].At - lastBegun) > TrackTracker.StaleHoldMs) unseen = false;
+                    if (started.Count > 0) lastBegun = started[started.Count - 1].At;
+                    if (unseen) between.AddRange(started);                                 // also for skips right after them
+                    started.Clear();
+                    Seen = Playing;
+                }
+            }
             if (After != null) After(this);
             // The real worker is woken by a message; on the virtual clock: sleep in slices until one arrives.
-            int left = Engine.SleepMs(Now);
             while (left > 0 && !Waiting()) { int d = Math.Min(10, left); FakeClock.Advance(d); left -= d; }
         }
 
@@ -94,9 +149,15 @@ namespace Rehearsal
             World.Source = Bt;
             World.TrackNo = 0; World.Tracks = 0; World.DurationS = s.Duration; World.PositionS = 0; World.Deck = "PLAY";
             Playing = s;
-            if (lagMs <= 0) World.Bt = s.Fields;
-            else FakeClock.After(lagMs, delegate { World.Bt = s.Fields; });
+            int no = ++btSongs;
+            Begun b = new Begun(); b.S = s; b.At = FakeClock.Now; started.Add(b);
+            Note("phone plays " + s.Title + " " + s.Duration + " s, title " + lagMs + " ms later");
+            if (lagMs <= 0) { btShown = no; World.Bt = s.Fields; }
+            else FakeClock.After(lagMs, delegate { if (no > btShown) { btShown = no; World.Bt = s.Fields; } });   // titles arrive in order
         }
+
+        private int btSongs, btShown;
+        public bool BtTitlePending { get { return btShown != btSongs; } }
 
         public static void Notify(int msg)
         {
@@ -108,9 +169,13 @@ namespace Rehearsal
         {
             MediaModel m = Model;
             if (m.Kind != MediaScreen.Track || m.TitleIsFallback || m.Title.Length == 0) return;
+            between.RemoveAll(delegate(Begun b) { return unchecked(FakeClock.Now - b.At) > BetweenMs; });
+            foreach (Begun b in started) if (b.S.Title == m.Title) return;           // begun after the last read: ahead, not behind
+            foreach (Begun b in between) if (b.S != Seen && b.S.Title == m.Title) { BetweenShown++; return; }
+            if (Playing != null && m.Title == Playing.Title) return;   // ahead of the last read: it is what plays now
             if (Seen == null || m.Title != Seen.Title || m.Artist != Seen.Artist || m.Album != Seen.Album)
                 throw new Exception("stale: screen shows '" + m.Title + "' / '" + m.Artist + "', playing '" + (Seen == null ? "nothing" : Seen.Title)
-                    + "' at " + FakeClock.Now);
+                    + "' at " + FakeClock.Now + " position " + World.PositionS + "\n  " + string.Join("\n  ", History.ToArray()));
         }
 
         public static List<Song> Album(int n)

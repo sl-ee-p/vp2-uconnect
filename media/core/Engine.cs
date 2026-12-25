@@ -51,7 +51,7 @@ namespace Media.Core
 
     public sealed class MediaEngine
     {
-        public const int PollMs = 500, TickMs = 200;
+        public const int PollMs = 500, TickMs = 200, FailPollMs = 2000;
         /// <summary>After a hint: read at once, then twice more, since the message may come before the SDK's data.</summary>
         const int EventGapMs = 50, FollowUp1Ms = 120, FollowUp2Ms = 300;
 
@@ -136,6 +136,7 @@ namespace Media.Core
             if (feed.LastError != lastError) { Log("poll error: " + feed.LastError); lastError = feed.LastError; }
             if (polls <= 3 && r != null) Log("poll #" + polls.ToString() + " source=" + r.Source + " deck=" + r.Deck + " track=" + r.TrackNo
                 + "/" + r.TrackCount + " time=" + r.PositionS + "/" + r.DurationS);
+            if (r != null && !r.ServiceOk) nextPoll = nowMs + FailPollMs;   // a dead service is not asked twice a second
             tracked = tracker.Apply(stable.Apply(r, nowMs), nowMs);
             if (tracker.Generation != lastGeneration)
             {

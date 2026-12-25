@@ -62,6 +62,7 @@ namespace Vp2Fake
         public static string Source, Deck, Event;
         public static int TrackNo, Tracks, PositionS, DurationS;
         public static bool Throw;              // every factory call throws
+        public static int HangMs;              // the next factory call takes this long (real time: worker tests)
         public static int CreateThrows;        // the next N createInstance calls throw
         public static List<string[]> Playlist; // USB: {title, artist, album} per track
         public static string[] Bt;             // what the SDK holds for Bluetooth now (may lag behind the track)
@@ -76,12 +77,29 @@ namespace Vp2Fake
         public static int NativeFaults, OpenHandles, MaxOpenHandles, Clients, Reads;
         public static List<string> Commands = new List<string>();
 
+        /** Every factory call of the fakes passes here. */
+        public static void Enter()
+        {
+            Reads++;
+            int threads = Interlocked.Increment(ref inside);
+            if (threads > MaxThreads) MaxThreads = threads;
+            try
+            {
+                int h = HangMs;
+                if (h > 0) { HangMs = 0; Thread.Sleep(h); }
+                if (Throw) throw new InvalidOperationException("fake: service down");
+            }
+            finally { Interlocked.Decrement(ref inside); }
+        }
+        static int inside;
+        public static int MaxThreads;          // more than 1: two threads in the SDK at once
+
         public static void Reset()
         {
-            On = true;
+            On = true; MaxThreads = 0;
             Source = "ENTERTAINMENT_USB"; Deck = "PLAY"; Event = "NORMAL_OPERATION";
             TrackNo = 1; Tracks = 4; PositionS = 0; DurationS = 120;
-            Throw = false; CreateThrows = 0; Playlist = new List<string[]>(); Bt = null;
+            Throw = false; HangMs = 0; CreateThrows = 0; Playlist = new List<string[]>(); Bt = null;
             FillMs = 1500; ArtMs = 2000; NeverFill = false; Art = null;
             Tuning = false; Frequency = 102500; Pty = 10; Ps = "RTL102.5"; RadioText = null;
             NativeFaults = OpenHandles = MaxOpenHandles = Clients = Reads = 0;

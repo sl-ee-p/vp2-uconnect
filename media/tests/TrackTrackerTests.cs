@@ -43,7 +43,9 @@ namespace NavLink.Tests
             Assert.False(t.OnMetadata(genA, "Song A", "X", "Y", 1100), "late answer refused");
             Assert.Null(t.Apply(Bt(4, 10, 1, 240, null), 1500).Title, "still nothing shown for track 4");
             Assert.True(t.OnMetadata(t.Generation, "Song B", "X", "Y", 1600), "current answer accepted");
-            Assert.Equal("Song B", t.Apply(Bt(4, 10, 2, 240, null), 2000).Title, "B shown");
+            Assert.Null(t.Apply(Bt(4, 10, 2, 240, null), 2000).Title, "A's title was never seen, so this could be it");
+            Assert.True(t.OnMetadata(t.Generation, "Song B", "X", "Y", 5000), "read again after the hold");
+            Assert.Equal("Song B", t.Apply(Bt(4, 10, 5, 240, null), 5000).Title, "B shown");
         }
 
         [Test]
@@ -67,8 +69,8 @@ namespace NavLink.Tests
         public static void DurationBecomingKnownIsNotATrackChange()
         {
             TrackTracker t = new TrackTracker();
-            t.Apply(Bt(0, 0, 0, 0, "Song B"), 0);                      // BT: duration 0 at first
-            Assert.Equal("Song B", t.Apply(Bt(0, 0, 1, 180, null), 500).Title, "same track, title kept");
+            t.Apply(Bt(0, 0, 8, 0, "Song B"), 0);                      // BT: duration 0 at first
+            Assert.Equal("Song B", t.Apply(Bt(0, 0, 9, 180, null), 500).Title, "same track, title kept");
             Assert.Equal(1, t.Generation, "one generation");
         }
 
@@ -78,9 +80,9 @@ namespace NavLink.Tests
             TrackTracker t = new TrackTracker();
             MediaReading u = new MediaReading();
             u.Source = MediaSource.Usb; u.Deck = Deck.Play; u.TrackNo = 1; u.TrackCount = 4; u.DurationS = 120;
-            for (int s = 0; s < 60; s++)
+            for (int s = 10; s < 60; s++)
             {
-                u.PositionS = s; u.Title = s == 0 ? "Prova Uno" : null;
+                u.PositionS = s; u.Title = s == 10 ? "Prova Uno" : null;
                 Assert.Equal("Prova Uno", t.Apply(u, s * 1000).Title, "kept at " + s);
             }
             u.PositionS = 100;                                         // seek forward: same track
@@ -121,7 +123,8 @@ namespace NavLink.Tests
             Assert.Null(t.Apply(Bt(0, 0, 0, 220, "Song A"), 1500).Title, "C: still A's title");
             Assert.Null(t.Apply(Bt(0, 0, 1, 220, "Song B"), 2500).Title, "C: B's title is not C's");
             Assert.True(t.NeedsMetadata(2600), "asked again");
-            Assert.Equal("Song C", t.Apply(Bt(0, 0, 2, 220, "Song C"), 3000).Title, "two skips, two new titles: C's own");
+            Assert.Null(t.Apply(Bt(0, 0, 2, 220, "Song C"), 3000).Title, "nobody can tell yet that this is C's own");
+            Assert.Equal("Song C", t.Apply(Bt(0, 0, 4, 220, "Song C"), 1500 + TrackTracker.StaleHoldMs).Title, "4 s after the last skip");
             // and with no title at all for B
             TrackTracker u = new TrackTracker();
             u.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
@@ -170,6 +173,45 @@ namespace NavLink.Tests
             Assert.Null(t.Apply(Bt(0, 0, 4, 180, null), 1000 + TrackTracker.StaleHoldMs + 500).Title, "old reading, not trusted later");
             Assert.True(t.NeedsMetadata(6000), "still asking");
             Assert.Equal("Song A", t.Apply(Bt(0, 0, 5, 180, "Song A"), 6000).Title, "read again after the hold: it is the song");
+        }
+
+        [Test]
+        public static void TheFirstTitleOfASourceIsTrustedByThePosition()
+        {
+            TrackTracker t = new TrackTracker();
+            Assert.Equal("Song A", t.Apply(Bt(0, 0, 42, 200, "Song A"), 0).Title, "opened mid-song: at once");
+            TrackTracker u = new TrackTracker();
+            Assert.Null(u.Apply(Bt(0, 0, 1, 200, "Song A"), 0).Title, "just begun: it may still be the song before");
+            Assert.Equal("Song B", u.Apply(Bt(0, 0, 5, 200, "Song B"), 4000).Title, "after the hold");
+            MediaReading r = new MediaReading(); r.Source = MediaSource.Radio;
+            u.Apply(r, 5000);
+            Assert.Null(u.Apply(Bt(0, 0, 0, 180, "Song B"), 9000).Title, "back from the radio, the phone has just moved on");
+        }
+
+        [Test]
+        public static void AHeldTitleGivingWayIsNotAnEarlyOne()
+        {
+            // Soak seed 104: at C the SDK says B, then C; D follows at once and the SDK still says C.
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
+            t.Apply(Bt(0, 0, 0, 180, null), 1000);
+            Assert.Null(t.Apply(Bt(0, 0, 0, 220, "Song B"), 2000).Title, "B's title at C");
+            Assert.Null(t.Apply(Bt(0, 0, 1, 220, "Song C"), 2700).Title, "C's, not certain yet");
+            Assert.Null(t.Apply(Bt(0, 0, 0, 160, "Song C"), 3200).Title, "D is not C");
+        }
+
+        [Test]
+        public static void ADoubtRereadsWithoutHidingTheTitle()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 60, 200, null), 0);
+            t.Apply(Bt(0, 0, 0, 180, null), 1000);
+            t.Apply(Bt(0, 0, 5, 180, "Song B"), 6000);
+            t.Doubt();
+            Assert.True(t.NeedsMetadata(6100), "asked again");
+            Assert.Equal("Song B", t.Apply(Bt(0, 0, 5, 180, null), 6100).Title, "still shown");
+            t.OnMetadata(t.Generation, "Song B", null, null, 6400);
+            Assert.False(t.NeedsMetadata(6500), "settled again");
         }
 
         [Test]

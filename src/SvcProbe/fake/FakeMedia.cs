@@ -103,8 +103,7 @@ namespace Continental.Media
         {
             if (World.On)
             {
-                World.Reads++;
-                if (World.Throw) throw new InvalidOperationException("fake: service down");
+                World.Enter();
                 return;
             }
             if (Environment.GetEnvironmentVariable("FAKE_THROW") == "1") throw new InvalidOperationException("fake: service down");

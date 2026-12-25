@@ -24,7 +24,7 @@ PENDING_CALLS = {
 
 @unittest.skipUnless(HAVE_MONO, "mono/mcs not installed")
 class Rehearsal(unittest.TestCase):
-    def test_every_scenario(self):
+    def run_rehearsal(self, switches, only=None):
         with tempfile.TemporaryDirectory(prefix="rehearsal-") as tmp:
             t = Path(tmp)
             win = "-r:" + str(t / "FakeWin.dll")
@@ -33,15 +33,25 @@ class Rehearsal(unittest.TestCase):
             for name in ("Audio", "Broadcast"):
                 mcs("-target:library", win, f"-define:FAKE_{name.upper()}", "-out:" + str(t / f"Continental.{name}.dll"),
                     str(FAKE / "FakeAudioBroadcast.cs"))
-            files = [f for f in app.sources(app.PENDING) if Path(f).name not in ("MediaApp.cs", "Watchdog.cs")]
+            files = [f for f in app.sources(switches) if Path(f).name not in ("MediaApp.cs", "Watchdog.cs")]
             files += [str(p) for p in sorted((ROOT / "src" / "MediaApp" / "rehearsal").glob("*.cs"))]
             files.append(str(ROOT / "navlink" / "tests" / "TestFramework.cs"))
-            mcs("-out:" + str(t / "Rehearsal.exe"), win, *[f"-define:{s}" for s in app.PENDING],
+            mcs("-out:" + str(t / "Rehearsal.exe"), win, *[f"-define:{s}" for s in switches],
                 *["-r:" + str(t / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")], *files)
-            r = subprocess.run(["mono", str(t / "Rehearsal.exe"), "."], capture_output=True, text=True, timeout=600, cwd=tmp)
+            r = subprocess.run(["mono", str(t / "Rehearsal.exe"), "."] + ([only] if only else []), capture_output=True, text=True,
+                               timeout=900, cwd=tmp)
         bad = [l for l in r.stdout.splitlines() if not l.startswith("PASS ")]
         self.assertEqual(r.returncode, 0, "\n".join(bad) + r.stderr)
-        self.assertGreater(r.stdout.count("PASS "), 8)
+        print("\n".join(l for l in bad if l.startswith("seed ")))
+        return r.stdout
+
+    def test_every_scenario_with_all_switches(self):
+        self.assertGreater(self.run_rehearsal(list(app.PENDING)).count("PASS "), 20)
+
+    def test_soak_and_worker_as_shipped(self):
+        """The same drives with no switch: polling only, no titles, as the app is installed."""
+        for only in ("Soak", "Worker"):
+            self.assertGreater(self.run_rehearsal([], only).count("PASS "), 3)
 
 
 @unittest.skipUnless(HAVE_REFS and HAVE_MONO, "reference assemblies or mcs missing")

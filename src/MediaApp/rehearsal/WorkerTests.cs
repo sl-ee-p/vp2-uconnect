@@ -1,0 +1,99 @@
+// MediaWorker with real threads and real time (docs/59 §8): starts, stops, hung factory calls, exit.
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Media.Core;
+using NavLink.Tests;
+using Vp2Fake;
+using Vp2Media;
+
+namespace Rehearsal
+{
+    public static class WorkerTests
+    {
+        static List<string> log;
+
+        static MediaWorker New()
+        {
+            Rig.Fresh();
+            FakeClock.Manual = false;
+            World.Tracks = 9; World.TrackNo = 1;
+            log = new List<string>();
+            return new MediaWorker(FakeWin.Create(), new LogLine(delegate(string s) { lock (log) log.Add(s); }));
+        }
+
+        static bool Within(int ms, Func<bool> done)
+        {
+            int t0 = Environment.TickCount;
+            while (Environment.TickCount - t0 < ms) { if (done()) return true; Thread.Sleep(10); }
+            return done();
+        }
+
+        [Test]
+        public static void WorkerShowsWaitingNotTheOldSongWhenReopened()
+        {
+            MediaWorker w = New();
+            w.Start();
+            Assert.True(Within(2000, delegate { return w.Model.Counter == "1 di 9"; }), "track 1");
+            w.Stop("test");
+            Assert.True(w.Join(2000), "ends");
+            World.TrackNo = 5;
+            World.HangMs = 300;                                         // the first call after reopening is slow
+            w.Start();
+            Assert.Equal(MediaScreen.Waiting, w.Model.Kind, "not track 1 while track 5 plays");
+            Assert.True(Within(2000, delegate { return w.Model.Counter == "5 di 9"; }), "track 5");
+            w.Stop("test");
+            w.Join(2000);
+        }
+
+        [Test]
+        public static void WorkerNeverPutsTwoThreadsIntoTheSdk()
+        {
+            MediaWorker w = New();
+            for (int i = 0; i < 40; i++)
+            {
+                if (i % 5 == 0) World.HangMs = 60;
+                w.Start();
+                Thread.Sleep(i % 7 * 5);
+                w.Stop("test");
+            }
+            w.Start();
+            Assert.True(Within(4000, delegate { return w.Model.Kind == MediaScreen.Track; }), "works after 40 quick restarts");
+            w.Stop("test");
+            Assert.True(w.Join(2000), "ends");
+            Assert.Equal(1, World.MaxThreads, "one thread at a time");
+            Assert.Equal(0, World.Clients, "nothing left registered");
+        }
+
+        [Test]
+        public static void WorkerThatHangsIsReportedAndRecovers()
+        {
+            MediaWorker w = New();
+            w.Start();
+            Assert.True(Within(2000, delegate { return w.Model.Kind == MediaScreen.Track; }), "playing");
+            w.Check(Environment.TickCount);
+            Assert.Equal(MediaScreen.Track, w.Model.Kind, "healthy");
+            World.HangMs = 1500;
+            Thread.Sleep(700);                                          // now inside the hung call
+            w.Check(unchecked(Environment.TickCount + Heartbeat.StallMs + 1));   // the GUI timer, 8 s on
+            Assert.Equal(MediaScreen.NoService, w.Model.Kind, "says so, with the MEDIA key hint, instead of an old song");
+            Assert.False(w.Join(100), "a hung call is not waited for longer than asked");
+            Assert.True(Within(3000, delegate { return w.Model.Kind == MediaScreen.Track; }), "back by itself when the call returns");
+            w.Stop("test");
+            Assert.True(w.Join(2000), "ends");
+        }
+
+        [Test]
+        public static void WorkerJoinWaitsForARunningFactoryCall()
+        {
+            MediaWorker w = New();
+            w.Start();
+            Within(2000, delegate { return w.Model.Kind == MediaScreen.Track; });
+            World.HangMs = 800;
+            Thread.Sleep(600);
+            w.Stop("exit");
+            Assert.True(w.Join(3000), "the call returned before the process may end");
+            Assert.True(log[log.Count - 1].StartsWith("worker end"), log[log.Count - 1]);
+        }
+    }
+}

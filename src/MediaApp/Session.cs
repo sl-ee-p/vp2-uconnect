@@ -1,0 +1,91 @@
+// MediaSession: engine turns that survive anything a turn throws (docs/59 §8). No threads and no windows: Worker.cs runs it
+// on the unit, the soak tests run it on a virtual clock.
+using System;
+using Media.Core;
+using NavLink.Core;
+
+namespace Vp2Media
+{
+    public sealed class MediaSession
+    {
+        public const int MaxFailures = 3, BackoffMs = 2000;
+
+        private readonly Wiring wiring;
+        private readonly LogLine log;
+        private readonly MonoClock clock = new MonoClock();
+        private MediaEngine engine;
+        private int failures;
+
+        public MediaSession(Wiring wiring, LogLine log) { this.wiring = wiring; this.log = log; }
+
+        /// <summary>Never null: a first turn that fails must leave something to draw.</summary>
+        public MediaModel Model = Waiting(DateTime.Now);
+        public MediaEngine Engine { get { return engine; } }
+        public int Restarts;
+        public int Failures { get { return failures; } }
+
+        public void Open()
+        {
+            engine = wiring.Open();
+            engine.Context.Language = Lang.It;
+            failures = 0;
+        }
+
+        /// <summary>One turn; returns how long to sleep. changed: Model is new.</summary>
+        public int Turn(int tick, DateTime local, out bool changed)
+        {
+            changed = false;
+            long now = clock.Read(tick);
+            try
+            {
+                if (engine == null) Open();
+                changed = engine.Step(now, local);
+                if (changed || failures > 0) { Model = engine.Model; changed = true; }
+                failures = 0;
+                return engine.SleepMs(now);
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                try { log("turn failed: " + ex.GetType().Name + ": " + ex.Message); } catch (Exception) { }
+                if (failures < MaxFailures) return MediaEngine.PollMs;
+                // Something in the engine's state keeps failing: say so on the screen and start afresh.
+                Model = Unavailable(local);
+                changed = true;
+                Close();
+                Restarts++;
+                return BackoffMs;
+            }
+        }
+
+        public void Close()
+        {
+            engine = null;
+            failures = 0;
+            try { wiring.Close(); }
+            catch (Exception ex) { try { log("close: " + ex.GetType().Name + ": " + ex.Message); } catch (Exception) { } }
+        }
+
+        /// <summary>"Service not available", with the hint that the MEDIA key leads to the factory screen.</summary>
+        public static MediaModel Unavailable(DateTime local)
+        {
+            MediaReading r = new MediaReading();
+            r.ServiceOk = false;
+            MediaContext c = new MediaContext();
+            c.Language = Lang.It;
+            c.Clock = local.ToString("HH:mm");
+            c.Night = SunClock.IsNight(local);
+            return MediaDisplay.Build(r, c);
+        }
+
+        /// <summary>"Reading…": what a reopened screen shows until its first poll, never the song it was closed on.</summary>
+        public static MediaModel Waiting(DateTime local)
+        {
+            MediaContext c = new MediaContext();
+            c.Language = Lang.It;
+            c.Clock = local.ToString("HH:mm");
+            c.Night = SunClock.IsNight(local);
+            return MediaDisplay.Build(null, c);
+        }
+    }
+}

@@ -53,19 +53,18 @@ namespace Vp2Media
             catch (Exception ex) { log("RegisterMediaPlayerClient: " + ex.GetType().Name + " " + ex.Message); }
         }
 
-        /// <summary>The worker ends: undo every registration, each on its own so one failure does not keep the others.</summary>
+        /// <summary>The worker ends: undo every registration, each on its own so one failure does not keep the others. One
+        /// that cannot be undone (service down) still counts as registered: it is not made a second time, and undone next time.</summary>
         public void Close()
         {
             open = false;
             for (int i = playersOn.Count - 1; i >= 0; i--)
             {
-                try { playersOn[i].UnregisterMediaPlayerClient(window); }
+                try { playersOn[i].UnregisterMediaPlayerClient(window); playersOn.RemoveAt(i); }
                 catch (Exception ex) { log("UnregisterMediaPlayerClient: " + ex.GetType().Name + " " + ex.Message); }
             }
-            playersOn.Clear();
             if (!audioOn) return;
-            audioOn = false;
-            try { audio.UnregisterAudioClient(window); }
+            try { audio.UnregisterAudioClient(window); audioOn = false; }
             catch (Exception ex) { log("UnregisterAudioClient: " + ex.GetType().Name + " " + ex.Message); }
         }
     }

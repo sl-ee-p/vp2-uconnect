@@ -33,8 +33,12 @@ namespace Vp2Media
 
         private IAudio audio;
         private IMediaPlayer usb, bt;
-        private bool usbTried, btTried;
+        private const int RetryPolls = 4;        // failed polls between two attempts to create a player
+        private int usbWait, btWait;
         private int failures;
+
+        // A player is created once per process (the native SDK keeps the first one per type); only a creation that failed is
+        // tried again, and meanwhile the poll counts as failed: the screen says so instead of showing an empty track.
 
         /// <summary>Consecutive failed polls; the screen shows "service not available" from the third on.</summary>
         public int Failures { get { return failures; } }
@@ -70,19 +74,30 @@ namespace Vp2Media
 
         private IMediaPlayer Usb()
         {
-            if (!usbTried) { usbTried = true; usb = Created(MediaPlayer.createInstance(MediaPlayerTypes.MediaType.USB_MTP_IPOD, true), MediaSource.Usb); }
+            if (usb == null)
+            {
+                if (usbWait > 0) { usbWait--; throw new InvalidOperationException("no USB player"); }
+                usbWait = RetryPolls;
+                usb = Created(MediaPlayer.createInstance(MediaPlayerTypes.MediaType.USB_MTP_IPOD, true), MediaSource.Usb);
+            }
             return usb;
         }
 
         private IMediaPlayer Bt()
         {
-            if (!btTried) { btTried = true; bt = Created(MediaPlayer.createInstance(MediaPlayerTypes.MediaType.BT_MEDIA, BtBrowsing), MediaSource.Bluetooth); }
+            if (bt == null)
+            {
+                if (btWait > 0) { btWait--; throw new InvalidOperationException("no Bluetooth player"); }
+                btWait = RetryPolls;
+                bt = Created(MediaPlayer.createInstance(MediaPlayerTypes.MediaType.BT_MEDIA, BtBrowsing), MediaSource.Bluetooth);
+            }
             return bt;
         }
 
         private IMediaPlayer Created(IMediaPlayer p, MediaSource s)
         {
-            if (p != null) for (int i = 0; i < Hooks.Count; i++) Hooks[i].PlayerReady(p, s);
+            if (p == null) throw new InvalidOperationException("createInstance(" + s + ") gave no player");
+            for (int i = 0; i < Hooks.Count; i++) Hooks[i].PlayerReady(p, s);
             return p;
         }
 

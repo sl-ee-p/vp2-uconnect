@@ -50,8 +50,7 @@ namespace Continental.Audio
             {
                 if (Vp2Fake.World.On)
                 {
-                    Vp2Fake.World.Reads++;
-                    if (Vp2Fake.World.Throw) throw new InvalidOperationException("fake: service down");
+                    Vp2Fake.World.Enter();
                     return (AudioTypes.AudioSource)Enum.Parse(typeof(AudioTypes.AudioSource), Vp2Fake.World.Source, false);
                 }
                 if (Environment.GetEnvironmentVariable("FAKE_THROW") == "1") throw new InvalidOperationException("fake: service down");

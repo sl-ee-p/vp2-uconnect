@@ -37,7 +37,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.8.0";
+        public const string Version = "0.8.1";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -108,7 +108,7 @@ namespace Vp2Media
             }
             finally
             {
-                if (screen != null) screen.StopWorker("exit");
+                if (screen != null) { screen.StopWorker("exit"); screen.JoinWorker(); }
                 if (!probe) Cleanup(hwnd);
             }
             AppTrace.Write("end rc=" + rc.ToString());
@@ -196,7 +196,7 @@ namespace Vp2Media
             Size = new Size(MediaLayout.Width, MediaLayout.Height);
             Text = Program.AppName;
             BackColor = System.Drawing.Color.Black;
-            worker = new MediaWorker(window);
+            worker = new MediaWorker(window, new LogLine(AppTrace.Write));
             widget = new MediaWidget(worker, Path.Combine(dir, "ICONS"));
             Controls.Add(widget);
             HardKeyDown += Guard.Event<HardKeyEventArgs>("HardKeyDown", new EventHandler<HardKeyEventArgs>(OnHardKey));
@@ -213,10 +213,13 @@ namespace Vp2Media
         {
             AppTrace.Write("deactivated");
             worker.Stop("deactivated");
+            widget.Forget();
             base.OnDeactivate(e);
         }
 
         public void StopWorker(string why) { worker.Stop(why); }
+
+        public void JoinWorker() { worker.Join(3000); }
 
         /// <summary>A window message from the factory SDK (none arrive unless VP2_EVENTS registered for them).</summary>
         public void OnMessage(int msg) { if (worker.OnMessage(msg)) widget.Hurry(); }
@@ -228,89 +231,13 @@ namespace Vp2Media
         }
     }
 
-    /// <summary>Runs the engine on a guarded thread while the screen is active; publishes its latest model under a lock.</summary>
-    internal sealed class MediaWorker
-    {
-        private readonly object gate = new object();
-        private readonly AutoResetEvent wake = new AutoResetEvent(false);
-        private readonly Wiring wiring;
-        private MediaModel model = MediaDisplay.Build(null, Lang.It, false);
-        private int version;
-        private volatile int generation;
-        private volatile bool running;
-
-        public MediaWorker(IntPtr window) { wiring = new Wiring(window, new LogLine(AppTrace.Write)); }
-
-        public int Version { get { lock (gate) { return version; } } }
-
-        public MediaModel Model { get { lock (gate) { return model; } } }
-
-        public void Start()
-        {
-            if (running) return;
-            running = true;
-            int gen = ++generation;
-            AppTrace.Write("worker start gen=" + gen.ToString());
-            Thread t = new Thread(new ThreadStart(new GuardedLoop(this, gen).Run));
-            t.IsBackground = true;
-            t.Start();
-        }
-
-        public void Stop(string why)
-        {
-            if (!running) return;
-            running = false;
-            generation++;
-            wake.Set();
-            AppTrace.Write("worker stop (" + why + ")");
-        }
-
-        /// <summary>GUI thread: a factory SDK message for our window. True: the screen may change any moment.</summary>
-        public bool OnMessage(int msg)
-        {
-            if (!wiring.Events.Post(msg)) return false;
-            wake.Set();
-            return true;
-        }
-
-        private sealed class GuardedLoop
-        {
-            private readonly MediaWorker w;
-            private readonly int gen;
-            public GuardedLoop(MediaWorker w, int gen) { this.w = w; this.gen = gen; }
-            public void Run()
-            {
-                try { w.Loop(gen); }
-                catch (Exception ex) { AppTrace.Fail("worker", ex); }
-            }
-        }
-
-        private void Loop(int gen)
-        {
-            MonoClock clock = new MonoClock();
-            MediaEngine engine = wiring.Open();
-            engine.Context.Language = Lang.It;
-            try
-            {
-                while (running && gen == generation)
-                {
-                    long now = clock.Read(Environment.TickCount);
-                    if (engine.Step(now, DateTime.Now)) lock (gate) { model = engine.Model; version++; }
-                    wake.WaitOne(engine.SleepMs(clock.Read(Environment.TickCount)), false);
-                }
-            }
-            finally { wiring.Close(); }
-            AppTrace.Write("worker end gen=" + gen.ToString() + " polls=" + engine.Polls.ToString());
-            if (gen == generation) running = false;
-        }
-    }
-
     /// <summary>400x240: replays MediaLayout for the worker's latest model (draw code as HelloNav 0.1.1 on the unit).</summary>
     internal sealed class MediaWidget : Widget
     {
         private readonly MediaWorker worker;
         private readonly WFTimer timer;
         private readonly ApproxMeasurer measurer = new ApproxMeasurer();
+        private readonly ScreenPainter painter;
         private readonly Dictionary<string, Image> images = new Dictionary<string, Image>();
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
         private readonly string iconDir;
@@ -321,6 +248,7 @@ namespace Vp2Media
         {
             this.worker = worker;
             this.iconDir = iconDir;
+            painter = new ScreenPainter(measurer);
             Size = new Size(MediaLayout.Width, MediaLayout.Height);
             Location = new Point(0, 0);
             BackColor = System.Drawing.Color.Black;
@@ -332,6 +260,7 @@ namespace Vp2Media
 
         private void OnTick(object sender, EventArgs e)
         {
+            worker.Check(Environment.TickCount);
             if (worker.Version != painted) InvalidateWidget();
             if (hurry > 0 && --hurry == 0) timer.Interval = IdleMs;
         }
@@ -343,21 +272,46 @@ namespace Vp2Media
             hurry = HurryTicks;
         }
 
+        /// <summary>Focus lost: CAFE has dropped every image (docs/33), so ours can go too.</summary>
+        public void Forget()
+        {
+            images.Clear();
+            painter.Budget.Reset();
+        }
+
         protected override void OnWidgetPaint(GraphicsContext gfx)
         {
+            int v = worker.Version;
             try { PaintContent(gfx); }
             catch (Exception ex) { AppTrace.Fail("paint", ex); }
+            finally { painted = v; }   // also after a failure: the next model is the next try, not the next tick
         }
 
         private void PaintContent(GraphicsContext gfx)
         {
             base.OnWidgetPaint(gfx);
-            int v = worker.Version;
             MediaModel m = worker.Model;
-            List<DrawOp> ops = MediaLayout.Render(m, measurer);
+            int t0 = Environment.TickCount;
+            List<DrawOp> ops = painter.Ops(m);
             for (int i = 0; i < ops.Count; i++) Draw(gfx, ops[i]);
-            painted = v;
-            if (++paints <= 3) AppTrace.Write("paint #" + paints.ToString() + " screen=" + m.Kind.ToString() + " ops=" + ops.Count.ToString());
+            Timed(m, ops.Count, Environment.TickCount - t0);
+        }
+
+        private int paintMs, paintMax;
+
+        /// <summary>The first paints one by one, then a summary every 500: the paint cost is an open question (docs/59 A2).</summary>
+        private void Timed(MediaModel m, int ops, int ms)
+        {
+            paints++;
+            paintMs += ms;
+            paintMax = Math.Max(paintMax, ms);
+            if (paints <= 10) AppTrace.Write("paint #" + paints.ToString() + " screen=" + m.Kind.ToString() + " ops=" + ops.ToString() + " " + ms.ToString() + " ms");
+            else if (paints % 500 == 0)
+            {
+                AppTrace.Write("paints=" + paints.ToString() + " avg=" + (paintMs / 500).ToString() + " max=" + paintMax.ToString() + " ms images="
+                    + painter.Budget.Images.ToString() + " bytes=" + painter.Budget.TotalBytes.ToString());
+                paintMs = paintMax = 0;
+            }
         }
 
         private void Draw(GraphicsContext gfx, DrawOp op)
@@ -442,6 +396,7 @@ namespace Vp2Media
         private static readonly object gate = new object();
         private static string path;
         private static bool rotate;
+        private static readonly LogGate repeats = new LogGate();
 
         public static void Open(string p, bool rotateAtLimit) { path = p; rotate = rotateAtLimit; }
 
@@ -450,6 +405,8 @@ namespace Vp2Media
             if (path == null) return;
             lock (gate)
             {
+                s = repeats.Pass(s, Environment.TickCount);
+                if (s == null) return;
                 try
                 {
                     if (rotate && File.Exists(path) && new FileInfo(path).Length > MaxBytes)

@@ -50,6 +50,28 @@ namespace Rehearsal
         }
 
         [Test]
+        public static void AnOrdinarySkipShowsItsTitleSoon()
+        {
+            foreach (string source in new string[] { Rig.Usb, Rig.Bt })
+            {
+                Rig r = New();
+                World.FillMs = 300;
+                List<Song> l = Rig.Album(12);
+                if (source == Rig.Usb) r.PlayUsb(l, 1); else r.PlayBt(l[0], 0);
+                r.Run(8000);
+                for (int i = 1; i < 12; i++)
+                {
+                    int t0 = FakeClock.Now;
+                    if (source == Rig.Usb) r.PlayUsb(l, i + 1); else r.PlayBt(l[i], 400);
+                    Rig.Notify(TrackInfo);
+                    while (r.Model.Title != l[i].Title) r.Step();
+                    Assert.True(FakeClock.Now - t0 <= 1100, source + ": " + (FakeClock.Now - t0) + " ms");
+                    r.Run(i % 3 == 0 ? 1500 : 9000);
+                }
+            }
+        }
+
+        [Test]
         public static void AMessageBeforeTheDataIsFollowedUp()
         {
             Rig r = New();
@@ -179,6 +201,9 @@ namespace Rehearsal
             World.FillMs = 300;
             r.PlayBt(a, 0);
             r.Run(2000);
+            Assert.True(r.Model.TitleIsFallback, "just begun, nothing known before it: held back");
+            r.PlayBt(a, 0); World.PositionS = 1;
+            r.Run(5000);
             Assert.Equal("Prima", r.Model.Title, "first");
             r.PlayBt(b, 0);
             Rig.Notify(TrackInfo);
@@ -211,12 +236,12 @@ namespace Rehearsal
             r.PlayBt(Rig.Album(4)[1], 0);
             r.Run(1000);
             Assert.Equal(3, World.Clients, "audio, USB, Bluetooth");
-            r.Wiring.Close();
+            r.Session.Close();
             Assert.Equal(0, World.Clients, "all undone when the screen goes away");
-            r.Engine = r.Wiring.Open();
+            r.Reopen();
             Assert.Equal(3, World.Clients, "and back");
-            r.Wiring.Close();
-            r.Wiring.Close();
+            r.Session.Close();
+            r.Session.Close();
             Assert.Equal(0, World.Clients, "closing twice is harmless");
         }
 
@@ -228,9 +253,8 @@ namespace Rehearsal
             r.PlayUsb(l, 1);
             World.FillMs = 2500;
             r.Run(500);                                                 // request for track 1 is running
-            r.Wiring.Close();
             r.PlayUsb(l, 3);
-            r.Engine = r.Wiring.Open();                                 // both engines call their first track generation 1
+            r.Reopen();                                 // both engines call their first track generation 1
             r.Run(8000);
             Assert.Equal(l[2].Title, r.Model.Title, "track 3's own title in the end (track 1's never shown: checked every step)");
         }

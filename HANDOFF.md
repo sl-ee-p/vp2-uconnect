@@ -39,7 +39,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    stick run with screenshots) → **A3** registration (needs hard rule 5 lifted in writing for the exact folder/keys) → A4.
    Design v4 (ambient colour per album; `MediaLayout.Ambient`/`Flat` fallbacks). **Radio screen** in the same app:
    [docs/60](docs/60-radio-screen-plan.md), built off-car; its reader is pending until `svc radio`/`lists` run on the unit.
-   **VP2Media 0.8.0 (25 Dec, off-car only):** testable engine, event path behind the build switch `VP2_EVENTS` (never in the shipped app, docs/59 §7), Alfa touches (dial for untagged tracks, grille cover, Rosso Alfa), day theme by the calculated sun (`SunClock`), track/station change transitions
+   **VP2Media 0.8.1 (25 Dec, off-car only):** soak-tested (1,035 simulated hours, docs/59 §8), testable engine, event path behind the build switch `VP2_EVENTS` (never in the shipped app, docs/59 §7), Alfa touches (dial for untagged tracks, grille cover, Rosso Alfa), day theme by the calculated sun (`SunClock`), track/station change transitions
    and rolling RadioText (`Motion.cs`), docs/59 §5 and docs/60 §1. **Not verified on the unit:** everything drawn, above all
    paint time per frame (`Motion.Enabled = false` if slow), the day colours in sunlight, that the unit's date is right (the
    theme depends on it), and memory with both image sets loaded. A2 should log paint times.

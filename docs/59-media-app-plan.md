@@ -10,7 +10,7 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 67 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 74 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Design v6 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 226 opaque images in two themes, 152 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
@@ -76,7 +76,7 @@ and shadow) and shuffle/repeat marks follow it, so every album gets its own colo
 control bar has a subtle gradient; all its buttons are cut from the bar at their fixed positions too. Variants cost
 images: 9 backgrounds + covers + chips + buttons = 83 PNGs. CAFE keeps every drawn image until focus loss (docs/33),
 so a drive through many albums could hold all 9 variants (~2–3 MB): `MediaLayout.Ambient = false` falls back to the
-neutral set (tested). Decide after A2/A4 memory readings.
+neutral set (tested). Since 0.8.1 the image budget (§8) limits this at run time.
 
 **Status screens (0.3.0):** every non-track screen (no files, USB loading/removed, Bluetooth connected/lost, radio
 playing, service unavailable, waiting) shows a 104 px icon in a tinted plate with two faint halo rings, on a background
@@ -159,9 +159,39 @@ adds up to 50 ms, or 200 ms without a message.)
 item: a ready message for an older request cannot trigger a read of the new, empty list (docs/58). One request at a time,
 given up after 10 s; without messages nothing is ever read.
 
-**Tracker fixes found by the rehearsal** (they matter with polling too, §4): a track skipped before its own title arrived
-no longer makes the tracker forget the title before it; after quick skips a title counts only when as many different titles
-have come in as tracks were skipped; a held title is released only by a **reading** at least 4 s after the change, not by time
-passing. Limit: the guarantee holds for an SDK that lags less than 4 s. A phone that reports neither duration nor track
-numbers, skipped within a song's first 3 s, cannot be told from the same song playing on: corrected at the next track message or the
-5 s refresh.
+## 8. Robustness (0.8.1, off-car only)
+
+**Soak** (`src/MediaApp/rehearsal/SoakTests.cs`): simulated driving on the fakes with random skips, source flips, lost
+phones, slow USB sticks, a failing service, exceptions of our own, disordered messages, closing and reopening, and the tick
+counter wrapping. After every turn: no stale title, right track number, nothing drawn outside the screen. Every test run does
+35 h with all switches and 35 h as shipped; `MEDIA_SOAK_SEEDS=n` adds 4 h per n. Wide run of 2026-12-25: 1,035 h, 222,119 skips,
+no stale title, no crash; memory +28 KB at most, at most 47 images drawn between two focus losses.
+
+**Titles (§4), changed by what the soak found:**
+- A title may be shown at once after a skip only if the track before it had **shown** its own title. After a quicker skip
+  nothing is trusted until it is read 4 s after the last skip (a title of a skipped track may still be on its way).
+- A held title is released by a **reading** 4 s after the change, not by time passing.
+- The first title after opening the app or changing source is trusted when the song is 5 s in or more; one that has just begun
+  is held like after a skip.
+- A title that arrives just before the position resets belongs to the next track and is not held.
+- On Bluetooth the title is read once more 4 s after each change.
+
+**Limits, by the nature of the readings:** (a) an SDK that lags more than 4 s; (b) two skips between two reads look like one:
+the title in between can show until the confirming read (allowed for 8 s in the soak, 84 of 22.6 million turns);
+(c) a phone that gives neither duration nor numbers, skipped within a song's first 3 s: corrected at the next track message or
+the 5 s refresh.
+
+**Fixed in the app:** the worker gave up after 4 h and left the last song on the screen; an exception killed it for good; a
+player whose creation failed once was never tried again and showed an empty track; a hung factory call left an old song
+(now "Servizio media non disponibile" after 8 s without a turn, and back by itself); a quick close and reopen could put two
+threads into the SDK; reopening showed the song from before; the process could end inside a factory call (it now waits up to
+3 s, docs/58); a failing paint retried and wrote to flash five times a second (`LogGate`); a dead service is asked every 2 s;
+a failed unregistration was forgotten and later doubled.
+
+**Image budget** (`ImageBudget`, 4 bytes a pixel assumed): album colours are admitted up to 2.5 MB, about five of them per
+focus session, then new albums use the neutral set; all neutral images of both themes together are at most 5 MB. Everything
+is dropped on focus loss, as CAFE does (docs/33). Set the limit from the A2/A4 memory readings.
+
+**Watchdogs, reviewed:** AppManager's watchdog is fed by the GUI timer, so it covers a hung GUI, not a hung worker; the
+heartbeat covers that. The stick probe's own watchdog (`src/Common/Watchdog.cs`) **terminates the process, possibly inside
+a factory call**: after it has fired, treat the unit as after a crash (the tools set the lock, docs/58).

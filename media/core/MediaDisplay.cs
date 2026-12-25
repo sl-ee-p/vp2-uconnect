@@ -111,6 +111,14 @@ namespace Media.Core
         public int EqPhase = -1;                           // 0..3 while playing (animated bars); -1: none
         public int BusyPhase = -1;                         // 0..2 waiting, loading or awaiting a title (animated dots); -1: none
         public int CoverVariant = -1;                      // 0..7 tinted placeholder by album/artist; -1: neutral
+        /// <summary>The same screen without its album colour (ImageBudget).</summary>
+        public MediaModel Neutral()
+        {
+            MediaModel m = (MediaModel)MemberwiseClone();
+            m.CoverVariant = -1;
+            return m;
+        }
+
         public int TitleFade = 1000, ArtistFade = 1000, AlbumFade = 1000;   // 0..1000: text colour from the background (Motion)
     }
 
