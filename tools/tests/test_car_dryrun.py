@@ -12,6 +12,7 @@ import build_media_app  # noqa: E402
 import car_dryrun  # noqa: E402
 
 P = "python3 tools/vp2shot.py "
+A = "python3 tools/vp2app.py "
 READY = shutil.which("mono") and shutil.which("mcs") and shutil.which("ffmpeg") and build_media_app.REFS.is_dir()
 
 # command -> what the checklist says a pass looks like (regular expressions, in this order in the output)
@@ -26,6 +27,9 @@ PASS = {
     P + "svc wait:25000 meta:USB_MTP_IPOD:art --music --wait 150": ["GetAlbumArtData .* = SUCCESS", "bytes written .* = [1-9].*first bytes FF-D8", "end fails=0"],
     P + "svc wait:25000 evmeta:USB_MTP_IPOD:30:list --music --wait 150": [r"WM_MEDIA_BROWSE_CURRENT_PLAYLIST after \d+ ms", "Prova Uno", "Prova Quattro", "UnregisterMediaPlayerClient .* = True", "end fails=0"],
     P + "svc wait:25000 evmeta:USB_MTP_IPOD:30:art --music --wait 150": [r"WM_MEDIA_CTRL_ALBUM_ART after \d+ ms", "GetAlbumArtData .* = SUCCESS", "UnregisterMediaPlayerClient .* = True", "end fails=0"],
+    A + "read": [r"(?i)UConnectApp\\APP_MANIFEST", "AppSCPosition = dword 00000001", "VP2Media: none", "end rc=0"],
+    A + "install": ["checks passed", "files copied and compared: 230", "manifest written and read back: 28 values", "end rc=0"],
+    A + "remove": ["removed", "end rc=0"],
 }
 # calls that have never run on the unit, and the one run of the list where each is made first
 NEW_CALLS = {"RegisterAudioClient": 1, "UnregisterAudioClient": 1, "RegisterMediaPlayerClient": 2, "UnregisterMediaPlayerClient": 2,
@@ -98,7 +102,7 @@ class DryRun(unittest.TestCase):
     def test_what_the_app_logs_is_what_the_checklist_tells_to_look_for(self):
         """A2 cannot run off-car; at least every log text named in its section must exist in the app's sources."""
         doc = car_dryrun.DOC.read_text()
-        section = doc[doc.index("## 3. A2"):doc.index("## 4. DRAFT")]
+        section = doc[doc.index("## 3. A2"):doc.index("## 4. A3")]
         src = "".join(p.read_text() for p in [*(ROOT / "src" / "MediaApp").glob("*.cs"), *(ROOT / "media" / "core").glob("*.cs"), *(ROOT / "src" / "Drive").glob("*.cs")])
         for text, needle in (("`activated`", '"activated"'), ("`poll #1 source=Usb …`", '"poll #"'), ("`paint #1 … ms`", '"paint #"'), ("`worker end`", '"worker end'),
                              ("`end rc=0`", '"end rc="'), ("`worker stalled`", '"worker stalled'), ("`ABORT: uptime`", '"ABORT: uptime'), ("`tap 200,213 None (not sent)`", '" (not sent)"'),

@@ -7,6 +7,7 @@ What is real: vp2shot.py, vp2lock.py, vp2stick.py's unlock, the stick tree with 
 phone-stick. Its stand-in reads the tree as the unit's AutoLauncher would, takes the program and its arguments from run.cmd and
   - Svc.exe: runs the same source against the fake SDK (src/SvcProbe/fake/);
   - regs.cmd: executes the script's own dir/copy/ECHO lines on a made-up unit;
+  - AppReg.exe: runs its rehearsal build on a made-up registry like the unit's (tools/fake_registry.py), rule 5 taken as lifted;
   - VP2Media.exe, Drive.exe: cannot run off-car; the tree and the step list are checked instead, and the log is a canned one.
 Nothing reaches a phone or the unit: adb is never called, and the crash lock and the research folder are temporary copies.
 """
@@ -24,6 +25,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import fake_registry  # noqa: E402
+
 FAKE = ROOT / "src" / "SvcProbe" / "fake"
 DOC = ROOT / "docs" / "61-car-session-checklist.md"
 STICK = "\\Hard Disk\\"
@@ -48,6 +51,8 @@ class Unit:
     def __init__(self, tmp):
         self.tmp, self.stick, self.notes, self.env = Path(tmp), None, [], {}
         self.svc = self.build_svc()
+        self.appreg = fake_registry.compile_exe(self.tmp / "AppReg.exe")
+        self.registry = fake_registry.FakeUnit(self.tmp / "unit")
 
     def build_svc(self):
         t = self.tmp / "svc"
@@ -122,6 +127,9 @@ class Unit:
             r = subprocess.run(["mono", str(self.svc), str(out), *args.split()], capture_output=True, text=True,
                                env={**os.environ, "FAKE_FILL_MS": "300", "FAKE_ART_MS": "300", **self.env})
             self.path(log).write_text(r.stdout + r.stderr)
+        elif name == "AppReg.exe":
+            mode, _, payload = args.partition(" ")
+            self.registry.run(self.appreg, out, mode, *([self.path(payload.strip('"'))] if payload else []), **self.env)
         elif name == "Drive.exe":
             self.check_steps(out / args[1:])
             (out / "DRIVE_LOG.TXT").write_text("261225 00:00:00.000 end rc=0\n")
@@ -148,6 +156,7 @@ class Unit:
 def session():
     """vp2shot and vp2stick with the car replaced; yields (run, unit)."""
     import make_test_music
+    import vp2app
     import vp2lock
     import vp2shot
     import vp2stick
@@ -166,13 +175,13 @@ def session():
             text = io.StringIO()
             with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(text), contextlib.redirect_stderr(text):
                 try:
-                    {"vp2shot.py": vp2shot.main, "vp2lock.py": vp2lock.main, "vp2stick.py": vp2stick.main}[argv[0]]()
+                    {"vp2app.py": vp2app.main, "vp2shot.py": vp2shot.main, "vp2lock.py": vp2lock.main, "vp2stick.py": vp2stick.main}[argv[0]]()
                 except SystemExit as e:
                     if e.code:
                         text.write(f"[exit {e.code}]\n")
             return text.getvalue()
 
-        with mock.patch.object(vp2shot, "stick", unit), mock.patch.object(vp2shot.time, "sleep"), \
+        with mock.patch.object(vp2shot, "stick", unit), mock.patch.object(vp2app, "lifted", lambda: True), mock.patch.object(vp2shot.time, "sleep"), \
                 mock.patch.object(vp2shot, "RESEARCH", t / "research"), mock.patch.object(vp2lock, "LOCK", lock), \
                 mock.patch.object(make_test_music, "make", functools.partial(make_test_music.make, seconds=1)), \
                 mock.patch.object(vp2stick, "adb", adb), mock.patch.object(vp2stick, "usb_powered", lambda s: True), \

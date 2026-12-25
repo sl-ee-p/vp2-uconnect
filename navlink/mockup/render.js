@@ -66,7 +66,11 @@ async function main() {
     const texts = await page.$$eval('div.t', els => els.map(e => {
       // tw (media screens): the text's width in the unit's own font; the stand-in font is squeezed to it
       const s = e.firstChild, natural = s.getBoundingClientRect().width;
-      if (e.dataset.tw && natural) s.style.transform = `scaleX(${+e.dataset.tw / natural})`;
+      if (e.dataset.tw && natural) {
+        const tw = +e.dataset.tw, box = e.getBoundingClientRect(), al = e.style.textAlign;
+        const left = al === 'center' ? (box.width - tw) / 2 : al === 'right' ? box.width - tw : 0;
+        s.style.cssText = `position:absolute;left:${left}px;top:0;display:inline-block;transform-origin:left center;transform:scaleX(${tw / natural})`;
+      }
       const w = Math.round(s.getBoundingClientRect().width * 100) / 100;
       return { text: e.textContent, px: parseInt(e.style.fontSize, 10), box: +e.dataset.w, real: Math.ceil(w) };
     }));

@@ -122,62 +122,45 @@ python3 tools/vp2shot.py media 60 --music --steps wait:8000 shot touch:200,213 w
   then look for `hard key <number> <name> on Track: … (not sent: controls off)`. **Did the track change as well?** Then the factory
   acts on the same key, and our key mapping (docs/59 §10) must stay off for good.
 
-## 4. DRAFT — written lift of hard rule 5 for A3 (**not approved, not applied**)
+## 4. A3 — VP2Media in the APPS menu (**not approved, not applied**)
 
-> **To approve, the owner copies this text with the date into docs/01 rule 5, with the A1 values filled in.** Without that
-> it has no effect. It must not be approved before A1 has been read, §4.3 is filled in and the scripts of §4.4 exist and have
-> been rehearsed off-car.
+Tool: `tools/vp2app.py` with `src/AppReg/AppReg.cs`; rehearsed in `tools/tests/test_app_reg.py` on a registry filled with the A1 values.
+`install`, `update` and `remove` refuse to run until docs/01 rule 5 carries the text of §4.1 with a date.
 
-### 4.1 Text
+### 4.1 Text for the owner to approve (goes into docs/01 rule 5)
 
-> *Rule 5 is lifted by the owner on [date] for the app **VP2Media** only, for exactly these places on the unit:*
+> *Lifted by the owner on [date] for the app **VP2Media** only, for exactly these places on the unit:*
 >
-> 1. *Folder `\Applications\VP2Media\` with everything in it (created by us): `PROG\VP2Media.exe`, `PROG\VP2Media.png`,
->    `PROG\VP2Media_SC.png`, `PROG\VP2Media_SCD.png`, `PROG\ICONS\*.png`, and the app's own `PROG\MediaTrace.txt` and
->    `PROG\MediaTrace.txt.prev`.*
-> 2. *Registry key `HKLM\Applications\VP2Media` (created by us) and its values.*
-> 3. *Registry key `HKLM\Application_Manifests\VP2Media` (created by us) and its values.*
-> 4. *In `\Applications\AppsRegSave_1.reg`: the section of key 2. In `\Applications\AppsRegSave_2.reg`: the section of
->    key 3. All other lines of both files stay byte for byte as they are.*
+> 1. *the folder `\Applications\VP2Media\` with everything in it (created by us);*
+> 2. *the registry key `HKLM\Applications\VP2Media` (created by us) with its two empty subkeys;*
+> 3. *the registry key `HKLM\Application_Manifests\VP2Media` (created by us) with its subkey `APP_MANIFEST` and 28 values.*
 >
-> *Removing exactly these again is included. Everything else stays forbidden, in particular: any other key under
-> `HKLM\Applications` and `HKLM\Application_Manifests` (`UConnectApp`, `UpdateManager`, …), `HKLM\LUM`, `HKLM\SETTINGS`,
-> `HKLM\SOFTWARE\Apps`, the files `AppsLUM.reg`, `AppMgrSettings.reg`, `WceloadRegSave.reg`, and every factory folder. No
-> autostart. The lift ends when the app is removed.*
+> *Installing, replacing the app's files and removing exactly these again is included, each with its own go. Everything else stays forbidden, in
+> particular every other key under `HKLM\Applications` and `HKLM\Application_Manifests`, `HKLM\LUM`, `HKLM\SETTINGS`, all `.reg` files in
+> `\Applications`, and every factory folder. The app does not start by itself. The lift ends when the app is removed.*
 
-Worth knowing before approving: AppManager itself may write a `VP2Media` record to `HKLM\LUM` and `AppsLUM.reg` once it knows
-the app (docs/25 §4.1). That would be its write, not ours, but the removal leaves such a record behind.
+**Smaller than the first draft:** the factory's `.reg` files are no longer touched. AppManager reads them only when `HKLM\Applications` is
+missing (`dam_initThread`, docs/06 §3): then our app is simply gone and Uconnect LIVE is restored as it was. AppManager may itself write our
+entries into those files the next time it exports (an official app install); `remove` reports that.
 
 ### 4.2 Risk, plainly
 
-The two registry subtrees are the ones the factory APPS screen and Uconnect LIVE live on. A damaged entry could break the APPS
-screen or keep LIVE from starting (docs/25 §7), and the repair would have to come over the stick, which does not depend on
-AppManager. Editing only the `.reg` files does nothing while `HKLM\Applications` exists (docs/25 §4.2), so both the live
-keys and the files have to be right. Nothing of this has ever been done on the unit.
+The two registry keys are next to the ones Uconnect LIVE and the APPS screen live on. Nothing of this has been done on the unit before.
+- *Our entry unreadable for AppManager:* it logs "Skipping entry" and goes on (`APP:MON:LIST:init`, STATIC).
+- *Interrupted half-way:* AppManager **counts** the entries of `Applications` and **reads** that many from `Application_Manifests`. With more
+  manifests than applications the last one, perhaps LIVE's, would be left out. So the manifest is written last and deleted first; the rehearsal
+  kills the tool at every stage and checks this.
+- *Repair:* `vp2app.py remove` over the stick, which does not depend on AppManager.
+- *Unknown until tried:* whether AppManager starts an unsigned EXE; whether our app's registration with AppManager works (that code has never run
+  on the unit, the stick mode skips it); whether the live registry survives a restart (docs/18 says so, STATIC; if not, the app is just gone).
 
-### 4.3 Values (docs/25 §4.3)
+### 4.3 Values
 
-| Value | Type | Proposed | Settled by |
-|---|---|---|---|
-| `HKLM\Applications\VP2Media`: value names and contents | ? | copied in form from `UConnectApp` | **A1** (never seen) |
-| `AppID` | DWORD | a number no other app uses | **A1** |
-| `AppSCPosition` | DWORD | the first free of 2..5 | **A1** |
-| `AppSWI` | BINARY | ASCII `v2m`, 3 bytes (docs/06 has 12) | **A1** (length) |
-| `AppBIPID` | BINARY | ASCII `VP2Media`, zero-padded to 18 bytes (docs/06 has 72) | **A1** (length) |
-| `ConflictingApps` | BINARY | zeros, 320 bytes (docs/06 has 640) | **A1** (length) |
-| `Version` | DWORD | version as a number, e.g. `1100` | — |
-| `RequiredFirmware`, `RequiredManufacturer`, `RequiredBrand`, `RequiredCarline`, `RequiredCoutryCode` (sic) | SZ | `8.0.0.0`, `FGA`, `*`, `*`, `*` | A1 for the form |
-| `AutoStart`, `AutoStartPriority` | DWORD | **0**, 0: starts only by a tap | — |
-| `StartableByUser`, `StoppableByUser`, `EntryVisibleByUser` | DWORD | 1, 1, 1 | — |
-| `InstallByUser`, `DeinstallByUser`, `RunstateOnShutdown` | DWORD | 0, 0, 0 | — |
-| `StartAllowedWhileCarInMotion` | DWORD | **owner's decision:** 1 = also while driving, 0 = only when parked | owner |
-| `RequiredRAM`, `RequiredFlash`, `RequiredMIPS` | DWORD | 1, 1, 1 | — |
-| `AppLabel` | BINARY | one entry, language 99, `VP2 Media`, no phonetics | A1 for the form |
-| `AppSCLabel` | BINARY | one entry, language 99, empty (the icon carries the word) | A1 for the form |
-| `CategoryID`, `StartTimeout`, `ExtendedInit` | DWORD | 1, 60, 0 | — |
+As in `AppReg.cs` `Values()`: names and types are UConnectApp's. Slot 2, `AutoStart` 0, label "VP2 Media".
+**Owner's decision:** `StartAllowedWhileCarInMotion` is **1** (can be opened while driving, like the factory Media screen); 0 = only when parked.
 
 **A1 result (2026-12-25, DEVICE; readback `20261225-102029-regs`, no VIN in the files).** Only `UConnectApp` is registered.
-- **The keys have subkeys, so the text of §4.1 has to be rewritten before approval:** `HKLM\Applications\UConnectApp` holds no values, only the
+- **The keys have subkeys:** `HKLM\Applications\UConnectApp` holds no values, only the
   empty subkeys `APP_PROG_ENTRIES` and `APP_USER_ENTRIES`; all manifest values sit in
   `HKLM\Application_Manifests\UConnectApp\APP_MANIFEST`, not directly under the app's key.
 - Taken: `AppID` 0, `AppSCPosition` 1, `AppSWI` `a35`. No app is registered in slots 2..5.
@@ -189,16 +172,15 @@ keys and the files have to be right. Nothing of this has ever been done on the u
 - Files are UTF-16 LE without BOM, LF line ends, values newest first. `AppsLUM.reg` has one 77-byte record for `UConnectApp`.
 - Not read: the live registry. That it equals the files is INFERRED.
 
-### 4.4 Has to exist before a go for A3
+### 4.4 Steps, each with its own go
 
-1. The A1 readback, and this table filled in from it.
-2. **Backup** on the dev box and the stick of all five `.reg` files, and an export of the two live subtrees.
-3. An **install** tool: refuses if either key or the folder exists, if a slot or `AppID` is taken, or if the files differ from
-   the A1 copies; copies the files first, registry last; reads everything back.
-4. A **removal** tool, written and rehearsed together with it: deletes the two live keys, takes our two sections out of the
-   files (the result must equal the backup byte for byte), then deletes the folder.
-5. Both rehearsed off-car on copies of the A1 files.
-6. A2 passed.
+| Step | Command | Writes | Pass |
+|---|---|---|---|
+| **A3a** | `python3 tools/vp2app.py read` | nothing | `end rc=0`; live `UConnectApp` has the 28 values of A1; no `VP2Media` anywhere |
+| **A3b** | `python3 tools/vp2app.py install` (after §4.1 is in docs/01) | ours only | `checks passed`, `files copied and compared`, `manifest written and read back: 28 values`, `end rc=0`. `REFUSED` = nothing was changed |
+| **A3c** | the restart of §0.3, disclaimer, then `drive wait:6000 key:0A wait:3500 shot` | nothing | the APPS screen shows our shortcut **and** Uconnect LIVE; LIVE opens (touch 330,140) |
+| **A4** | touch our shortcut, screenshots, then keys 06 and 05 | the app's own `MediaTrace.txt` | our screen, live; the factory keys leave it; it opens again |
+| Undo | `python3 tools/vp2app.py remove`, then the restart | ours only | `removed`, `end rc=0`; APPS as before |
 
-**A3 pass:** after a power cycle the APPS menu shows the shortcut, Uconnect LIVE starts, factory keys normal. **Any doubt
-about the APPS menu or LIVE: remove first, analyse later.**
+**Any doubt about the APPS menu or LIVE: remove first, analyse later.** A new version of the app: `vp2app.py update` (files only; the app must
+not be running).
