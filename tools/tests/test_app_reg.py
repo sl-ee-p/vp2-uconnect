@@ -206,6 +206,50 @@ class AppReg(unittest.TestCase):
         self.assertEqual({p.name for p in (self.apps / "VP2Media" / "PROG" / "ICONS").iterdir()}, {"a_n.png"}, "an image that the new version has not is removed")
         self.assertEqual(self.values("Application_Manifests/VP2Media/APP_MANIFEST"), before)
 
+    def test_live_stays_off_at_start_up_and_back(self):
+        """One digit of the factory's file and one live value; everything else, ours included, as it was."""
+        self.assertEqual(self.run_reg("install", self.payload)[0], 0)
+        ours = self.unit.restart()["vp2media"]
+        file = self.apps / "AppsRegSave_2.reg"
+        before = file.read_bytes()
+        for die in ("live", None):                               # died between the file and the live value: the next run completes it
+            rc, log, out = self.run_reg("live-manual", **({"FAKE_DIE": die} if die else {}))
+            after = file.read_bytes()
+            self.assertEqual(len(after), len(before))
+            self.assertEqual([(before[i], after[i]) for i in range(len(before)) if before[i] != after[i]], [(ord("1"), ord("0"))])
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(vp2lock.problems(out), [])
+        manual = dict(LIVE, AutoStart=0)
+        self.assertEqual(self.values(MANIFEST), manual)
+        for backwards in (False, True, False):
+            self.assertEqual(self.unit.restart(backwards), {"uconnectapp": manual, "vp2media": ours})
+        self.assertEqual(self.unit.boot(), {"uconnectapp": manual, "vp2media": ours}, "the power just gone")
+        self.assertEqual(self.run_reg("update", self.payload)[0], 0, "updates go on working")
+        rc, log, out = self.run_reg("live-auto")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(file.read_bytes(), before, "back: byte for byte")
+        self.assertEqual(self.unit.restart(), {"uconnectapp": LIVE, "vp2media": ours})
+        self.live_is_safe("back")
+
+    def test_live_stays_off_without_our_app(self):
+        self.assertEqual(self.run_reg("live-manual")[0], 0)
+        self.assertEqual(self.unit.restart(), {"uconnectapp": dict(LIVE, AutoStart=0)})
+        self.assertEqual(self.run_reg("live-auto")[0], 0)
+        self.nothing_of_ours("back")
+
+    def test_live_manual_keeps_the_original_and_refuses_a_file_it_does_not_know(self):
+        file = self.apps / "AppsRegSave_2.reg"
+        rc, log, out = self.run_reg("live-manual")
+        self.assertEqual((out / "AppsRegSave_2.reg").read_bytes(), self.saved, "the original goes to the stick first")
+        text = self.saved.decode("utf-16-le")
+        for broken in (text[:-20], text.replace('"AutoStart"=dword:00000001\n', ""), text.replace('"AutoStart"=dword:00000001', '"AutoStart"=dword:00000012')):
+            self.key(MANIFEST, LIVE)
+            file.write_bytes(broken.encode("utf-16-le"))
+            rc, log, _ = self.run_reg("live-manual")
+            self.assertEqual(rc, 2, log)
+            self.assertEqual(file.read_bytes(), broken.encode("utf-16-le"))
+            self.assertEqual(self.values(MANIFEST), LIVE)
+
     def test_read_writes_nothing(self):
         def state():
             return {str(p.relative_to(self.t)): p.read_bytes() for d in (self.hklm, self.apps) for p in d.rglob("*") if p.is_file()}
@@ -240,8 +284,18 @@ class Tool(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     vp2app.run(mode)
 
+    def test_the_start_of_live_needs_its_own_lift(self):
+        self.assertIsNone(vp2app.LIVE_LIFT.search("*Lifted by the owner on [date] for the **start of Uconnect LIVE**"))
+        self.assertIsNotNone(vp2app.LIVE_LIFT.search("*Lifted by the owner on 2026-12-26 for the **start of Uconnect LIVE** only"))
+        if not vp2app.LIVE_LIFT.search(vp2app.RULES.read_text()):
+            for mode in ("live-manual", "live-auto"):
+                with self.assertRaises(SystemExit):
+                    vp2app.run(mode)
+
     def test_source_never_writes_the_factorys_places(self):
         src = vp2app.SRC.read_text()
+        self.assertEqual(re.findall(r"OpenSubKey\(([^;]*?), true\)", src), ['Manifests + "\\\\" + Live + "\\\\" + Manifest'], "opened for writing: once")
+        self.assertEqual(src.count('k.SetValue("AutoStart"'), 1)
         self.assertNotIn("DeleteSubKeyTree", src)
         self.assertNotRegex(src, r"Delete\([^)]*, *true\)")
         self.assertEqual(len(re.findall(r"CreateSubKey\((?!s\))", src)), 2)

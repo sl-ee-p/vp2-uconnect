@@ -140,6 +140,19 @@ def erg(args):
     return out
 
 
+def least_wait(steps, wait):
+    """Seconds before the stick may be pulled: never less than the steps take (2026-12-25: 60 s for a 75 s list, Drive.exe was cut off).
+    A `restart` step still needs its own --wait for the boot."""
+    ms = 0
+    for s in steps:
+        head, last = s.split(":")[0], s.split(":")[-1]
+        if last.isdigit() and head in ("wait", "load"):
+            ms += int(last)
+        elif last.isdigit() and head in ("watch", "listen", "evmeta"):
+            ms += int(last) * 1000
+    return max(wait, ms // 1000 + 2 * len(steps) + 30)
+
+
 def drive(steps, wait, music=False):
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-drive", 0, 0, "Drive.exe", DRIVE_SRCS, "@STEPS.TXT")
@@ -148,7 +161,7 @@ def drive(steps, wait, music=False):
         import make_test_music
         make_test_music.make(t / "MUSIC")
     stick("cycle", str(t))
-    time.sleep(wait)
+    time.sleep(least_wait(steps, wait))
     out = RESEARCH / "readback" / f"{stamp}-drive"
     stick("pull", str(out))
     s = out / "AutoLaunch" / "S"
@@ -224,7 +237,7 @@ def service_stick(name, src, steps, wait, music, first):
         lines = cmd.read_bytes().decode().split("\r\n")
         cmd.write_bytes("\r\n".join(lines[:2] + [f'"\\Hard Disk\\AutoLaunch\\Drive.exe" "{S}" @STEPS.TXT > "{S}\\S1_DRIVE.TXT"'] + lines[2:]).encode())
     stick("cycle", str(t))
-    time.sleep(wait)
+    time.sleep(least_wait(steps + (first or []), wait))
     out = RESEARCH / "readback" / f"{stamp}-{low}"
     stick("pull", str(out))
     s = out / "AutoLaunch" / "S"
@@ -267,7 +280,7 @@ def media_probe(seconds, wait, steps, music=False, prepare=None):
         make_test_music.make(t / "MUSIC")
     (t / "AutoLaunch" / "S" / "STEPS.TXT").write_text("\r\n".join(steps) + "\r\n")
     stick("cycle", str(t))
-    time.sleep(wait)
+    time.sleep(max(least_wait(steps, wait), int(seconds) + 30))
     out = RESEARCH / "readback" / f"{stamp}-media"
     stick("pull", str(out))
     s = out / "AutoLaunch" / "S"

@@ -1,7 +1,8 @@
 // AppReg: put VP2Media into the factory APPS menu, or take it out again (docs/59 A3, docs/61 §4). Only our own places are written:
 //   \Applications\VP2Media\                                     the app's folder
 //   HKLM\Applications\VP2Media                                  two empty subkeys, as UConnectApp has them, and APP_MANIFEST: 28 values
-//   \Applications\AppsRegSave_2.reg                            only on removal: our own section is taken out
+//   \Applications\AppsRegSave_2.reg                            on removal: our own section is taken out
+// live-manual and live-auto (docs/61 §5) are the exception: one value of the factory's, UConnectApp's AutoStart, live and in that file.
 //
 // The registry does not survive a restart (seen 2026-12-25). AppManager saves HKLM\Applications into AppsRegSave_1.reg at every shutdown,
 // but HKLM\Application_Manifests into AppsRegSave_2.reg only after a change of its own, and loads both files at boot. So a manifest
@@ -11,6 +12,7 @@
 //   AppReg.exe OUT_DIR read
 //   AppReg.exe OUT_DIR install | update PAYLOAD_DIR      PAYLOAD_DIR = the built PROG folder
 //   AppReg.exe OUT_DIR remove
+//   AppReg.exe OUT_DIR live-manual | live-auto           Uconnect LIVE no longer starts with the unit, or does so again
 //
 // Order: AppManager COUNTS the subkeys of Applications and READS that many from Application_Manifests (CVTOAPPMANAGERDRV.DLL
 // 0x1002f6d4 / 0x1002ff40). With more manifests than applications the last one, perhaps UConnectApp's, would be left out. So removal
@@ -72,6 +74,8 @@ namespace Vp2AppReg
                 else if (mode == "install") Install(args[2]);
                 else if (mode == "update") Update(args[2]);
                 else if (mode == "remove") Remove();
+                else if (mode == "live-manual") LiveAutoStart(0);
+                else if (mode == "live-auto") LiveAutoStart(1);
                 else throw new Refused("unknown mode");
             }
             catch (Refused ex) { rc = 2; Log("REFUSED: " + ex.Message); }
@@ -320,6 +324,48 @@ namespace Vp2AppReg
             foreach (string f in Directory.GetFiles(to))
                 if (!File.Exists(Path.Combine(from, Path.GetFileName(f)))) { File.Delete(f); n++; }
             Log("old images removed: " + n.ToString());
+        }
+
+        // ---- Uconnect LIVE at start-up ----
+
+        /// <summary>
+        /// UConnectApp's AutoStart. AppManager starts at boot what has AutoStart 1 or was still running at the last shutdown (its key under LUM;
+        /// CVTOAPPMANAGERDRV.DLL 0x1003c098, 0x1003e2e4, 0x1003dc90). It loads the value from AppsRegSave_2.reg, so that one digit is changed
+        /// there, in place: same length, no other byte written. The live value follows, in case AppManager saves the file again before.
+        /// </summary>
+        static void LiveAutoStart(int want)
+        {
+            CheckFactory();
+            string file = Path.Combine(appsDir, Saved), old = Text(file);
+            Need(Whole(old), Saved + " is not as expected: left alone");
+            string head = "\n[HKEY_LOCAL_MACHINE\\" + Manifests + "\\" + Live + "\\" + Manifest + "]\n", name = "\n\"AutoStart\"=dword:0000000";
+            int from = old.IndexOf(head) + head.Length - 1, to = old.IndexOf("\n[", from), at = old.IndexOf(name, from);
+            if (to < 0) to = old.Length;
+            Need(old.IndexOf(head, from) < 0 && at >= 0 && at < to, "no AutoStart of " + Live + " in " + Saved);
+            at += name.Length;
+            Need((old[at] == '0' || old[at] == '1') && old[at + 1] == '\n', "AutoStart of " + Live + " is neither 0 nor 1");
+            string text = old.Substring(0, at) + want.ToString() + old.Substring(at + 1);
+            File.Copy(file, Path.Combine(Path.GetDirectoryName(logPath), Saved), true);
+            if (text != old)
+            {
+                using (FileStream s = new FileStream(file, FileMode.Open, FileAccess.Write))
+                {
+                    s.Seek(2 * at, SeekOrigin.Begin);
+                    s.WriteByte((byte)text[at]);              // UTF-16: the digit's low byte, the high one is 0 in both
+                }
+                if (Text(file) != text) throw new IOException("read back differs: " + file);
+            }
+            Log(Saved + ": AutoStart of " + Live + " " + old[at] + " -> " + text[at] + ", " + old.Length.ToString() + " characters as before");
+            Fault("live");
+            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Manifests + "\\" + Live + "\\" + Manifest, true))
+            {
+                k.SetValue("AutoStart", want, RegistryValueKind.DWord);
+                k.Flush();
+                if (!Equals(k.GetValue("AutoStart"), want)) throw new IOException("read back differs: AutoStart");
+            }
+            Registry.LocalMachine.Flush();
+            CheckFactory();
+            Log("Uconnect LIVE " + (want == 0 ? "no longer starts" : "starts") + " with the unit, from the next restart");
         }
 
         // ---- remove ----

@@ -36,8 +36,13 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 position that shows under the new song for about a second. Install with a go: open LIVE, `vp2app.py update`.
 - **Not seen on the unit:** the volume popup (no key code for the knob; same path as PHONE, which works); the owner's phone with 0.17.
 - **Parked by the owner:** keeping LIVE open (`CategoryID` 2), the car stats screen. **Dropped:** Android Auto, OBD.
-- **Now: performance of the unit's software** (owner's wish). Next step with a go: `drive … load:10000` on Radio, factory Media, our app, LIVE and idle, to see who uses
-  the processor. The factory registry was read for slow settings: flash cache on, tracing off, priorities sensible (STATIC).
+- **Owner's order of 2026-12-25, evening:** (1) install 0.17.1, (2) LIVE no longer loads at start-up, (3) remove the Hello test app, (4) run the processor
+  checks. **State: (4) half done, (1) and (3) not started, (2) built and rehearsed, needs the owner's lift (text: docs/61 §5).**
+- **The crash lock is set** (`vp2shot.py drive` pulled the stick while `Drive.exe` ran; our tool's fault, corrected; docs/03). Next session: the owner knows and says go →
+  `vp2stick.py unlock` → `drive` for LIVE (`key:0A wait:3500 touch:130,185 load:12000 shot load:10000`) → with LIVE open `vp2app.py update` (0.17.1) →
+  `vp2plug.py remove PLUG_Hello_v0_3_0`, its tree with `vp2stick.py cycle`, `pull`, `vp2plug.py report` (the same for the 0.1 rest `PLUG_HelloApp`; NavLink stays) → measure our app
+  with a song **playing** → if lifted, `vp2app.py live-manual` → one restart for all → measure again.
+- **Measured so far:** the unit is about 85 % idle on Radio, in our app and in factory Media, 42 MB free. It waits, it does not lack processor time.
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).

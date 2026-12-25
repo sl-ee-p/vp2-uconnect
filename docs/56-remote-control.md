@@ -72,7 +72,8 @@ it to the common key ID. This is **not** a diagnostic job (IOCTLs 0x28–0x32 ar
 | `0A` | `0F` | **MORE / APPS** (Orologio, Trip, Uconnect LIVE) | |
 
 `05` while the radio already plays changes the band (FM/AM). A `drive` step `load:MS` measures processor time per process and thread and free memory
-(`src/Drive/Load.cs`, read-only, same system calls as the factory's `ssw_PerformanceMonitor.exe`); **not run on the unit yet**.
+(`src/Drive/Load.cs`, read-only, same system calls as the factory's `ssw_PerformanceMonitor.exe`; run on the unit 2026-12-25, docs/03). Its `idle` figure stays 0 on
+this unit: use the sum of the threads. The stick stays at least as long as the steps take (`least_wait` in `tools/vp2shot.py`).
 
 Other common IDs named in the HMI: `0x0D` COMPASS, `0x2B` TRIP (not on this front). STATIC: hold combos registered on this
 front: 8+11+7 or 1+5+7 (Engineering), 8+1+5 (Dealer) by common ID — **never inject overlapping holds**. The screenshot

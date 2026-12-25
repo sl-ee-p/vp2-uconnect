@@ -214,3 +214,28 @@ As in `AppReg.cs` `Values()`: names and types are UConnectApp's. Slot 2, `AutoSt
 
 **Any doubt about the APPS menu or LIVE: remove first, analyse later.** A new version of the app: `vp2app.py update` (files only; the app must
 not be running).
+
+## 5. Uconnect LIVE no longer starts with the unit (owner's wish, 2026-12-25; **needs a lift of rule 5, not run**)
+
+**How the unit decides (STATIC, `CVTOAPPMANAGERDRV.DLL`):** at boot AppManager starts every app that has `AutoStart` 1 in its manifest (flag 0x80, `0x1003c098`)
+**or** has a key under `HKLM\LUM`, that is, was still running at the last shutdown (`0x1003e2e4`); the list is built at `0x1003dc90`. LIVE has `AutoStart` 1; ours has 0
+and still comes back by itself through the second way (seen 2026-12-25: `args=AUTO`), only to be closed 4 s later when LIVE starts.
+
+**The change:** `AutoStart` of `UConnectApp` from 1 to 0, in `\Applications\AppsRegSave_2.reg` (one digit, in place, same length) and live in
+`HKLM\Application_Manifests\UConnectApp\APP_MANIFEST`. LIVE stays installed and opens from the APPS menu. The original file goes to the stick first.
+- *Expected:* LIVE does not load at start-up, unless it was open when the unit went off. If ours was running then, it is started and nobody closes it.
+- *Lost while LIVE is closed:* what runs inside it: NavLink, Efficient Drive, its link to the phone. Before LIVE was installed the unit ran without it.
+- *Risk:* it is a file of the factory's, next to our entry. Damaged, both apps would be missing from the APPS menu; radio, media and phone do not
+  depend on it (INFERRED). The tool changes one byte, reads the file back, and refuses a file it does not know. Repair: the original from the stick.
+- *Rehearsed* (`tools/tests/test_app_reg.py`): off, three restarts, power cut, death between the two writes, back on = the file byte for byte.
+
+**Text for docs/01 rule 5, for the owner to approve:**
+
+> *Lifted by the owner on [date] for the **start of Uconnect LIVE** only: the value `AutoStart` of `UConnectApp` may be set to 0, and back to 1, in
+> `HKLM\Application_Manifests\UConnectApp\APP_MANIFEST` and in the file `\Applications\AppsRegSave_2.reg`. No other value and no other character of that file.*
+
+| Step | Command | Pass |
+|---|---|---|
+| Off | `python3 tools/vp2app.py live-manual` | `AutoStart of UConnectApp 1 -> 0`, `end rc=0` |
+| Restart | §0.3, disclaimer, then `drive wait:6000 key:0A wait:3500 shot load:10000` | both icons in APPS; no `UConnectApp.exe` running; LIVE opens by touch |
+| Back | `python3 tools/vp2app.py live-auto`, restart | as before |

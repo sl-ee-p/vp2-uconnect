@@ -32,6 +32,17 @@ static class T {
 """
 
 
+class Waiting(unittest.TestCase):
+    def test_the_stick_stays_until_the_steps_are_done(self):
+        """2026-12-25: a 75 s list was pulled after the default 60 s, with Drive.exe still running."""
+        steps = ("wait:6000 key:0A wait:3500 touch:265,185 wait:9000 shot load:10000 key:06 wait:5000 shot load:10000 key:0A wait:3500 "
+                 "touch:130,185 load:12000 shot load:10000").split()
+        self.assertGreaterEqual(vp2shot.least_wait(steps, 60), 69 + 30)
+        self.assertEqual(vp2shot.least_wait(["shot"], 60), 60)
+        self.assertEqual(vp2shot.least_wait(["shot"], 400), 400)
+        self.assertGreaterEqual(vp2shot.least_wait(["listen:audio:20", "evmeta:3:30", "watch:40"], 60), 90 + 30)
+
+
 @unittest.skipUnless(shutil.which("mcs") and shutil.which("mono"), "mono/mcs not installed")
 class LoadProbe(unittest.TestCase):
     def test_shares(self):
