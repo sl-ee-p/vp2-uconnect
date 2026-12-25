@@ -8,7 +8,7 @@ namespace NavLink.Tests
 {
     public static class MediaTests
     {
-        static readonly string[] Fonts = { "FONT_16R", "FONT_18R", "FONT_20R", "FONT_24R", "FONT_26R", "FONT_30R", "FONT_36R", "FONT_44R" };
+        static readonly string[] Fonts = { "FONT_18R", "FONT_20R", "FONT_22R", "FONT_24R", "FONT_26R", "FONT_28R", "FONT_30R", "FONT_32R", "FONT_34R", "FONT_36R", "FONT_38R", "FONT_40R", "FONT_44R", "FONT_62R" };
 
         static MediaReading Usb(Deck d, int no, int count, int pos, int dur)
         {
@@ -28,9 +28,6 @@ namespace NavLink.Tests
             Assert.Equal("teal", MediaColors.ToneOf(MediaDisplay.Build(radio, Lang.It, false).MessageIcon), "radio playing: teal");
             MediaReading dead = new MediaReading(); dead.ServiceOk = false;
             Assert.Equal("amber", MediaColors.ToneOf(MediaDisplay.Build(dead, Lang.It, false).MessageIcon), "errors: amber");
-            bool bg = false;
-            foreach (DrawOp o in MediaLayout.Render(m, new UnitFont())) if (o.Image == "bg_msg_blue_n") bg = true;
-            Assert.True(bg, "drawn on the blue background");
         }
 
         [Test]
@@ -71,36 +68,6 @@ namespace NavLink.Tests
             Assert.True(m.Playing, "playing");
             Assert.Equal("", m.StateNote, "no note while playing");
             Assert.True(m.ControlsShown && !m.ControlsEnabled, "controls shown, disabled until R2");
-        }
-
-        static int Lit(List<DrawOp> ops)
-        {
-            int n = 0;
-            foreach (DrawOp o in ops) if (o.Kind == DrawKind.Rect && o.W == 4 && o.H == 4 && o.Color == Palette.Night.Accents[0]) n++;
-            return n;
-        }
-
-        static bool Draws(List<DrawOp> ops, string stem)
-        {
-            foreach (DrawOp o in ops) if (o.Kind == DrawKind.Image && o.Image.StartsWith(stem)) return true;
-            return false;
-        }
-
-        [Test]
-        public static void UntaggedTrackGetsTheDialTaggedTheCover()
-        {
-            UnitFont meas = new UnitFont();
-            List<DrawOp> ops = MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 60, 120), Lang.It, false), meas);
-            Assert.True(Draws(ops, "dial_") && !Draws(ops, "cover_"), "dial instead of the cover");
-            Assert.Equal(16, Lit(ops), "half the song: the first 16 of 31 dots");
-            Assert.Equal(1, Lit(MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 0, 120), Lang.It, false), meas)), "start");
-            Assert.Equal(31, Lit(MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 120, 120), Lang.It, false), meas)), "end");
-            Assert.Equal(0, Lit(MediaLayout.Render(MediaDisplay.Build(Usb(Deck.Play, 1, 4, 5, 0), Lang.It, false), meas)), "no duration: none lit");
-            MediaReading r = Usb(Deck.Play, 1, 4, 60, 120); r.Title = "Volare"; r.Album = "Nel blu dipinto di blu";
-            ops = MediaLayout.Render(MediaDisplay.Build(r, Lang.It, false), meas);
-            Assert.True(Draws(ops, "cover_v") && !Draws(ops, "dial_"), "a tagged track keeps the cover in its colour");
-            r = new MediaReading(); r.Source = MediaSource.Bluetooth; r.Deck = Deck.Play;
-            Assert.False(Draws(MediaLayout.Render(MediaDisplay.Build(r, Lang.It, false), meas), "dial_"), "no number, no dial");
         }
 
         [Test]
@@ -159,14 +126,15 @@ namespace NavLink.Tests
         public static void TouchZonesOnlyWhenEnabled()
         {
             MediaModel off = MediaDisplay.Build(Usb(Deck.Play, 1, 4, 28, 120), Lang.It, false);
-            Assert.Equal(MediaButton.None, MediaLayout.Hit(off, 200, 220), "disabled");
+            Assert.Equal(MediaButton.None, CofanoLayout.Hit(off, 200, 220), "disabled");
             MediaModel on = MediaDisplay.Build(Usb(Deck.Play, 1, 4, 28, 120), Lang.It, true);
-            Assert.Equal(MediaButton.Previous, MediaLayout.Hit(on, 10, 230), "prev");
-            Assert.Equal(MediaButton.PlayPause, MediaLayout.Hit(on, 200, 200), "play");
-            Assert.Equal(MediaButton.Next, MediaLayout.Hit(on, 399, 239), "next");
-            Assert.Equal(MediaButton.None, MediaLayout.Hit(on, 200, 150), "above the row");
+            Assert.Equal(MediaButton.Previous, CofanoLayout.Hit(on, 60, 230), "prev");
+            Assert.Equal(MediaButton.PlayPause, CofanoLayout.Hit(on, 200, 200), "play");
+            Assert.Equal(MediaButton.Next, CofanoLayout.Hit(on, 343, 239), "next");
+            Assert.Equal(MediaButton.None, CofanoLayout.Hit(on, 30, 200), "on the elapsed time");
+            Assert.Equal(MediaButton.None, CofanoLayout.Hit(on, 200, 150), "above the row");
             MediaReading r = new MediaReading(); r.Source = MediaSource.Radio;
-            Assert.Equal(MediaButton.None, MediaLayout.Hit(MediaDisplay.Build(r, Lang.It, true), 200, 220), "message screen");
+            Assert.Equal(MediaButton.None, CofanoLayout.Hit(MediaDisplay.Build(r, Lang.It, true), 200, 220), "message screen");
         }
 
         [Test]
@@ -187,7 +155,7 @@ namespace NavLink.Tests
         {
             UnitFont meas = new UnitFont();
             foreach (MediaModel m in Samples())
-                foreach (DrawOp o in MediaLayout.Render(m, meas))
+                foreach (DrawOp o in CofanoLayout.Render(m, meas))
                 {
                     string what = m.Kind + " " + o.Kind + " '" + o.Text + o.Image + "'";
                     if (o.Kind == DrawKind.Line)
@@ -210,11 +178,11 @@ namespace NavLink.Tests
             MediaReading r = Usb(Deck.Play, 3, 12, 10, 300);
             r.Title = "Un titolo davvero molto lungo che non entra in una sola riga dello schermo da quattrocento pixel";
             r.Artist = "Artista";
-            List<DrawOp> ops = MediaLayout.Render(MediaDisplay.Build(r, Lang.It, false), new UnitFont());
+            List<DrawOp> ops = CofanoLayout.Render(MediaDisplay.Build(r, Lang.It, false), new UnitFont());
             int titleLines = 0;
             string last = "";
             foreach (DrawOp o in ops)
-                if (o.Kind == DrawKind.Text && o.Font == "FONT_24R") { titleLines++; last = o.Text; }
+                if (o.Kind == DrawKind.Text && o.Font == "FONT_28R") { titleLines++; last = o.Text; }
             Assert.Equal(2, titleLines, "two title lines");
             bool artist = false;
             foreach (DrawOp o in ops) if (o.Kind == DrawKind.Text && o.Text == "Artista") artist = true;
@@ -246,7 +214,7 @@ namespace NavLink.Tests
             return list;
         }
 
-        /// <summary>The look on the unit: clock shown, indicator at a mid phase.</summary>
+        /// <summary>The look on the unit: clock shown, squares at a mid phase.</summary>
         public static MediaContext Context(Lang L, bool controls)
         {
             MediaContext c = new MediaContext();
@@ -274,7 +242,9 @@ namespace NavLink.Tests
             r = new MediaReading(); r.Source = MediaSource.Radio; l.Add(r);
             r = new MediaReading(); r.ServiceOk = false; l.Add(r);
             r = Usb(Deck.Unloaded, 0, 0, 0, 0); l.Add(r);
-            l.Add(Usb(Deck.Play, 1284, 2310, 170, 200));   // four digits on the dial
+            l.Add(Usb(Deck.Play, 1284, 2310, 170, 200));   // four digits in place of a title
+            r = Usb(Deck.Play, 1, 1, 10, 200); r.Title = "Unasolaparolalunghissimasenzaspazichenonfinisceproprio"; l.Add(r);
+            r = new MediaReading(); r.Source = MediaSource.Other; l.Add(r);
             l.Add(new MediaReading());   // source not known yet: Waiting
             return l;
         }

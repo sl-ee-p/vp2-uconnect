@@ -35,7 +35,7 @@ namespace NavLink.Tests
             return n;
         }
 
-        /// <summary>Every screen of one theme, with no budget applied. Covers are left out: they have their own limit.</summary>
+        /// <summary>Every screen of one theme, with no budget applied.</summary>
         public static List<Row> Screens(bool night)
         {
             List<Row> rows = new List<Row>();
@@ -47,25 +47,23 @@ namespace NavLink.Tests
                     foreach (Deck d in new Deck[] { Deck.Play, Deck.Pause, Deck.Stop, Deck.Loading, Deck.Unloaded, Deck.Seeking, Deck.Unknown })
                         foreach (int tracks in new int[] { 0, 9 })
                             foreach (bool titled in new bool[] { false, true })
-                                for (int v = -1; v < MediaDisplay.CoverVariants; v++)
+                                foreach (int at in new int[] { 0, 99 })
                                 {
                                     MediaReading r = new MediaReading();
-                                    r.Source = s; r.Deck = d; r.TrackCount = tracks; r.TrackNo = tracks > 0 ? 3 : 0; r.PositionS = 9; r.DurationS = 99;
-                                    r.Shuffle = r.Repeat = true;
+                                    r.Source = s; r.Deck = d; r.TrackCount = tracks; r.TrackNo = tracks > 0 ? 3 : 0; r.PositionS = at; r.DurationS = 99;
                                     if (titled) r.Title = "T";
                                     MediaModel m = MediaDisplay.Build(r, c);
-                                    if (m.Kind == MediaScreen.Track) m.CoverVariant = v;     // also the held colour of an untitled track
-                                    Count(rows, "Media " + m.Kind, MediaLayout.Render(m, Meas));
+                                    Count(rows, "Media " + m.Kind, CofanoLayout.Render(m, Meas));
                                 }
                 MediaReading x = new MediaReading();
                 foreach (MediaSource s in new MediaSource[] { MediaSource.Unknown, MediaSource.Radio, MediaSource.Other })
                 {
                     x.Source = s;
                     MediaModel m = MediaDisplay.Build(x, c);
-                    Count(rows, "Media " + m.Kind, MediaLayout.Render(m, Meas));
+                    Count(rows, "Media " + m.Kind, CofanoLayout.Render(m, Meas));
                 }
                 x.ServiceOk = false;
-                Count(rows, "Media NoService", MediaLayout.Render(MediaDisplay.Build(x, c), Meas));
+                Count(rows, "Media NoService", CofanoLayout.Render(MediaDisplay.Build(x, c), Meas));
                 foreach (RadioReading r in RadioTests.Readings())
                     for (int v = -1; v < MediaDisplay.CoverVariants; v++)
                     {
@@ -116,9 +114,8 @@ namespace NavLink.Tests
         [Test]
         public static void TheWorstDriveStaysWithinTheTotal()
         {
-            // Every screen in every colour in both themes, with a new cover each time, and never a focus loss.
+            // Every screen in every colour in both themes, and never a focus loss.
             ScreenPainter p = new ScreenPainter(Meas);
-            int art = 0;
             foreach (bool night in new bool[] { true, false })
             {
                 MediaContext c = new MediaContext(); c.Night = night;
@@ -126,10 +123,8 @@ namespace NavLink.Tests
                 {
                     c.ControlsEnabled = ctl;
                     foreach (MediaReading r in MediaTests.Readings())
-                        for (int v = -1; v < MediaDisplay.CoverVariants; v++)
                         {
                             MediaModel m = MediaDisplay.Build(r, c);
-                            if (m.Kind == MediaScreen.Track) { m.CoverVariant = v; p.Ops(m); m.ArtId = ++art; }
                             p.Ops(m);
                         }
                     foreach (RadioReading r in RadioTests.Readings())
@@ -142,7 +137,7 @@ namespace NavLink.Tests
                 }
             }
             Assert.True(p.Budget.TotalBytes <= ImageBudget.MaxTotalBytes, "all together: " + p.Budget.TotalBytes);
-            Assert.True(p.Budget.OptionalBytes > ImageBudget.MaxOptionalBytes / 2 && p.Budget.ArtBytes > ImageBudget.MaxArtBytes / 2, "the test really fills it");
+            Assert.True(p.Budget.OptionalBytes > ImageBudget.MaxOptionalBytes / 2, "the test really fills it");
         }
 
         /// <summary>The table of docs/59 §8.</summary>

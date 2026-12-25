@@ -56,7 +56,7 @@ namespace NavLink.Tests
                 MediaContext c = MediaTests.Context(Lang.It, true);
                 c.Night = night;
                 List<DrawOp> ops = new List<DrawOp>();
-                foreach (MediaReading r in MediaTests.Readings()) ops.AddRange(MediaLayout.Render(MediaDisplay.Build(r, c), meas));
+                foreach (MediaReading r in MediaTests.Readings()) ops.AddRange(CofanoLayout.Render(MediaDisplay.Build(r, c), meas));
                 foreach (RadioReading r in RadioTests.Readings()) ops.AddRange(RadioLayout.Render(RadioDisplay.Build(r, c), meas));
                 foreach (DrawOp o in ops) if (o.Kind == DrawKind.Image) Assert.True(o.Image.EndsWith(sfx), o.Image + " on a " + sfx + " screen");
             }

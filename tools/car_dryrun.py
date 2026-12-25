@@ -138,7 +138,7 @@ class Unit:
             assert self.path(exe).with_name("Drive.exe").exists(), "the app starts Drive.exe from its own folder"
             self.check_steps(out / "STEPS.TXT")
             have = {p.name for p in self.path(exe).with_name("ICONS").glob("*.png")}
-            want = {p.name for p in (ROOT / "media" / "mockup" / "out" / "icons").glob("*_[nd].png")}
+            want = {f"cf_{p.stem}_{t[0]}.png" for t in ("night", "day") for p in (ROOT / "media" / "cofano" / t).glob("*.png")}
             assert have == want, "images missing on the stick"
             (out / "MEDIA_LOG.TXT").write_text("261225 00:00:00.000 end rc=0\n")
             (out / "DRIVE_LOG.TXT").write_text("261225 00:00:00.000 end rc=0\n")

@@ -32,14 +32,11 @@ namespace NavLink.Tests
             Assert.Equal("FAIL paint", g.Pass("FAIL paint", 60001), "bounded memory: forgotten after many different lines");
         }
 
-        static MediaModel Track(int variant, bool night)
+        static RadioModel Track(int variant, bool night)
         {
-            MediaReading r = new MediaReading();
-            r.Source = MediaSource.Usb; r.Deck = Deck.Play; r.TrackNo = 1; r.TrackCount = 9; r.PositionS = 5; r.DurationS = 100; r.Title = "T";
-            r.Shuffle = r.Repeat = true;
-            MediaContext c = new MediaContext(); c.Night = night; c.ControlsEnabled = true;
-            MediaModel m = MediaDisplay.Build(r, c);
-            m.CoverVariant = variant;
+            MediaContext c = RadioTests.Ctx(Lang.It); c.Night = night;
+            RadioModel m = RadioDisplay.Build(RadioTests.Readings()[0], c);
+            m.Variant = variant;
             return m;
         }
 
@@ -50,7 +47,7 @@ namespace NavLink.Tests
         }
 
         [Test]
-        public static void AlbumColoursStopAtTheImageBudget()
+        public static void StationColoursStopAtTheImageBudget()
         {
             ScreenPainter p = new ScreenPainter(new UnitFont());
             int coloured = 0;
@@ -72,7 +69,7 @@ namespace NavLink.Tests
                 foreach (bool ctl in new bool[] { true, false })
                 {
                     MediaContext c = MediaTests.Context(Lang.It, ctl); c.Night = night;
-                    foreach (MediaReading r in MediaTests.Readings()) p.Ops(MediaDisplay.Build(r, c).Neutral());
+                    foreach (MediaReading r in MediaTests.Readings()) p.Ops(MediaDisplay.Build(r, c));
                 }
             Assert.Equal(0, p.Budget.OptionalBytes, "neutral only");
             Assert.True(p.Budget.TotalBytes <= 5000000, "docs/59 §8: " + p.Budget.TotalBytes);

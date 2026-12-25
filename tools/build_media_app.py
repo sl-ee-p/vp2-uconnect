@@ -7,7 +7,7 @@ Writes OUT_DIR/VP2Media/PROG/ in the layout AppManager expects (docs/25 §2.1):
   VP2Media.exe                .NET CF 3.5 WinExe: src/MediaApp + media/core + navlink/core + src/Common/Watchdog.cs
   VP2Media.png                32x32 RGBA list icon
   VP2Media_SC.png, _SCD.png   100x30 RGBA APPS-menu shortcut (enabled / disabled)
-  ICONS/*.png                 design v6 images (night _n and day _d sets; opaque, composited at build: no PNG alpha on the unit)
+  ICONS/cf_*.png              the Media screen's images (night _n and day _d; opaque: no PNG alpha on the unit), media/cofano
 Nothing here touches the unit; installing is a separate, owner-approved step (docs/59 A3).
 """
 import re
@@ -19,7 +19,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import png_flatten                 # noqa: E402
 
 RESEARCH = Path.home() / "research" / "vp2"
 REFS = RESEARCH / "phaseZ" / "refs"
@@ -29,9 +28,9 @@ REF_FILES = ["GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_SYSTEM_V3_5_0_0_CNEUTR
              "GAC_MICROSOFT.WINDOWSCE.FORMS_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.GUI_V1_0_0_0_CNEUTRAL_1.DLL",
              "GAC_CONTINENTAL.APPMANAGEMENT_V1_0_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.GENERAL.LOGGER_V1_0_0_0_CNEUTRAL_1.DLL",
              "GAC_CONTINENTAL.AUDIO_V1_0_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.MEDIA_V1_0_0_0_CNEUTRAL_1.DLL"]
-ICON_SRC = ROOT / "media" / "mockup" / "out" / "icons"
-# design images are opaque by construction (media/mockup/design.py); flattening onto the bar colour is a safety net
-SAFETY_BG = "0c0d10"
+ICON_SRC = ROOT / "media" / "mockup" / "out" / "icons"      # the APPS menu icons
+COFANO = ROOT / "media" / "cofano"                           # the owner's Media screen images, one folder per theme
+BADGE = RESEARCH / "design"                                  # logo_night.png, logo_day.png: a trademark, so not in the public repo
 
 
 def version():
@@ -75,16 +74,19 @@ def app_icons(prog):
 
 
 def screen_icons(prog):
+    """The images of media/cofano under the names CofanoLayout.cs draws. The logo is the owner's badge if it is there, else plain."""
     icons = prog / "ICONS"
     icons.mkdir(parents=True, exist_ok=True)
-    pngs = sorted(ICON_SRC.glob("*_[nd].png"))
-    if not pngs:
-        sys.exit(f"no images in {ICON_SRC}: run media/build_mockups.sh")
-    for p in pngs:
-        data = p.read_bytes()
-        opaque = data[25] == 2   # IHDR colour type 2 = RGB without alpha: nothing to flatten
-        (icons / p.name).write_bytes(data if opaque else png_flatten.flatten(data, png_flatten.parse_rgb(SAFETY_BG)))
-    return len(pngs)
+    n = 0
+    for theme in ("night", "day"):
+        for p in sorted((COFANO / theme).glob("*.png")):
+            badge = BADGE / f"logo_{theme}.png"
+            data = (badge if p.stem == "logo" and badge.exists() else p).read_bytes()
+            if data[24] != 8 or data[25] != 2:
+                sys.exit(f"{p}: not 8-bit RGB (the unit ignores alpha)")
+            (icons / f"cf_{p.stem}_{theme[0]}.png").write_bytes(data)
+            n += 1
+    return n
 
 
 def stage_refs(directory):

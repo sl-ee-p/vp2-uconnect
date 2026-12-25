@@ -30,7 +30,7 @@ class Guide(unittest.TestCase):
 
     def test_every_message_screen_is_explained(self):
         rows = {m for m in re.findall(r"^\| «([^»]+)»", self.doc, re.M)}
-        for key in ("NoMedia", "BtIdle", "OtherSource", "OtherSourceRadio", "Waiting", "NoService", "UsbLoading", "BtLost", "UsbLost"):
+        for key in ("NoMedia", "BtIdle", "OtherSource", "OtherSourceRadio", "Waiting", "NoService", "UsbSilent", "BtLost", "UsbLost"):
             self.assertIn(self.media[key][1], rows, key)
         self.assertIn(self.radio["NoService"][1], rows)
 

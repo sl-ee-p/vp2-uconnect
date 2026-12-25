@@ -64,28 +64,6 @@ namespace NavLink.Tests
         }
 
         [Test]
-        public static void AmbientOffUsesOnlyTheNeutralSet()
-        {
-            MediaReading r = R(MediaSource.Usb, Deck.Play, 5, 12, 140, 251);
-            r.Album = "Nel blu dipinto di blu"; r.Shuffle = true;
-            MediaModel m = MediaDisplay.Build(r, MediaTestsContext());
-            Assert.True(m.CoverVariant >= 0, "the album has a tint");
-            MediaLayout.Ambient = false;
-            try
-            {
-                foreach (DrawOp o in MediaLayout.Render(m, new UnitFont()))
-                {
-                    if (o.Kind == DrawKind.Image) Assert.False(o.Image.IndexOf("_v") >= 0, "neutral image: " + o.Image);
-                    if (o.Kind == DrawKind.Rect && o.H == MediaLayout.ProgH && o.X == MediaLayout.ColX && o.W < MediaLayout.ColW)
-                        Assert.Equal(Palette.Night.Accents[0], o.Color, "neutral accent on the progress fill");
-                }
-            }
-            finally { MediaLayout.Ambient = true; }
-        }
-
-        static MediaContext MediaTestsContext() { return MediaTests.Context(Lang.It, true); }
-
-        [Test]
         public static void LoadingAndDisconnectedScreens()
         {
             Assert.Equal(MediaScreen.Loading, MediaDisplay.Build(R(MediaSource.Usb, Deck.Loading, 0, 0, 0, 0), Lang.It, false).Kind, "USB indexing");
@@ -106,7 +84,7 @@ namespace NavLink.Tests
         }
 
         [Test]
-        public static void CoverTintIsStableAndIndicatorAnimates()
+        public static void ColourOfAnAlbumIsStable()
         {
             MediaReading r = R(MediaSource.Usb, Deck.Play, 1, 4, 28, 120);
             r.Album = "R1b Test";
@@ -117,11 +95,6 @@ namespace NavLink.Tests
             Assert.Equal(2166136261u, MediaDisplay.Fnv(""), "FNV offset basis");
             Assert.Equal(0xE40C292Cu, MediaDisplay.Fnv("a"), "FNV-1a reference value");
             MediaContext c = new MediaContext(); c.NowMs = 0; c.Clock = "02:35";
-            HashSet<int> phases = new HashSet<int>();
-            for (long t = 0; t < 4 * MediaDisplay.EqStepMs; t += MediaDisplay.EqStepMs) { c.NowMs = t; phases.Add(MediaDisplay.Build(r, c).EqPhase); }
-            Assert.Equal(4, phases.Count, "four phases");
-            r.Deck = Deck.Pause;
-            Assert.Equal(-1, MediaDisplay.Build(r, c).EqPhase, "no indicator while paused");
             Assert.Equal("02:35", MediaDisplay.Build(r, c).Clock, "clock passed through");
         }
     }

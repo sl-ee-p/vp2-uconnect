@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = Path.home() / "research/vp2/dl/frg12/4010134/MMP_MID/VP2/PROG/4010134/data/NAND Flash/RESFIAT/resource.file"
 OUT = ROOT / "media" / "core" / "UnitFontWidths.cs"
-SIZES = {14: 1, 16: 2, 18: 3, 20: 4, 22: 5, 24: 7, 26: 8, 28: 9, 30: 10, 32: 11, 34: 12, 36: 13, 38: 14, 40: 15, 44: 16, 46: 17, 48: 18}
+SIZES = {14: 1, 16: 2, 18: 3, 20: 4, 22: 5, 24: 7, 26: 8, 28: 9, 30: 10, 32: 11, 34: 12, 36: 13, 38: 14, 40: 15, 44: 16, 46: 17, 48: 18, 62: 22}
 RANGES = ((0x20, 0x24F), (0x370, 0x52F), (0x2010, 0x2030), (0x20AC, 0x20AC))
 
 

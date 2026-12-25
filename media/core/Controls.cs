@@ -82,7 +82,7 @@ namespace Media.Core
                     default: return Nothing;
                 }
             }
-            switch (MediaLayout.Hit(f.Media, x, y))
+            switch (CofanoLayout.Hit(f.Media, x, y))
             {
                 case MediaButton.Previous: return Allowed(AppCommand.Previous, 0, f.Media.Allowed);
                 case MediaButton.PlayPause: return Allowed(f.Media.Playing ? AppCommand.Pause : AppCommand.Play, 0, f.Media.Allowed);

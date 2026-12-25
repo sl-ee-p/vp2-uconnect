@@ -1,4 +1,4 @@
-// Writes the Media screen draw lists (MediaDisplay + MediaLayout) for every sample reading, both languages, as JSON in
+// Writes the Media screen draw lists (MediaDisplay + CofanoLayout) for every sample reading, both languages, as JSON in
 // the format navlink/mockup/render.js rasterises. Usage: Media.Harness.exe OUTDIR [flat|plain]
 // or:   Media.Harness.exe --budget   the image table of docs/59 §8;  --paint: what painting costs, §12
 // flat: MediaLayout.Flat (no background images); plain: MediaLayout.Ambient off (the neutral colour set only)
@@ -34,12 +34,12 @@ namespace Media.Harness
                             c.Night = night;
                             MediaModel m = MediaDisplay.Build(r, c);
                             if (ctl && !m.ControlsShown) continue;
-                            Write(outDir, m.Kind.ToString().ToLowerInvariant() + (ctl ? "_ctl" : ""), L, night, m.Kind.ToString(), MediaLayout.Render(m, meas));
+                            Write(outDir, m.Kind.ToString().ToLowerInvariant() + (ctl ? "_ctl" : ""), L, night, m.Kind.ToString(), CofanoLayout.Render(m, meas));
                         }
                     // A track change in the same album, frame by frame (MotionTests.Skip)
                     MediaContext mc = MediaTests.Context(L, true);
                     mc.Night = night;
-                    foreach (MediaModel m in MotionTests.Skip(mc)) Write(outDir, "change", L, night, m.Kind.ToString(), MediaLayout.Render(m, meas));
+                    foreach (MediaModel m in MotionTests.Skip(mc)) Write(outDir, "change", L, night, m.Kind.ToString(), CofanoLayout.Render(m, meas));
                     // Radio screens (docs/60)
                     foreach (RadioReading r in RadioTests.Readings())
                         foreach (bool ctl in new bool[] { false, true })

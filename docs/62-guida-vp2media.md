@@ -3,34 +3,35 @@
 *VP2Media è la nostra app a schermo intero per l'autoradio della Giulietta: mostra la musica in riproduzione da chiavetta USB o Bluetooth
 e, più avanti, la radio. Le schermate di serie restano al loro posto: i tasti MEDIA e RADIO portano sempre lì.*
 
-**A che punto siamo (25 dicembre 2026):** l'app è pronta e provata fuori dall'auto, ma sull'autoradio non è ancora mai partita. Quello che
-segue vale per la prima versione che ci andrà. Le parti segnate **«più avanti»** sono già costruite, e si accendono una alla volta dopo le
-prove in auto. Per vederla tutta in movimento: aprire nel browser [`media/demo/vp2media-demo.html`](../media/demo/vp2media-demo.html).
+**A che punto siamo (25 dicembre 2026):** l'app è installata sull'autoradio e si apre dal menu **APPS → MEDIA**. Le parti segnate **«più avanti»**
+sono già costruite, e si accendono una alla volta dopo le prove in auto. Per vederla tutta in movimento: aprire nel browser
+[`media/demo/vp2media-demo.html`](../media/demo/vp2media-demo.html).
 
 ## La schermata del brano
 
-| Oggi, con la chiavetta USB | Più avanti, con titoli e copertine |
+| Di notte | Di giorno |
 |---|---|
-| ![Quadrante con il numero del brano](../media/mockup/out/screens/track_it_day.png) | ![Titolo, artista, album e colore dell'album](../media/mockup/out/screens/track_ctl_6_it_day.png) |
+| ![Titolo, artista e album](../media/mockup/out/screens/track_4_it_night.png) | ![Lo stesso di giorno, in pausa](../media/mockup/out/screens/track_2_it_day.png) |
 
-- **Il quadrante** a sinistra mostra il numero del brano. I puntini attorno si accendono man mano che la canzone avanza: a metà canzone ne è
-  accesa metà.
-- **In alto:** da dove arriva la musica («USB» o «Bluetooth»). Le tre barrette accanto si muovono solo mentre la musica suona. A destra il
-  numero del brano sul totale, per esempio «1 di 4». Al centro l'ora.
-- **In basso:** la barra del tempo, i minuti trascorsi a sinistra e quelli che mancano a destra. In pausa compare «In pausa», a riproduzione
-  ferma «Fermo».
+- **Al centro** il titolo, e sotto l'artista e l'album. Un titolo lungo va su due righe; allora sotto resta solo l'artista.
+- **In alto** a sinistra da dove arriva la musica («USB» o «Bluetooth»), a destra l'ora e, con la chiavetta, il numero del brano, per esempio
+  «1 di 4».
+- **In basso** i minuti trascorsi a sinistra e quelli che mancano a destra. L'anello attorno al tasto centrale si riempie man mano che la canzone
+  avanza. In pausa compare «In pausa», a riproduzione ferma «Fermo».
 - **I pulsanti** sono grigi e per ora non fanno niente. Per cambiare brano si usano i comandi di sempre.
 
-*Più avanti* il quadrante lascia il posto alla copertina dell'album, o a una calandra se la copertina non c'è, e compaiono titolo, artista e
-album. Ogni album ha il suo colore, sempre lo stesso; il rosso significa «album sconosciuto».
+Se il titolo non c'è, al suo posto sta il numero del brano, in grande.
 
 **Quando cambia la canzone** il vecchio titolo sparisce subito: l'app non mostra mai il titolo di prima al posto di quello nuovo. Per un momento
-si vedono tre puntini, poi arriva il titolo giusto. Se si saltano più brani di fila ci vogliono circa quattro secondi.
+si vedono tre quadratini, poi arriva il titolo giusto. Se si saltano più brani di fila ci vogliono circa quattro secondi.
 
 ## Bluetooth
 
-Finché i titoli non sono attivi si legge «Musica dal telefono», con i tempi se il telefono li invia. Se il telefono è collegato ma non suona:
-«Bluetooth connesso», e basta avviare la musica dal telefono.
+Titolo, artista e album arrivano dal telefono; la copertina no, l'autoradio non la riceve. Se il telefono non manda il titolo si legge
+«Musica dal telefono». Se è collegato ma non suona: «Bluetooth connesso», e basta avviare la musica dal telefono.
+
+**Uconnect LIVE e la nostra app non stanno aperte insieme:** aprendo l'una, l'autoradio chiude l'altra. Passare da LIVE alla nostra richiede circa dieci
+secondi; tornarci mentre è ancora aperta, meno di due.
 
 ## Radio
 
@@ -47,8 +48,8 @@ Oggi, con la radio accesa, l'app dice soltanto «È attiva la radio». *Più ava
 
 | Messaggio | Che cosa significa | Che cosa fare |
 |---|---|---|
-| «Lettura in corso…» | L'app è appena partita e sta chiedendo che cosa suona | Aspettare un attimo |
-| «Lettura della chiavetta USB…» | La chiavetta viene letta; con molti brani ci vuole un po' | Aspettare |
+| «Lettura in corso…» | L'app è appena partita, o la chiavetta viene letta; con molti brani ci vuole un po' | Aspettare |
+| «Nessuna musica da USB» | Dopo mezzo minuto di lettura non è arrivato nessun brano | Controllare che la chiavetta sia inserita, o premere MEDIA |
 | «Nessun file multimediale trovato» | Sulla chiavetta non c'è musica che l'autoradio sappia leggere | Copiarci dei brani |
 | «Dispositivo USB rimosso» | La chiavetta è stata tolta o non risponde più | Inserirla di nuovo |
 | «Bluetooth connesso» | Il telefono è collegato, ma non sta suonando | Avviare la musica sul telefono |
@@ -64,10 +65,7 @@ Lo sfondo è chiaro di giorno e scuro dopo il tramonto. L'autoradio non dice all
 dall'ora e dalla data dell'autoradio. Se il tema è sbagliato, controllare per prima cosa la **data**. In galleria o in garage di giorno lo sfondo resta
 chiaro.
 
-Dopo molti album di fila (circa cinque colori diversi) i nuovi compaiono in rosso: serve a non riempire la memoria dell'autoradio. Uscendo
-dall'app e rientrando tornano i colori.
-
 ## Che cosa l'app non fa
 
-Non cambia volume, sorgente o suono, non tocca niente dell'auto e non parte da sola. Una volta installata si aprirà dal menu APPS, e i tasti
-dell'autoradio (MEDIA, RADIO…) dovrebbero riportare alle schermate di serie: è una delle prime cose da verificare in auto.
+Non cambia volume, sorgente o suono, non tocca niente dell'auto e non parte da sola. I tasti MEDIA e RADIO
+dell'autoradio riportano sempre alle schermate di serie.

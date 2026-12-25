@@ -108,48 +108,5 @@ namespace NavLink.Tests
             for (int i = 0; i < 1000; i++) s.PutNone("n" + i);
             Assert.True(s.Known("n999"), "bounded list, latest kept");
         }
-
-        static MediaModel Track(int art, int variant)
-        {
-            MediaReading r = new MediaReading();
-            r.Source = MediaSource.Usb; r.Deck = Deck.Play; r.TrackNo = 1; r.TrackCount = 9; r.PositionS = 5; r.DurationS = 100; r.Title = "T";
-            MediaModel m = MediaDisplay.Build(r, new MediaContext());
-            m.ArtId = art; m.CoverVariant = variant;
-            return m;
-        }
-
-        static string CoverOf(List<DrawOp> ops)
-        {
-            foreach (DrawOp o in ops) if (o.Kind == DrawKind.Image && o.W == MediaLayout.CoverPx) return o.Image;
-            return null;
-        }
-
-        [Test]
-        public static void TheCoverIsDrawnOnItsOwnBackground()
-        {
-            ScreenPainter p = new ScreenPainter(new UnitFont());
-            string name = CoverOf(p.Ops(Track(7, 3)));
-            Assert.Equal("art:7:bg_track_v3_n", name, "number and background");
-            int id; string bg;
-            Assert.True(MediaLayout.IsArt(name, out id, out bg) && id == 7 && bg == "bg_track_v3_n", "read back");
-            Assert.False(MediaLayout.IsArt("cover_v3_n", out id, out bg), "an ordinary image");
-        }
-
-        [Test]
-        public static void CoversHaveTheirOwnBudget()
-        {
-            ScreenPainter p = new ScreenPainter(new UnitFont());
-            int covers = 0;
-            for (int i = 1; i <= 60; i++)
-            {
-                string c = CoverOf(p.Ops(Track(i, i % 8)));
-                Assert.NotNull(c, "always something there");
-                if (c.StartsWith("art:")) covers++;
-            }
-            Assert.Equal(ImageBudget.MaxArtBytes / (140 * 140 * 4), covers, "then placeholders");
-            Assert.True(p.Budget.ArtBytes <= ImageBudget.MaxArtBytes && p.Budget.OptionalBytes <= ImageBudget.MaxOptionalBytes, "both limits");
-            Assert.True(CoverOf(p.Ops(Track(1, 1))).StartsWith("art:1:"), "one already drawn stays available");
-            Assert.True(p.Budget.TotalBytes <= 9500000, "all together: " + p.Budget.TotalBytes);
-        }
     }
 }

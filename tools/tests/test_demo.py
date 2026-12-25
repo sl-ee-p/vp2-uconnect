@@ -25,7 +25,7 @@ class Demo(unittest.TestCase):
             self.assertLessEqual({"Track", "Loading", "NoMedia", "BtIdle", "Disconnected", "NoService", "RadioStation", "RadioTuning"}, screens, lang)
             images = {o[5] for f in self.demo[lang] for o in f[2] if o[0] == 1}
             self.assertTrue(any(i.endswith("_d") for i in images) and any(i.endswith("_n") for i in images), "day and night")
-            self.assertTrue(any(i.startswith("art:") for i in images) and any(i.startswith("dial_") for i in images), "cover and dial")
+            self.assertTrue({"cf_progress_10", "cf_btn_play", "cf_btn_pause", "cf_src_bt"} <= {re.sub("(_normal|_off)?_[nd]$", "", i) for i in images}, "time passing, paused, Bluetooth")
         self.assertIn("In pausa", self.texts("it"))
         self.assertIn("Paused", self.texts("en"))
         self.assertNotIn("In pausa", self.texts("en"))

@@ -71,17 +71,6 @@ class Review(unittest.TestCase):
             got = tuple("#" + re.search(rf"p\.{n} = 0xFF([0-9A-F]{{6}})", block).group(1).lower() for n in ("Bg", "Bar"))
             self.assertEqual(got, t.flat, t.sfx)
 
-    def test_the_dials_unlit_dots_are_in_the_image_where_the_lit_ones_are_drawn(self):
-        import design
-        lit = [(o["x"], o["y"]) for o in json.loads((self.tmp / "draw" / "track_7_it_night.json").read_text())["ops"] if o["k"] == "rect" and (o["w"], o["h"]) == (4, 4)]
-        self.assertGreater(len(lit), 20, "the sample is at 85 % of the song")
-        self.assertEqual(lit, design.dial_dots()[:len(lit)], "layout and design.py agree")
-        for theme in ("n", "d"):
-            r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(OUT / "icons" / f"dial_none_{theme}.png"), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True)
-            for x, y in design.dial_dots():
-                p = ((y - 30 + 1) * 140 + x - 14 + 1) * 3
-                self.assertEqual("#" + r.stdout[p:p + 3].hex(), design.DIAL_OFF, f"dot at {x},{y}")
-
     def test_faults_are_found(self):
         def text(ops, t):
             return next(o for o in ops if o["k"] == "text" and o["t"] == t)

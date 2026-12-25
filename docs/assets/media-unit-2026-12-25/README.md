@@ -11,6 +11,7 @@ True pixels of the display's frame buffer, 400 × 240. Start with [overview.png]
 | `ours-from-apps-usb`, `ours-from-apps-radio-active` | VP2Media 0.11.10 opened from that menu |
 | `factory-closing-app` | what the unit shows while it closes LIVE for our app, or the other way round |
 | `ours-bluetooth-title`, `-title-fading-in`, `-after-skip` | VP2Media 0.12.0, night theme, Bluetooth with title, artist and album |
+| `cofano-bluetooth-title`, `-fading-in`, `cofano-reading` | VP2Media 0.13.0, the owner's design |
 
 Not captured on the unit yet: covers (USB only: **Bluetooth has none**), Radio. As mock-ups:
 [Italian day](../../../media/mockup/out/sheet_it_day.png), [Italian night](../../../media/mockup/out/sheet_it_night.png); all of it in motion:

@@ -48,11 +48,11 @@ namespace NavLink.Tests
         {
             UnitFont meas = new UnitFont();
             Dictionary<string, string> want = new Dictionary<string, string>();
-            want["btn_prev"] = "Previous"; want["btn_pause"] = "Pause"; want["btn_play"] = "Play"; want["btn_next"] = "Next";
+            want["cf_btn_prev"] = "Previous"; want["cf_btn_pause"] = "Pause"; want["cf_btn_play"] = "Play"; want["cf_btn_next"] = "Next";
             want["btn_seekdn"] = "SeekDown"; want["btn_seekup"] = "SeekUp";
             int seen = 0;
             foreach (ScreenFrame f in new ScreenFrame[] { Media(Deck.Play, CommandKind.All), Media(Deck.Pause, CommandKind.All), Radio(CommandKind.All) })
-                foreach (DrawOp o in f.Radio != null ? RadioLayout.Render(f.Radio, meas) : MediaLayout.Render(f.Media, meas))
+                foreach (DrawOp o in f.Radio != null ? RadioLayout.Render(f.Radio, meas) : CofanoLayout.Render(f.Media, meas))
                     foreach (string b in want.Keys)
                         if (o.Kind == DrawKind.Image && o.Image.StartsWith(b))
                         {
@@ -80,8 +80,8 @@ namespace NavLink.Tests
             ScreenFrame f = Media(Deck.Play, CommandKind.PlayPause);
             Assert.Equal("Pause/None/None", Tap(f, 200, 213) + "/" + Tap(f, 100, 213) + "/" + Tap(f, 300, 213), "only play/pause");
             List<string> images = new List<string>();
-            foreach (DrawOp o in MediaLayout.Render(f.Media, new UnitFont())) if (o.Kind == DrawKind.Image) images.Add(o.Image);
-            Assert.True(images.Contains("btn_pause_n") && images.Contains("btn_prev_off_n") && images.Contains("btn_next_off_n"), "and drawn that way");
+            foreach (DrawOp o in CofanoLayout.Render(f.Media, new UnitFont())) if (o.Kind == DrawKind.Image) images.Add(o.Image);
+            Assert.True(images.Contains("cf_btn_pause_normal_n") && images.Contains("cf_btn_prev_off_n") && images.Contains("cf_btn_next_off_n"), "and drawn that way");
             f = Radio(CommandKind.Preset);
             Assert.Equal("Preset 1/None", Tap(f, 95, 213) + "/" + Tap(f, 20, 213), "presets without seek");
         }

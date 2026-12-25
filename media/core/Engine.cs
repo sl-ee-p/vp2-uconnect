@@ -95,7 +95,8 @@ namespace Media.Core
         private string key, lastError = "", radioError = "";
         private long nextPoll, lastPoll = -EventGapMs, hintAt = -1;
         private int followUps, polls, lastGeneration;
-        private long animation;                    // moves one step per regular poll, so that meter, dots and clock share a repaint
+        private long readingSince;
+        private long animation;                    // moves one step per regular poll, so that squares and clock share a repaint
 
         public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, IRadioFeed radio, MediaEvents events, LogLine log)
         {
@@ -141,6 +142,9 @@ namespace Media.Core
             ctx.Night = SunClock.IsNight(local);
             MediaReading shown = tracked == null ? null : tracker.Show(tracked, nowMs);
             if (art != null) art.Step(shown, tracker.Generation, tracker.Settled(nowMs), hints, nowMs);
+            bool reading = shown != null && shown.Source == MediaSource.Usb && shown.Deck == Deck.Loading && shown.TrackCount <= 0;
+            if (!reading) readingSince = nowMs;
+            ctx.ReadingMs = nowMs - readingSince;
             MediaModel m = motion.Apply(MediaDisplay.Build(clock.Apply(shown, nowMs), ctx), tracker.Generation, nowMs);
             if (covers != null && m.Kind == MediaScreen.Track && m.Title.Length > 0 && !m.TitleIsFallback) m.ArtId = covers.Find(ArtStore.Key(shown.Album, shown.Artist));
             RadioModel s = station == null ? null : radioMotion.Apply(RadioDisplay.Build(station, ctx), nowMs);

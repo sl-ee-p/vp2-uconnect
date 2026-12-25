@@ -40,7 +40,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.12.0";
+        public const string Version = "0.13.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -279,14 +279,28 @@ namespace Vp2Media
 
         private void OnPress(object sender, MouseEventArgs e)
         {
-            try { taps.Press(worker.Frame, e.X, e.Y); }
+            try
+            {
+                ScreenFrame f = worker.Frame;
+                taps.Press(f, e.X, e.Y);
+                Pressed(f.Radio == null ? CofanoLayout.Hit(f.Media, e.X, e.Y) : MediaButton.None);
+            }
             catch (Exception ex) { AppTrace.Fail("press", ex); }
+        }
+
+        /// <summary>Shows the button under the finger as pressed; only buttons that are on.</summary>
+        private void Pressed(MediaButton b)
+        {
+            if (painter.Pressed == b) return;
+            painter.Pressed = b;
+            InvalidateWidget();
         }
 
         private void OnRelease(object sender, MouseEventArgs e)
         {
             try
             {
+                Pressed(MediaButton.None);
                 Command c = taps.Release(worker.Frame, e.X, e.Y);
                 bool sent = worker.Post(c);
                 if (++tapsLogged <= 20 || sent) AppTrace.Write("tap " + e.X.ToString() + "," + e.Y.ToString() + " " + c.ToString() + (sent ? "" : " (not sent)"));
@@ -394,20 +408,6 @@ namespace Vp2Media
             return f;
         }
 
-        /// <summary>An album cover with its corners on the background it is drawn on; the placeholder if anything is missing.</summary>
-        private Image Cover(int id, string background)
-        {
-            try
-            {
-                Pixels art = worker.Covers.Get(id);
-                Bitmap bg = Icon(background) as Bitmap;
-                if (art != null && bg != null)
-                    return ArtImages.ToBitmap(ArtImage.Compose(art, ArtImages.Read(bg, new Rectangle(MediaLayout.CoverX, MediaLayout.CoverY, art.W, art.H))));
-            }
-            catch (Exception ex) { AppTrace.Fail("cover", ex); }
-            return Icon(background.Replace("bg_track_v", "cover_v").Replace("bg_track_", "cover_none_"));
-        }
-
         /// <summary>
         /// The image as the factory's own screens draw it: ImageResource.Draw uploads it to CAFE once, then draws it by its cache
         /// number, and uploads it again after the cache was cleared. GraphicsContext.DrawImage(image, x, y) copies all pixels at
@@ -428,14 +428,6 @@ namespace Vp2Media
         {
             Image img;
             if (images.TryGetValue(stem, out img)) return img;
-            int id;
-            string background;
-            if (MediaLayout.IsArt(stem, out id, out background))
-            {
-                img = Cover(id, background);
-                images[stem] = img;
-                return img;
-            }
             string p = Path.Combine(iconDir, stem + ".png");
             try { img = File.Exists(p) ? new Bitmap(p) : null; }
             catch (Exception ex) { img = null; AppTrace.Write("icon " + stem + ": " + ex.GetType().Name); }

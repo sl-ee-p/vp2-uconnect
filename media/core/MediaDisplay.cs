@@ -38,8 +38,9 @@ namespace Media.Core
             OtherSource = "other_source", OtherSourceRadio = "other_source_radio", OtherSourceSub = "other_source_sub",
             Waiting = "waiting", NoService = "no_service", NoServiceSub = "no_service_sub",
             Paused = "paused", Stopped = "stopped", Loading = "loading", Shuffle = "shuffle", Repeat = "repeat",
-            UsbLoading = "usb_loading", UsbLoadingSub = "usb_loading_sub", BtLost = "bt_lost", BtLostSub = "bt_lost_sub",
-            UsbLost = "usb_lost", UsbLostSub = "usb_lost_sub", FromPhone = "from_phone";
+            BtLost = "bt_lost", BtLostSub = "bt_lost_sub",
+            UsbLost = "usb_lost", UsbLostSub = "usb_lost_sub", FromPhone = "from_phone", OfN = "of_n", Radio = "radio",
+            UsbSilent = "usb_silent", UsbSilentSub = "usb_silent_sub";
 
         static readonly string[] Table = new string[] {
             // key, English, Italian
@@ -62,13 +63,15 @@ namespace Media.Core
             Loading, "Loading…", "Caricamento…",
             Shuffle, "Shuffle", "Casuale",
             Repeat, "Repeat", "Ripeti",
-            UsbLoading, "Reading the USB stick…", "Lettura della chiavetta USB…",
-            UsbLoadingSub, "This can take a moment with many songs", "Con molti brani può volerci un po'",
             BtLost, "Bluetooth disconnected", "Bluetooth disconnesso",
-            BtLostSub, "Reconnect the phone to keep listening", "Ricollega il telefono per continuare",
+            BtLostSub, "Reconnect the phone", "Ricollega il telefono",
             UsbLost, "USB device removed", "Dispositivo USB rimosso",
             UsbLostSub, "Insert the USB stick again", "Inserisci di nuovo la chiavetta USB",
             FromPhone, "Music from the phone", "Musica dal telefono",
+            OfN, "of {0}", "di {0}",
+            Radio, "Radio", "Radio",
+            UsbSilent, "No music from USB", "Nessuna musica da USB",
+            UsbSilentSub, "Check the stick or press MEDIA", "Controlla la chiavetta o premi MEDIA",
         };
 
         public static string Get(string key, Lang lang)
@@ -94,7 +97,8 @@ namespace Media.Core
         public int Allowed { get { return ControlsEnabled ? CommandKinds : CommandKind.None; } }
         public string Clock = "";             // "02:35", from the unit's clock; "" hides it
         public bool Night = true;             // theme: SunClock.IsNight(unit clock)
-        public long NowMs = -1;               // drives the meter and the dots; -1: no animation
+        public long NowMs = -1;               // drives the squares; -1: no animation
+        public long ReadingMs;                // how long the USB player has been reading without finding a track
     }
 
     public sealed class MediaModel
@@ -104,9 +108,10 @@ namespace Media.Core
         public MediaSource Source;
         public string SourceLabel = "", SourceIcon = "";   // icon stem: src_usb / src_bt
         public string Counter = "";                        // "3 di 12"
+        public string CountNote = "";                      // "di 12", under the track number that stands in for a title
         public string Title = "", Artist = "", Album = "";
         public bool TitleIsFallback;                       // "Brano 3": no metadata
-        public string DialNumber = "";                     // "3": the dial replaces the cover when nothing else is known
+        public string DialNumber = "";                     // "3": no title is known, the number stands in for it
         public string Elapsed = "", Remaining = "";        // "1:23", "-2:37"
         public int ProgressPermille = -1;                  // 0..1000; -1: no bar
         public bool Playing;
@@ -117,33 +122,16 @@ namespace Media.Core
         public bool ControlsEnabled { get { return Allowed != CommandKind.None; } }
         public bool Shuffle, Repeat;
         public string Clock = "";
-        public int EqPhase = -1;                           // 0..3 while playing (animated bars); -1: none
         public int BusyPhase = -1;                         // 0..2 waiting, loading or awaiting a title (animated dots); -1: none
-        public int ArtId;                                  // cover in the ArtStore; 0: none, the placeholder is drawn
+        public int ArtId;                                  // cover in the ArtStore; 0: none (not drawn: no cover in the design)
         public int CoverVariant = -1;                      // 0..7 colour by album/artist; -1: neutral
         public int TitleFade = 1000, ArtistFade = 1000, AlbumFade = 1000;   // 0..1000: text colour from the background (Motion)
-
-        /// <summary>The same screen with the placeholder cover.</summary>
-        public MediaModel WithoutArt()
-        {
-            MediaModel m = (MediaModel)MemberwiseClone();
-            m.ArtId = 0;
-            return m;
-        }
-
-        /// <summary>The same screen without its album colour (ImageBudget).</summary>
-        public MediaModel Neutral()
-        {
-            MediaModel m = (MediaModel)MemberwiseClone();
-            m.CoverVariant = -1;
-            m.ArtId = 0;
-            return m;
-        }
     }
 
     public static class MediaDisplay
     {
-        public const int CoverVariants = 8, EqStepMs = 500;   // one step of the meter and the dots, taken with a poll (MediaEngine)
+        public const int CoverVariants = 8, EqStepMs = 500;   // one step of the squares (radio: dots), taken with a poll (MediaEngine)
+        public const int SilentMs = 30000;
 
         /// <summary>Shorthand without clock and animation.</summary>
         public static MediaModel Build(MediaReading r, Lang L, bool controlsEnabled)
@@ -156,16 +144,15 @@ namespace Media.Core
 
         public static MediaModel Build(MediaReading r, MediaContext ctx)
         {
-            MediaModel m = BuildCore(r, ctx.Language, ctx.Allowed);
+            MediaModel m = BuildCore(r, ctx.Language, ctx.Allowed, ctx.ReadingMs);
             m.Night = ctx.Night;
             m.Source = r == null ? MediaSource.Unknown : r.Source;
             m.Clock = ctx.Clock ?? "";
-            if (m.Kind == MediaScreen.Track && m.Playing && ctx.NowMs >= 0) m.EqPhase = (int)(ctx.NowMs / EqStepMs % 4);
             if ((m.Kind == MediaScreen.Waiting || m.Kind == MediaScreen.Loading) && ctx.NowMs >= 0) m.BusyPhase = (int)(ctx.NowMs / EqStepMs % 3);
             return m;
         }
 
-        static MediaModel BuildCore(MediaReading r, Lang L, int allowed)
+        static MediaModel BuildCore(MediaReading r, Lang L, int allowed, long readingMs)
         {
             MediaModel m = new MediaModel();
             if (r == null) { Message(m, MediaScreen.Waiting, MediaStrings.Waiting, "", "st_media", L); return m; }
@@ -176,6 +163,7 @@ namespace Media.Core
             else if (r.Source == MediaSource.Unknown) { Message(m, MediaScreen.Waiting, MediaStrings.Waiting, "", "st_media", L); return m; }
             else
             {
+                if (r.Source == MediaSource.Radio) { m.SourceLabel = MediaStrings.Get(MediaStrings.Radio, L); m.SourceIcon = "src_radio"; }
                 Message(m, MediaScreen.OtherSource, r.Source == MediaSource.Radio ? MediaStrings.OtherSourceRadio : MediaStrings.OtherSource,
                         MediaStrings.OtherSourceSub, r.Source == MediaSource.Radio ? "st_radio" : "st_media", L);
                 return m;
@@ -183,13 +171,15 @@ namespace Media.Core
 
             if (r.Deck == Deck.Unloaded)
             {
-                if (r.Source == MediaSource.Bluetooth) Message(m, MediaScreen.Disconnected, MediaStrings.BtLost, MediaStrings.BtLostSub, "st_btoff", L);
+                if (r.Source == MediaSource.Bluetooth) { m.SourceIcon = "src_btoff"; Message(m, MediaScreen.Disconnected, MediaStrings.BtLost, MediaStrings.BtLostSub, "st_btoff", L); }
                 else Message(m, MediaScreen.Disconnected, MediaStrings.UsbLost, MediaStrings.UsbLostSub, "st_usboff", L);
                 return m;
             }
             if (r.Source == MediaSource.Usb && r.Deck == Deck.Loading && r.TrackCount <= 0)
             {
-                Message(m, MediaScreen.Loading, MediaStrings.UsbLoading, MediaStrings.UsbLoadingSub, "st_usb", L);
+                // Without a stick the unit can say "reading" for ever (19 min on 2026-12-25).
+                if (readingMs >= SilentMs) Message(m, MediaScreen.NoMedia, MediaStrings.UsbSilent, MediaStrings.UsbSilentSub, "st_nofiles", L);
+                else Message(m, MediaScreen.Loading, MediaStrings.Waiting, "", "st_usb", L);
                 return m;
             }
             if (r.Source == MediaSource.Usb && (r.NoFiles || r.TrackCount == 0) && r.Deck != Deck.Loading)
@@ -211,6 +201,7 @@ namespace Media.Core
 
             if (r.TrackNo > 0 && r.TrackCount > 0)
                 m.Counter = string.Format(MediaStrings.Get(MediaStrings.Counter, L), r.TrackNo, r.TrackCount);
+            if (r.TrackNo > 0 && r.TrackCount > 0) m.CountNote = string.Format(MediaStrings.Get(MediaStrings.OfN, L), r.TrackCount);
             if (!Empty(r.Title)) m.Title = r.Title.Trim();
             else if (r.TrackNo > 0) { m.Title = string.Format(MediaStrings.Get(MediaStrings.TrackN, L), r.TrackNo); m.TitleIsFallback = true; m.DialNumber = r.TrackNo.ToString(); }
             else if (r.Source == MediaSource.Bluetooth) { m.Title = MediaStrings.Get(MediaStrings.FromPhone, L); m.TitleIsFallback = true; }
@@ -258,9 +249,9 @@ namespace Media.Core
         {
             return m.Kind.ToString() + "|" + m.Night + "|" + m.SourceIcon + "|" + m.SourceLabel + "|" + m.Counter + "|" + m.Title + "|" + m.TitleIsFallback + "|" + m.Artist + "|" + m.Album
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
-                + "|" + m.Message + "|" + m.MessageSub + "|" + m.MessageIcon + "|" + m.ControlsShown + "|" + m.Allowed + "|" + m.Shuffle + "|" + m.Repeat
-                + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.BusyPhase.ToString() + "|" + m.CoverVariant.ToString()
-                + "|" + m.DialNumber + "|" + m.ArtId.ToString() + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
+                + "|" + m.Message + "|" + m.MessageSub + "|" + m.MessageIcon + "|" + m.ControlsShown + "|" + m.Allowed + "|" + m.CountNote
+                + "|" + m.Clock + "|" + m.BusyPhase.ToString()
+                + "|" + m.DialNumber + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
         }
 
         static void Message(MediaModel m, MediaScreen k, string title, string sub, string icon, Lang L)

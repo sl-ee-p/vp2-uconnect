@@ -156,30 +156,6 @@ def bt(col, sw=11):
             'stroke-linejoin="round" stroke-linecap="round"/>')
 
 
-def play(col):
-    return tri([(40, 24), (40, 96), (98, 60)], col)
-
-
-def pause(col):
-    return f'<rect x="32" y="26" width="20" height="68" rx="3" fill="{col}"/><rect x="68" y="26" width="20" height="68" rx="3" fill="{col}"/>'
-
-
-def skip(col, forward):
-    body = tri([(14, 26), (14, 94), (62, 60)], col) + tri([(58, 26), (58, 94), (104, 60)], col) + \
-        f'<rect x="100" y="26" width="10" height="68" rx="2" fill="{col}"/>'
-    return body if forward else f'<g transform="translate(120 0) scale(-1 1)">{body}</g>'
-
-
-def shuffle(col):
-    return (f'<path d="M10 34 L36 34 L80 86 L100 86 M10 86 L36 86 L80 34 L100 34" stroke="{col}" stroke-width="11" fill="none" '
-            'stroke-linejoin="round"/>' + tri([(96, 18), (118, 34), (96, 50)], col) + tri([(96, 70), (118, 86), (96, 102)], col))
-
-
-def repeat(col):
-    return (f'<path d="M22 66 L22 36 L92 36 M98 54 L98 84 L28 84" stroke="{col}" stroke-width="11" fill="none" stroke-linejoin="round"/>'
-            + tri([(88, 18), (112, 36), (88, 54)], col) + tri([(32, 66), (8, 84), (32, 102)], col))
-
-
 # ---- composited images
 def panel(t, x, y, px, tint):
     """Rounded square in the album tint (Rosso Alfa when no album is known) with a soft shine: cover and dial sit on it."""
@@ -195,42 +171,7 @@ def panel(t, x, y, px, tint):
             f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{px - 1}" height="{px - 1}" rx="12" fill="none" stroke="{t.edge}" stroke-width="1"/>')
 
 
-def cover(t, x, y, px, tint=None):
-    """Placeholder cover: the face of the car, a barred shield grille between two low side intakes, with a note where the
-    badge would be. Own geometry, not the marque's logo."""
-    chrome, dark = "#f2f4f8", "#0a0b0e"
-    shield = "M60 112 C54 98 22 66 18 24 Q18 14 28 14 L92 14 Q102 14 102 24 C98 66 66 98 60 112Z"
-    bars = "".join(f'<rect x="0" y="{b}" width="120" height="3.4" fill="#e6e9ef" fill-opacity="0.75"/>' for b in range(24, 112, 11))
-    intake = (f'<path d="M4 84 Q4 76 12 76 L25 76 Q33 76 37 82 L46 95 Q50 102 42 102 L16 102 Q4 102 4 90Z" fill="{dark}" fill-opacity="0.72" '
-              'stroke="url(#metal)" stroke-width="2.5"/><path d="M10 85 L33 85 M12 93 L38 93" stroke="#e6e9ef" stroke-opacity="0.4" stroke-width="2"/>')
-    k = px * 0.86
-    return panel(t, x, y, px, tint) + g(x + (px - k) / 2, y + (px - k) / 2 - 2, k, (
-        intake + f'<g transform="translate(120 0) scale(-1 1)">{intake}</g>'
-        f'<defs><clipPath id="grille"><path d="{shield}"/></clipPath></defs><path d="{shield}" fill="{dark}" fill-opacity="0.85"/>'
-        f'<g clip-path="url(#grille)">{bars}</g><path d="{shield}" fill="none" stroke="{chrome}" stroke-width="4.5"/>'
-        f'<circle cx="60" cy="44" r="19" fill="{dark}" stroke="{chrome}" stroke-width="3"/>' + g(48, 31.5, 24, note("#ffffff"))))
-
-
 DIAL_DOTS, DIAL_OFF = 31, "#4a4e57"
-
-
-def dial_dots(cx=84, cy=100, radius=50):
-    """Top left corners of the 4 px dots, exactly where MediaLayout.Dial lights them (both round half to even)."""
-    angles = [(135 + 270.0 * i / (DIAL_DOTS - 1)) * math.pi / 180 for i in range(DIAL_DOTS)]
-    return [(cx + round(radius * math.cos(a)) - 2, cy + round(radius * math.sin(a)) - 2) for a in angles]
-
-
-def dial(t, x, y, px, tint=None):
-    """Instrument face for a track without metadata, with the ring of unlit dots; number and lit dots are drawn at run time
-    (MediaLayout.Dial). Dark in both themes, like the car's own instruments."""
-    cx, cy, r = x + px / 2, y + px / 2, px * 0.43
-    return panel(t, x, y, px, tint) + (
-        '<defs><radialGradient id="face" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="#2a2d34"/>'
-        '<stop offset="1" stop-color="#0b0c0f"/></radialGradient></defs>'
-        f'<circle cx="{cx}" cy="{cy + 2}" r="{r + 3}" fill="#00000050"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#face)" stroke="url(#metal)" stroke-width="3.5"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="{r * 0.66:.1f}" fill="none" stroke="#ffffff16" stroke-width="1"/>'
-        + "".join(f'<rect x="{dx}" y="{dy}" width="4" height="4" fill="{DIAL_OFF}"/>' for dx, dy in dial_dots()))
 
 
 def radio_waves(col, sw=9):
@@ -308,31 +249,6 @@ def message(t, kind):
 
 
 # ---- control bar (on the bar gradient, composited at fixed positions)
-def skip_btn(t, forward, enabled):
-    return lambda x, y, px: g(x, y, px, skip(t.fg if enabled else t.off_glyph, forward))
-
-
-def play_btn(t, glyph, enabled, accent):
-    def draw(x, y, px):
-        c, r = x + px / 2, px / 2 - 0.5
-        plate = (f'<defs><radialGradient id="pb" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>'
-                 f'<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>'
-                 f'<circle cx="{c}" cy="{y + px / 2 + 1.5}" r="{r}" fill="{t.btn_shadow}"/>'
-                 f'<circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="{accent}"/><circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="url(#pb)"/>'
-                 if enabled else f'<circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="{t.off_plate}"/>')
-        if enabled:   # chrome bezel, a dark gap, then the button
-            plate = ('<defs><linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>'
-                     '<stop offset="0.5" stop-color="#8d939f"/><stop offset="1" stop-color="#d9dde5"/></linearGradient></defs>'
-                     f'<circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="url(#bezel)"/><circle cx="{c}" cy="{y + px / 2}" r="{r - 2}" fill="#00000090"/>'
-                     f'<g transform="translate({c} {y + px / 2}) scale(0.87) translate({-c} {-(y + px / 2)})">{plate}</g>')
-        return plate + g(x + px / 4, y + px / 4, px / 2, glyph("#ffffff" if enabled else t.off_glyph))
-    return draw
-
-
-def mark(glyph, accent):
-    return lambda x, y, px: g(x, y, px, glyph(accent))
-
-
 # ---- APPS menu icons (docs/25 §2.2): drawn by the factory HMI, which keeps PNG alpha (its own icons are white
 # artwork on transparency, the button draws the plate). Monochrome like UConnectApp_SC.png: white, disabled grey,
 # with the app's red only on the ring's arc. Shipped as VP2Media.png / _SC.png / _SCD.png by tools/build_media_app.py.
@@ -373,22 +289,13 @@ def theme_svgs(t, files, manifest):
         put(kind, kind, message(t, kind), False, t.accents[TONES[tone]], glow=MSG_GLOW)
     for sfx, accent, tint in variants(t):
         files[f"bg_track{sfx}{n}"] = svg(background(t, True, accent), W, H)
-        for stem, art in (("cover", cover), ("tile", tile)):
+        for stem, art in (("tile", tile),):
             put(stem + (sfx or "_none"), stem + "_", (lambda a, c: lambda x, y, px: a(t, x, y, px, c))(art, tint), True, accent)
-        for stem, glyph in (("src_usb", usb), ("src_bt", bt), ("src_radio", radio_waves)):
+        for stem, glyph in (("src_radio", radio_waves),):
             put(stem + sfx, stem, chip(t, glyph), True, accent)
-        for stem, glyph in (("btn_play", play), ("btn_pause", pause)):
-            put(stem + sfx, stem, play_btn(t, glyph, True, accent), True, accent)
-        for stem, glyph in (("ind_shuffle", shuffle), ("ind_repeat", repeat)):
-            put(stem + sfx, stem, mark(glyph, accent), True, accent)
-    put("dial_none", "dial_", lambda x, y, px: dial(t, x, y, px), True, red)
     for on, off in ((True, ""), (False, "_off")):
-        for stem, fwd in (("btn_prev", False), ("btn_next", True)):
-            put(stem + off, stem, skip_btn(t, fwd, on), True, red)
         for stem, up in (("btn_seekdn", False), ("btn_seekup", True)):
             put(stem + off, stem, (lambda u, e: lambda x, y, px: g(x, y, px, seek(t.fg if e else t.off_glyph, u)))(up, on), True, red)
-    for stem, glyph in (("btn_play", play), ("btn_pause", pause)):
-        put(stem + "_off", stem, play_btn(t, glyph, False, red), True, red)
 
 
 def flat_by_default():

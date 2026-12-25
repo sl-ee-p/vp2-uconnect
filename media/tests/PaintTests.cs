@@ -70,9 +70,9 @@ namespace NavLink.Tests
             List<Cost> l = new List<Cost>();
             Feed f = new Feed();
             f.Media.Source = MediaSource.Usb; f.Media.Deck = Deck.Play; f.Media.TrackNo = 3; f.Media.TrackCount = 12; f.Media.DurationS = 80;
-            l.Add(Minute("USB without titles (dial), as shipped", f));
+            l.Add(Minute("USB without titles", f));
             f.Media.Title = "Volare"; f.Media.Artist = "Domenico Modugno"; f.Media.Album = "Nel blu dipinto di blu";
-            l.Add(Minute("USB with title and colour", f));
+            l.Add(Minute("USB with title", f));
             f.Media.Deck = Deck.Pause; f.Media.PositionS = 30;
             l.Add(Minute("paused", f));
             f = new Feed(); f.Media.Source = MediaSource.Bluetooth; f.Media.Deck = Deck.Play;
@@ -82,7 +82,7 @@ namespace NavLink.Tests
             f = new Feed(); f.Media.Source = MediaSource.Radio;
             l.Add(Minute("message (radio is playing), as shipped", f));
             f = new Feed(); f.Media.Source = MediaSource.Usb; f.Media.Deck = Deck.Loading; f.Media.TrackCount = 0;
-            l.Add(Minute("reading the USB stick (dots)", f));
+            l.Add(Minute("reading the USB stick (squares)", f));
             return l;
         }
 
@@ -92,11 +92,11 @@ namespace NavLink.Tests
             foreach (Cost c in All())
             {
                 Assert.Equal(0, c.Same, c.Name + ": a repaint that draws the same picture again");
-                Assert.True(c.Repaints <= 121, c.Name + ": two a second at most, meter and clock together: " + c.Repaints);
-                Assert.True(c.MaxOps <= 50, c.Name + ": ops in one picture: " + c.MaxOps);
+                Assert.True(c.Repaints <= 121, c.Name + ": two a second at most: " + c.Repaints);
+                Assert.True(c.MaxOps <= 60, c.Name + ": ops in one picture: " + c.MaxOps);
             }
-            Cost dial = All()[0];
-            Assert.True(dial.Ops / dial.Repaints <= 40, "dial: only lit dots are drawn: " + dial.Ops / dial.Repaints);
+            Assert.True(All()[1].Repaints <= 62, "a song: once a second, with the time: " + All()[1].Repaints);
+            Assert.True(All()[2].Repaints <= 1, "paused: only for the clock: " + All()[2].Repaints);
         }
 
         public static void Print()

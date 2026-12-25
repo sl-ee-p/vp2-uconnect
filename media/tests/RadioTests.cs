@@ -215,7 +215,7 @@ namespace NavLink.Tests
                 foreach (MediaReading r in MediaTests.Readings())
                 {
                     MediaModel m = MediaDisplay.Build(r, MediaTests.Context(L, false));
-                    if (m.Message.Length > 0) Assert.True(HasText(MediaLayout.Render(m, meas), m.MessageSub), "media hint whole: " + m.MessageSub);
+                    if (m.Message.Length > 0) Assert.True(HasText(CofanoLayout.Render(m, meas), m.MessageSub), "media hint whole: " + m.MessageSub);
                 }
             }
         }

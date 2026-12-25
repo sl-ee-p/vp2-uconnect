@@ -84,6 +84,16 @@ driver skips A → B → C within one interval, the readings show a single chang
 
 ## 5. Design (v6; owner: "much better", "even nicer", "even better")
 
+**Since 0.13.0 the Media screen has the owner's design, "Cofano"** (2026-12-25): images and positions in `media/cofano`, drawn by
+`media/core/CofanoLayout.cs`, checked against the design's own numbers in `media/tests/CofanoTests.cs` and `tools/tests/test_cofano.py`.
+- The badge is a trademark and stays out of the public repo: `tools/build_media_app.py` takes it from `~/research/vp2/design/logo_{night,day}.png`;
+  without those files the logo area is plain. The design page itself is kept there too.
+- Added to the design where it says nothing: while a new title is awaited the three squares stand in for it; a new line fades in over 0.4 s; other
+  messages (service not available, stick removed) follow its message rules.
+- No covers (Bluetooth has none), no shuffle or repeat, no level meter. `Art.cs` and `pending/ArtReader.cs` are still there but nothing draws them.
+- The rest of this section describes the older look, which the Radio screen (not in the app yet) still has.
+
+
 Gradient background with a soft accent glow; a 140 px panel at the left (album cover, else the grille placeholder, else the dial
 for an untagged track); source chip with a small "playing" meter (2 steps a second, only while playing) and the track counter; a big title
 (two smaller lines when long, then the artist), album; a 6 px progress bar with a knob, and the times; the clock at the top; a

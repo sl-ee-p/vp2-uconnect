@@ -56,7 +56,7 @@ namespace NavLink.Tests
             return s;
         }
 
-        static string MediaPicture(object m) { return Dump(MediaLayout.Render((MediaModel)m, Meas)); }
+        static string MediaPicture(object m) { return Dump(CofanoLayout.Render((MediaModel)m, Meas)); }
         static string MediaKey(object m) { return MediaDisplay.Key((MediaModel)m); }
         static string RadioPicture(object m) { return Dump(RadioLayout.Render((RadioModel)m, Meas)); }
         static string RadioKey(object m) { return RadioDisplay.Key((RadioModel)m); }
@@ -99,7 +99,6 @@ namespace NavLink.Tests
             try
             {
                 MediaContext c = MediaTests.Context(Lang.It, false);
-                foreach (MediaReading r in MediaTests.Readings()) CheckFlat(MediaLayout.Render(MediaDisplay.Build(r, c), Meas));
                 foreach (RadioReading r in RadioTests.Readings()) CheckFlat(RadioLayout.Render(RadioDisplay.Build(r, c), Meas));
             }
             finally { MediaLayout.Flat = false; }
