@@ -1,7 +1,7 @@
 # 60 — Radio screen in VP2Media (plan, 2026-12-25)
 
-*Owner (2026-12-25): after the Media screen, "start working on a different screen". Radio is next in docs/57 and its
-APIs are mapped. It lives in the **same app** as the Media screen (docs/59): the APPS menu has at most four free
+*Built off-car up to VP2Media 0.11.1; the tuner has never been read on the unit. Owner (2026-12-25): after the Media screen, "start
+working on a different screen". Radio is next in docs/57 and its APIs are mapped. It lives in the **same app** as the Media screen (docs/59): the APPS menu has at most four free
 shortcut slots (docs/25 §3), and one app that shows Radio or Media by the current entertainment source needs one slot.
 Same design system (background variants, tiles, ambient accent, chip, control bar).*
 
@@ -21,7 +21,7 @@ Screen: a 140 px station tile tinted by the station name with the frequency on i
 type in the accent colour, and a control bar with seek buttons and the first four presets of the band (current one
 underlined in the accent; empty slots a short dash; "Nessuna preselezione memorizzata" when all are empty, as on the
 owner's AM band; a preset name too wide for its 70 px slot shows its frequency instead of being cut). Seek and presets
-are drawn disabled until R2. While tuning, three dots move under "Sintonizzazione…". The status screens (radio not
+are built but off (docs/59 §10): seek is drawn grey, taps do nothing. While tuning, three dots move under "Sintonizzazione…". The status screens (radio not
 active, waiting, not available) use the shared status design (docs/59 §5, teal/amber tones).
 
 **Long RadioText (VP2Media 0.6.0):** a text longer than its two lines (one under a two-line name) rolls up one line every
@@ -56,11 +56,13 @@ the radio comes back on another station than the one we last saw. Limit: opening
 
 0. Split `svc radio` / `svc lists` into single-call steps first: as written they make eight and five new calls in one run
    (rule 9; docs/61 §2).
-1. With the radio on: `vp2shot.py svc audio radio` (station, signal, RT, preset sizes), compared with the factory Radio
-   screen; then `svc lists` (presets). Rehearsed already against the fakes (`test_svc_probe.py`).
+1. With the radio on, one call per run in this order: `new AmFmTuner` + `AmFmTunerState`, `GetStationInfo`, `GetSignalInfo`,
+   `GetRdsRadioText`, preset list sizes, preset lists; each compared with the factory Radio screen. Rehearsed against the fakes
+   (`test_svc_probe.py`).
 2. Move `RadioReader.cs` to `src/MediaApp/`, drop the `VP2_RADIO` conditions, add the proven calls to `PROVEN` and let the screen pick
    Radio or Media by the entertainment source (Radio when `TUNER_AM`/`TUNER_FM`).
-3. R2 commands (`Seek`, `SetPreset`) only with an owner go per command kind, then enable the bar.
+3. R2 commands (`Seek`, `SetPreset`; `pending/RadioCommands.cs`) only with an owner go per kind, then `ControlsEnabled` for that
+   kind. Open: whether `SetPreset(Position, n)` counts from 0.
 
 ## 5. One app, two screens (0.9.0)
 

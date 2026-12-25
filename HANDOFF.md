@@ -26,28 +26,41 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    Then: `adb shell dumpsys battery` → `USB powered: true`; `python3 tools/vp2stick.py unlock` (5 min power watch; the
    crash lock blocks every stick until then); `drive wait:6000 shot`; if the cold-boot disclaimer is up,
    `drive wait:6000 touch:200,150 wait:3000 shot`; then keys 06/05 as in R1.
-2. **New owner go needed** (a native media call reset the unit): `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD
-   --music --wait 150`. The fixed probe passes the fake-SDK rehearsal (`tools/tests/test_svc_probe.py`: titles + cover
-   read, never-filling list skipped, the old bug dies and locks, IL allowlist). Afterwards `vp2stick.py unlock` if the
-   lock was set; otherwise still wait 3 min watching `USB powered` before the next stick.
-   **Better order (docs/57 "R1c status" table):** run 1 `svc listen:audio:20`, run 2 `svc wait:20000
-   listen:USB_MTP_IPOD:20 --music`, then this R1b run, then an event-driven `meta`. Each run needs its own go and passes
-   the fake-SDK rehearsal already (`tools/tests/test_svc_probe.py`).
-3. **The Media screen is now a standalone app, not a LIVE plugin (owner, 2026-12-25): [docs/59](docs/59-media-app-plan.md).**
-   Built off-car: `media/core` (design v6 with night and day themes, IT/EN, TrackTracker so a BT skip never keeps the old title; mock-ups in
-   `media/mockup/out/`, sheets `sheet_it_day.png` / `sheet_it_night.png`), `src/MediaApp` (`VP2Media.exe`, proven reads only), tests green. Device order: **A1** read-only `.reg` dump → **A2** `vp2shot.py media 45` (unregistered
-   stick run with screenshots) → **A3** registration (needs hard rule 5 lifted in writing for the exact folder/keys) → A4.
-   Design v4 (ambient colour per album; `MediaLayout.Ambient`/`Flat` fallbacks). **Radio screen** in the same app:
-   [docs/60](docs/60-radio-screen-plan.md), built off-car; its reader is pending until `svc radio`/`lists` run on the unit.
-   **Resume here (backlog of 25 Dec, second session):** 1 album art **done** (0.10.0, docs/59 §9; not verified: the unit's decoder
-   and its speed); 2 controls layer **done**, off (0.11.0, docs/59 §10; not verified: which keys arrive, touch in our window).
-   3 double-skip limit **answered** (docs/59 §4: no polling can prevent it, now cut to 1.4 s, 0.11.1). Next: 4 docs → 5 code quality → 6 test gaps → 7 mock-up
-   review → 8 memory budget → 9 docs/61 dry run → stretch: demo mode, Italian user guide (docs/62), paint performance.
-   Before each commit: `tools/checkpoint.sh MESSAGE_FILE` (all suites, leak scan, commit, push).
-   **VP2Media 0.11.1 (25 Dec, off-car only):** controls layer (off), album cover pipeline, Radio/Media switching by source (tuner reads behind `VP2_RADIO`, docs/60 §5), soak-tested (1,035 simulated hours, docs/59 §8), testable engine, event path behind the build switch `VP2_EVENTS` (never in the shipped app, docs/59 §7), Alfa touches (dial for untagged tracks, grille cover, Rosso Alfa), day theme by the calculated sun (`SunClock`), track/station change transitions
-   and rolling RadioText (`Motion.cs`), docs/59 §5 and docs/60 §1. **Not verified on the unit:** everything drawn, above all
-   paint time per frame (`Motion.Enabled = false` if slow), the day colours in sunlight, that the unit's date is right (the
-   theme depends on it), and memory with both image sets loaded. A2 should log paint times.
+2. **Then the checklist in order, each step with its own owner go:** A1, R1c runs 1, 2, 3a, 3b, 4a, 4b, A2, A2b. Runs 3 and 4 are
+   split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
+3. **A3 (APPS menu) needs hard rule 5 lifted in writing:** draft in docs/61 §4, not approved.
+
+### VP2Media (our Media and Radio app) — 0.11.1, off-car only, never run on the unit
+
+Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
+§7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).
+- **In the shipped EXE:** only the ten proven reads. USB dial and times, Bluetooth times, status screens; buttons grey.
+- **Built and rehearsed, not in it** (`src/MediaApp/pending/`): titles and messages, covers, Radio screen, commands.
+- **Before each commit:** `tools/checkpoint.sh MESSAGE_FILE` (all suites, leak scan, commit, push; about 2 min).
+
+**Backlog of 25 Dec (second session) — RESUME HERE:**
+
+| # | Item | State |
+|---|---|---|
+| 1 | Album covers | done, 0.10.0, docs/59 §9 |
+| 2 | Controls layer, off | done, 0.11.0, docs/59 §10 |
+| 3 | Two skips within one read | answered, 0.11.1, docs/59 §4: polling cannot prevent it; at most 1.4 s now |
+| 4 | Docs up to date | done |
+| 5 | Code-quality pass (`src/MediaApp`, `media/core`), no behaviour change | **next** |
+| 6 | Test gaps: trackers, readers, layouts | open |
+| 7 | Mock-up review: IT/EN, day/night, Flat, Ambient off | open |
+| 8 | Memory budget: worst case per screen and theme, test | open |
+| 9 | docs/61 dry run in offline mode | open |
+| S | Stretch: demo mode, Italian user guide (docs/62), paint performance | open |
+
+**Not verified (needs the unit):**
+- Drawing: whether our window comes up over the HMI, text over images, paint time (logged; `Motion.Enabled = false` if slow), day
+  colours in sunlight, memory with both image sets.
+- The unit's date and time: the theme depends on them.
+- Input: touch in our window, which hard keys arrive, and whether the factory acts on them too.
+- Every call behind a switch; how the SDK's messages really look; how far titles and covers lag (assumed: less than 4 s).
+- The unit's own JPEG/PNG decoder, its speed and memory. Off-car the covers were decoded by Mono's.
+- `CurrentEntertainmentAudioSource` once read `USB` while Radio AM was on the factory screen: the choice of screen rests on it.
 
 **Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on
 24 Dec, but factory-service calls are new: ask once); never key 03 with the key out; start `drive` lists with `wait:6000`

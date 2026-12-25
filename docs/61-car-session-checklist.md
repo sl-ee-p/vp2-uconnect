@@ -97,6 +97,16 @@ its result line. Common failure: a `> name` line with nothing after it names the
 | Black or factory screen in the pictures, log fine | our window is not on the HMI's layer: that is the open question of docs/59 §2, bring the pictures back before any next step |
 | Afterwards | §0.4, and the factory keys again: MEDIA and RADIO must take the screen back |
 
+**A2b (own go, only after A2's pictures show our screen):** `python3 tools/vp2shot.py media 60 --music --steps wait:8000 shot
+touch:200,213 wait:1500 touch:300,213 wait:1500 shot`. Touches two of **our grey buttons**, which do nothing.
+- Pass: `tap 200,213 None (not sent)` and `tap 300,213 None (not sent)` in `MEDIA_LOG.TXT`: touch reaches our window, with the
+  right coordinates.
+- No `tap` line: the touch went elsewhere. If our screen was not on top it reached the factory screen at that place, which is why
+  A2 comes first.
+- Wheel and bezel keys need a person in the car: press seek up, seek down and the wheel's keys once each while our screen is up,
+  then look for `hard key <number> <name> on Track: … (not sent: controls off)`. **Did the track change as well?** Then the factory
+  acts on the same key, and our key mapping (docs/59 §10) must stay off for good.
+
 ## 4. DRAFT — written lift of hard rule 5 for A3 (**not approved, not applied**)
 
 > **To approve, the owner copies this text with the date into docs/01 rule 5, with the A1 values filled in.** Without that

@@ -6,19 +6,22 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (off-car, 2026-12-25)
+## 1. What exists (VP2Media 0.11.1, off-car, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 94 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Design v6 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 226 opaque images in two themes, 152 screens (Media + Radio), 0 text overflows against the real glyphs |
-| Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
-| App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
-| Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |
+| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 94 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 152 screens, 0 text overflows against real glyphs |
+| Factory reader | `src/MediaApp/FactoryReader.cs` | **only the ten calls proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat) |
+| App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **never run on the unit** |
+| Not in the shipped EXE | `src/MediaApp/pending/`: messages, titles, covers, tuner, commands | behind build switches (§7) |
+| Rehearsal | `src/MediaApp/rehearsal/` on the fake SDK `src/SvcProbe/fake/` | events, soak, worker, radio, covers, commands (`tools/tests/test_media_rehearsal.py`) |
+| Build and safety tests | `tools/tests/test_media_app.py`, `test_media_rehearsal.py`, `test_album_art.py`, `test_car_checklist.py` | icons shipped and placed, IL allowlist on a complete disassembly, pending calls absent, cover files, docs/61 commands |
 
-Screens: track (title or "Brano N", artist, album, counter "3 di 12", progress, elapsed/remaining, play state),
-"Nessun file multimediale trovato", BT connected but idle, another source active (radio), service not available,
-waiting. Controls are drawn **dimmed** until play/pause/next are proven (R2). Metadata appears once R1b is proven.
+**What the shipped app shows today:** USB: dial with the track number, counter, times, progress, play state (no titles: R1b).
+Bluetooth: "Musica dal telefono", times when the phone sends them. Radio: "È attiva la radio". Plus the status screens (no files,
+loading, removed, Bluetooth idle or lost, service not available, waiting). All buttons are grey (§10). Titles, covers, the Radio
+screen and the buttons are built and rehearsed, and wait for their calls to be proven on the car.
 
 ## 2. Device steps (each needs its own owner go; docs/01 rules 4, 5, 9; crash lock must be clear)
 
@@ -27,7 +30,7 @@ Commands, pass and abort criteria, and the draft rule 5 lift for A3: [docs/61](6
 | Step | What | New on the unit | Pass | Rollback |
 |---|---|---|---|---|
 | **A1** read-only | Stick script dumps `\Applications\AppsRegSave_1.reg`, `_2.reg`, `AppsLUM.reg`, `AppMgrSettings.reg` and lists `\Applications\` | nothing written | files read back; free `AppSCPosition` (2..5), used `AppID`s and the exact value names under `HKLM\Applications\<App>` known | none needed |
-| **A2** stick run | `vp2shot.py media 45`: `VP2Media.exe` from the stick, **unregistered** (`probe` mode), starts `Drive.exe` for two screenshots | an unsigned EXE with a `Continental.GUI` screen outside AppManager; the reader inside a GUI app | `MEDIA_LOG.TXT` ends with `end rc=0`; screenshots show our screen with live data; factory MEDIA/RADIO keys fine afterwards | process exits by itself (timer + watchdog); remote restart if not |
+| **A2** stick run | `vp2shot.py media 45 --music`: `VP2Media.exe` from the stick, **unregistered** (`probe` mode), starts `Drive.exe` for two screenshots | an unsigned EXE with a `Continental.GUI` screen outside AppManager; the reader inside a GUI app | `MEDIA_LOG.TXT` ends with `end rc=0`; screenshots show our screen with live data; factory MEDIA/RADIO keys fine afterwards | process exits by itself (timer + watchdog); remote restart if not |
 | **A3** registration | **Needs hard rule 5 lifted in writing** for exactly: folder `\Applications\VP2Media\`, keys `HKLM\Applications\VP2Media` + `HKLM\Application_Manifests\VP2Media`, and the matching lines in `AppsRegSave_1/2.reg`. Backup of every `.reg` first; install and **tested** removal script (both layers: live HKLM and `.reg`, docs/25 §4.2) | AppManager registration of our own app | after a power cycle the APPS menu shows the VP2Media shortcut; LIVE still starts | removal script, then `.reg` restore from the backup |
 | **A4** first open | Open from APPS; screenshots, BACK/MEDIA/RADIO keys, the trace | `RegisterToAppManager`, watchdog, `WM_APPMGR_STOP_APP` | our screen live; factory keys leave it; reopens | A3 removal |
 | A5+ | Features as they are proven (docs/57): metadata (R1b), events (R1c), then play/pause/next (R2, owner go per command kind) | one new call per run | — | app update = file replace |
@@ -45,19 +48,21 @@ sits between every poll and the screen:
   **drops the old title, artist and album on that same poll**; a duration that only becomes known (BT reports 0 first)
   is not a change;
 - metadata is accepted only for the generation it was requested in: a late answer for the previous track is dropped;
-- right after a change, a title equal to the previous track's is held back for up to 4 s while metadata is read again
-  (the SDK still holding the old AVRCP data); BT metadata is re-read every 5 s while playing, USB once per track;
+- a title is shown at once after a change when the track before it had shown its own and the new one differs; in every doubtful
+  case (same title, quick skips, the first track after opening the app) it is held until it is read 4 s after the change, since the
+  SDK may still hold old AVRCP data: rules and reasons in §8;
+- Bluetooth titles are read again 1 s after they first came, 4 s after the change and every 5 s; USB titles once per track,
+  by track number;
 - `Stabilizer`: a source that reads Unknown for a moment (source switch, SDK busy) keeps the last good screen for up to
   2 s instead of flashing "Lettura in corso…"; another source, no files or a dead service still show at once;
 - `PlaybackClock`: while playing, the elapsed time runs on between position updates (BT/AVRCP updates can be sparse),
   never more than 3 s ahead of the last reported position, capped at the duration, frozen while paused (no jump on
   resume), and any reported change, also backwards, is taken at once;
 - the factory is polled every 500 ms and the screen model rebuilt every 200 ms (clock, indicator); a repaint happens
-  only when the model key changes. R1c events, once proven, will trigger an immediate poll.
+  only when the model key changes. With messages (§7), once proven, a change is read at once.
 - Bluetooth states: connected but idle, disconnected (`UNLOAD_DISCONNECT`), playing without metadata ("Musica dal
   telefono", no meaningless 0:00 when the phone sends no position).
-Tests: `media/tests/TrackTrackerTests.cs` (skip with only a new duration, skip with only a position reset, late answer,
-stale SDK title, same song twice, duration becoming known, seek forward, BT refresh, source change).
+Tests: `media/tests/TrackTrackerTests.cs`; hours of simulated skipping in §8.
 
 **Two skips between two reads (settled 2026-12-25): cannot be prevented, only cut short.** The app polls every 500 ms. If the
 driver skips A → B → C within one interval, the readings show a single change, and the SDK, lagging behind, may still say
@@ -74,26 +79,22 @@ driver skips A → B → C within one interval, the readings show a single chang
   the read 4 s after the skip. With messages (`VP2_EVENTS`) each skip normally causes its own read, and the case disappears unless
   they come less than 50 ms apart.
 
-## 5. Design v4 (owner: "much better", "even nicer", "even better")
+## 5. Design (v6; owner: "much better", "even nicer", "even better")
 
-Gradient background with a soft accent glow, a 140 px cover panel (placeholder art until album art is proven), the
-source chip and track counter, a big title (two lines at a smaller size when long, then the artist), a thin red progress
-bar with a knob and the times, a clock at the top, a small animated "playing" meter after the source name (2.5 fps,
-only while playing), placeholder covers in 8 tints chosen by FNV-1a of the album (or artist) so albums look different
-before real cover art (FNV, not `GetHashCode`, so the tint is the same on the unit and off-car), screens for USB
-loading and Bluetooth/USB disconnected, and a solid control bar with skip buttons, a round accent play/pause button (grey while
-commands are not proven) and shuffle/repeat marks. The unit ignores PNG alpha, so every image is opaque: images on the
-gradient are cut from the exact background patch they cover at build time, and must be drawn there (test). **Open for
-A2:** whether `DrawString` over a background image draws cleanly on the unit; if not, `MediaLayout.Flat = true` draws
-solid colours instead (same layout).
+Gradient background with a soft accent glow; a 140 px panel at the left (album cover, else the grille placeholder, else the dial
+for an untagged track); source chip with a small "playing" meter (2.5 fps, only while playing) and the track counter; a big title
+(two smaller lines when long, then the artist), album; a 6 px progress bar with a knob, and the times; the clock at the top; a
+control bar with skip buttons, a round play/pause button and shuffle/repeat marks, grey while commands are off (§10).
 
-**v4, ambient colour:** each of the 8 cover tints has its own accent (purple, blue, teal, amber, coral, indigo, green,
-magenta; red when no album is known). The background glow, progress bar, playing meter, play button (with a soft shine
-and shadow) and shuffle/repeat marks follow it, so every album gets its own colour, like a cover-driven theme. The
-control bar has a subtle gradient; all its buttons are cut from the bar at their fixed positions too. Variants cost
-images: 9 backgrounds + covers + chips + buttons = 83 PNGs. CAFE keeps every drawn image until focus loss (docs/33),
-so a drive through many albums could hold all 9 variants (~2–3 MB): `MediaLayout.Ambient = false` falls back to the
-neutral set (tested). Since 0.8.1 the image budget (§8) limits this at run time.
+The unit ignores PNG alpha, so every image is opaque: images on the gradient are cut from the exact background patch they cover at
+build time, and must be drawn there (test). **Open for A2:** whether `DrawString` over a background image draws cleanly on the unit;
+if not, `MediaLayout.Flat = true` draws solid colours instead (same layout).
+
+**Ambient colour:** one of 8 tints, chosen by FNV-1a of the album (or artist; FNV, not `GetHashCode`, so it is the same on the
+unit and off-car), each with its own accent: purple, blue, teal, amber, coral, indigo, green, magenta; Rosso Alfa when no album is
+known. Glow, progress bar, meter, play button and marks follow it. Each colour costs its own images, and CAFE keeps every
+drawn image until focus loss (docs/33): the image budget (§8) stops at about five colours; `MediaLayout.Ambient = false` uses the
+neutral set only.
 
 **Status screens (0.3.0):** every non-track screen (no files, USB loading/removed, Bluetooth connected/lost, radio
 playing, service unavailable, waiting) shows a 104 px icon in a tinted plate with two faint halo rings, on a background
@@ -102,7 +103,7 @@ whose glow is centred behind it, in the screen's tone: Bluetooth blue, radio tea
 USB stick (loading), USB and Bluetooth struck through (removed / lost), radio (another source is the radio). No source
 chip on these screens: the icon says it. Waiting and loading screens show three dots lit in turn (2.5 fps, like the
 playing meter). Hints are never cut (test); the no-service hint is now "Premi MEDIA per la schermata di serie". Shared
-with the Radio screen (`MediaLayout.Status`). 4 tone backgrounds replace `bg_msg_n`: 112 images in total.
+with the Radio screen (`MediaLayout.Status`).
 
 **Day theme (0.4.0, design v5):** light background, dark text, and accents darkened until they reach 4.5:1 as text on it
 (tested); covers, station tiles and the play button stay saturated with white artwork, so an album keeps its colour family.
@@ -143,6 +144,10 @@ plate), a ring with a note and a red arc, and the word MEDIA; disabled in grey. 
 seen at A3.
 
 ## 6. Rules kept in the code
+
+- **.NET CF 3.5 / C# 2.0:** no array initializers for enum arrays (`InitializeArray` throws on the unit), no `ToUpperInvariant`, no
+  `Environment.GetEnvironmentVariable`, no `StringFormat` overload of `DrawString` (draws nothing). Everything is compiled against
+  the unit's own assemblies in the tests, which catches missing members but not behaviour.
 
 - No factory call that is not proven on the unit **and** rehearsed against the fakes (IL allowlist test).
 - One player per media type per process (the native SDK caches the first one; docs/57 R1b).
