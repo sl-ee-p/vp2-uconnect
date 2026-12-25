@@ -100,6 +100,17 @@ namespace Media.Core
 
         public ScreenPainter(ITextMeasurer meas) { this.meas = meas; }
 
+        public List<DrawOp> Ops(ScreenFrame f) { return f.Radio != null ? Ops(f.Radio) : Ops(f.Media); }
+
+        public List<DrawOp> Ops(RadioModel m)
+        {
+            List<DrawOp> ops = RadioLayout.Render(m, meas);
+            if (Budget.Admit(ops)) return ops;
+            ops = RadioLayout.Render(m.Neutral(), meas);
+            Budget.Admit(ops);
+            return ops;
+        }
+
         public List<DrawOp> Ops(MediaModel m)
         {
             List<DrawOp> ops = MediaLayout.Render(m, meas);

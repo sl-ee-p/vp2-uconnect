@@ -1,5 +1,5 @@
 // RadioReader: one poll of the factory tuner -> Media.Core.RadioReading (docs/60). PENDING: NOT in the app build
-// (tools/build_media_app.py compiles src/MediaApp/*.cs only) until these reads are proven on the unit (docs/01 rule 9):
+// (it needs the switch VP2_RADIO, see src/MediaApp/Wiring.cs) until these reads are proven on the unit (docs/01 rule 9):
 //   new AmFmTuner(), AmFmTunerState, GetStationInfo, GetSignalInfo, GetRdsRadioText, Get{Am,Fm}PresetListSize/List
 // (all in Svc.exe's `radio` and `lists` steps, never run). Rehearsed against the fake SDK and compiled against the
 // unit's Continental.Broadcast in tools/tests/test_media_app.py.
@@ -12,14 +12,21 @@ using Media.Core;
 
 namespace Vp2Media
 {
-    public sealed class RadioReader
+    public sealed class RadioReader : IRadioFeed
     {
         public const int MaxPresets = 6;
         private AmFmTuner tuner;
         private int failures;
 
         public int Failures { get { return failures; } }
-        public string LastError = "";
+        private string lastError = "";
+        public string LastError { get { return lastError; } }
+
+        // Presets change rarely and cost two calls: read on a band change and every PresetPolls polls (about 10 s).
+        public const int PresetPolls = 20;
+        private List<Preset> presets = new List<Preset>();
+        private Band presetBand = Band.Unknown;
+        private int presetAge;
 
         /// <summary>radioActive: from IAudio (FactoryReader's source read); no tuner call while another source plays.</summary>
         public RadioReading Poll(bool radioActive)
@@ -43,14 +50,20 @@ namespace Vp2Media
                 if (tuner.GetSignalInfo(out sg)) r.Signal = Math.Max(0, Math.Min(100, sg.SignalStrength));
                 string rt;
                 if (tuner.GetRdsRadioText(out rt)) r.RadioText = rt;
-                r.Presets = Presets(r.Band);
+                if (r.Band != presetBand || ++presetAge >= PresetPolls)
+                {
+                    presets = Presets(r.Band);
+                    presetBand = r.Band;
+                    presetAge = 0;
+                }
+                r.Presets = presets;
                 failures = 0;
-                LastError = "";
+                lastError = "";
             }
             catch (Exception ex)
             {
                 failures++;
-                LastError = ex.GetType().Name + ": " + ex.Message;
+                lastError = ex.GetType().Name + ": " + ex.Message;
                 r = new RadioReading();
                 r.ServiceOk = failures < 3;
             }

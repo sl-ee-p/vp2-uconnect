@@ -34,14 +34,14 @@ namespace Rehearsal
         {
             MediaWorker w = New();
             w.Start();
-            Assert.True(Within(2000, delegate { return w.Model.Counter == "1 di 9"; }), "track 1");
+            Assert.True(Within(2000, delegate { return w.Frame.Media.Counter == "1 di 9"; }), "track 1");
             w.Stop("test");
             Assert.True(w.Join(2000), "ends");
             World.TrackNo = 5;
             World.HangMs = 300;                                         // the first call after reopening is slow
             w.Start();
-            Assert.Equal(MediaScreen.Waiting, w.Model.Kind, "not track 1 while track 5 plays");
-            Assert.True(Within(2000, delegate { return w.Model.Counter == "5 di 9"; }), "track 5");
+            Assert.Equal(MediaScreen.Waiting, w.Frame.Media.Kind, "not track 1 while track 5 plays");
+            Assert.True(Within(2000, delegate { return w.Frame.Media.Counter == "5 di 9"; }), "track 5");
             w.Stop("test");
             w.Join(2000);
         }
@@ -58,7 +58,7 @@ namespace Rehearsal
                 w.Stop("test");
             }
             w.Start();
-            Assert.True(Within(4000, delegate { return w.Model.Kind == MediaScreen.Track; }), "works after 40 quick restarts");
+            Assert.True(Within(4000, delegate { return w.Frame.Media.Kind == MediaScreen.Track; }), "works after 40 quick restarts");
             w.Stop("test");
             Assert.True(w.Join(2000), "ends");
             Assert.Equal(1, World.MaxThreads, "one thread at a time");
@@ -70,15 +70,15 @@ namespace Rehearsal
         {
             MediaWorker w = New();
             w.Start();
-            Assert.True(Within(2000, delegate { return w.Model.Kind == MediaScreen.Track; }), "playing");
+            Assert.True(Within(2000, delegate { return w.Frame.Media.Kind == MediaScreen.Track; }), "playing");
             w.Check(Environment.TickCount);
-            Assert.Equal(MediaScreen.Track, w.Model.Kind, "healthy");
+            Assert.Equal(MediaScreen.Track, w.Frame.Media.Kind, "healthy");
             World.HangMs = 1500;
             Thread.Sleep(700);                                          // now inside the hung call
             w.Check(unchecked(Environment.TickCount + Heartbeat.StallMs + 1));   // the GUI timer, 8 s on
-            Assert.Equal(MediaScreen.NoService, w.Model.Kind, "says so, with the MEDIA key hint, instead of an old song");
+            Assert.Equal(MediaScreen.NoService, w.Frame.Media.Kind, "says so, with the MEDIA key hint, instead of an old song");
             Assert.False(w.Join(100), "a hung call is not waited for longer than asked");
-            Assert.True(Within(3000, delegate { return w.Model.Kind == MediaScreen.Track; }), "back by itself when the call returns");
+            Assert.True(Within(3000, delegate { return w.Frame.Media.Kind == MediaScreen.Track; }), "back by itself when the call returns");
             w.Stop("test");
             Assert.True(w.Join(2000), "ends");
         }
@@ -88,7 +88,7 @@ namespace Rehearsal
         {
             MediaWorker w = New();
             w.Start();
-            Within(2000, delegate { return w.Model.Kind == MediaScreen.Track; });
+            Within(2000, delegate { return w.Frame.Media.Kind == MediaScreen.Track; });
             World.HangMs = 800;
             Thread.Sleep(600);
             w.Stop("exit");

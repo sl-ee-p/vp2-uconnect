@@ -3,6 +3,7 @@
 // from src/MediaApp/pending/ and exists for the rehearsal against the fake SDK (src/MediaApp/rehearsal/) until its calls are
 // proven on the unit (docs/01 rule 9, docs/61):
 //   VP2_EVENTS     client registration, playlist browsing (EventClient.cs, MetadataReader.cs; docs/57 R1b/R1c)
+//   VP2_RADIO      the AM/FM tuner reads (RadioReader.cs; docs/60). Without it: "the radio is playing", as before
 // No windows and no threads here: MediaApp.cs and the rehearsal drive it the same way.
 using System;
 using Media.Core;
@@ -17,6 +18,9 @@ namespace Vp2Media
 #if VP2_EVENTS
         private readonly EventClient client;
         private readonly MetadataReader metadata;
+#endif
+#if VP2_RADIO
+        private readonly RadioReader radio = new RadioReader();
 #endif
 
         /// <summary>window: receives the SDK's messages when VP2_EVENTS is compiled in; unused otherwise.</summary>
@@ -42,9 +46,25 @@ namespace Vp2Media
 #if VP2_EVENTS
             client.Open();
             metadata.Reset();
-            return new MediaEngine(reader, metadata, events, log);
+#endif
+            return new MediaEngine(reader, Metadata(), Radio(), events, log);
+        }
+
+        private IMetadataFeed Metadata()
+        {
+#if VP2_EVENTS
+            return metadata;
 #else
-            return new MediaEngine(reader, null, events, log);
+            return null;
+#endif
+        }
+
+        private IRadioFeed Radio()
+        {
+#if VP2_RADIO
+            return radio;
+#else
+            return null;
 #endif
         }
 

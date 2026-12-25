@@ -14,7 +14,9 @@
 // through Media.Core MediaEngine (docs/59 §4, §7): no flashing on a momentary unknown source, never the previous song's
 // title for a new track, a smooth clock between sparse BT updates. The factory SDK's messages would wake the worker at
 // once, but nothing registers for them in this build (Wiring.cs, VP2_EVENTS).
-// Drawing: Media.Core MediaDisplay + MediaLayout draw list replayed in one widget (as HelloNav, VERIFIED on the unit).
+// One app, two screens (docs/60): Radio while AM/FM plays, else Media; without the tuner reads (VP2_RADIO, not in this
+// build) the Media screen says that the radio is playing.
+// Drawing: Media.Core draw lists, budgeted by ScreenPainter, replayed in one widget (as HelloNav, VERIFIED on the unit).
 // No commands (play/pause/next) until R2; no browsing, events or album art until proven (docs/57). No CAN, no vehicle
 // data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
 using System;
@@ -37,7 +39,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.8.2";
+        public const string Version = "0.9.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -297,22 +299,22 @@ namespace Vp2Media
         private void PaintContent(GraphicsContext gfx)
         {
             base.OnWidgetPaint(gfx);
-            MediaModel m = worker.Model;
+            ScreenFrame f = worker.Frame;
             int t0 = Environment.TickCount;
-            List<DrawOp> ops = painter.Ops(m);
+            List<DrawOp> ops = painter.Ops(f);
             for (int i = 0; i < ops.Count; i++) Draw(gfx, ops[i]);
-            Timed(m, ops.Count, Environment.TickCount - t0);
+            Timed(f, ops.Count, Environment.TickCount - t0);
         }
 
         private int paintMs, paintMax;
 
         /// <summary>The first paints one by one, then a summary every 500: the paint cost is an open question (docs/59 A2).</summary>
-        private void Timed(MediaModel m, int ops, int ms)
+        private void Timed(ScreenFrame f, int ops, int ms)
         {
             paints++;
             paintMs += ms;
             paintMax = Math.Max(paintMax, ms);
-            if (paints <= 10) AppTrace.Write("paint #" + paints.ToString() + " screen=" + m.Kind.ToString() + " ops=" + ops.ToString() + " " + ms.ToString() + " ms");
+            if (paints <= 10) AppTrace.Write("paint #" + paints.ToString() + " screen=" + f.Name + " ops=" + ops.ToString() + " " + ms.ToString() + " ms");
             else if (paints % 500 == 0)
             {
                 AppTrace.Write("paints=" + paints.ToString() + " avg=" + (paintMs / 500).ToString() + " max=" + paintMax.ToString() + " ms images="

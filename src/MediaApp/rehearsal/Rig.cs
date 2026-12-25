@@ -76,12 +76,13 @@ namespace Rehearsal
         }
 
         public MediaEngine Engine { get { return Session.Engine; } }
-        public MediaModel Model { get { return Session.Model; } }
+        public MediaModel Model { get { return Session.Frame.Media; } }
+        public RadioModel Radio { get { return Session.Frame.Radio; } }
 
         public void Reopen()
         {
             Session.Close();
-            Session.Model = MediaSession.Waiting(Local);
+            Session.Frame = MediaSession.Waiting(Local);
             Session.Open();
             polls = 0;
             Seen = null;

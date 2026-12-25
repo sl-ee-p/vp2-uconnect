@@ -285,6 +285,58 @@ class RadioReaderPending(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_MONO, "mono/mcs not installed")
+class RadioOrMedia(unittest.TestCase):
+    """docs/60 §5: the app's own wiring picks the screen by the entertainment source; the tuner comes from FAKE_FM etc."""
+    DRIVER = r'''
+using System;
+using Media.Core;
+public static class Driver
+{
+    public static int Main(string[] a)
+    {
+        Vp2Media.MediaSession s = new Vp2Media.MediaSession(new Vp2Media.Wiring(IntPtr.Zero, delegate(string l) { }), delegate(string l) { });
+        s.Open();
+        bool changed;
+        for (int i = 0; i < 3; i++) { s.Turn(i * 6000, new DateTime(2026, 12, 25, 12, 0, 0), out changed); }
+        RadioModel r = s.Frame.Radio;
+        Console.WriteLine(s.Frame.Name + (r == null ? " " + s.Frame.Media.Message + s.Frame.Media.Counter : " " + r.BandLabel + " " + r.FreqValue + " " + r.Name));
+        return 0;
+    }
+}'''
+
+    def screens(self, switches, envs):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            win = "-r:" + str(t / "FakeWin.dll")
+            mcs("-target:library", "-out:" + str(t / "FakeWin.dll"), str(FAKE / "FakeWin.cs"))
+            mcs("-target:library", win, "-out:" + str(t / "Continental.Media.dll"), str(FAKE / "FakeMedia.cs"))
+            for n in ("Audio", "Broadcast"):
+                mcs("-target:library", win, f"-define:FAKE_{n.upper()}", "-out:" + str(t / f"Continental.{n}.dll"), str(FAKE / "FakeAudioBroadcast.cs"))
+            (t / "Driver.cs").write_text(self.DRIVER)
+            files = [f for f in build_media_app.sources(switches) if Path(f).name not in ("MediaApp.cs", "Watchdog.cs")]
+            mcs("-out:" + str(t / "Driver.exe"), *[f"-define:{s}" for s in switches],
+                *["-r:" + str(t / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")], str(t / "Driver.cs"), *files)
+            out = []
+            for env in envs:
+                r = subprocess.run(["mono", str(t / "Driver.exe")], env=dict(os.environ, **env), capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                out.append(r.stdout.strip())
+            return out
+
+    FM = {"FAKE_SOURCE": "ENTERTAINMENT_TUNER_FM", "FAKE_FM": "1"}
+    AM = {"FAKE_SOURCE": "ENTERTAINMENT_TUNER_AM"}
+    USB = {"FAKE_SOURCE": "ENTERTAINMENT_USB"}
+
+    def test_with_the_radio_switch(self):
+        self.assertEqual(self.screens(["VP2_RADIO"], [self.FM, dict(self.FM, FAKE_TUNING="1"), self.AM, self.USB]),
+                         ["RadioStation FM 102.5 RTL102.5", "RadioTuning FM 102.5 Sintonizzazione…", "RadioStation AM 576 Nessun nome stazione",
+                          "Track 1 di 4"])
+
+    def test_as_shipped_the_radio_is_only_named(self):
+        self.assertEqual(self.screens([], [self.FM, self.USB]), ["OtherSource È attiva la radio", "Track 1 di 4"])
+
+
+@unittest.skipUnless(HAVE_MONO, "mono/mcs not installed")
 class RadioReaderAgainstFakes(unittest.TestCase):
     DRIVER = r'''
 using System;

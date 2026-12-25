@@ -19,6 +19,8 @@ from test_media_app import FAKE, HAVE_MONO, HAVE_REFS, PROVEN, mcs  # noqa: E402
 PENDING_CALLS = {
     "VP2_EVENTS": {"RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
                    "GetBrowsingControl", "BrowseCurrentPlaylist", "GetCurrentPlaylistInfo", "GetCurrentPlaylist"},
+    "VP2_RADIO": {"'.ctor'", "get_AmFmTunerState", "GetStationInfo", "GetSignalInfo", "GetRdsRadioText", "GetAmPresetListSize",
+                  "GetFmPresetListSize", "GetAmPresetList", "GetFmPresetList"},
 }
 
 

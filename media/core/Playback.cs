@@ -43,7 +43,7 @@ namespace Media.Core
         internal static MediaReading Clone(MediaReading r)
         {
             MediaReading o = new MediaReading();
-            o.ServiceOk = r.ServiceOk; o.Source = r.Source; o.Deck = r.Deck; o.NoFiles = r.NoFiles;
+            o.ServiceOk = r.ServiceOk; o.Source = r.Source; o.AmFm = r.AmFm; o.Deck = r.Deck; o.NoFiles = r.NoFiles;
             o.TrackNo = r.TrackNo; o.TrackCount = r.TrackCount; o.PositionS = r.PositionS; o.DurationS = r.DurationS;
             o.Title = r.Title; o.Artist = r.Artist; o.Album = r.Album; o.Shuffle = r.Shuffle; o.Repeat = r.Repeat;
             return o;
@@ -62,6 +62,24 @@ namespace Media.Core
             if (r == null) return null;
             bool transient = r.ServiceOk && r.Source == MediaSource.Unknown;
             if (transient && good != null && nowMs - goodAt < HoldMs) return good;
+            if (!transient) { good = r; goodAt = nowMs; }
+            return r;
+        }
+    }
+
+    /// <summary>The Stabilizer's rule for the tuner: a failed read (no band, no frequency) keeps the last station for HoldMs.</summary>
+    public sealed class RadioStabilizer
+    {
+        private RadioReading good;
+        private long goodAt;
+
+        public void Reset() { good = null; }
+
+        public RadioReading Apply(RadioReading r, long nowMs)
+        {
+            if (r == null) return good;
+            bool transient = r.ServiceOk && r.RadioActive && r.Band == Band.Unknown && r.Frequency < 0;
+            if (transient && good != null && nowMs - goodAt < Stabilizer.HoldMs) return good;
             if (!transient) { good = r; goodAt = nowMs; }
             return r;
         }

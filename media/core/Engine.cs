@@ -1,7 +1,9 @@
 // MediaEngine: one step of the app's worker, without threads, windows or factory types (docs/59 §7). The unit's worker
 // (src/MediaApp/MediaApp.cs) and the off-car soak tests (src/MediaApp/rehearsal/) drive the same code: the caller gives the
 // time, the feeds give the readings.
-//   reading -> Stabilizer -> TrackTracker -> PlaybackClock -> MediaDisplay -> TrackMotion -> Model
+//   reading -> Stabilizer -> TrackTracker -> PlaybackClock -> MediaDisplay -> TrackMotion -> Frame.Media
+// and while the AM/FM tuner plays, if a radio feed is there (docs/60):
+//   reading -> RadioStabilizer -> StationTracker -> RadioDisplay -> RadioMotion -> Frame.Radio
 // Pure logic, C# 2.0.
 using System;
 using NavLink.Core;
@@ -15,6 +17,22 @@ namespace Media.Core
     {
         MediaReading Poll();
         string LastError { get; }
+    }
+
+    /// <summary>One poll of the tuner; never throws. Asked only while AM/FM is the entertainment source.</summary>
+    public interface IRadioFeed
+    {
+        RadioReading Poll(bool radioActive);
+        string LastError { get; }
+    }
+
+    /// <summary>What to draw: the Radio screen when there is one, else the Media screen.</summary>
+    public sealed class ScreenFrame
+    {
+        public MediaModel Media;      // never null
+        public RadioModel Radio;      // null: the Media screen
+        public string Name { get { return Radio != null ? "Radio" + Radio.Kind.ToString() : Media.Kind.ToString(); } }
+        public ScreenFrame(MediaModel media, RadioModel radio) { Media = media; Radio = radio; }
     }
 
     public sealed class MetadataAnswer
@@ -57,6 +75,7 @@ namespace Media.Core
 
         private readonly IMediaFeed feed;
         private readonly IMetadataFeed metadata;   // null until metadata reads are proven
+        private readonly IRadioFeed radio;         // null until tuner reads are proven: "the radio is playing" is shown instead
         private readonly MediaEvents events;
         private readonly LogLine log;
         private readonly Stabilizer stable = new Stabilizer();
@@ -66,21 +85,26 @@ namespace Media.Core
         private readonly MediaContext ctx = new MediaContext();
 
         private MediaReading tracked;
-        private MediaModel model;
-        private string key, lastError = "";
+        private readonly RadioStabilizer radioStable = new RadioStabilizer();
+        private readonly StationTracker stations = new StationTracker();
+        private readonly RadioMotion radioMotion = new RadioMotion(new ApproxMeasurer());
+        private RadioReading station;              // null: AM/FM is not playing
+        private ScreenFrame frame;
+        private string key, lastError = "", radioError = "";
         private long nextPoll, lastPoll = -EventGapMs, hintAt = -1;
         private int followUps, polls, lastGeneration;
 
-        public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, MediaEvents events, LogLine log)
+        public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, IRadioFeed radio, MediaEvents events, LogLine log)
         {
             this.feed = feed;
             this.metadata = metadata;
+            this.radio = radio;
             this.events = events;
             this.log = log;
-            model = MediaDisplay.Build(null, ctx);
+            frame = new ScreenFrame(MediaDisplay.Build(null, ctx), null);
         }
 
-        public MediaModel Model { get { return model; } }
+        public ScreenFrame Frame { get { return frame; } }
         public MediaContext Context { get { return ctx; } }
         public int Polls { get { return polls; } }
         public int Generation { get { return tracker.Generation; } }
@@ -89,7 +113,7 @@ namespace Media.Core
         public bool Step(long nowMs, DateTime local)
         {
             int hints = events == null ? EventHint.None : events.Take();
-            if ((hints & EventHint.State) != 0) { hintAt = nowMs; followUps = 3; }
+            if ((hints & (EventHint.State | EventHint.Radio)) != 0) { hintAt = nowMs; followUps = 3; }
             if (nowMs >= nextPoll || EventDue(nowMs)) Poll(nowMs);
             if ((hints & EventHint.Track) != 0) tracker.Doubt();
             if (metadata != null) Metadata(hints, nowMs);
@@ -99,10 +123,11 @@ namespace Media.Core
             ctx.Night = SunClock.IsNight(local);
             MediaReading shown = tracked == null ? null : tracker.Show(tracked, nowMs);
             MediaModel m = motion.Apply(MediaDisplay.Build(clock.Apply(shown, nowMs), ctx), tracker.Generation, nowMs);
-            string k = MediaDisplay.Key(m);
+            RadioModel s = station == null ? null : radioMotion.Apply(RadioDisplay.Build(station, ctx), nowMs);
+            string k = s == null ? MediaDisplay.Key(m) : "radio|" + RadioDisplay.Key(s);
             if (k == key) return false;
             key = k;
-            model = m;
+            frame = new ScreenFrame(m, s);
             return true;
         }
 
@@ -143,6 +168,22 @@ namespace Media.Core
                 lastGeneration = tracker.Generation;
                 Log("track change gen=" + lastGeneration.ToString() + " id=" + TrackTracker.Identity(tracked));
             }
+            PollRadio(nowMs);
+        }
+
+        private void PollRadio(long nowMs)
+        {
+            bool on = tracked != null && tracked.ServiceOk && tracked.Source == MediaSource.Radio && tracked.AmFm;
+            if (radio == null || !on)
+            {
+                station = null;
+                radioStable.Reset();
+                stations.Away();
+                return;
+            }
+            RadioReading r = radio.Poll(true);
+            if (radio.LastError != radioError) { Log("radio poll error: " + radio.LastError); radioError = radio.LastError; }
+            station = stations.Apply(radioStable.Apply(r, nowMs), nowMs);
         }
 
         private void Metadata(int hints, long nowMs)

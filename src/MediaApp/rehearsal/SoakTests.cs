@@ -23,7 +23,13 @@ namespace Rehearsal
             Song btSong;
             int usbNo = 1, startedAt, basePos;
             int seenTrack, seenCount;
-            MediaModel last;
+            ScreenFrame last;
+            // Stations: the name the decoder gives may lag behind the frequency, as the titles do.
+            static readonly object[][] Fm = { new object[] { 99700, "DEEJAY" }, new object[] { 102500, "RTL102.5" }, new object[] { 104500, "Virgin" },
+                new object[] { 89300, "RAI R1" }, new object[] { 94500, "RAI R3" }, new object[] { 95500, "Capital" }, new object[] { 107900, null } };
+            string station, stationSeen;
+            int tuned, decoded;
+            public int Stations, Named;
             public int MaxImages, MaxOptional, Titled, Skips, Opens, Throws, Hours;
             public Dictionary<string, int> Screens = new Dictionary<string, int>();
 
@@ -38,6 +44,7 @@ namespace Rehearsal
                 btSong = phone[0];
                 startedAt = FakeClock.Now;
                 R.PlayUsb(usb, usbNo);
+                World.Frequency = (int)Fm[1][0]; station = (string)Fm[1][1];
             }
 
             void Check(Rig r)
@@ -46,15 +53,23 @@ namespace Rehearsal
                 if (r.GoodPoll) { seenTrack = World.TrackNo; seenCount = World.Tracks; }
                 r.NoStaleTitle();
                 MediaModel m = r.Model;
-                if (m == null || object.ReferenceEquals(m, last)) return;
-                last = m;
+                if (r.GoodPoll) stationSeen = station;
+                RadioModel s = r.Radio;
+                if (s != null && s.Kind == RadioScreen.Station && !s.NameIsFallback && s.Name.Length > 0)
+                {
+                    if (s.Name != stationSeen) throw new Exception("stale station: '" + s.Name + "', tuned to '" + stationSeen + "' at " + FakeClock.Now
+                        + "\n  " + string.Join("\n  ", r.History.ToArray()));
+                    Named++;
+                }
+                if (object.ReferenceEquals(r.Session.Frame, last)) return;
+                last = r.Session.Frame;
                 int n;
-                Screens.TryGetValue(m.Kind.ToString(), out n);
-                Screens[m.Kind.ToString()] = n + 1;
+                Screens.TryGetValue(last.Name, out n);
+                Screens[last.Name] = n + 1;
                 if (m.Kind == MediaScreen.Track && m.DialNumber.Length > 0) Assert.Equal(seenTrack.ToString(), m.DialNumber, "track number");
                 if (m.Kind == MediaScreen.Track && m.Counter.Length > 0) Assert.Equal(seenTrack + " di " + seenCount, m.Counter, "counter");
                 if (m.Kind == MediaScreen.Track && !m.TitleIsFallback && m.Title.Length > 0) Titled++;
-                foreach (DrawOp o in painter.Ops(m))
+                foreach (DrawOp o in painter.Ops(last))
                 {
                     if (o.Kind != DrawKind.Line) Assert.True(o.X >= 0 && o.Y >= 0 && o.X + o.W <= 400 && o.Y + o.H <= 240, "inside: " + o.Text + o.Image);
                     if (o.Kind == DrawKind.Image) images[o.Image] = true;
@@ -85,6 +100,30 @@ namespace Rehearsal
                 Started(0);
                 Tell(0x804);
                 Tell(0x801);
+            }
+
+            void Radio()
+            {
+                World.Source = Rig.Fm;          // the station of last time first, then on to others
+                R.Run(700 + rnd.Next(3000));
+                for (int i = rnd.Next(1, 7); i > 0; i--)
+                {
+                    object[] f = Fm[rnd.Next(Fm.Length)];
+                    if ((int)f[0] == World.Frequency) continue;
+                    Stations++;
+                    World.Tuning = rnd.Next(2) == 0;
+                    station = World.Tuning ? null : (string)f[1];
+                    World.Frequency = (int)f[0];
+                    int no = ++tuned;
+                    R.Note("tuned to " + f[0] + " " + f[1]);
+                    FakeClock.After(rnd.Next(2500), delegate { if (no > decoded) { decoded = no; World.Ps = (string)f[1]; World.RadioText = f[1] == null ? null : "Testo di " + f[1]; } });
+                    Tell(0x751);
+                    R.Run(600 + rnd.Next(900));
+                    World.Tuning = false;
+                    station = (string)f[1];
+                    R.Run(600 + rnd.Next(12000));
+                }
+                World.Source = Rig.Usb; R.PlayUsb(usb, usbNo); Started(0); R.Run(3000);
             }
 
             void Flip()
@@ -130,7 +169,8 @@ namespace Rehearsal
                         Throws++;
                         World.Throw = true; R.Run(rnd.Next(25000)); World.Throw = false; R.Run(rnd.Next(10000));
                     }
-                    else if (what < 87) { World.Source = rnd.Next(2) == 0 ? Rig.Fm : "UNKNOWN"; Tell(0x751); R.Run(rnd.Next(8000)); World.Source = Rig.Usb; R.PlayUsb(usb, usbNo); Started(0); R.Run(3000); }
+                    else if (what < 85) Radio();
+                    else if (what < 87) { World.Source = rnd.Next(2) == 0 ? "ENTERTAINMENT_DAB" : "UNKNOWN"; Tell(0x751); R.Run(rnd.Next(8000)); World.Source = Rig.Usb; R.PlayUsb(usb, usbNo); Started(0); R.Run(3000); }
                     else if (what < 93) { int p = World.PositionS; World.Deck = "PAUSE"; Tell(0x801); R.Run(rnd.Next(40000)); World.Deck = "PLAY"; Started(p); R.Run(2000); }
                     else if (what < 97)                                                  // another screen, then back
                     {
@@ -159,7 +199,7 @@ namespace Rehearsal
             for (int h = 1; h < hours; h++) { d.Hour(); Assert.True(d.R.Log.Count < 6000, "log lines in an hour: " + d.R.Log.Count); d.R.Log.Clear(); }
             long grown = Memory() - before;
             string what = "seed " + seed + ": ";
-            Console.WriteLine(what + hours + " h, " + d.R.Steps + " turns, " + d.R.Repaints + " repaints, " + d.Skips + " skips, " + d.Titled + " titled frames, "
+            Console.WriteLine(what + hours + " h, " + d.R.Steps + " turns, " + d.R.Repaints + " repaints, " + d.Skips + " skips, " + d.Titled + " titled frames, " + d.Stations + " stations, " + d.Named + " named, "
                 + d.DistinctImages + " images, max " + d.MaxImages + " at once, optional " + d.MaxOptional + " B, in-between titles " + d.R.BetweenShown + " turns, memory " + grown + " B, screens "
                 + string.Join(",", new List<string>(d.Screens.Keys).ToArray()));
             Assert.Equal(0, World.NativeFaults, what + "native faults");
@@ -170,6 +210,7 @@ namespace Rehearsal
             Assert.True(d.MaxOptional <= ImageBudget.MaxOptionalBytes, what + "image budget");
             foreach (string s in new string[] { "Track", "Disconnected", "Loading", "NoService", "OtherSource" })
                 Assert.True(d.Screens.ContainsKey(s), what + "never saw the screen " + s);
+            Assert.True(d.Named == 0 || (d.Screens.ContainsKey("RadioStation") && d.Screens.ContainsKey("RadioTuning")), what + "radio screens");
             Assert.True(d.Skips > 100 * hours / 4 && d.Throws > 0 && d.Opens > 0, what + "a real workout");
         }
 

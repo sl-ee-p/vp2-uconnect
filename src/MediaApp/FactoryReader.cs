@@ -56,7 +56,9 @@ namespace Vp2Media
                     audio = AudioCoreFactory.getAudioCoreInterface();
                     for (int i = 0; i < Hooks.Count; i++) Hooks[i].AudioReady(audio);
                 }
-                r.Source = MapSource(audio.CurrentEntertainmentAudioSource);
+                AudioTypes.AudioSource src = audio.CurrentEntertainmentAudioSource;
+                r.Source = MapSource(src);
+                r.AmFm = src == AudioTypes.AudioSource.ENTERTAINMENT_TUNER_AM || src == AudioTypes.AudioSource.ENTERTAINMENT_TUNER_FM;
                 IMediaPlayer p = r.Source == MediaSource.Usb ? Usb() : r.Source == MediaSource.Bluetooth ? Bt() : null;
                 if (p != null) ReadPlayer(p, r);
                 failures = 0;

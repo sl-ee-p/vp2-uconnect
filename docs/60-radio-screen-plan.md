@@ -13,7 +13,8 @@ Same design system (background variants, tiles, ambient accent, chip, control ba
 | Station tracker (no stale RDS after a station change) | `media/core/StationTracker.cs` | tests |
 | Layout 400×240 | `media/core/RadioLayout.cs` | 36 mock-up screens, night and day (`media/mockup/out/screens/radio_*`, on the `sheet_*` review sheets), 0 overflows |
 | Images | `media/mockup/design.py`: station tiles in 9 tints, radio chip icon, seek buttons, message icon | composited like the Media images (placement test) |
-| Reader | `src/MediaApp/pending/RadioReader.cs` | **PENDING: not in the app build.** Compiles against the unit's `Continental.Broadcast`; its IL calls only the planned reads; rehearsed against the fake tuner (AM 576 like the unit, FM in three units, tuning, inactive) |
+| Reader | `src/MediaApp/pending/RadioReader.cs` | **PENDING: in the app only with the build switch `VP2_RADIO`** (docs/59 §7), which the shipped build never sets (IL test). Compiles against the unit's `Continental.Broadcast`; its IL calls only the planned reads; rehearsed against the fake tuner (AM 576 like the unit, FM in three units, tuning, inactive). Presets are read on a band change and every 10 s, not on every poll |
+| Choice of screen | `media/core/Engine.cs`, §5 | built (0.9.0), rehearsed and soak-tested |
 
 Screen: a 140 px station tile tinted by the station name with the frequency on it in large type (`102.5 MHz`,
 `576 kHz`), band chip with signal bars, the RDS name (or "Nessun nome stazione"), two lines of RadioText, the programme
@@ -47,13 +48,28 @@ of one network share a name); nothing from RDS is shown while tuning.
 `RadioMotion` (docs/59 §5) keeps the old station's **colour** while tuning and until the new name arrives (at most 4 s after
 the tuner stops), shows dots instead of flashing "Nessun nome stazione" for the first 2 s, and fades the new name in.
 
+**Quick changes (0.9.0, the rules of docs/59 §8):** a station left within 4 s, before its name came, may deliver that name to the
+next one, so nothing from RDS is trusted for 4 s then; frequencies passed while seeking do not count. The same holds when
+the radio comes back on another station than the one we last saw. Limit: opening the app within seconds of a retune.
+
 ## 4. Device steps (owner go each; crash lock clear; one new call per run, docs/01 rule 9)
 
 0. Split `svc radio` / `svc lists` into single-call steps first: as written they make eight and five new calls in one run
    (rule 9; docs/61 §2).
 1. With the radio on: `vp2shot.py svc audio radio` (station, signal, RT, preset sizes), compared with the factory Radio
    screen; then `svc lists` (presets). Rehearsed already against the fakes (`test_svc_probe.py`).
-2. Move `RadioReader.cs` into the app build, extend the IL allowlist with the proven calls, pass every
-   model through `RadioMotion.Apply`, and let the screen pick
+2. Move `RadioReader.cs` to `src/MediaApp/`, drop the `VP2_RADIO` conditions, add the proven calls to `PROVEN` and let the screen pick
    Radio or Media by the entertainment source (Radio when `TUNER_AM`/`TUNER_FM`).
 3. R2 commands (`Seek`, `SetPreset`) only with an owner go per command kind, then enable the bar.
+
+## 5. One app, two screens (0.9.0)
+
+`MediaEngine` publishes one frame per change: the Radio screen while `CurrentEntertainmentAudioSource` is `TUNER_AM` or
+`TUNER_FM`, else the Media screen; other tuners (DAB, satellite) keep the message screen. The tuner is read only while it is the
+source, and the media players only while they are, on the same 500 ms poll, so a switch shows within one poll. A failing tuner
+says "Radio non disponibile" and does not affect the Media screen. A source that reads `UNKNOWN` for a moment keeps the
+screen for 2 s. Both screens share the image budget (docs/59 §8).
+
+**As shipped, without `VP2_RADIO`, nothing changes:** the app says "È attiva la radio" and never touches the tuner. Open for
+the car (docs/57 R1): the source once read `USB` while the factory screen showed Radio AM. If that is common, this choice needs
+a second sign.

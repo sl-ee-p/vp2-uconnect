@@ -73,6 +73,9 @@ namespace Vp2Fake
         public static bool Tuning;
         public static int Frequency, Pty;
         public static string Ps, RadioText;
+        public static int TunerCalls;
+        public static bool TunerThrow;         // only the tuner fails
+        public static List<object[]> Presets;  // {name, frequency} per slot; frequency 0: empty
         // what the app did
         public static int NativeFaults, OpenHandles, MaxOpenHandles, Clients, Reads;
         public static List<string> Commands = new List<string>();
@@ -101,7 +104,7 @@ namespace Vp2Fake
             TrackNo = 1; Tracks = 4; PositionS = 0; DurationS = 120;
             Throw = false; HangMs = 0; CreateThrows = 0; Playlist = new List<string[]>(); Bt = null;
             FillMs = 1500; ArtMs = 2000; NeverFill = false; Art = null;
-            Tuning = false; Frequency = 102500; Pty = 10; Ps = "RTL102.5"; RadioText = null;
+            Tuning = false; Frequency = 102500; Pty = 10; Ps = "RTL102.5"; RadioText = null; TunerCalls = 0; TunerThrow = false; Presets = new List<object[]>();
             NativeFaults = OpenHandles = MaxOpenHandles = Clients = Reads = 0;
             Commands = new List<string>();
             FakeWin.Reset();

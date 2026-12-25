@@ -110,33 +110,63 @@ namespace Continental.Broadcast
     /// and presets (FAKE_FM_KHZ frequency value as the SDK would report it, default 102500); FAKE_TUNING=1: tuning.</summary>
     public class AmFmTuner
     {
-        static bool Fm { get { return Environment.GetEnvironmentVariable("FAKE_FM") == "1"; } }
+        /** World: the scripted tuner; AM or FM by the entertainment source. */
+        static bool W
+        {
+            get
+            {
+                if (!Vp2Fake.World.On) return false;
+                Vp2Fake.World.TunerCalls++;
+                Vp2Fake.World.Enter();
+                if (Vp2Fake.World.TunerThrow) throw new InvalidOperationException("fake: tuner down");
+                return true;
+            }
+        }
+        static bool Fm { get { if (Vp2Fake.World.On) { if (Vp2Fake.World.Source.StartsWith("ENTERTAINMENT_TUNER")) fm = Vp2Fake.World.Source.EndsWith("FM"); return fm; } return Environment.GetEnvironmentVariable("FAKE_FM") == "1"; } }
         static uint FmFreq { get { string v = Environment.GetEnvironmentVariable("FAKE_FM_KHZ"); return v == null || v.Length == 0 ? 102500u : uint.Parse(v); } }
 
         public AmFmTypes.TunerState AmFmTunerState
         {
-            get { return Environment.GetEnvironmentVariable("FAKE_TUNING") == "1" ? AmFmTypes.TunerState.Tuning : AmFmTypes.TunerState.Tuned; }
+            get { if (W) return Vp2Fake.World.Tuning ? AmFmTypes.TunerState.Tuning : AmFmTypes.TunerState.Tuned; return Environment.GetEnvironmentVariable("FAKE_TUNING") == "1" ? AmFmTypes.TunerState.Tuning : AmFmTypes.TunerState.Tuned; }
         }
         public bool GetStationInfo(out AmFmTypes.AmFmStationInfo v)
         {
             v = new AmFmTypes.AmFmStationInfo();
+            if (W)
+            {
+                v.Waveband = Fm ? AmFmTypes.Waveband.FM : AmFmTypes.Waveband.MW; v.Frequency = (uint)Vp2Fake.World.Frequency;
+                v.PsName = Vp2Fake.World.Ps; v.Pty = (byte)Vp2Fake.World.Pty;
+                return true;
+            }
             if (Fm) { v.Waveband = AmFmTypes.Waveband.FM; v.Frequency = FmFreq; v.PsName = "RTL102.5"; v.Pty = 10; }
             else { v.Waveband = AmFmTypes.Waveband.MW; v.Frequency = 576; }
             return true;
         }
         public bool GetSignalInfo(out AmFmTypes.AmFmSignalInfo v) { v = new AmFmTypes.AmFmSignalInfo(); v.SignalStrength = 80; v.Quality = 70; return true; }
-        public bool GetRdsRadioText(out string v) { v = Fm ? "Ora in onda: Vasco Rossi" : ""; return Fm; }
+        public bool GetRdsRadioText(out string v) { if (W) { v = Vp2Fake.World.RadioText; return v != null; } v = Fm ? "Ora in onda: Vasco Rossi" : ""; return Fm; }
         public bool GetRdsDateTime(out AmFmTypes.AmFmDateTime v) { v = new AmFmTypes.AmFmDateTime(); return false; }
-        public ushort GetAmPresetListSize() { return 3; }
-        public ushort GetFmPresetListSize() { return 2; }
+        public ushort GetAmPresetListSize() { return W ? (ushort)Vp2Fake.World.Presets.Count : (ushort)3; }
+        public ushort GetFmPresetListSize() { return W ? (ushort)Vp2Fake.World.Presets.Count : (ushort)2; }
         public ushort GetFmStationListSize() { return 0; }
+        static bool fm = true;   // the tuner keeps its band while another source plays
+        static bool WorldPresets(AmFmTypes.AmFmPreset[] v, int start, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                object[] p = Vp2Fake.World.Presets[start + i];
+                v[i] = new AmFmTypes.AmFmPreset(); v[i].PsName = (string)p[0]; v[i].Frequency = (uint)(int)p[1]; v[i].Empty = (byte)((int)p[1] == 0 ? 1 : 0);
+            }
+            return true;
+        }
         public bool GetAmPresetList(ref AmFmTypes.AmFmPreset[] v, ushort start, ushort count)
         {
+            if (W) return WorldPresets(v, start, count);
             for (int i = 0; i < count && i < v.Length; i++) { v[i] = new AmFmTypes.AmFmPreset(); v[i].Empty = 1; }
             return true;
         }
         public bool GetFmPresetList(ref AmFmTypes.AmFmPreset[] v, ushort start, ushort count)
         {
+            if (W) return WorldPresets(v, start, count);
             string[] names = { "Deejay", "RTL102.5" }; uint[] f = { 99700, FmFreq };
             for (int i = 0; i < count && i < v.Length && i < 2; i++)
             {

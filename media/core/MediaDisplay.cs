@@ -19,6 +19,7 @@ namespace Media.Core
     {
         public bool ServiceOk = true;      // false: the reads threw or the player could not be created
         public MediaSource Source = MediaSource.Unknown;
+        public bool AmFm;                  // with Source Radio: the AM/FM tuner, which has its own screen (not DAB or satellite)
         public Deck Deck = Deck.Unknown;
         public bool NoFiles;               // GetMediaEvent == FILE_TRACK_NOT_FOUND (unit, 2026-12-25: empty stick)
         public int TrackNo = -1, TrackCount = -1;

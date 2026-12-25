@@ -41,7 +41,8 @@ def version():
 
 # Unproven factory calls (docs/01 rule 9): switch -> files of src/MediaApp/pending/ it adds, see src/MediaApp/Wiring.cs.
 # build(), the only way to an installable app or a stick, takes no switches: these are for the rehearsal and IL tests.
-PENDING = {"VP2_EVENTS": ["EventClient.cs", "MetadataReader.cs"]}
+PENDING = {"VP2_EVENTS": ["EventClient.cs", "MetadataReader.cs"], "VP2_RADIO": ["RadioReader.cs"]}
+PENDING_REFS = {"VP2_RADIO": ["GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL"]}   # assemblies the shipped app does not need
 
 
 def sources(switches=()):
@@ -54,7 +55,7 @@ def sources(switches=()):
 def compile_exe(out_exe, switches=()):
     cmd = ["mcs", "-noconfig", "-nostdlib+", "-target:winexe", "-optimize+", "-langversion:ISO-2", f"-out:{out_exe}"]
     cmd += [f"-define:{s}" for s in switches]
-    cmd += [f"-reference:{REFS / f}" for f in REF_FILES] + sources(switches)
+    cmd += [f"-reference:{REFS / f}" for f in REF_FILES + [f for s in switches for f in PENDING_REFS.get(s, [])]] + sources(switches)
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         sys.exit("mcs failed:\n" + r.stdout + r.stderr)
@@ -95,12 +96,12 @@ def stage_refs(directory):
 
 
 def factory_calls(exe):
-    """Members of Continental.Media / Continental.Audio types that the EXE's IL calls."""
+    """Members of Continental.Media / .Audio / .Broadcast types that the EXE's IL calls."""
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copy(exe, tmp)
         stage_refs(tmp)
         il = subprocess.run(["monodis", Path(exe).name], capture_output=True, text=True, cwd=tmp).stdout
-    return il, set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.(?:Media|Audio)\]Continental\.[\w./]+::([A-Za-z_.']+)\(", il))
+    return il, set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.(?:Media|Audio|Broadcast)\]Continental\.[\w./]+::([A-Za-z_.']+)\(", il))
 
 
 def build(out=None):

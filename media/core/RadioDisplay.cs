@@ -103,6 +103,14 @@ namespace Media.Core
         public string Clock = "";
         public int BusyPhase = -1;                         // 0..2 while tuning or waiting (animated dots); -1: none
         public int Variant = -1;                           // 0..7 tint by station name; -1 neutral
+        /// <summary>The same screen without its station colour (ImageBudget).</summary>
+        public RadioModel Neutral()
+        {
+            RadioModel m = (RadioModel)MemberwiseClone();
+            m.Variant = -1;
+            return m;
+        }
+
         public int NameFade = 1000;                        // 0..1000: text colour from the background (Motion)
         public bool ControlsEnabled;                       // seek/presets: only after R2
     }

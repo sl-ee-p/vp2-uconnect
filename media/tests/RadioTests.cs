@@ -105,6 +105,41 @@ namespace NavLink.Tests
         }
 
         [Test]
+        public static void AStationLeftBeforeItsNameCameLendsItToNobody()
+        {
+            StationTracker t = new StationTracker();
+            t.Apply(Fm(102500, "RTL102.5", null), 0);
+            Assert.Null(t.Apply(Fm(99700, null, null), 6000).Ps, "B: no name yet");
+            Assert.Null(t.Apply(Fm(104500, "RTL102.5", null), 7000).Ps, "C: A's name is not forgotten");
+            Assert.Null(t.Apply(Fm(104500, "DEEJAY", null), 8000).Ps, "C: this may be B's");
+            Assert.Equal("Virgin", t.Apply(Fm(104500, "Virgin", null), 7000 + StationTracker.StaleHoldMs).Ps, "4 s after the change: C's");
+            Assert.Equal("RAI R1", t.Apply(Fm(89300, "RAI R1", null), 20000).Ps, "after a quiet station: at once");
+        }
+
+        [Test]
+        public static void ANameThatWasHeldBackIsStillThePreviousOne()
+        {
+            StationTracker t = new StationTracker();
+            t.Apply(Fm(99700, "DEEJAY", null), 0);
+            t.Apply(Fm(94500, null, null), 6000);
+            Assert.Null(t.Apply(Fm(102500, "RTL102.5", null), 7000).Ps, "held: B left too early");
+            Assert.Null(t.Apply(Fm(102500, "RTL102.5", null), 10900).Ps, "still held");
+            Assert.Null(t.Apply(Fm(107900, "RTL102.5", null), 11000).Ps, "a station without a name must not take it over");
+        }
+
+        [Test]
+        public static void BackOnAnotherStationTheDecoderIsNotTrustedAtOnce()
+        {
+            StationTracker t = new StationTracker();
+            t.Apply(Fm(102500, "RTL102.5", null), 0);
+            t.Away();
+            Assert.Equal("RTL102.5", t.Apply(Fm(102500, "RTL102.5", null), 60000).Ps, "same station: at once");
+            t.Away();
+            Assert.Null(t.Apply(Fm(99700, "Virgin", null), 90000).Ps, "a name from a station we never saw");
+            Assert.Equal("DEEJAY", t.Apply(Fm(99700, "DEEJAY", null), 90000 + StationTracker.StaleHoldMs).Ps, "after the hold");
+        }
+
+        [Test]
         public static void SameNetworkNameIsAcceptedAfterTheHold()
         {
             StationTracker t = new StationTracker();

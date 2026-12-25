@@ -19,7 +19,7 @@ namespace Vp2Media
         public MediaSession(Wiring wiring, LogLine log) { this.wiring = wiring; this.log = log; }
 
         /// <summary>Never null: a first turn that fails must leave something to draw.</summary>
-        public MediaModel Model = Waiting(DateTime.Now);
+        public ScreenFrame Frame = Waiting(DateTime.Now);
         public MediaEngine Engine { get { return engine; } }
         public int Restarts;
         public int Failures { get { return failures; } }
@@ -31,7 +31,7 @@ namespace Vp2Media
             failures = 0;
         }
 
-        /// <summary>One turn; returns how long to sleep. changed: Model is new.</summary>
+        /// <summary>One turn; returns how long to sleep. changed: Frame is new.</summary>
         public int Turn(int tick, DateTime local, out bool changed)
         {
             changed = false;
@@ -40,7 +40,7 @@ namespace Vp2Media
             {
                 if (engine == null) Open();
                 changed = engine.Step(now, local);
-                if (changed || failures > 0) { Model = engine.Model; changed = true; }
+                if (changed || failures > 0) { Frame = engine.Frame; changed = true; }
                 failures = 0;
                 return engine.SleepMs(now);
             }
@@ -50,7 +50,7 @@ namespace Vp2Media
                 try { log("turn failed: " + ex.GetType().Name + ": " + ex.Message); } catch (Exception) { }
                 if (failures < MaxFailures) return MediaEngine.PollMs;
                 // Something in the engine's state keeps failing: say so on the screen and start afresh.
-                Model = Unavailable(local);
+                Frame = Unavailable(local);
                 changed = true;
                 Close();
                 Restarts++;
@@ -67,7 +67,7 @@ namespace Vp2Media
         }
 
         /// <summary>"Service not available", with the hint that the MEDIA key leads to the factory screen.</summary>
-        public static MediaModel Unavailable(DateTime local)
+        public static ScreenFrame Unavailable(DateTime local)
         {
             MediaReading r = new MediaReading();
             r.ServiceOk = false;
@@ -75,17 +75,17 @@ namespace Vp2Media
             c.Language = Lang.It;
             c.Clock = local.ToString("HH:mm");
             c.Night = SunClock.IsNight(local);
-            return MediaDisplay.Build(r, c);
+            return new ScreenFrame(MediaDisplay.Build(r, c), null);
         }
 
         /// <summary>"Reading…": what a reopened screen shows until its first poll, never the song it was closed on.</summary>
-        public static MediaModel Waiting(DateTime local)
+        public static ScreenFrame Waiting(DateTime local)
         {
             MediaContext c = new MediaContext();
             c.Language = Lang.It;
             c.Clock = local.ToString("HH:mm");
             c.Night = SunClock.IsNight(local);
-            return MediaDisplay.Build(null, c);
+            return new ScreenFrame(MediaDisplay.Build(null, c), null);
         }
     }
 }

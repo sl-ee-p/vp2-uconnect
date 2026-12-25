@@ -1,4 +1,4 @@
-// MediaWorker: runs a MediaSession on a background thread while the screen is active and publishes its latest model
+// MediaWorker: runs a MediaSession on a background thread while the screen is active and publishes its latest frame
 // (docs/59 §8). Every factory call happens on this thread, one thread at a time: after a quick close and reopen the new
 // thread waits until the old one has left the SDK. No Continental.GUI here, so the rehearsal can run it with real threads.
 using System;
@@ -15,7 +15,7 @@ namespace Vp2Media
         private readonly Wiring wiring;
         private readonly MediaSession session;
         private readonly LogLine log;
-        private MediaModel model = MediaSession.Waiting(DateTime.Now);
+        private ScreenFrame frame = MediaSession.Waiting(DateTime.Now);
         private Thread thread;
         private int version;
         private volatile int generation;
@@ -31,7 +31,7 @@ namespace Vp2Media
 
         public int Version { get { lock (gate) { return version; } } }
 
-        public MediaModel Model { get { lock (gate) { return model; } } }
+        public ScreenFrame Frame { get { lock (gate) { return frame; } } }
 
         public void Start()
         {
@@ -82,9 +82,9 @@ namespace Vp2Media
             Publish(generation, MediaSession.Unavailable(DateTime.Now));
         }
 
-        private void Publish(int gen, MediaModel m)
+        private void Publish(int gen, ScreenFrame f)
         {
-            lock (gate) { if (gen == generation) { model = m; version++; } }
+            lock (gate) { if (gen == generation) { frame = f; version++; } }
         }
 
         private bool Mine(int gen) { return running && gen == generation; }
@@ -114,7 +114,7 @@ namespace Vp2Media
                             turns++;
                             if (!Mine(gen)) break;
                             heart.Beat(Environment.TickCount);
-                            if (changed || stalled) { stalled = false; Publish(gen, session.Model); }
+                            if (changed || stalled) { stalled = false; Publish(gen, session.Frame); }
                             wake.WaitOne(sleep, false);
                         }
                     }
