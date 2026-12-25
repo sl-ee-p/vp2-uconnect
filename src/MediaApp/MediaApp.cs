@@ -11,7 +11,8 @@
 //                                         at a time, so screenshots must come from inside the probe)
 //
 // Data: FactoryReader (proven reads only) polled every 500 ms on a guarded worker thread while the screen is active;
-// every reading goes through Media.Core.TrackTracker so a track change can never keep the previous title on screen.
+// every reading goes through Media.Core Stabilizer -> TrackTracker -> PlaybackClock (docs/59 §4): no flashing on a
+// momentary unknown source, never the previous song's title for a new track, a smooth clock between sparse BT updates.
 // Drawing: Media.Core MediaDisplay + MediaLayout draw list replayed in one widget (as HelloNav, VERIFIED on the unit).
 // No commands (play/pause/next) until R2; no browsing, events or album art until proven (docs/57). No CAN, no vehicle
 // data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
@@ -35,7 +36,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.1.0";
+        public const string Version = "0.2.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -224,7 +225,7 @@ namespace Vp2Media
     /// <summary>Polls the factory services and publishes the latest screen model under a lock.</summary>
     internal sealed class MediaWorker
     {
-        private const int PollMs = 500, MaxRunMs = 4 * 60 * 60 * 1000;
+        private const int PollMs = 500, TickMs = 200, MaxRunMs = 4 * 60 * 60 * 1000;
         private readonly object gate = new object();
         private MediaModel model = MediaDisplay.Build(null, Lang.It, false);
         private int version;
@@ -269,34 +270,45 @@ namespace Vp2Media
         private void Loop(int gen)
         {
             FactoryReader reader = Reader.Shared;
+            Stabilizer stable = new Stabilizer();        // a momentary Unknown source does not flash "reading..."
             TrackTracker tracker = new TrackTracker();   // never the old song's title for a new track (docs/59 §4)
+            PlaybackClock clock = new PlaybackClock();   // smooth elapsed time between sparse (BT) updates
+            MediaContext ctx = new MediaContext();
+            ctx.Language = Lang.It;
             string lastKey = null, lastErr = "";
-            int lastGen = 0;
-            int t0 = Environment.TickCount, polls = 0;
+            int lastGen = 0, polls = 0;
+            int t0 = Environment.TickCount, lastPoll = t0 - PollMs;
+            MediaReading tracked = null;
             while (running && gen == generation && Environment.TickCount - t0 < MaxRunMs)
             {
-                int p0 = Environment.TickCount;
-                MediaReading r = reader.Poll();
-                polls++;
-                if (reader.LastError != lastErr) { AppTrace.Write("poll error: " + reader.LastError); lastErr = reader.LastError; }
-                if (polls <= 3) AppTrace.Write("poll #" + polls.ToString() + " " + (Environment.TickCount - p0).ToString() + " ms source=" + r.Source + " deck=" + r.Deck
-                    + " track=" + r.TrackNo + "/" + r.TrackCount + " time=" + r.PositionS + "/" + r.DurationS);
-                r = tracker.Apply(r, Environment.TickCount);
-                if (tracker.Generation != lastGen)
+                int now = Environment.TickCount;
+                if (now - lastPoll >= PollMs)
                 {
-                    AppTrace.Write("track change gen=" + tracker.Generation.ToString() + " id=" + TrackTracker.Identity(r));
-                    lastGen = tracker.Generation;
+                    lastPoll = now;
+                    MediaReading r = reader.Poll();
+                    polls++;
+                    if (reader.LastError != lastErr) { AppTrace.Write("poll error: " + reader.LastError); lastErr = reader.LastError; }
+                    if (polls <= 3) AppTrace.Write("poll #" + polls.ToString() + " " + (Environment.TickCount - now).ToString() + " ms source=" + r.Source
+                        + " deck=" + r.Deck + " track=" + r.TrackNo + "/" + r.TrackCount + " time=" + r.PositionS + "/" + r.DurationS);
+                    tracked = tracker.Apply(stable.Apply(r, now), now);
+                    if (tracker.Generation != lastGen)
+                    {
+                        AppTrace.Write("track change gen=" + tracker.Generation.ToString() + " id=" + TrackTracker.Identity(tracked));
+                        lastGen = tracker.Generation;
+                    }
+                    // Metadata reads (R1b) plug in here once proven: if (tracker.NeedsMetadata(now)) read, then
+                    // tracker.OnMetadata(genAtRequest, ...), so a late answer for the previous track is dropped.
                 }
-                // Metadata reads (R1b) plug in here once proven: if (tracker.NeedsMetadata(now)) read, then
-                // tracker.OnMetadata(genAtRequest, ...), so a late answer for the previous track is dropped.
-                MediaModel m = MediaDisplay.Build(r, Lang.It, false);
+                ctx.NowMs = now;
+                ctx.Clock = DateTime.Now.ToString("HH:mm");
+                MediaModel m = MediaDisplay.Build(clock.Apply(tracked, now), ctx);
                 string key = MediaDisplay.Key(m);
                 if (key != lastKey)
                 {
                     lock (gate) { model = m; version++; }
                     lastKey = key;
                 }
-                int left = PollMs - (Environment.TickCount - p0);
+                int left = TickMs - (Environment.TickCount - now);
                 if (left > 0) Thread.Sleep(left);
             }
             AppTrace.Write("worker end gen=" + gen.ToString() + " polls=" + polls.ToString());

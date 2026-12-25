@@ -4,6 +4,38 @@
    14,
    30
   ],
+  "cover_v0_n": [
+   14,
+   30
+  ],
+  "cover_v1_n": [
+   14,
+   30
+  ],
+  "cover_v2_n": [
+   14,
+   30
+  ],
+  "cover_v3_n": [
+   14,
+   30
+  ],
+  "cover_v4_n": [
+   14,
+   30
+  ],
+  "cover_v5_n": [
+   14,
+   30
+  ],
+  "cover_v6_n": [
+   14,
+   30
+  ],
+  "cover_v7_n": [
+   14,
+   30
+  ],
   "src_bt_n": [
    170,
    32
@@ -31,6 +63,14 @@
  },
  "track_bg_only": [
   "cover_none_n",
+  "cover_v0_n",
+  "cover_v1_n",
+  "cover_v2_n",
+  "cover_v3_n",
+  "cover_v4_n",
+  "cover_v5_n",
+  "cover_v6_n",
+  "cover_v7_n",
   "src_bt_n",
   "src_usb_n"
  ]

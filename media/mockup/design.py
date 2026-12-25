@@ -20,7 +20,7 @@ FG, FG2, DIM, ACCENT, NOTE = "#f3f4f6", "#b9bdc7", "#737884", "#e8424f", "#ffb54
 OFF_GLYPH, OFF_PLATE = "#4a4e57", "#24272d"
 
 # stem prefix -> (x, y, px): images composited onto the gradient (MediaLayout.Placed)
-PLACED = {"cover_none": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (168, 54, 64)}
+PLACED = {"cover_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (168, 54, 64)}
 
 
 def background(track):
@@ -105,16 +105,26 @@ def repeat(col):
 
 
 # ---- composited images
-def cover(x, y, px):
+# 8 placeholder tints, picked on the unit by FNV-1a(album or artist) % 8 (Media.Core.MediaDisplay.CoverVariant)
+COVER_TINTS = [("#3a2a52", "#1a1426"), ("#22405a", "#101c28"), ("#1f4a44", "#0e211f"), ("#4a3a1c", "#21190c"),
+               ("#55262c", "#251013"), ("#2c3a5c", "#131a2a"), ("#3c4a26", "#1a2110"), ("#4a2a48", "#211220")]
+
+
+def cover(x, y, px, tint=None):
+    top, bottom = tint or ("#30343e", "#16181d")
+    ring = "#353a45" if tint is None else "#ffffff22"
     cx, cy, r = x + px / 2, y + px / 2, px / 2
-    rings = "".join(f'<circle cx="{cx}" cy="{cy}" r="{r * k:.1f}" fill="none" stroke="#353a45" stroke-width="1.2"/>'
+    rings = "".join(f'<circle cx="{cx}" cy="{cy}" r="{r * k:.1f}" fill="none" stroke="{ring}" stroke-width="1.2"/>'
                     for k in (0.86, 0.74, 0.62, 0.50))
+    shine = ('<defs><linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>'
+             '<stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>')
     return ('<defs><linearGradient id="cov" x1="0" y1="0" x2="1" y2="1">'
-            '<stop offset="0" stop-color="#30343e"/><stop offset="1" stop-color="#16181d"/></linearGradient></defs>'
+            f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>' + shine +
             f'<rect x="{x}" y="{y}" width="{px}" height="{px}" rx="12" fill="url(#cov)"/>'
-            f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{px - 1}" height="{px - 1}" rx="12" fill="none" stroke="#3b404b" stroke-width="1"/>'
-            + rings + f'<circle cx="{cx}" cy="{cy}" r="{r * 0.30:.1f}" fill="#24272e"/>'
-            + g(cx - px * 0.15, cy - px * 0.15, px * 0.30, note("#6b717d")))
+            f'<rect x="{x}" y="{y}" width="{px}" height="{px}" rx="12" fill="url(#shine)"/>'
+            f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{px - 1}" height="{px - 1}" rx="12" fill="none" stroke="#ffffff18" stroke-width="1"/>'
+            + rings + f'<circle cx="{cx}" cy="{cy}" r="{r * 0.30:.1f}" fill="#00000040"/>'
+            + g(cx - px * 0.15, cy - px * 0.15, px * 0.30, note("#ffffff70" if tint else "#6b717d")))
 
 
 def chip(glyph):
@@ -156,6 +166,7 @@ def main(outdir):
     files["bg_msg_n"] = svg(background(False), W, H)
     for stem, (overlay, track_bg) in {
         "cover_none_n": (cover, True),
+        **{f"cover_v{i}_n": ((lambda t: lambda x, y, px: cover(x, y, px, t))(t), True) for i, t in enumerate(COVER_TINTS)},
         "src_usb_n": (chip(usb), True), "src_bt_n": (chip(bt), True),
         "st_media_n": (message("st_media"), False), "st_nofiles_n": (message("st_nofiles"), False),
         "st_bt_n": (message("st_bt"), False), "st_error_n": (message("st_error"), False),

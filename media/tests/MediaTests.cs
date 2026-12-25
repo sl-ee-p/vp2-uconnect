@@ -182,10 +182,18 @@ namespace NavLink.Tests
                 foreach (MediaReading r in Readings())
                 {
                     list.Add(MediaDisplay.Build(r, L, false));
-                    list.Add(MediaDisplay.Build(r, L, true));
+                    list.Add(MediaDisplay.Build(r, Context(L, true)));
                 }
             list.Add(MediaDisplay.Build(null, Lang.It, false));
             return list;
+        }
+
+        /// <summary>The look on the unit: clock shown, indicator at a mid phase.</summary>
+        public static MediaContext Context(Lang L, bool controls)
+        {
+            MediaContext c = new MediaContext();
+            c.Language = L; c.ControlsEnabled = controls; c.Clock = "02:35"; c.NowMs = MediaDisplay.EqStepMs * 2;
+            return c;
         }
 
         public static List<MediaReading> Readings()
@@ -198,6 +206,13 @@ namespace NavLink.Tests
             r.Title = "Un titolo davvero molto lungo che non entra in una sola riga dello schermo";
             r.Artist = "Un artista con un nome altrettanto lungo e complicato"; r.Album = "Album dal nome lunghissimo, edizione speciale"; l.Add(r);
             r = new MediaReading(); r.Source = MediaSource.Bluetooth; r.Deck = Deck.Loading; r.TrackCount = 0; l.Add(r);
+            r = new MediaReading(); r.Source = MediaSource.Bluetooth; r.Deck = Deck.Play; r.TrackNo = 0; r.TrackCount = 0;
+            r.PositionS = 83; r.DurationS = 214; r.Title = "Bohemian Rhapsody"; r.Artist = "Queen"; r.Album = "A Night at the Opera"; l.Add(r);
+            r = new MediaReading(); r.Source = MediaSource.Bluetooth; r.Deck = Deck.Play; l.Add(r);
+            r = new MediaReading(); r.Source = MediaSource.Bluetooth; r.Deck = Deck.Unloaded; l.Add(r);
+            r = Usb(Deck.Loading, 0, 0, 0, 0); l.Add(r);
+            r = Usb(Deck.Play, 5, 12, 140, 251); r.Title = "Volare"; r.Artist = "Domenico Modugno"; r.Album = "Nel blu dipinto di blu";
+            r.Shuffle = true; r.Repeat = true; l.Add(r);
             r = new MediaReading(); r.Source = MediaSource.Radio; l.Add(r);
             r = new MediaReading(); r.ServiceOk = false; l.Add(r);
             return l;

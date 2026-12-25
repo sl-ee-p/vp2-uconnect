@@ -10,8 +10,8 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night theme | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 19 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Design v2 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_media_it.png`) | 19 opaque images, 20 screens, 0 text overflows against the real glyphs |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night theme | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 26 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Design v2 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_media_it.png`) | 27 opaque images, 36 screens, 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
 | Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |
@@ -45,15 +45,26 @@ sits between every poll and the screen:
 - metadata is accepted only for the generation it was requested in: a late answer for the previous track is dropped;
 - right after a change, a title equal to the previous track's is held back for up to 4 s while metadata is read again
   (the SDK still holding the old AVRCP data); BT metadata is re-read every 5 s while playing, USB once per track;
-- polling every 500 ms repaints on any change of the model key; R1c events, once proven, will trigger an immediate poll.
+- `Stabilizer`: a source that reads Unknown for a moment (source switch, SDK busy) keeps the last good screen for up to
+  2 s instead of flashing "Lettura in corso…"; another source, no files or a dead service still show at once;
+- `PlaybackClock`: while playing, the elapsed time runs on between position updates (BT/AVRCP updates can be sparse),
+  never more than 3 s ahead of the last reported position, capped at the duration, frozen while paused (no jump on
+  resume), and any reported change, also backwards, is taken at once;
+- the factory is polled every 500 ms and the screen model rebuilt every 200 ms (clock, indicator); a repaint happens
+  only when the model key changes. R1c events, once proven, will trigger an immediate poll.
+- Bluetooth states: connected but idle, disconnected (`UNLOAD_DISCONNECT`), playing without metadata ("Musica dal
+  telefono", no meaningless 0:00 when the phone sends no position).
 Tests: `media/tests/TrackTrackerTests.cs` (skip with only a new duration, skip with only a position reset, late answer,
 stale SDK title, same song twice, duration becoming known, seek forward, BT refresh, source change).
 
-## 5. Design v2 (owner: "much better than the first mock-up")
+## 5. Design v3 (owner: "much better", then "even nicer")
 
 Gradient background with a soft accent glow, a 140 px cover panel (placeholder art until album art is proven), the
 source chip and track counter, a big title (two lines at a smaller size when long, then the artist), a thin red progress
-bar with a knob and the times, and a solid control bar with skip buttons, a round accent play/pause button (grey while
+bar with a knob and the times, a clock at the top, a small animated "playing" meter after the source name (2.5 fps,
+only while playing), placeholder covers in 8 tints chosen by FNV-1a of the album (or artist) so albums look different
+before real cover art (FNV, not `GetHashCode`, so the tint is the same on the unit and off-car), screens for USB
+loading and Bluetooth/USB disconnected, and a solid control bar with skip buttons, a round accent play/pause button (grey while
 commands are not proven) and shuffle/repeat marks. The unit ignores PNG alpha, so every image is opaque: images on the
 gradient are cut from the exact background patch they cover at build time, and must be drawn there (test). **Open for
 A2:** whether `DrawString` over a background image draws cleanly on the unit; if not, `MediaLayout.Flat = true` draws

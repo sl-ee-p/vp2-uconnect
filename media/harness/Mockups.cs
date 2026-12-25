@@ -25,7 +25,7 @@ namespace Media.Harness
                 foreach (MediaReading r in MediaTests.Readings())
                     foreach (bool ctl in new bool[] { false, true })
                     {
-                        MediaModel m = MediaDisplay.Build(r, L, ctl);
+                        MediaModel m = MediaDisplay.Build(r, MediaTests.Context(L, ctl));
                         if (ctl && !m.ControlsShown) continue;
                         string name = m.Kind.ToString().ToLowerInvariant() + "_" + L.ToString().ToLowerInvariant() + (ctl ? "_ctl" : "");
                         int k;

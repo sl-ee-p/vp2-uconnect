@@ -12,7 +12,7 @@ namespace Media.Core
     /// <summary>Deck state, from IMediaPlayer.GetDeckStatus (PLAY/PAUSE/STOP/LOAD_CONNECT/... on the unit).</summary>
     public enum Deck { Unknown, Play, Pause, Stop, Loading, Unloaded, Seeking }
 
-    public enum MediaScreen { Track, NoMedia, BtIdle, OtherSource, Waiting, NoService }
+    public enum MediaScreen { Track, NoMedia, BtIdle, OtherSource, Waiting, NoService, Loading, Disconnected }
 
     /// <summary>One poll of the factory services. -1 / null mean "not known" (not read, or not yet proven on the unit).</summary>
     public sealed class MediaReading
@@ -34,7 +34,9 @@ namespace Media.Core
             NoMedia = "no_media", NoMediaSub = "no_media_sub", BtIdle = "bt_idle", BtIdleSub = "bt_idle_sub",
             OtherSource = "other_source", OtherSourceRadio = "other_source_radio", OtherSourceSub = "other_source_sub",
             Waiting = "waiting", NoService = "no_service", NoServiceSub = "no_service_sub",
-            Paused = "paused", Stopped = "stopped", Loading = "loading", Shuffle = "shuffle", Repeat = "repeat";
+            Paused = "paused", Stopped = "stopped", Loading = "loading", Shuffle = "shuffle", Repeat = "repeat",
+            UsbLoading = "usb_loading", UsbLoadingSub = "usb_loading_sub", BtLost = "bt_lost", BtLostSub = "bt_lost_sub",
+            UsbLost = "usb_lost", UsbLostSub = "usb_lost_sub", FromPhone = "from_phone";
 
         static readonly string[] Table = new string[] {
             // key, English, Italian
@@ -57,6 +59,13 @@ namespace Media.Core
             Loading, "Loading…", "Caricamento…",
             Shuffle, "Shuffle", "Casuale",
             Repeat, "Repeat", "Ripeti",
+            UsbLoading, "Reading the USB stick…", "Lettura della chiavetta USB…",
+            UsbLoadingSub, "This can take a moment with many songs", "Con molti brani può volerci un po'",
+            BtLost, "Bluetooth disconnected", "Bluetooth disconnesso",
+            BtLostSub, "Reconnect the phone to keep listening", "Ricollega il telefono per continuare",
+            UsbLost, "USB device removed", "Dispositivo USB rimosso",
+            UsbLostSub, "Insert the USB stick again", "Inserisci di nuovo la chiavetta USB",
+            FromPhone, "Music from the phone", "Musica dal telefono",
         };
 
         public static string Get(string key, Lang lang)
@@ -70,6 +79,15 @@ namespace Media.Core
         public static string KeyAt(int i) { return Table[i * 3]; }
         public static string English(int i) { return Table[i * 3 + 1]; }
         public static string Italian(int i) { return Table[i * 3 + 2]; }
+    }
+
+    /// <summary>Everything besides the reading that the screen depends on.</summary>
+    public sealed class MediaContext
+    {
+        public Lang Language = Lang.It;
+        public bool ControlsEnabled;          // only after R2 (owner go per command kind)
+        public string Clock = "";             // "02:35", from the unit's clock; "" hides it
+        public long NowMs = -1;               // drives the playing indicator; -1: no animation
     }
 
     public sealed class MediaModel
@@ -87,12 +105,33 @@ namespace Media.Core
         public string Message = "", MessageSub = "", MessageIcon = "";
         public bool ControlsShown, ControlsEnabled;        // enabled only after R2 (owner go per command kind)
         public bool Shuffle, Repeat;
+        public string Clock = "";
+        public int EqPhase = -1;                           // 0..3 while playing (animated bars); -1: none
+        public int CoverVariant = -1;                      // 0..7 tinted placeholder by album/artist; -1: neutral
     }
 
     public static class MediaDisplay
     {
         /// <summary>Build the screen model. controlsEnabled stays false until play/pause/next are proven on the unit (R2).</summary>
+        public const int CoverVariants = 8, EqStepMs = 400;
+
         public static MediaModel Build(MediaReading r, Lang L, bool controlsEnabled)
+        {
+            MediaContext c = new MediaContext();
+            c.Language = L;
+            c.ControlsEnabled = controlsEnabled;
+            return Build(r, c);
+        }
+
+        public static MediaModel Build(MediaReading r, MediaContext ctx)
+        {
+            MediaModel m = BuildCore(r, ctx.Language, ctx.ControlsEnabled);
+            m.Clock = ctx.Clock ?? "";
+            if (m.Kind == MediaScreen.Track && m.Playing && ctx.NowMs >= 0) m.EqPhase = (int)(ctx.NowMs / EqStepMs % 4);
+            return m;
+        }
+
+        static MediaModel BuildCore(MediaReading r, Lang L, bool controlsEnabled)
         {
             MediaModel m = new MediaModel();
             if (r == null) { Message(m, MediaScreen.Waiting, MediaStrings.Waiting, "", "st_media", L); return m; }
@@ -108,6 +147,17 @@ namespace Media.Core
                 return m;
             }
 
+            if (r.Deck == Deck.Unloaded)
+            {
+                if (r.Source == MediaSource.Bluetooth) Message(m, MediaScreen.Disconnected, MediaStrings.BtLost, MediaStrings.BtLostSub, "st_bt", L);
+                else Message(m, MediaScreen.Disconnected, MediaStrings.UsbLost, MediaStrings.UsbLostSub, "st_nofiles", L);
+                return m;
+            }
+            if (r.Source == MediaSource.Usb && r.Deck == Deck.Loading && r.TrackCount <= 0)
+            {
+                Message(m, MediaScreen.Loading, MediaStrings.UsbLoading, MediaStrings.UsbLoadingSub, "st_media", L);
+                return m;
+            }
             if (r.Source == MediaSource.Usb && (r.NoFiles || r.TrackCount == 0) && r.Deck != Deck.Loading)
             {
                 Message(m, MediaScreen.NoMedia, MediaStrings.NoMedia, MediaStrings.NoMediaSub, "st_nofiles", L);
@@ -129,10 +179,12 @@ namespace Media.Core
                 m.Counter = string.Format(MediaStrings.Get(MediaStrings.Counter, L), r.TrackNo, r.TrackCount);
             if (!Empty(r.Title)) m.Title = r.Title.Trim();
             else if (r.TrackNo > 0) { m.Title = string.Format(MediaStrings.Get(MediaStrings.TrackN, L), r.TrackNo); m.TitleIsFallback = true; }
+            else if (r.Source == MediaSource.Bluetooth) { m.Title = MediaStrings.Get(MediaStrings.FromPhone, L); m.TitleIsFallback = true; }
             if (!Empty(r.Artist)) m.Artist = r.Artist.Trim();
             if (!Empty(r.Album)) m.Album = r.Album.Trim();
 
-            if (r.PositionS >= 0)
+            // A position of 0 with no duration says nothing (BT without AVRCP position): show no times at all.
+            if (r.PositionS > 0 || (r.PositionS == 0 && r.DurationS > 0))
             {
                 int pos = r.DurationS > 0 ? Math.Min(r.PositionS, r.DurationS) : r.PositionS;
                 m.Elapsed = Clock(pos);
@@ -146,7 +198,17 @@ namespace Media.Core
             m.ControlsEnabled = controlsEnabled;
             m.Shuffle = r.Shuffle;
             m.Repeat = r.Repeat;
+            string tint = !Empty(r.Album) ? r.Album : !Empty(r.Artist) ? r.Artist : null;
+            if (tint != null) m.CoverVariant = (int)(Fnv(tint.Trim().ToLower(System.Globalization.CultureInfo.InvariantCulture)) % CoverVariants);
             return m;
+        }
+
+        /// <summary>FNV-1a over UTF-16 code units: the same value on the unit (.NET CF) and off-car (string.GetHashCode is not).</summary>
+        public static uint Fnv(string s)
+        {
+            uint h = 2166136261;
+            for (int i = 0; i < s.Length; i++) { h ^= s[i]; h *= 16777619; }
+            return h;
         }
 
         /// <summary>m:ss below an hour, h:mm:ss above.</summary>
@@ -162,7 +224,8 @@ namespace Media.Core
         {
             return m.Kind.ToString() + "|" + m.Night + "|" + m.SourceIcon + "|" + m.Counter + "|" + m.Title + "|" + m.Artist + "|" + m.Album
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
-                + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.ControlsEnabled + "|" + m.Shuffle + "|" + m.Repeat;
+                + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.ControlsEnabled + "|" + m.Shuffle + "|" + m.Repeat
+                + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.CoverVariant.ToString();
         }
 
         static void Message(MediaModel m, MediaScreen k, string title, string sub, string icon, Lang L)

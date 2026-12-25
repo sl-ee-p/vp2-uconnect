@@ -34,7 +34,10 @@ namespace Media.Core
 
         /// <summary>Images composited onto the background: stem prefix -> fixed position (x, y).</summary>
         public static readonly string[] Placed = {
-            "cover_none", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "168,54" };
+            "cover_", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "168,54" };
+
+        /// <summary>Bar heights (px) of the playing indicator per phase: three bars, like a level meter.</summary>
+        static readonly int[] Eq = { 6, 12, 9,  12, 7, 14,  9, 14, 6,  14, 9, 11 };
 
         public static MediaButton Hit(MediaModel m, int x, int y)
         {
@@ -54,6 +57,11 @@ namespace Media.Core
                 if (track) { ops.Add(Rect(0, BarTop, Width, Height - BarTop, MediaColors.Bar)); ops.Add(Line(0, BarTop, Width - 1, BarTop, MediaColors.BarLine)); }
             }
             else ops.Add(Img(track ? "bg_track_n" : "bg_msg_n", 0, 0, Width, Height));
+            if (m.Clock.Length > 0)
+            {
+                int cw = meas.Width(m.Clock, 16);
+                ops.Add(Txt((Width - cw) / 2, 6, cw, 16, "FONT_16R", MediaColors.Dim, m.Clock, Align.Center));
+            }
             if (track) Track(ops, m, meas);
             else Message(ops, m, meas);
             return ops;
@@ -66,14 +74,26 @@ namespace Media.Core
             int lx = x;
             if (m.SourceIcon.Length > 0) { ops.Add(Img(m.SourceIcon + "_n", x, y, ChipIconPx, ChipIconPx)); lx += ChipIconPx + 6; }
             int lw = right - (cw > 0 ? cw + 10 : 0) - lx;
+            string label = m.SourceLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture);
             if (m.SourceLabel.Length > 0 && lw > 20)
-                ops.Add(Txt(lx, y, lw, 18, "FONT_18R", MediaColors.Fg2, Layout.Fit(m.SourceLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture), 18, lw, meas), Align.Left));
+            {
+                label = Layout.Fit(label, 18, lw, meas);
+                ops.Add(Txt(lx, y, lw, 18, "FONT_18R", MediaColors.Fg2, label, Align.Left));
+                // Playing indicator: three accent bars after the label, bottom-aligned on the text baseline.
+                int ex = lx + meas.Width(label, 18) + 8;
+                if (m.EqPhase >= 0 && ex + 14 <= right - (cw > 0 ? cw + 10 : 0))
+                    for (int i = 0; i < 3; i++)
+                    {
+                        int h = Eq[(m.EqPhase % 4) * 3 + i];
+                        ops.Add(Rect(ex + i * 5, y + 16 - h, 3, h, MediaColors.Accent));
+                    }
+            }
         }
 
         static void Track(List<DrawOp> ops, MediaModel m, ITextMeasurer meas)
         {
             // Cover panel (placeholder until album art is proven, docs/57 R1b).
-            ops.Add(Img("cover_none_n", CoverX, CoverY, CoverPx, CoverPx));
+            ops.Add(Img(m.CoverVariant >= 0 ? "cover_v" + m.CoverVariant.ToString() + "_n" : "cover_none_n", CoverX, CoverY, CoverPx, CoverPx));
 
             Chip(ops, m, meas, ColX, ChipY, ColX + ColW);
 
