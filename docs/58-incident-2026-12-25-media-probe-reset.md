@@ -130,4 +130,4 @@ wrong belief, so its rehearsals could not notice; it now follows the library, an
     title has to be asked for again.
 - **No album covers over Bluetooth:** the Bluetooth player has only `CBaseImpl::getAlbumArt … not implemented`, and the media application says the same.
 
-Not seen on the unit yet: docs/61 §2b.
+**Confirmed on the unit the same day (DEVICE):** docs/61 §2b runs B1–B3, docs/03. After a skip the unit does send messages (docs/03).

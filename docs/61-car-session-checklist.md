@@ -110,7 +110,9 @@ source is set to Bluetooth on the factory Media screen. The phone can skip by it
 | **B2** | `python3 tools/vp2shot.py svc wait:3000 listen:BT_MEDIA:45`, and skip on the phone about 20 s after `attached` | `createInstance(BT_MEDIA, true)`, `RegisterMediaPlayerClient` on Bluetooth | messages arrive; note which ones the skip sends, and in what order | no messages: titles by the timed re-read only; B3 needs the ready message, so stop |
 | **B3** | `python3 tools/vp2shot.py svc wait:3000 evmeta:BT_MEDIA:20:list` | `BrowseCurrentPlaylist` and `GetCurrentPlaylist` on Bluetooth | one row with the right title, artist and album | empty texts: the AVRCP version (docs/58 §9). No end line: crash lock, stop |
 
-Then the app with titles (`VP2_EVENTS` proven, `PROVEN` extended) by `vp2app.py update`: its first run on the unit, own go.
+**All three passed on 2026-12-25** (docs/03), run as `svc STEPS --music --wait 95 --first wait:33000 key:06 wait:4000 touch:124,207 wait:2500 touch:264,140 wait:6000 shot`:
+attaching the stick makes the unit leave Bluetooth, so the keys have to come in the same session. Connect the phone's audio about 22 s after `attached`;
+the unit closes it again ~65 s later. Titles are in the app from 0.12.0; it is replaced by `vp2app.py update` (open LIVE first: that closes our app).
 The owner's own phone is a separate check: its AVRCP version decides.
 
 ## 3. A2 — our app from the stick, unregistered

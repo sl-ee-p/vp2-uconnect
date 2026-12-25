@@ -12,12 +12,12 @@
 //
 // Data: FactoryReader (proven reads only) polled every 500 ms on a guarded worker thread while the screen is active,
 // through Media.Core MediaEngine (docs/59 §4, §7): no flashing on a momentary unknown source, never the previous song's
-// title for a new track, a smooth clock between sparse BT updates. The factory SDK's messages would wake the worker at
-// once, but nothing registers for them in this build (Wiring.cs, VP2_EVENTS).
+// title for a new track, a smooth clock between sparse BT updates. The factory SDK's messages wake the worker at
+// once (EventClient.cs); titles come through MetadataReader.cs.
 // One app, two screens (docs/60): Radio while AM/FM plays, else Media; without the tuner reads (VP2_RADIO, not in this
 // build) the Media screen says that the radio is playing.
 // Drawing: Media.Core draw lists, budgeted by ScreenPainter, replayed in one widget (as HelloNav, VERIFIED on the unit).
-// Buttons and keys end in the worker's command queue, which refuses everything while the controls are off (docs/59 §10); no browsing, events or album art until proven (docs/57). No CAN, no vehicle
+// Buttons and keys end in the worker's command queue, which refuses everything while the controls are off (docs/59 §10); no album art or commands until proven (docs/57). No CAN, no vehicle
 // data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
 using System;
 using System.Collections.Generic;
@@ -40,7 +40,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.11.10";
+        public const string Version = "0.12.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -231,7 +231,7 @@ namespace Vp2Media
 
         public void JoinWorker() { worker.Join(3000); }
 
-        /// <summary>A window message from the factory SDK (none arrive unless VP2_EVENTS registered for them).</summary>
+        /// <summary>A window message from the factory SDK.</summary>
         public void OnMessage(int msg) { if (worker.OnMessage(msg)) widget.Hurry(); }
 
         private void OnHardKey(object sender, HardKeyEventArgs e)

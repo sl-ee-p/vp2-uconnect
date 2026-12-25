@@ -1,5 +1,5 @@
-// MetadataReader: title, artist and album of the current track from the factory playlist (docs/57 R1b/R1c). PENDING:
-// compiled only with VP2_EVENTS, see EventClient.cs. A wrong GetCurrentPlaylist killed our probe and the unit reset
+// MetadataReader: title, artist and album of the current track from the factory playlist (docs/57 R1b/R1c).
+// A wrong GetCurrentPlaylist killed our probe and the unit reset
 // (docs/58), so the read happens only when BOTH are true:
 //   1. WM_MEDIA_BROWSE_CURRENT_PLAYLIST (0x812) has arrived since the request: without messages nothing is ever read;
 //   2. GetCurrentPlaylistInfo then reports NumberOfResults > 0: rows of this very request are stored. A late message of an
@@ -10,7 +10,7 @@
 // it when the track has changed since.
 // Bluetooth (docs/58 §9, STATIC): the answer is one row, title, artist and album of the track that plays, whatever Start says; more than one row
 // must never be asked for. USB answers with the title only: any other field is garbage, so only the title is asked for.
-// Unproven besides the calls themselves: Start > 1 (run 4, docs/61), browsing on Bluetooth.
+// Proven on the unit on 2026-12-25: USB from item 1, Bluetooth. Not seen yet: USB with Start > 1.
 using System;
 using System.Collections.Generic;
 using Continental.Audio;

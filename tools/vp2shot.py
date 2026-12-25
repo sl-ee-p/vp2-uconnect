@@ -183,13 +183,19 @@ def nav(seconds, it, wait):
     return out
 
 
-def svc(steps, wait, music=False):
+def svc(steps, wait, music=False, first=None):
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-svc", 0, 0, "Svc.exe", SVC_SRC, "@SVC.TXT", refs=SVC_REFS)
     if music:  # R1b: a real USB track to read (the unit may start playing it on attach; owner's go 2026-12-25)
         import make_test_music
         make_test_music.make(t / "MUSIC")
     (t / "AutoLaunch" / "S" / "SVC.TXT").write_text("\r\n".join(steps) + "\r\n")
+    if first:  # Drive.exe before Svc.exe in the same stick session: an attach makes the unit leave Bluetooth, keys bring it back
+        build_exe(t / "AutoLaunch" / "Drive.exe", DRIVE_SRCS)
+        (t / "AutoLaunch" / "S" / "STEPS.TXT").write_text("\r\n".join(first) + "\r\n")
+        cmd = t / "AutoLaunch" / "run.cmd"
+        lines = cmd.read_bytes().decode().split("\r\n")
+        cmd.write_bytes("\r\n".join(lines[:2] + [f'"\\Hard Disk\\AutoLaunch\\Drive.exe" "{S}" @STEPS.TXT > "{S}\\S1_DRIVE.TXT"'] + lines[2:]).encode())
     stick("cycle", str(t))
     time.sleep(wait)
     out = RESEARCH / "readback" / f"{stamp}-svc"
@@ -300,6 +306,7 @@ def main():
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=90)
     p.add_argument("--music", action="store_true", help="add the tools/make_test_music.py tracks under MUSIC\\")
+    p.add_argument("--first", nargs="+", help="Drive.exe steps to run before Svc.exe, in the same stick session")
     p = sp.add_parser("nav")
     p.add_argument("seconds", type=int)
     p.add_argument("--it", action="store_true")
@@ -320,7 +327,7 @@ def main():
     elif a.cmd == "media":
         media_probe(a.seconds, a.wait, a.steps, a.music)
     elif a.cmd == "svc":
-        svc(a.steps, a.wait, a.music)
+        svc(a.steps, a.wait, a.music, a.first)
     elif a.cmd == "nav":
         nav(a.seconds, a.it, a.wait)
     elif a.cmd == "net":

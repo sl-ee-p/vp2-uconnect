@@ -1,7 +1,7 @@
 // ArtReader: the current track's cover from the factory player (docs/57 R1b/R1c, docs/59 §9). PENDING: compiled only with
 // VP2_ART. GetAlbumArt starts a request on every call (proven, 2026-12-25) and GetAlbumArtData has never run on the unit.
 // So: one request at a time; the data is read only after WM_MEDIA_CTRL_ALBUM_ART (0x80E) has arrived since the request, once
-// per message; given up after TimeoutMs, then not asked again for BackoffMs. Without VP2_EVENTS no message ever
+// per message; given up after TimeoutMs, then not asked again for BackoffMs. Without a window no message ever
 // arrives and nothing is read.
 // Unproven besides the call: the data's length is not given, and nothing tells the SDK how large our buffer is. It is
 // 1 MB; what was written is found by a fill pattern. Run 3b (docs/61) shows the real size of a 20 KB cover first.

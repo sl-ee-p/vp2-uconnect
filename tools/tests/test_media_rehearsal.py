@@ -17,8 +17,6 @@ from test_media_app import FAKE, HAVE_MONO, HAVE_REFS, PROVEN, mcs  # noqa: E402
 
 # What each switch may add to the EXE. Nothing else, and nothing at all without the switch.
 PENDING_CALLS = {
-    "VP2_EVENTS": {"RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
-                   "GetBrowsingControl", "BrowseCurrentPlaylist", "GetCurrentPlaylistInfo", "GetCurrentPlaylist"},
     "VP2_ART": {"GetAlbumArt", "GetAlbumArtData"},
     "VP2_MEDIA_COMMANDS": {"SetDeckStatus", "SetTrackPosition"},
     "VP2_RADIO_COMMANDS": {"'.ctor'", "Seek", "SetPreset"},
@@ -54,7 +52,7 @@ class Rehearsal(unittest.TestCase):
         self.assertGreater(self.run_rehearsal(list(app.PENDING)).count("PASS "), 20)
 
     def test_soak_and_worker_as_shipped(self):
-        """The same drives with no switch: polling only, no titles, as the app is installed."""
+        """The same drives with no switch: titles and messages, no covers, radio or commands, as the app is installed."""
         for only in ("Soak", "Worker"):
             self.assertGreater(self.run_rehearsal([], only).count("PASS "), 3)
 

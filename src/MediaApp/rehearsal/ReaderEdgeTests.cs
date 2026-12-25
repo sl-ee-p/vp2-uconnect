@@ -75,7 +75,6 @@ namespace Rehearsal
         }
 #endif
 
-#if VP2_EVENTS
         [Test]
         public static void PlaylistErrorsGiveNoTitleAndBackOff()
         {
@@ -109,7 +108,6 @@ namespace Rehearsal
             r.Session.Close();
             Assert.Equal(0, World.Clients, "nor unregistered twice");
         }
-#endif
 
 #if VP2_MEDIA_COMMANDS && VP2_RADIO_COMMANDS
         [Test]
@@ -165,12 +163,8 @@ namespace Rehearsal
             int t0 = Environment.TickCount;
             while (w.Frame.Media.Kind != MediaScreen.Track && Environment.TickCount - t0 < 3000) Thread.Sleep(10);
             Assert.False(w.OnMessage(0x808), "a time message wakes nobody");
-#if VP2_EVENTS
             World.TrackNo = 2;
             Assert.True(w.OnMessage(0x804), "a track message does");
-#else
-            Assert.False(w.OnMessage(0x804), "as shipped no message does");
-#endif
             Assert.False(w.Post(new Command(AppCommand.None, 0)), "nothing to send");
             Assert.True(w.Post(new Command(AppCommand.Next, 0)), "queued ...");
             Thread.Sleep(400);

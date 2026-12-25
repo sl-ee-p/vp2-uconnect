@@ -12,7 +12,7 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 |---|---|---|
 | Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 108 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 168 screens, reviewed by `media/mockup/review.py` |
-| Factory reader | `src/MediaApp/FactoryReader.cs` | **only the ten calls proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat) |
+| Factory reader | `src/MediaApp/FactoryReader.cs` | **only calls proven on the unit** (audio source; USB and Bluetooth player with browsing; deck, media event, track, time, random/repeat) |
 | App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **ran on the unit on 2026-12-25 (A2): the full design shows** |
 | Not in the shipped EXE | `src/MediaApp/pending/`: messages, titles, covers, tuner, commands | behind build switches (§7) |
 | Rehearsal | `src/MediaApp/rehearsal/` on the fake SDK `src/SvcProbe/fake/` | events, soak, worker, radio, covers, commands (`tools/tests/test_media_rehearsal.py`) |
@@ -185,7 +185,7 @@ its listed calls.
 
 | Switch | Adds | Unproven until |
 |---|---|---|
-| `VP2_EVENTS` | `Register*Client` / `Unregister*Client`, `BrowseCurrentPlaylist`, `GetCurrentPlaylistInfo`, `GetCurrentPlaylist`; browsing also on the Bluetooth player | docs/57 runs 1–4 |
+| (none since 0.12.0) | titles and messages are in the app: `EventClient.cs`, `MetadataReader.cs` | proven 2026-12-25 |
 | `VP2_ART` | `GetAlbumArt`, `GetAlbumArtData` (§9) | docs/57 runs 3b, 4b |
 | `VP2_MEDIA_COMMANDS` | `SetDeckStatus`, `SetTrackPosition` (§10) | docs/57 R2, a go per kind |
 | `VP2_RADIO_COMMANDS` | `Seek`, `SetPreset` (§10) | docs/57 R2, a go per kind |

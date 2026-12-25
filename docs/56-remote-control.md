@@ -84,6 +84,7 @@ but **not the HMI or LIVE**.
 |---|---|---|
 | More (after key 0A) | Orologio / Trip / **Uconnect LIVE** | ~(70,140) / ~(205,140) / **(330,140)** |
 | More with VP2Media installed (since 2026-12-25) | 2 × 2: Orologio, Trip / **Uconnect LIVE**, **MEDIA (ours)** | ~(130,120), ~(265,120) / **(130,185)**, **(265,185)** |
+| Media (factory), buttons | Suppor. → CD / AUX / USB / **Bluetooth** | (124,207) → **(264,140)** |
 | LIVE (top bar) | back arrow "←" | (37,60): from the LIVE menu it **leaves LIVE** |
 | LIVE menu | rows: Efficient Drive / **Hello** / Uconnect LIVE | ~(150,115) / **(150,164)** / ~(150,210) |
 | LIVE menu with HelloNav (since 2026-12-24) | rows: Efficient Drive / Hello / **NavLink** (Uconnect LIVE scrolled below) | ~(150,115) / (150,164) / **(150,214)** |

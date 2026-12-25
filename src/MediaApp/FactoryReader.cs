@@ -3,10 +3,10 @@
 //
 // Only calls PROVEN on the unit (docs/03, 2026-12-25 R1/R1b) are used:
 //   IAudio: getAudioCoreInterface, CurrentEntertainmentAudioSource
-//   IMediaPlayer: createInstance(USB_MTP_IPOD, true) and createInstance(BT_MEDIA, false), each once per process (the
+//   IMediaPlayer: createInstance(USB_MTP_IPOD, true) and createInstance(BT_MEDIA, true), each once per process (the
 //   native SDK caches the first instance per type, docs/57), GetDeckStatus, GetMediaEvent, GetTrackInformation,
 //   GetTimeInformation, GetTimePosition, GetRandomMode, GetRepeatMode.
-// Not used until proven: browsing/metadata (R1b), album art, client registration (R1c), every command (R2).
+// Titles and messages: MetadataReader.cs, EventClient.cs. Not used until proven: album art, every command (R2).
 using System;
 using System.Collections.Generic;
 using Continental.Audio;
@@ -24,11 +24,6 @@ namespace Vp2Media
 
     public sealed class FactoryReader : IMediaFeed
     {
-#if VP2_EVENTS
-        private const bool BtBrowsing = true;    // unproven: needed for titles, decided by the first createInstance
-#else
-        private const bool BtBrowsing = false;
-#endif
         public readonly List<IPlayerHook> Hooks = new List<IPlayerHook>();
 
         private IAudio audio;
@@ -61,6 +56,7 @@ namespace Vp2Media
                 r.AmFm = src == AudioTypes.AudioSource.ENTERTAINMENT_TUNER_AM || src == AudioTypes.AudioSource.ENTERTAINMENT_TUNER_FM;
                 IMediaPlayer p = r.Source == MediaSource.Usb ? Usb() : r.Source == MediaSource.Bluetooth ? Bt() : null;
                 if (p != null) ReadPlayer(p, r);
+                if (r.Source == MediaSource.Bluetooth) r.TrackNo = r.TrackCount = 0;     // always 1 of 1 there (unit, 2026-12-25): says nothing
                 failures = 0;
                 lastError = "";
             }
@@ -91,7 +87,7 @@ namespace Vp2Media
             {
                 if (btWait > 0) { btWait--; throw new InvalidOperationException("no Bluetooth player"); }
                 btWait = RetryPolls;
-                bt = Created(MediaPlayer.createInstance(MediaPlayerTypes.MediaType.BT_MEDIA, BtBrowsing), MediaSource.Bluetooth);
+                bt = Created(MediaPlayer.createInstance(MediaPlayerTypes.MediaType.BT_MEDIA, true), MediaSource.Bluetooth);
             }
             return bt;
         }
@@ -118,8 +114,8 @@ namespace Vp2Media
             uint pos;
             p.GetTimePosition(out pos);
             r.PositionS = (int)pos;                         // seconds (unit: 28 -> 54 over 26 s)
-            r.Shuffle = p.GetRandomMode() != MediaPlayerTypes.RandomMode.OFF;
-            r.Repeat = p.GetRepeatMode() != MediaPlayerTypes.RepeatMode.OFF;
+            r.Shuffle = p.GetRandomMode() == MediaPlayerTypes.RandomMode.ON;     // Bluetooth reads 11 and 2: neither on nor off (unit, 2026-12-25)
+            r.Repeat = p.GetRepeatMode() == MediaPlayerTypes.RepeatMode.ON;
         }
 
         public static MediaSource MapSource(AudioTypes.AudioSource s)

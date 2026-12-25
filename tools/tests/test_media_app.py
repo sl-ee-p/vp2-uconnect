@@ -19,9 +19,11 @@ FAKE = ROOT / "src" / "SvcProbe" / "fake"
 HAVE_REFS = build_media_app.REFS.is_dir() and all((build_media_app.REFS / f).exists() for f in build_media_app.REF_FILES)
 HAVE_MONO = bool(shutil.which("mono") and shutil.which("mcs"))
 
-# Factory calls PROVEN on the unit (docs/03 2026-12-25) and used by FactoryReader. Nothing else may appear.
+# Factory calls PROVEN on the unit (docs/03 2026-12-25) and used by FactoryReader, EventClient and MetadataReader. Nothing else may appear.
 PROVEN = {"getAudioCoreInterface", "get_CurrentEntertainmentAudioSource", "createInstance", "GetDeckStatus", "GetMediaEvent",
-          "GetTrackInformation", "GetTimeInformation", "GetTimePosition", "GetRandomMode", "GetRepeatMode"}
+          "GetTrackInformation", "GetTimeInformation", "GetTimePosition", "GetRandomMode", "GetRepeatMode",
+          "RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
+          "GetBrowsingControl", "BrowseCurrentPlaylist", "GetCurrentPlaylistInfo", "GetCurrentPlaylist"}
 
 
 def png_size(data):
@@ -164,7 +166,7 @@ class Build(unittest.TestCase):
         il, called = build_media_app.factory_calls(self.prog / f"{build_media_app.APP}.exe")
         self.assertIn("GetTimePosition", called, "IL parse broke")
         self.assertEqual(called - PROVEN, set())
-        self.assertFalse(re.search(r"Continental\.(Media|Audio)\][^:]*::(Set|Seek|Register|Browse|GetAlbumArt|PlaySelected)", il))
+        self.assertFalse(re.search(r"Continental\.(Media|Audio)\][^:]*::(Set|Seek|BrowseFolder|BrowseMeta|GetAlbumArt|PlaySelected)", il))
         # .NET CF rejects InitializeArray for enum arrays (unit, 2026-12-25); primitive arrays run (navlink/core in HelloNav).
         lines = il.splitlines()
         for i, l in enumerate(lines):
@@ -237,10 +239,10 @@ public static class Driver
         self.assertIn("src=Radio deck=Unknown", lines[0])
         self.assertEqual(calls, [])
 
-    def test_bluetooth_uses_the_plain_player(self):
+    def test_bluetooth_uses_the_browsing_player(self):
         lines, calls = self.poll(FAKE_SOURCE="ENTERTAINMENT_BT", FAKE_DECK="LOAD_CONNECT", FAKE_TRACKS="0")
         self.assertIn("src=Bluetooth deck=Loading", lines[0])
-        self.assertIn("Media.createInstance(BT_MEDIA,False)", calls, "only BT_MEDIA without browsing is proven")
+        self.assertIn("Media.createInstance(BT_MEDIA,True)", calls, "titles need a player created with browsing (docs/58 §9)")
 
     def test_a_dead_service_shows_after_three_failures(self):
         lines, _ = self.poll(4, FAKE_THROW="1")

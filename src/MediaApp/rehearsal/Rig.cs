@@ -171,7 +171,7 @@ namespace Rehearsal
         public void PlayBt(Song s, int lagMs)
         {
             World.Source = Bt;
-            World.TrackNo = 0; World.Tracks = 0; World.DurationS = s.Duration; World.PositionS = 0; World.Deck = "PLAY";
+            World.TrackNo = 1; World.Tracks = 1; World.DurationS = s.Duration; World.PositionS = 0; World.Deck = "PLAY";
             Playing = s;
             int no = ++btSongs;
             Begun b = new Begun(); b.S = s; b.At = FakeClock.Now; started.Add(b);

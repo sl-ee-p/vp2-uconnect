@@ -1,6 +1,5 @@
 // EventClient: registers the app's window with the factory SDK for WM_AUDIO_* / WM_MEDIA_* messages (docs/57 R1c,
-// docs/59 §7). PENDING: compiled only with VP2_EVENTS (tools/build_media_app.py never sets it for the shipped app) until
-// RegisterAudioClient and RegisterMediaPlayerClient are proven on the unit (docs/57 runs 1 and 2, docs/01 rule 9).
+// docs/59 §7). Proven on the unit on 2026-12-25 for audio, USB and Bluetooth (docs/03).
 // Rehearsed against the fake SDK in src/MediaApp/rehearsal/. Every registration is undone in Close; a refused or failing
 // registration is logged and the app simply goes on polling. Runs on the worker thread, like every factory call.
 using System;
@@ -25,6 +24,7 @@ namespace Vp2Media
         /// <summary>The worker starts: register what is known, and from now on every player as it is created.</summary>
         public void Open()
         {
+            if (window == IntPtr.Zero) return;       // stick probe: no window to send to
             open = true;
             if (audio != null) Add(audio);
             for (int i = 0; i < players.Count; i++) Add(players[i]);

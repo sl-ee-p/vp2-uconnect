@@ -35,7 +35,7 @@ namespace Continental.Media
         public enum MediaEvent { NORMAL_OPERATION = 0, END_OF_FILE = 7, END_OF_TRACKLIST = 9, FILE_TRACK_NOT_FOUND = 0x11, FILTER_WITH_NO_MEDIA_FILE_TRACK = 0x12 }
         public enum TrackSelection { EXPLICIT = 0, PREVIOUS = 1, NEXT = 2 }
         public enum RandomMode { OFF = 0, ON = 0x0c }
-        public enum RepeatMode { OFF = 0 }
+        public enum RepeatMode { OFF = 0, ON = 1 }
         public enum DeviceClass { NONE = 0, UNKNOWN = 1, DATABASE_DEVICE = 2, MSD = 3 }
         public enum DeviceType { IPOD = 1, MTP = 3, MSD = 0x10, NOT_SET = 0xff }
         public enum AlbumArtReturn { DATA_PENDING = 0, NO_DATA = 1, SUCCESS = 2, ERROR = 3 }
@@ -204,8 +204,8 @@ namespace Continental.Media
             v = new MediaPlayerTypes.TimeInformation(); v.TotalTrackTime = World.On ? (uint)World.DurationS : 120;
         }
         public void GetTimePosition(out uint v) { Fake.Called("GetTimePosition"); v = World.On ? (uint)World.PositionS : 28; }
-        public MediaPlayerTypes.RandomMode GetRandomMode() { Fake.Called("GetRandomMode"); return MediaPlayerTypes.RandomMode.OFF; }
-        public MediaPlayerTypes.RepeatMode GetRepeatMode() { Fake.Called("GetRepeatMode"); return MediaPlayerTypes.RepeatMode.OFF; }
+        public MediaPlayerTypes.RandomMode GetRandomMode() { Fake.Called("GetRandomMode"); return type == MediaPlayerTypes.MediaType.BT_MEDIA ? (MediaPlayerTypes.RandomMode)11 : MediaPlayerTypes.RandomMode.OFF; }
+        public MediaPlayerTypes.RepeatMode GetRepeatMode() { Fake.Called("GetRepeatMode"); return type == MediaPlayerTypes.MediaType.BT_MEDIA ? (MediaPlayerTypes.RepeatMode)2 : MediaPlayerTypes.RepeatMode.OFF; }
         public IMediaPlayerContentBrowser GetBrowsingControl() { Fake.Called("GetBrowsingControl"); return browser; }
 
         // Commands (docs/57 R2, never run on the unit): recorded, and World.OnCommand plays the unit's part.

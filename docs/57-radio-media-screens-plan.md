@@ -121,7 +121,7 @@ makes one new call.)*
 | 4 | `svc wait:25000 evmeta:USB_MTP_IPOD:30 --music` (waits for 0x812 / 0x80E instead of polling; written and rehearsed 2026-12-25, to be reviewed after run 2) | — | as run 3, no polling |
 
 **App side of run 4 (2026-12-25, off-car only):** the event-driven path is written and rehearsed in the app behind
-`VP2_EVENTS` (docs/59 §7): late, doubled, reordered and lost messages. It stays out of the app until runs 1–4 pass.
+`VP2_EVENTS` (docs/59 §7): late, doubled, reordered and lost messages. In the app since 0.12.0.
 
 **Effort:** R1–R2 high (unknown factory behaviour, careful device work); R3 medium; R4 low–medium.
 
