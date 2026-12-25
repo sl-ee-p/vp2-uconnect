@@ -87,6 +87,9 @@ its result line. Common failure: a `> name` line with nothing after it names the
 - 4a goes first if 3a ended with "not ready": then `GetCurrentPlaylist` is the new call of 4a.
 - **Before 4a/4b, read run 2's log:** `evmeta` was written before anyone has seen a message from this unit. If wParam/lParam
   carry a handle or a status, or messages come *sent* and not *posted*, adapt and rehearse it first.
+- **From run 2 (2026-12-25):** messages come posted. `WM_MEDIA_CTRL_ALBUM_ART` (w=2) also came **without a request of ours**, so its arrival does
+  not prove that *our* cover is ready. Before 4b: `evmeta` and `pending/ArtReader.cs` must not treat any 0x80E as the answer (is wParam
+  the request handle or a status? compare with the handle in 3b's log). A skip was not caught: listen longer next time.
 - Write down from run 2, for the app (docs/59 §7): which messages a track change sends, in what order, how long before or
   after the reads change.
 - **Not covered by any run yet:** browsing on Bluetooth, a playlist `Start` above 0, a request for one item (all used by
