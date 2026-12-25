@@ -28,6 +28,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Continental.AppManagement;
 using Continental.GUI;
+using Continental.GUI.Resources;
 using Continental.GUI.Widgets;
 using Media.Core;
 using Microsoft.WindowsCE.Forms;
@@ -39,7 +40,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.11.8";
+        public const string Version = "0.11.9";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -251,6 +252,7 @@ namespace Vp2Media
         private readonly ApproxMeasurer measurer = new ApproxMeasurer();
         private readonly ScreenPainter painter;
         private readonly Dictionary<string, Image> images = new Dictionary<string, Image>();
+        private readonly Dictionary<string, ImageResource> uploaded = new Dictionary<string, ImageResource>();
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
         private readonly Dictionary<int, Pen> pens = new Dictionary<int, Pen>();
         private readonly string iconDir;
@@ -311,6 +313,7 @@ namespace Vp2Media
         public void Forget()
         {
             images.Clear();
+            uploaded.Clear();
             painter.Budget.Reset();
         }
 
@@ -367,8 +370,8 @@ namespace Vp2Media
                     gfx.DrawString(op.Text, FontFor(op.Font), c, new RectangleF(x, op.Y, op.X + op.W - x + 4, h));
                     break;
                 case DrawKind.Image:
-                    Image img = Icon(op.Image);
-                    if (img != null) gfx.DrawImage(img, op.X, op.Y);
+                    ImageResource img = Uploaded(op.Image);
+                    if (img != null) img.Draw(gfx, op.X, op.Y);
                     break;
             }
         }
@@ -405,7 +408,22 @@ namespace Vp2Media
             return Icon(background.Replace("bg_track_v", "cover_v").Replace("bg_track_", "cover_none_"));
         }
 
-        /// <summary>Icons are loaded once and kept (the same Image object every frame: CAFE caches by image).</summary>
+        /// <summary>
+        /// The image as the factory's own screens draw it: ImageResource.Draw uploads it to CAFE once, then draws it by its cache
+        /// number, and uploads it again after the cache was cleared. GraphicsContext.DrawImage(image, x, y) copies all pixels at
+        /// every paint (300 ms a frame on the unit, 2026-12-25).
+        /// </summary>
+        private ImageResource Uploaded(string stem)
+        {
+            ImageResource r;
+            if (uploaded.TryGetValue(stem, out r)) return r;
+            Image img = Icon(stem);
+            r = img == null ? null : new ImageResource(img);
+            uploaded[stem] = r;
+            return r;
+        }
+
+        /// <summary>Icons are loaded once and kept.</summary>
         private Image Icon(string stem)
         {
             Image img;

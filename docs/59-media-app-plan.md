@@ -6,14 +6,14 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (VP2Media 0.11.8, 2026-12-25)
+## 1. What exists (VP2Media 0.11.9, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
 | Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 108 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 168 screens, reviewed by `media/mockup/review.py` |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only the ten calls proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat) |
-| App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **ran on the unit on 2026-12-25 (A2), without images** |
+| App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **ran on the unit on 2026-12-25 (A2): the full design shows** |
 | Not in the shipped EXE | `src/MediaApp/pending/`: messages, titles, covers, tuner, commands | behind build switches (§7) |
 | Rehearsal | `src/MediaApp/rehearsal/` on the fake SDK `src/SvcProbe/fake/` | events, soak, worker, radio, covers, commands (`tools/tests/test_media_rehearsal.py`) |
 | Build and safety tests | `tools/tests/test_media_app.py`, `test_media_rehearsal.py`, `test_album_art.py`, `test_design_review.py`, `test_demo.py`, `test_car_checklist.py`, `test_car_dryrun.py` | icons shipped and placed, IL allowlist on a complete disassembly, pending calls absent, cover files, docs/61 commands |
@@ -329,6 +329,11 @@ Measured with the app's own engine over a minute of each situation (`mono media/
 - The dial's unlit dots are part of its image; only lit ones are drawn.
 - Line pens are kept instead of made anew for every line.
 - No repaint draws the same picture twice (test); `media/tests/PaintTests.cs` holds these limits.
+
+**On the unit (A2, 2026-12-25):** 86 ms a repaint without images, **296 ms with them** (median). `GraphicsContext.DrawImage` uploads every
+pixel again at each paint. Since 0.11.9 images go through `Continental.GUI.Resources.ImageResource.Draw`, as in the factory's controls
+(uploaded once, drawn by number, uploaded again after a cache clear; the service itself drops old images when the cache is full). Time with
+the cache: not measured yet. HelloNav still uses the slow call.
 
 **Left on the table on purpose:** each repaint still fills the whole screen (about 140,000 pixels). Repainting only what changed would
 save most of that, but needs clipping or drawing part of an image, which nobody has seen work on the unit. **Decide by the paint times in

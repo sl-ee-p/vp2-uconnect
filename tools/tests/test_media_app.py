@@ -76,6 +76,12 @@ class Build(unittest.TestCase):
         src = (ROOT / "src" / "MediaApp" / "MediaApp.cs").read_text()
         self.assertEqual(re.findall(r"new MediaScreen\((.+?), ", src), ["AppDir()", "AppDir()"])
 
+    def test_images_go_through_the_factory_cache(self):
+        """GraphicsContext.DrawImage copies every pixel at every paint: 300 ms a frame on the unit (A2, 2026-12-25)."""
+        src = (ROOT / "src" / "MediaApp" / "MediaApp.cs").read_text()
+        self.assertNotIn("gfx.DrawImage", src)
+        self.assertNotIn("replaceNativeImage", src)
+
     def test_composited_images_are_drawn_where_they_were_composited(self):
         """The unit ignores PNG alpha: an image cut from the background must sit exactly on its patch (design.py PLACED)."""
         manifest = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["placed"]
