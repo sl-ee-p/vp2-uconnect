@@ -6,11 +6,11 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (VP2Media 0.11.2, off-car, 2026-12-25)
+## 1. What exists (VP2Media 0.11.3, off-car, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
-| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 94 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 102 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 152 screens, 0 text overflows against real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only the ten calls proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat) |
 | App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **never run on the unit** |
@@ -218,6 +218,13 @@ a failed unregistration was forgotten and later doubled.
 **Image budget** (`ImageBudget`, 4 bytes a pixel assumed): album colours are admitted up to 2.5 MB, about five of them per
 focus session, then new albums use the neutral set; all neutral images of both themes together are at most 5 MB. Everything
 is dropped on focus loss, as CAFE does (docs/33). Set the limit from the A2/A4 memory readings.
+
+**Coverage** (`tools/cs_coverage.py`, written for this since Mono has no tool here; counts every statement and both sides of
+one-line ifs in `media/core` and `src/MediaApp` except `MediaApp.cs` and `ArtImages.cs`, which need the unit's GUI): 70 gaps before the pass
+of 2026-12-25, 5 after. The five are guards that cannot be reached from outside (a worker dying outside every guard, a second
+registration of the same object, presets for an unknown band) or the as-shipped side of a switch, which the shipped soak runs.
+**Found on the way:** the repaint keys missed six fields the layouts draw (icons, units, labels). Each happened to change together
+with another field, so nothing was ever wrong on the screen; a test now changes every field and compares picture and key.
 
 **Watchdogs, reviewed:** AppManager's watchdog is fed by the GUI timer, so it covers a hung GUI, not a hung worker; the
 heartbeat covers that. The stick probe's own watchdog (`src/Common/Watchdog.cs`) **terminates the process, possibly inside

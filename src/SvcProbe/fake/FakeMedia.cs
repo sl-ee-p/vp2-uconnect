@@ -174,6 +174,7 @@ namespace Continental.Media
         {
             Fake.Called("createInstance(" + MediaType + "," + IsBrowsingRequested + ")");
             if (World.On && World.CreateThrows > 0) { World.CreateThrows--; throw new InvalidOperationException("fake: no player"); }
+            if (World.On && World.CreateNulls > 0) { World.CreateNulls--; return null; }
             bool b;
             if (!native.TryGetValue(MediaType, out b)) { b = IsBrowsingRequested; native[MediaType] = b; }
             return new MediaPlayer(MediaType, b);
@@ -223,7 +224,7 @@ namespace Continental.Media
         public bool RegisterMediaPlayerClient(IntPtr hWnd)
         {
             Fake.Called("RegisterMediaPlayerClient");
-            if (hWnd == IntPtr.Zero) return false;
+            if (hWnd == IntPtr.Zero || (World.On && World.RefuseClients)) return false;
             Fake.Add(hWnd);
             Fake.Notify(Fake.WM_MEDIA_CTRL_DECK_STATUS, (int)MediaPlayerTypes.DeckStatus.PLAY);
             if (World.On) return true;   // World posts what the test says
@@ -243,6 +244,7 @@ namespace Continental.Media
         {
             Fake.Called("GetAlbumArt");
             World.ArtRequests++;
+            if (World.On && World.ArtError == "GetAlbumArt ERROR") return MediaPlayerTypes.AlbumArtReturn.ERROR;
             if (World.On && World.Art == null) return MediaPlayerTypes.AlbumArtReturn.NO_DATA;
             if (artFirst < 0 || World.On)
             {
@@ -259,6 +261,8 @@ namespace Continental.Media
         {
             Fake.Called("GetAlbumArtData");
             World.ArtReads++;
+            if (World.On && World.ArtError != null && World.ArtError.StartsWith("GetAlbumArtData "))
+                return (MediaPlayerTypes.AlbumArtReturn)Enum.Parse(typeof(MediaPlayerTypes.AlbumArtReturn), World.ArtError.Substring(16), false);
             if (artFirst < 0) return MediaPlayerTypes.AlbumArtReturn.NO_DATA;
             if (FakeClock.Now - artFirst < (World.On ? World.ArtMs : Fake.Env("FAKE_ART_MS", 2000))) return MediaPlayerTypes.AlbumArtReturn.DATA_PENDING;
             if (World.On)
@@ -307,6 +311,7 @@ namespace Continental.Media
         public MediaPlayerTypes.MediaBrowsingError BrowseCurrentPlaylist(ref MediaPlayerTypes.RequestElements req, MediaPlayerTypes.BrowseTypeValues filter)
         {
             Fake.Called("BrowseCurrentPlaylist");
+            if (World.On && World.BrowseError == "BrowseCurrentPlaylist") return MediaPlayerTypes.MediaBrowsingError.GENERAL_ERROR;
             if (!enabled) { req.Handle = 0; return MediaPlayerTypes.MediaBrowsingError.GENERAL_ERROR; }
             started = FakeClock.Now;
             handle = World.On ? (ushort)(handle == 0 ? 64201 : handle + 1) : (ushort)64201;
@@ -337,6 +342,12 @@ namespace Continental.Media
             if (!Filled() || req.Start + req.NumberOfResults > Total || req.Handle != handle)
                 Fake.Fault("GetCurrentPlaylist (list not ready, request past its end, or a closed handle)");
             list = new MediaPlayerTypes.MetaDataItem[req.NumberOfResults];
+            if (World.On && World.BrowseError == "GetCurrentPlaylist")
+            {
+                if (open) { open = false; World.OpenHandles--; }
+                started = -1;
+                return MediaPlayerTypes.MediaBrowsingError.GENERAL_ERROR;
+            }
             for (int i = 0; i < list.Length; i++)
             {
                 string[] t = !World.On ? new string[] { Fake.Titles[(int)req.Start + i], "VP2 Probe", "R1b Test" }

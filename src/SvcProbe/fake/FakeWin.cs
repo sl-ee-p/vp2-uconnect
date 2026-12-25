@@ -63,6 +63,11 @@ namespace Vp2Fake
         public static int TrackNo, Tracks, PositionS, DurationS;
         public static bool Throw;              // every factory call throws
         public static int HangMs;              // the next factory call takes this long (real time: worker tests)
+        public static int CreateNulls;         // the next N createInstance calls return null
+        public static string ArtError;         // "GetAlbumArt ERROR", "GetAlbumArtData NO_DATA", ...: this call returns that
+        public static string BrowseError;      // name of the playlist call that returns GENERAL_ERROR
+        public static bool RefuseClients;      // Register... returns false
+        public static bool TunerRefuse, PresetsRefuse;   // tuner reads (or only preset lists) return false
         public static int CreateThrows;        // the next N createInstance calls throw
         public static List<string[]> Playlist; // USB: {title, artist, album} per track
         public static string[] Bt;             // what the SDK holds for Bluetooth now (may lag behind the track)
@@ -113,7 +118,7 @@ namespace Vp2Fake
             On = true; MaxThreads = 0;
             Source = "ENTERTAINMENT_USB"; Deck = "PLAY"; Event = "NORMAL_OPERATION";
             TrackNo = 1; Tracks = 4; PositionS = 0; DurationS = 120;
-            Throw = false; HangMs = 0; CreateThrows = 0; Playlist = new List<string[]>(); Bt = null;
+            Throw = false; HangMs = 0; CreateThrows = CreateNulls = 0; ArtError = BrowseError = null; RefuseClients = TunerRefuse = PresetsRefuse = false; Playlist = new List<string[]>(); Bt = null;
             FillMs = 1500; ArtMs = 2000; NeverFill = false; Art = null; ArtRequests = ArtReads = 0;
             Tuning = false; Frequency = 102500; Pty = 10; Ps = "RTL102.5"; RadioText = null; TunerCalls = 0; TunerThrow = false; Presets = new List<object[]>();
             NativeFaults = OpenHandles = MaxOpenHandles = Clients = Reads = 0;

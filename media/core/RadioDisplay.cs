@@ -189,8 +189,8 @@ namespace Media.Core
 
         public static string Key(RadioModel m)
         {
-            return m.Kind + "|" + m.Night + "|" + m.BandLabel + "|" + m.Name + "|" + m.FreqValue + "|" + m.Text + "|" + m.PtyLabel + "|" + m.SignalBars
-                + "|" + m.NameIsFallback + "|" + string.Join(",", m.PresetLabels) + "|" + string.Join(",", m.PresetFreqs) + "|" + m.PresetSelected + "|" + m.PresetsNote + "|" + m.Message
+            return m.Kind + "|" + m.Night + "|" + m.BandLabel + "|" + m.BandIcon + "|" + m.Name + "|" + m.FreqValue + "|" + m.FreqUnit + "|" + m.Text + "|" + m.PtyLabel + "|" + m.SignalBars
+                + "|" + m.NameIsFallback + "|" + string.Join(",", m.PresetLabels) + "|" + string.Join(",", m.PresetFreqs) + "|" + m.PresetSelected + "|" + m.PresetsNote + "|" + m.Message + "|" + m.MessageSub + "|" + m.MessageIcon
                 + "|" + m.Clock + "|" + m.Variant + "|" + m.Allowed + "|" + m.BusyPhase + "|" + m.NameFade
                 + "|" + m.TextOffset + "|" + m.TextFade + "|" + m.TextFadeFrom;
         }

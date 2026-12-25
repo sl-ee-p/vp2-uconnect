@@ -75,7 +75,7 @@ namespace Continental.Audio
         internal static void Notify(int msg) { if (client != IntPtr.Zero) Vp2Fake.FakeWin.Post(client, msg, 0, 0); }
         public bool RegisterAudioClient(IntPtr hWnd)
         {
-            if (hWnd == IntPtr.Zero) return false;
+            if (hWnd == IntPtr.Zero || (Vp2Fake.World.On && Vp2Fake.World.RefuseClients)) return false;
             client = hWnd;
             Vp2Fake.World.Clients++;
             Vp2Fake.FakeWin.Post(hWnd, 0x753, (int)AudioTypes.AudioSourceState.SOURCE_ACTIVE, 0);
@@ -136,6 +136,7 @@ namespace Continental.Broadcast
             v = new AmFmTypes.AmFmStationInfo();
             if (W)
             {
+                if (Vp2Fake.World.TunerRefuse) return false;
                 v.Waveband = Fm ? AmFmTypes.Waveband.FM : AmFmTypes.Waveband.MW; v.Frequency = (uint)Vp2Fake.World.Frequency;
                 v.PsName = Vp2Fake.World.Ps; v.Pty = (byte)Vp2Fake.World.Pty;
                 return true;
@@ -146,8 +147,8 @@ namespace Continental.Broadcast
         }
         public bool Seek(AmFmTypes.SeekDirection d) { return W && Vp2Fake.World.Command("Seek " + d); }
         public bool SetPreset(AmFmTypes.PresetSelection s, ushort n) { return W && Vp2Fake.World.Command("SetPreset " + s + " " + n); }
-        public bool GetSignalInfo(out AmFmTypes.AmFmSignalInfo v) { v = new AmFmTypes.AmFmSignalInfo(); v.SignalStrength = 80; v.Quality = 70; return true; }
-        public bool GetRdsRadioText(out string v) { if (W) { v = Vp2Fake.World.RadioText; return v != null; } v = Fm ? "Ora in onda: Vasco Rossi" : ""; return Fm; }
+        public bool GetSignalInfo(out AmFmTypes.AmFmSignalInfo v) { v = new AmFmTypes.AmFmSignalInfo(); if (W && Vp2Fake.World.TunerRefuse) return false; v.SignalStrength = 80; v.Quality = 70; return true; }
+        public bool GetRdsRadioText(out string v) { if (W) { v = Vp2Fake.World.TunerRefuse ? null : Vp2Fake.World.RadioText; return v != null; } v = Fm ? "Ora in onda: Vasco Rossi" : ""; return Fm; }
         public bool GetRdsDateTime(out AmFmTypes.AmFmDateTime v) { v = new AmFmTypes.AmFmDateTime(); return false; }
         public ushort GetAmPresetListSize() { return W ? (ushort)Vp2Fake.World.Presets.Count : (ushort)3; }
         public ushort GetFmPresetListSize() { return W ? (ushort)Vp2Fake.World.Presets.Count : (ushort)2; }
@@ -155,6 +156,7 @@ namespace Continental.Broadcast
         static bool fm = true;   // the tuner keeps its band while another source plays
         static bool WorldPresets(AmFmTypes.AmFmPreset[] v, int start, int count)
         {
+            if (Vp2Fake.World.PresetsRefuse) return false;
             for (int i = 0; i < count; i++)
             {
                 object[] p = Vp2Fake.World.Presets[start + i];

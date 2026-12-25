@@ -30,7 +30,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 (APPS menu) needs hard rule 5 lifted in writing:** draft in docs/61 §4, not approved.
 
-### VP2Media (our Media and Radio app) — 0.11.2, off-car only, never run on the unit
+### VP2Media (our Media and Radio app) — 0.11.3, off-car only, never run on the unit
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).
@@ -47,8 +47,8 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
 | 3 | Two skips within one read | answered, 0.11.1, docs/59 §4: polling cannot prevent it; at most 1.4 s now |
 | 4 | Docs up to date | done |
 | 5 | Code-quality pass, no behaviour change | done, 0.11.2: draw lists byte-identical in all 128 modes |
-| 6 | Test gaps: trackers, readers, layouts | **next** |
-| 7 | Mock-up review: IT/EN, day/night, Flat, Ambient off | open |
+| 6 | Test gaps | done, 0.11.3: `tools/cs_coverage.py`, 70 gaps → 5 unreachable ones (docs/59 §8) |
+| 7 | Mock-up review: IT/EN, day/night, Flat, Ambient off | **next** |
 | 8 | Memory budget: worst case per screen and theme, test | open |
 | 9 | docs/61 dry run in offline mode | open |
 | S | Stretch: demo mode, Italian user guide (docs/62), paint performance | open |

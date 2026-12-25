@@ -256,9 +256,9 @@ namespace Media.Core
         /// <summary>Everything the layout reads: a change means a repaint.</summary>
         public static string Key(MediaModel m)
         {
-            return m.Kind.ToString() + "|" + m.Night + "|" + m.SourceIcon + "|" + m.Counter + "|" + m.Title + "|" + m.Artist + "|" + m.Album
+            return m.Kind.ToString() + "|" + m.Night + "|" + m.SourceIcon + "|" + m.SourceLabel + "|" + m.Counter + "|" + m.Title + "|" + m.TitleIsFallback + "|" + m.Artist + "|" + m.Album
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
-                + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.Allowed + "|" + m.Shuffle + "|" + m.Repeat
+                + "|" + m.Message + "|" + m.MessageSub + "|" + m.MessageIcon + "|" + m.ControlsShown + "|" + m.Allowed + "|" + m.Shuffle + "|" + m.Repeat
                 + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.BusyPhase.ToString() + "|" + m.CoverVariant.ToString()
                 + "|" + m.DialNumber + "|" + m.ArtId.ToString() + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
         }
