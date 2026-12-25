@@ -490,6 +490,23 @@ def plugin_logs_cmd():
     return "\r\n".join(L) + "\r\n"
 
 
+APPS = "\\Applications"
+
+
+def appmgr_regs_cmd():
+    """docs/59 A1, read-only: copy AppManager's persisted registry files (docs/25 §4.1) and list the app folders.
+    Nothing on the unit is written; every output goes to the stick (OUT / COLLECT)."""
+    o, c = OUT, COLLECT
+    L = ["@echo off", f'ECHO R_START > "{o}R0_START.TXT"',
+         f'dir "{APPS}" > "{c}\\R_APPS.TXT"',
+         f'dir /s "{APPS}\\*.reg" > "{c}\\R_REG_LIST.TXT"',
+         f'copy "{APPS}\\*.reg" "{c}" > "{c}\\R_COPY_REG.TXT"',
+         f'dir "{APPS}\\UConnectApp" > "{c}\\R_UCONNECT.TXT"',
+         f'dir "{APPS}\\UpdateManager" > "{c}\\R_UPDMGR.TXT"',
+         f'ECHO R_DONE > "{o}R9_DONE.TXT"']
+    return "\r\n".join(L) + "\r\n"
+
+
 def plugin_remove_multi_cmd(targets):
     """Remove multiple own plugin folders in one script.
 

@@ -14,6 +14,7 @@
                                                     (audio | radio | lists | media:TYPE | meta:TYPE |
                                                     listen:audio|TYPE:S | wait:MS), docs/57 R1-R1c; --music adds
                                                     test MP3s; rehearse new calls first (test_svc_probe.py)
+  vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
   vp2shot.py media SECONDS [--wait S] [--steps ...] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
@@ -223,6 +224,23 @@ def media_probe(seconds, wait, steps):
     return out
 
 
+def regs(wait):
+    """docs/59 A1 (read-only): AppManager's .reg files and the app folder listings onto the stick, then pulled."""
+    stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
+    t = RESEARCH / "sticks" / f"{stamp}-regs"
+    al.script_tree(CMD_EXE, t, "regs", al.appmgr_regs_cmd())
+    stick("cycle", str(t))
+    time.sleep(wait)
+    out = RESEARCH / "readback" / f"{stamp}-regs"
+    stick("pull", str(out))
+    a = out / "AutoLaunch"
+    print("== R9_DONE.TXT: " + ((a / "R9_DONE.TXT").read_text(errors="replace").strip() if (a / "R9_DONE.TXT").exists() else "MISSING"))
+    for f in sorted((a / "T").glob("*")):
+        print(f"  {f.name} {f.stat().st_size} B")
+    print("NOTE: .reg files may hold the VIN/BT names: keep them in ~/research, never in the repo")
+    return out
+
+
 def tap_selftest():
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-tap-selftest", 0, 0, "Tap.exe", TAP_SRC, "selftest")
@@ -280,6 +298,7 @@ def main():
     p.add_argument("seconds", type=int)
     p.add_argument("--it", action="store_true")
     p.add_argument("--wait", type=int, default=0)
+    sp.add_parser("regs").add_argument("--wait", type=int, default=60)
     p = sp.add_parser("media")
     p.add_argument("seconds", type=int)
     p.add_argument("--wait", type=int, default=150)
@@ -288,7 +307,9 @@ def main():
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=60)
     a = ap.parse_args()
-    if a.cmd == "media":
+    if a.cmd == "regs":
+        regs(a.wait)
+    elif a.cmd == "media":
         media_probe(a.seconds, a.wait, a.steps)
     elif a.cmd == "svc":
         svc(a.steps, a.wait, a.music)

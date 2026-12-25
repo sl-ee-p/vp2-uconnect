@@ -130,6 +130,18 @@ class GenericScriptTests(unittest.TestCase):
             if l.lower().startswith("copy"):
                 self.assertIn(al.COLLECT, l.split('" "')[1])
 
+    def test_appmgr_regs_cmd_read_only(self):
+        """docs/59 A1: only dir/copy, every copy and every redirect lands on the stick."""
+        script = al.appmgr_regs_cmd()
+        assert_common_script_invariants(self, script)
+        for l in script_lines(script):
+            self.assertNotRegex(l, r"(?i)^(md|mkdir|del|erase|rd|rmdir|move|ren|rename|regedit|attrib)\b")
+            if l.lower().startswith("copy"):
+                self.assertIn(al.COLLECT, l.split('" "')[1])
+            if ">" in l:
+                self.assertTrue(l.split(">")[-1].strip().strip('"').startswith(al.OUT), l)
+        self.assertIn('copy "\\Applications\\*.reg"', script)
+
     def test_remove_hello2_and_01_script(self):
         script = al.REMOVE_HELLO2_ALL_CMD
         assert_common_script_invariants(self, script)
