@@ -1,5 +1,6 @@
 // Writes the Media screen draw lists (MediaDisplay + MediaLayout) for every sample reading, both languages, as JSON in
 // the format navlink/mockup/render.js rasterises. Usage: Media.Harness.exe OUTDIR [flat|plain]
+// or:   Media.Harness.exe --budget   the image table of docs/59 §8
 // flat: MediaLayout.Flat (no background images); plain: MediaLayout.Ambient off (the neutral colour set only)
 using System;
 using System.Collections.Generic;
@@ -15,6 +16,7 @@ namespace Media.Harness
     {
         public static int Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "--budget") { BudgetTests.Print(); return 0; }
             if (args.Length < 1) { Console.Error.WriteLine("usage: Media.Harness.exe OUTDIR [flat|plain]"); return 2; }
             string outDir = args[0];
             if (args.Length > 1) { MediaLayout.Flat = args[1] == "flat"; MediaLayout.Ambient = args[1] != "plain"; }

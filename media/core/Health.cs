@@ -54,9 +54,14 @@ namespace Media.Core
     public sealed class ImageBudget
     {
         /// <summary>For images beyond the neutral set, at 4 bytes a pixel (the worst CAFE format, docs/33): about five album
-        /// colours. The neutral set of both themes is always drawable and adds at most 5 MB on top. To be set again
-        /// from the unit's memory readings (docs/59 A2/A4).</summary>
+        /// colours. To be set again from the unit's memory readings (docs/59 A2/A4).</summary>
         public const int MaxOptionalBytes = 2500000;
+
+        /// <summary>What the design itself may grow to (media/tests/BudgetTests.cs): the fullest single picture, and all neutral
+        /// images of both themes, which are always drawable.</summary>
+        public const int MaxImagesAtOnce = 9, MaxBytesAtOnce = 520000, MaxNeutralBytes = 5200000;
+
+        public const int MaxTotalBytes = MaxNeutralBytes + MaxOptionalBytes + MaxArtBytes;
 
         /// <summary>Album covers, 78 KB each at 4 bytes a pixel: 25 between two focus losses, then placeholders.</summary>
         public const int MaxArtBytes = 2000000;

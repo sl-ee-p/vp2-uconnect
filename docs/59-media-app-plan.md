@@ -6,11 +6,11 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (VP2Media 0.11.4, off-car, 2026-12-25)
+## 1. What exists (VP2Media 0.11.5, off-car, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
-| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 102 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 106 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 168 screens, reviewed by `media/mockup/review.py` |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only the ten calls proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat) |
 | App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **never run on the unit** |
@@ -223,9 +223,28 @@ threads into the SDK; reopening showed the song from before; the process could e
 3 s, docs/58); a failing paint retried and wrote to flash five times a second (`LogGate`); a dead service is asked every 2 s;
 a failed unregistration was forgotten and later doubled.
 
-**Image budget** (`ImageBudget`, 4 bytes a pixel assumed): album colours are admitted up to 2.5 MB, about five of them per
-focus session, then new albums use the neutral set; all neutral images of both themes together are at most 5 MB. Everything
-is dropped on focus loss, as CAFE does (docs/33). Set the limit from the A2/A4 memory readings.
+**Image budget.** CAFE keeps every drawn image until focus loss and cannot drop one (docs/33), so what counts is the number of
+**different** images drawn between two focus losses. Counted at 4 bytes a pixel, the worst CAFE format; with RGB565 everything is half.
+Table: `mono media/out/Media.Harness.exe --budget`; limits in `ImageBudget`; `media/tests/BudgetTests.cs` fails when the design outgrows them.
+
+| Screen | images at once | KB at once | different images, one theme | KB |
+|---|---|---|---|---|
+| Media track, all 9 colours, every button state | 8 | 486 | 79 | 4,497 |
+| Radio station or tuning, all 9 colours | 5 | 474 | 31 | 4,194 |
+| Each status screen (one icon, one background) | 2 | 427 | 2–4 | 427–854 |
+
+| Worst case between two focus losses | Images | MB |
+|---|---|---|
+| Neutral images, both themes (always allowed): Media only / with Radio | 54 / 66 | 5.0 / 5.2 |
+| Album and station colours (limit; about five of them) | — | 2.5 |
+| Covers (limit: 25) | 25 | 2.0 |
+| **Total the app can ever ask for** | — | **9.7** |
+| *Without any limit: all 226 images, before covers* | *226* | *14.2* |
+
+It takes a drive through every status screen, both themes and more than five albums, all without one focus loss, to get there. The
+app holds its own decoded copy of each image as well, plus up to 2 MB of covers (`ArtStore`) and about 12 MB for a moment while a
+1200 px cover is decoded; everything but the covers goes on focus loss. **If A2 shows less room than that:** `Ambient = false` saves the
+2.5 MB of colours; `Flat = true` saves the backgrounds, 80 % of the rest (neutral set then 1.3 MB); `MaxArtBytes` limits covers.
 
 **Coverage** (`tools/cs_coverage.py`, written for this since Mono has no tool here; counts every statement and both sides of
 one-line ifs in `media/core` and `src/MediaApp` except `MediaApp.cs` and `ArtImages.cs`, which need the unit's GUI): 70 gaps before the pass
