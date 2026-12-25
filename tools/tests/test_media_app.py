@@ -205,3 +205,99 @@ class CoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+RADIO_PENDING = {"'.ctor'", "get_AmFmTunerState", "GetStationInfo", "GetSignalInfo", "GetRdsRadioText", "GetAmPresetListSize",
+                 "GetFmPresetListSize", "GetAmPresetList", "GetFmPresetList"}
+
+
+@unittest.skipUnless(HAVE_REFS and HAVE_MONO, "reference assemblies or mcs missing")
+class RadioReaderPending(unittest.TestCase):
+    """docs/60: the radio reader is written and rehearsed, but stays out of the app until its reads are proven."""
+
+    def test_compiles_against_the_units_broadcast_assembly_and_calls_only_reads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dll = Path(tmp) / "RadioReader.dll"
+            refs = [build_media_app.REFS / f for f in ("GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL")]
+            core = sorted(str(p) for p in (ROOT / "navlink" / "core").glob("*.cs")) + sorted(str(p) for p in (ROOT / "media" / "core").glob("*.cs"))
+            mcs("-noconfig", "-nostdlib+", "-target:library", "-langversion:ISO-2", "-out:" + str(dll), *["-r:" + str(r) for r in refs],
+                str(ROOT / "src" / "MediaApp" / "pending" / "RadioReader.cs"), *core)
+            shutil.copy(dll, Path(tmp) / "x")
+            build_media_app.stage_refs(tmp)
+            il = subprocess.run(["monodis", "RadioReader.dll"], capture_output=True, text=True, cwd=tmp).stdout
+        called = set(re.findall(r"(?:call|callvirt|newobj) +.*\[Continental\.Broadcast\]Continental\.[\w./]+::([A-Za-z_.']+)\(", il))
+        self.assertIn("GetStationInfo", called, "IL parse broke")
+        self.assertEqual(called - RADIO_PENDING, set())
+
+    def test_the_app_does_not_contain_it_yet(self):
+        self.assertNotIn(str(ROOT / "src" / "MediaApp" / "pending" / "RadioReader.cs"), build_media_app.sources())
+        with tempfile.TemporaryDirectory() as tmp:
+            prog = build_media_app.build(tmp)
+            il, _ = build_media_app.factory_calls(prog / f"{build_media_app.APP}.exe")
+        self.assertNotIn("[Continental.Broadcast]", il)
+
+
+@unittest.skipUnless(HAVE_MONO, "mono/mcs not installed")
+class RadioReaderAgainstFakes(unittest.TestCase):
+    DRIVER = r'''
+using System;
+using Media.Core;
+using NavLink.Core;
+public static class Driver
+{
+    public static int Main(string[] a)
+    {
+        Vp2Media.RadioReader rr = new Vp2Media.RadioReader();
+        RadioReading r = rr.Poll(a[0] == "on");
+        MediaContext c = new MediaContext(); c.Language = Lang.It;
+        RadioModel m = RadioDisplay.Build(r, c);
+        string[] p = new string[r.Presets.Count];
+        for (int i = 0; i < p.Length; i++) p[i] = r.Presets[i].Empty ? "-" : r.Presets[i].Name + "@" + r.Presets[i].Frequency;
+        Console.WriteLine("ok=" + r.ServiceOk + " active=" + r.RadioActive + " band=" + r.Band + " f=" + r.Frequency + " tuning=" + r.Tuning
+            + " ps=" + r.Ps + " rt=" + r.RadioText + " sig=" + r.Signal + " presets=" + string.Join(",", p)
+            + " | screen=" + m.Kind + " freq=" + m.FreqValue + " " + m.FreqUnit + " name=" + m.Name + " sel=" + m.PresetSelected);
+        return 0;
+    }
+}'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="radiofake-"))
+        t = cls.tmp
+        mcs("-target:library", "-out:" + str(t / "FakeWin.dll"), str(FAKE / "FakeWin.cs"))
+        mcs("-target:library", "-r:" + str(t / "FakeWin.dll"), "-define:FAKE_BROADCAST", "-out:" + str(t / "Continental.Broadcast.dll"),
+            str(FAKE / "FakeAudioBroadcast.cs"))
+        (t / "Driver.cs").write_text(cls.DRIVER)
+        core = sorted(str(p) for p in (ROOT / "navlink" / "core").glob("*.cs")) + sorted(str(p) for p in (ROOT / "media" / "core").glob("*.cs"))
+        mcs("-out:" + str(t / "Driver.exe"), "-r:" + str(t / "Continental.Broadcast.dll"), str(t / "Driver.cs"),
+            str(ROOT / "src" / "MediaApp" / "pending" / "RadioReader.cs"), *core)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def run_driver(self, active="on", **env):
+        e = dict(os.environ)
+        e.update(env)
+        r = subprocess.run(["mono", str(self.tmp / "Driver.exe"), active], env=e, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip()
+
+    def test_the_units_am_station(self):
+        out = self.run_driver()
+        self.assertIn("band=AM f=576 tuning=False", out)
+        self.assertIn("presets=-,-,-", out)
+        self.assertIn("screen=Station freq=576 kHz name=Nessun nome stazione", out)
+
+    def test_fm_with_rds_and_presets_in_every_unit(self):
+        for raw in ("102500", "10250", "1025"):
+            out = self.run_driver(FAKE_FM="1", FAKE_FM_KHZ=raw)
+            self.assertIn(f"band=FM f={raw}", out)
+            self.assertIn("ps=RTL102.5 rt=Ora in onda: Vasco Rossi sig=80", out)
+            self.assertIn("freq=102.5 MHz name=RTL102.5 sel=1", out, raw)
+
+    def test_tuning_and_inactive(self):
+        self.assertIn("screen=Tuning", self.run_driver(FAKE_FM="1", FAKE_TUNING="1"))
+        out = self.run_driver("off")
+        self.assertIn("active=False band=Unknown f=-1", out)
+        self.assertIn("screen=NotActive", out)

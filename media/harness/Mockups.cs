@@ -32,19 +32,33 @@ namespace Media.Harness
                         used.TryGetValue(name, out k);
                         used[name] = k + 1;
                         if (k > 0) name += "_" + (k + 1).ToString();
-                        File.WriteAllText(Path.Combine(outDir, name + ".json"), Json(name, m, MediaLayout.Render(m, meas)));
+                        File.WriteAllText(Path.Combine(outDir, name + ".json"), Json(name, m.Kind.ToString(), MediaLayout.Render(m, meas)));
                         index.Append(n++ == 0 ? "" : ",").Append('"').Append(name).Append('"');
                     }
+            // Radio screens (docs/60)
+            foreach (Lang L in new Lang[] { Lang.It, Lang.En })
+                foreach (RadioReading r in RadioTests.Readings())
+                {
+                    MediaContext c = RadioTests.Ctx(L);
+                    RadioModel m = RadioDisplay.Build(r, c);
+                    string name = "radio_" + m.Kind.ToString().ToLowerInvariant() + "_" + L.ToString().ToLowerInvariant();
+                    int k;
+                    used.TryGetValue(name, out k);
+                    used[name] = k + 1;
+                    if (k > 0) name += "_" + (k + 1).ToString();
+                    File.WriteAllText(Path.Combine(outDir, name + ".json"), Json(name, m.Kind.ToString(), RadioLayout.Render(m, meas)));
+                    index.Append(n++ == 0 ? "" : ",").Append('"').Append(name).Append('"');
+                }
             index.Append(']');
             File.WriteAllText(Path.Combine(outDir, "index.json"), index.ToString());
             Console.WriteLine("wrote " + n + " draw lists to " + outDir);
             return 0;
         }
 
-        static string Json(string name, MediaModel m, List<DrawOp> ops)
+        static string Json(string name, string screen, List<DrawOp> ops)
         {
             StringBuilder b = new StringBuilder();
-            b.Append("{\"name\":").Append(Q(name)).Append(",\"w\":400,\"h\":240,\"screen\":").Append(Q(m.Kind.ToString()));
+            b.Append("{\"name\":").Append(Q(name)).Append(",\"w\":400,\"h\":240,\"screen\":").Append(Q(screen));
             b.Append(",\"ops\":[");
             for (int i = 0; i < ops.Count; i++)
             {

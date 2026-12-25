@@ -96,21 +96,44 @@ namespace Continental.Broadcast
         public struct FmStationListEntry { public uint Index; public string PsName; public uint Frequency; }
     }
 
+    /// <summary>Default: the unit's AM 576 kHz with three empty presets (2026-12-25). FAKE_FM=1: an FM station with RDS
+    /// and presets (FAKE_FM_KHZ frequency value as the SDK would report it, default 102500); FAKE_TUNING=1: tuning.</summary>
     public class AmFmTuner
     {
-        public AmFmTypes.TunerState AmFmTunerState { get { return AmFmTypes.TunerState.Tuned; } }
+        static bool Fm { get { return Environment.GetEnvironmentVariable("FAKE_FM") == "1"; } }
+        static uint FmFreq { get { string v = Environment.GetEnvironmentVariable("FAKE_FM_KHZ"); return v == null || v.Length == 0 ? 102500u : uint.Parse(v); } }
+
+        public AmFmTypes.TunerState AmFmTunerState
+        {
+            get { return Environment.GetEnvironmentVariable("FAKE_TUNING") == "1" ? AmFmTypes.TunerState.Tuning : AmFmTypes.TunerState.Tuned; }
+        }
         public bool GetStationInfo(out AmFmTypes.AmFmStationInfo v)
         {
-            v = new AmFmTypes.AmFmStationInfo(); v.Waveband = AmFmTypes.Waveband.MW; v.Frequency = 576; return true;
+            v = new AmFmTypes.AmFmStationInfo();
+            if (Fm) { v.Waveband = AmFmTypes.Waveband.FM; v.Frequency = FmFreq; v.PsName = "RTL102.5"; v.Pty = 10; }
+            else { v.Waveband = AmFmTypes.Waveband.MW; v.Frequency = 576; }
+            return true;
         }
-        public bool GetSignalInfo(out AmFmTypes.AmFmSignalInfo v) { v = new AmFmTypes.AmFmSignalInfo(); return true; }
-        public bool GetRdsRadioText(out string v) { v = ""; return false; }
+        public bool GetSignalInfo(out AmFmTypes.AmFmSignalInfo v) { v = new AmFmTypes.AmFmSignalInfo(); v.SignalStrength = 80; v.Quality = 70; return true; }
+        public bool GetRdsRadioText(out string v) { v = Fm ? "Ora in onda: Vasco Rossi" : ""; return Fm; }
         public bool GetRdsDateTime(out AmFmTypes.AmFmDateTime v) { v = new AmFmTypes.AmFmDateTime(); return false; }
-        public ushort GetAmPresetListSize() { return 0; }
-        public ushort GetFmPresetListSize() { return 0; }
+        public ushort GetAmPresetListSize() { return 3; }
+        public ushort GetFmPresetListSize() { return 2; }
         public ushort GetFmStationListSize() { return 0; }
-        public bool GetAmPresetList(ref AmFmTypes.AmFmPreset[] v, ushort start, ushort count) { return false; }
-        public bool GetFmPresetList(ref AmFmTypes.AmFmPreset[] v, ushort start, ushort count) { return false; }
+        public bool GetAmPresetList(ref AmFmTypes.AmFmPreset[] v, ushort start, ushort count)
+        {
+            for (int i = 0; i < count && i < v.Length; i++) { v[i] = new AmFmTypes.AmFmPreset(); v[i].Empty = 1; }
+            return true;
+        }
+        public bool GetFmPresetList(ref AmFmTypes.AmFmPreset[] v, ushort start, ushort count)
+        {
+            string[] names = { "Deejay", "RTL102.5" }; uint[] f = { 99700, FmFreq };
+            for (int i = 0; i < count && i < v.Length && i < 2; i++)
+            {
+                v[i] = new AmFmTypes.AmFmPreset(); v[i].PsName = names[i]; v[i].Frequency = f[i]; v[i].Waveband = AmFmTypes.Waveband.FM; v[i].Empty = 0;
+            }
+            return true;
+        }
         public bool GetFmStationList(ref AmFmTypes.FmStationListEntry[] v, ushort start, ushort count) { return false; }
     }
 }

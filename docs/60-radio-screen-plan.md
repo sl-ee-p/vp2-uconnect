@@ -1,0 +1,45 @@
+# 60 — Radio screen in VP2Media (plan, 2026-12-25)
+
+*Owner (2026-12-25): after the Media screen, "start working on a different screen". Radio is next in docs/57 and its
+APIs are mapped. It lives in the **same app** as the Media screen (docs/59): the APPS menu has at most four free
+shortcut slots (docs/25 §3), and one app that shows Radio or Media by the current entertainment source needs one slot.
+Same design system (background variants, tiles, ambient accent, chip, control bar).*
+
+## 1. What exists (off-car)
+
+| Part | Where | State |
+|---|---|---|
+| Display model: reading → model, IT/EN, RDS PTY names (31 codes, both languages) | `media/core/RadioDisplay.cs` | tests in `media/tests/RadioTests.cs` |
+| Station tracker (no stale RDS after a station change) | `media/core/StationTracker.cs` | tests |
+| Layout 400×240 | `media/core/RadioLayout.cs` | 12 mock-up screens (`media/mockup/out/screens/radio_*`, sheet `sheet_radio.png`), 0 overflows |
+| Images | `media/mockup/design.py`: station tiles in 9 tints, radio chip icon, seek buttons, message icon | composited like the Media images (placement test) |
+| Reader | `src/MediaApp/pending/RadioReader.cs` | **PENDING: not in the app build.** Compiles against the unit's `Continental.Broadcast`; its IL calls only the planned reads; rehearsed against the fake tuner (AM 576 like the unit, FM in three units, tuning, inactive) |
+
+Screen: a 140 px station tile tinted by the station name with the frequency on it in large type (`102.5 MHz`,
+`576 kHz`), band chip with signal bars, the RDS name (or "Nessun nome stazione"), two lines of RadioText, the programme
+type in the accent colour, and a control bar with seek buttons and the first four presets of the band (current one
+underlined in the accent; empty slots a short dash; "Nessuna preselezione memorizzata" when all are empty, as on the
+owner's AM band). Seek and presets are drawn disabled until R2.
+
+## 2. Unknowns the first radio read settles (docs/57 R1 `radio` + `lists` steps, never run)
+
+- **FM frequency unit:** `RadioDisplay.Frequency` recognises kHz (87500–108000), 10 kHz steps, 100 kHz steps and MHz by
+  range, so any of them displays right; the read tells which one it is.
+- **Signal scale:** clamped to 0..100 and shown as 0–4 bars; the read gives the real range.
+- **Preset order and `Empty`:** assumed slot order, `Empty != 0` or frequency 0 = empty.
+- AM has no RDS on this unit (the factory screen shows none).
+
+## 3. No stale station name or text (same rule as the Bluetooth track change, docs/59 §4)
+
+Car radios often keep the previous station's RDS name or RadioText for seconds after tuning. `StationTracker`:
+identity = band | frequency; on a change the PS, RadioText and PTY go **on that same poll**; a PS or RadioText equal to
+the previous station's is held back for up to 4 s (the decoder still holding old groups), then shown (two transmitters
+of one network share a name); nothing from RDS is shown while tuning.
+
+## 4. Device steps (owner go each; crash lock clear; one new call per run, docs/01 rule 9)
+
+1. With the radio on: `vp2shot.py svc audio radio` (station, signal, RT, preset sizes), compared with the factory Radio
+   screen; then `svc lists` (presets). Rehearsed already against the fakes (`test_svc_probe.py`).
+2. Move `RadioReader.cs` into the app build, extend the IL allowlist with the proven calls, and let the screen pick
+   Radio or Media by the entertainment source (Radio when `TUNER_AM`/`TUNER_FM`).
+3. R2 commands (`Seek`, `SetPreset`) only with an owner go per command kind, then enable the bar.

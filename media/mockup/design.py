@@ -22,7 +22,9 @@ OFF_GLYPH, OFF_PLATE = "#4a4e57", "#24272d"
 # stem prefix -> (x, y, px): images composited onto the background (MediaLayout.Placed). Longest prefix wins.
 PLACED = {"cover_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (168, 54, 64),
           "btn_prev": (82, 195, 36), "btn_next": (282, 195, 36), "btn_play": (176, 189, 48), "btn_pause": (176, 189, 48),
-          "ind_shuffle": (18, 203, 20), "ind_repeat": (362, 203, 20)}
+          "ind_shuffle": (18, 203, 20), "ind_repeat": (362, 203, 20),
+          # radio (docs/60)
+          "tile_": (14, 30, 140), "src_radio": (170, 32, 18), "btn_seekdn": (12, 195, 36), "btn_seekup": (352, 195, 36)}
 
 # Variants: "" = neutral (no album known, accent red); _v0.._v7 follow the placeholder cover tint picked by
 # FNV-1a(album or artist) % 8. The accent (glow, progress, meter, play button) follows the tint: MediaColors.Accents.
@@ -137,6 +139,33 @@ def cover(x, y, px, tint=None):
             + g(cx - px * 0.15, cy - px * 0.15, px * 0.30, note("#ffffff70" if tint else "#6b717d")))
 
 
+def radio_waves(col, sw=9):
+    """Antenna mast with two pairs of waves (120-unit box)."""
+    return (f'<circle cx="60" cy="46" r="9" fill="{col}"/><path d="M60 52 L60 112 M44 112 L76 112" stroke="{col}" stroke-width="{sw}" fill="none"/>'
+            f'<path d="M38 24 A32 32 0 0 0 38 68 M82 24 A32 32 0 0 1 82 68" stroke="{col}" stroke-width="{sw}" fill="none" stroke-linecap="round"/>'
+            f'<path d="M22 8 A54 54 0 0 0 22 84 M98 8 A54 54 0 0 1 98 84" stroke="{col}" stroke-width="{sw}" fill="none" stroke-linecap="round"/>')
+
+
+def tile(x, y, px, tint=None):
+    """Station tile: tinted rounded square with faint broadcast arcs; the frequency is drawn on it at run time."""
+    top, bottom = tint or ("#30343e", "#16181d")
+    arcs = "".join(f'<path d="M{x + px * 0.70} {y + px * 0.08} A{px * k:.1f} {px * k:.1f} 0 0 1 {x + px * 0.70 + px * k * 0.9:.1f} {y + px * 0.08 + px * k:.1f}" '
+                   f'stroke="#ffffff{a}" stroke-width="2" fill="none"/>' for k, a in ((0.18, "26"), (0.32, "1c"), (0.46, "12")))
+    shine = ('<defs><linearGradient id="tshine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>'
+             '<stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
+             '<linearGradient id="tcov" x1="0" y1="0" x2="1" y2="1">'
+             f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>')
+    return (shine + f'<rect x="{x}" y="{y}" width="{px}" height="{px}" rx="12" fill="url(#tcov)"/>'
+            f'<rect x="{x}" y="{y}" width="{px}" height="{px}" rx="12" fill="url(#tshine)"/>'
+            f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{px - 1}" height="{px - 1}" rx="12" fill="none" stroke="#ffffff18" stroke-width="1"/>'
+            + arcs)
+
+
+def seek(col, up):
+    body = tri([(16, 26), (16, 94), (62, 60)], col) + tri([(60, 26), (60, 94), (106, 60)], col)
+    return body if up else f'<g transform="translate(120 0) scale(-1 1)">{body}</g>'
+
+
 def chip(glyph):
     return lambda x, y, px: g(x, y, px, glyph(FG2))
 
@@ -149,6 +178,7 @@ def message(kind):
             "st_media": note(FG2),
             "st_nofiles": note(DIM) + f'<path d="M14 106 L106 14" stroke="{ACCENT}" stroke-width="11" stroke-linecap="round"/>',
             "st_bt": bt(FG2, 10),
+            "st_radio": radio_waves(FG2, 8),
             "st_error": tri([(60, 8), (114, 106), (6, 106)], NOTE) + '<rect x="54" y="40" width="12" height="36" fill="#1b1e24"/>'
                         '<rect x="54" y="84" width="12" height="12" fill="#1b1e24"/>',
         }[kind])
@@ -181,13 +211,15 @@ def main(outdir):
     os.makedirs(outdir, exist_ok=True)
     manifest, files = {}, {}
     files["bg_msg_n"] = svg(background(False), W, H)
-    for kind in ("st_media", "st_nofiles", "st_bt", "st_error"):
+    for kind in ("st_media", "st_nofiles", "st_bt", "st_error", "st_radio"):
         files[kind + "_n"], manifest[kind + "_n"] = placed(kind, message(kind), False)
     for sfx, accent, tint in VARIANTS:
         files[f"bg_track{sfx}_n"] = svg(background(True, accent), W, H)
         cov = f"cover{sfx or '_none'}_n"
         files[cov], manifest[cov] = placed(cov, (lambda t: lambda x, y, px: cover(x, y, px, t))(tint), True, accent)
-        for stem, glyph in (("src_usb", usb), ("src_bt", bt)):
+        til = f"tile{sfx or '_none'}_n"
+        files[til], manifest[til] = placed(til, (lambda t: lambda x, y, px: tile(x, y, px, t))(tint), True, accent)
+        for stem, glyph in (("src_usb", usb), ("src_bt", bt), ("src_radio", radio_waves)):
             files[f"{stem}{sfx}_n"], manifest[f"{stem}{sfx}_n"] = placed(stem, chip(glyph), True, accent)
         for stem, glyph in (("btn_play", play), ("btn_pause", pause)):
             files[f"{stem}{sfx}_n"], manifest[f"{stem}{sfx}_n"] = placed(stem, play_btn(glyph, True, accent), True, accent)
@@ -196,6 +228,9 @@ def main(outdir):
     for on, off in ((True, ""), (False, "_off")):
         for stem, fwd in (("btn_prev", False), ("btn_next", True)):
             files[f"{stem}{off}_n"], manifest[f"{stem}{off}_n"] = placed(stem, skip_btn(fwd, on), True)
+        for stem, up in (("btn_seekdn", False), ("btn_seekup", True)):
+            files[f"{stem}{off}_n"], manifest[f"{stem}{off}_n"] = placed(
+                stem, (lambda u, e: lambda x, y, px: g(x, y, px, seek(FG if e else OFF_GLYPH, u)))(up, on), True)
     for stem, glyph in (("btn_play", play), ("btn_pause", pause)):
         files[f"{stem}_off_n"], manifest[f"{stem}_off_n"] = placed(stem, play_btn(glyph, False, ACCENT), True)
     for stem, text in files.items():

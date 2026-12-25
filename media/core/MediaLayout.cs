@@ -41,7 +41,8 @@ namespace Media.Core
         /// <summary>Images composited onto the background: stem prefix -> fixed position (x, y).</summary>
         public static readonly string[] Placed = {
             "cover_", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "168,54", "btn_prev", "82,195", "btn_next", "282,195",
-            "btn_play", "176,189", "btn_pause", "176,189", "ind_shuffle", "18,203", "ind_repeat", "362,203" };
+            "btn_play", "176,189", "btn_pause", "176,189", "ind_shuffle", "18,203", "ind_repeat", "362,203",
+            "tile_", "14,30", "src_radio", "170,32", "btn_seekdn", "12,195", "btn_seekup", "352,195" };
 
         /// <summary>Album-coloured variants (glow, accent, cover tint). Off: the neutral set only, at most ~25 images ever
         /// drawn (CAFE keeps every drawn image until focus loss, docs/33: switch off if A2/A4 show memory pressure).</summary>

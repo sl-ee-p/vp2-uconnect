@@ -37,6 +37,8 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    Built off-car: `media/core` (design v2, IT/EN, TrackTracker so a BT skip never keeps the old title; mock-ups in
    `media/mockup/out/`, sheet `sheet_media_it.png`), `src/MediaApp` (`VP2Media.exe`, proven reads only), tests green. Device order: **A1** read-only `.reg` dump → **A2** `vp2shot.py media 45` (unregistered
    stick run with screenshots) → **A3** registration (needs hard rule 5 lifted in writing for the exact folder/keys) → A4.
+   Design v4 (ambient colour per album; `MediaLayout.Ambient`/`Flat` fallbacks). **Radio screen** in the same app:
+   [docs/60](docs/60-radio-screen-plan.md), built off-car; its reader is pending until `svc radio`/`lists` run on the unit.
 
 **Rules to remember:** docs/01 hard rules; every device contact needs a go (the owner gave full permission for tests on
 24 Dec, but factory-service calls are new: ask once); never key 03 with the key out; start `drive` lists with `wait:6000`
