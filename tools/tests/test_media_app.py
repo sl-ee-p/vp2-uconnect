@@ -53,6 +53,9 @@ class Build(unittest.TestCase):
         self.assertEqual(png_size((self.prog / f"{app}.png").read_bytes()), (32, 32))
         for f in (f"{app}_SC.png", f"{app}_SCD.png"):
             self.assertEqual(png_size((self.prog / f).read_bytes()), (100, 30), f)
+        for f in (f"{app}.png", f"{app}_SC.png", f"{app}_SCD.png"):
+            data = (self.prog / f).read_bytes()
+            self.assertEqual((data[24], data[25]), (8, 6), f"{f}: 8-bit RGBA like the factory icons (docs/25 §2.2)")
 
     def test_every_icon_the_layout_draws_is_shipped(self):
         out = self.tmp / "media-out"

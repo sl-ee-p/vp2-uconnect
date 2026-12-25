@@ -19,7 +19,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import make_hello_assets as desc   # noqa: E402
 import png_flatten                 # noqa: E402
 
 RESEARCH = Path.home() / "research" / "vp2"
@@ -55,37 +54,13 @@ def compile_exe(out_exe):
     return out_exe
 
 
-def note_painter(w, h, fg, bg, label_bars):
-    """A music note (stem, flag, head) on a rounded dark plate; optional bars to the right for the 100x30 shortcut."""
-    rad = min(w, h) * 0.2
-
-    def inside(x, y):
-        cx = min(max(x, rad), w - 1 - rad)
-        cy = min(max(y, rad), h - 1 - rad)
-        return (x - cx) ** 2 + (y - cy) ** 2 <= rad * rad
-
-    s = min(w, h)
-
-    def painter(x, y):
-        if not inside(x, y):
-            return (0, 0, 0, 0)
-        u, v = x / s, y / s
-        stem = 0.52 <= u <= 0.60 and 0.18 <= v <= 0.70
-        flag = 0.60 <= u <= 0.80 and 0.18 <= v <= 0.30 + (u - 0.60) * 0.6
-        head = ((u - 0.44) / 0.17) ** 2 + ((v - 0.72) / 0.12) ** 2 <= 1
-        bars = label_bars and any(lo <= x <= lo + 6 and h * (0.75 - k * 0.15) <= y <= h * 0.8
-                                  for k, lo in enumerate((44, 56, 68, 80)))
-        return fg if (stem or flag or head or bars) else bg
-
-    return painter
-
-
 def app_icons(prog):
-    on, off = (255, 168, 32, 255), (150, 150, 150, 255)   # Theme accent / grey
-    plate, plate_off = (26, 26, 26, 255), (60, 60, 60, 255)
-    (prog / f"{APP}.png").write_bytes(desc.png(32, 32, note_painter(32, 32, on, plate, False)))
-    (prog / f"{APP}_SC.png").write_bytes(desc.png(100, 30, note_painter(100, 30, on, plate, True)))
-    (prog / f"{APP}_SCD.png").write_bytes(desc.png(100, 30, note_painter(100, 30, off, plate_off, True)))
+    """APPS menu icons from media/mockup/design.py (app_*.png): RGBA like the factory's, the HMI keeps their alpha."""
+    for stem in ("", "_SC", "_SCD"):
+        src = ICON_SRC / f"app_{APP}{stem}.png"
+        if not src.exists():
+            sys.exit(f"missing {src}: run media/build_mockups.sh")
+        (prog / f"{APP}{stem}.png").write_bytes(src.read_bytes())
 
 
 def screen_icons(prog):

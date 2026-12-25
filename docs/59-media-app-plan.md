@@ -87,6 +87,11 @@ chip on these screens: the icon says it. Waiting and loading screens show three 
 playing meter). Hints are never cut (test); the no-service hint is now "Premi MEDIA per la schermata di serie". Shared
 with the Radio screen (`MediaLayout.Status`). 4 tone backgrounds replace `bg_msg_n`: 112 images in total.
 
+**APPS menu icons (0.3.0):** `VP2Media.png` (32×32) and `_SC`/`_SCD` (100×30) are drawn in `design.py` like the
+factory's `UConnectApp_SC.png`: white artwork on transparency (8-bit RGBA, tested; the menu button draws its own
+plate), a ring with a note and a red arc, and the word MEDIA; disabled in grey. Whether the menu keeps the alpha is
+seen at A3.
+
 ## 6. Rules kept in the code
 
 - No factory call that is not proven on the unit **and** rehearsed against the fakes (IL allowlist test).

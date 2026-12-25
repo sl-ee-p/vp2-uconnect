@@ -242,6 +242,34 @@ def mark(glyph, accent):
     return lambda x, y, px: g(x, y, px, glyph(accent))
 
 
+# ---- APPS menu icons (docs/25 §2.2): drawn by the factory HMI, which keeps PNG alpha (its own icons are white
+# artwork on transparency, the button draws the plate). Monochrome like UConnectApp_SC.png: white, disabled grey,
+# with the app's red only on the ring's arc. Shipped as VP2Media.png / _SC.png / _SCD.png by tools/build_media_app.py.
+APP_ON, APP_OFF, APP_OFF_ARC = "#ffffff", "#6a6a6a", "#7a4045"
+
+
+def app_badge(cx, cy, r, col, arc):
+    """Ring (an open arc in the accent at the top right) with a note inside."""
+    sw = max(1.6, r * 0.13)
+    a0, a1 = -80, 20   # degrees, accent arc
+    import math
+    p = lambda d: (cx + r * math.cos(math.radians(d)), cy + r * math.sin(math.radians(d)))
+    (x0, y0), (x1, y1) = p(a0), p(a1)
+    ring = (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{col}" stroke-width="{sw:.2f}"/>'
+            f'<path d="M{x0:.2f} {y0:.2f} A{r} {r} 0 0 1 {x1:.2f} {y1:.2f}" fill="none" stroke="{arc}" stroke-width="{sw:.2f}" stroke-linecap="round"/>')
+    gp = r * 1.45
+    return ring + g(cx - gp / 2 - r * 0.02, cy - gp / 2 + r * 0.04, gp, note(col))
+
+
+def app_icon_svgs():
+    files = {"app_VP2Media": svg(app_badge(16, 16, 13.5, APP_ON, ACCENT), 32, 32)}
+    for name, col, arc in (("app_VP2Media_SC", APP_ON, ACCENT), ("app_VP2Media_SCD", APP_OFF, APP_OFF_ARC)):
+        files[name] = svg(app_badge(15, 15, 12, col, arc)
+                          + f'<text x="33" y="21" font-family="DejaVu Sans" font-weight="bold" font-size="16" letter-spacing="0.6" '
+                          f'fill="{col}">MEDIA</text>', 100, 30)
+    return files
+
+
 def main(outdir):
     os.makedirs(outdir, exist_ok=True)
     manifest, files = {}, {}
@@ -269,6 +297,7 @@ def main(outdir):
                 stem, (lambda u, e: lambda x, y, px: g(x, y, px, seek(FG if e else OFF_GLYPH, u)))(up, on), True)
     for stem, glyph in (("btn_play", play), ("btn_pause", pause)):
         files[f"{stem}_off_n"], manifest[f"{stem}_off_n"] = placed(stem, play_btn(glyph, False, ACCENT), True)
+    files.update(app_icon_svgs())
     for stem, text in files.items():
         with open(os.path.join(outdir, stem + ".svg"), "w") as f:
             f.write(text)
