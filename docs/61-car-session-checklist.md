@@ -122,7 +122,7 @@ python3 tools/vp2shot.py media 60 --music --steps wait:8000 shot touch:200,213 w
   then look for `hard key <number> <name> on Track: … (not sent: controls off)`. **Did the track change as well?** Then the factory
   acts on the same key, and our key mapping (docs/59 §10) must stay off for good.
 
-## 4. A3 — VP2Media in the APPS menu (rule 5 lifted by the owner on 2026-12-25; not installed yet)
+## 4. A3 — VP2Media in the APPS menu (rule 5 lifted by the owner on 2026-12-25; first install without effect, the extension in §4.1 is open)
 
 Tool: `tools/vp2app.py` with `src/AppReg/AppReg.cs`; rehearsed in `tools/tests/test_app_reg.py` on a registry filled with the A1 values.
 `install`, `update` and `remove` refuse to run without the owner's lift in docs/01 rule 5 (there since 2026-12-25).
@@ -139,20 +139,31 @@ Tool: `tools/vp2app.py` with `src/AppReg/AppReg.cs`; rehearsed in `tools/tests/t
 > particular every other key under `HKLM\Applications` and `HKLM\Application_Manifests`, `HKLM\LUM`, `HKLM\SETTINGS`, all `.reg` files in
 > `\Applications`, and every factory folder. The app does not start by itself. The lift ends when the app is removed.*
 
-**Smaller than the first draft:** the factory's `.reg` files are no longer touched. AppManager reads them only when `HKLM\Applications` is
-missing (`dam_initThread`, docs/06 §3): then our app is simply gone and Uconnect LIVE is restored as it was. AppManager may itself write our
-entries into those files the next time it exports (an official app install); `remove` reports that.
+**Extension needed (not approved yet), after what the first install showed (docs/03, 2026-12-25):**
+
+> *Extended by the owner on [date]:*
+>
+> 4. *the 28 values may also stand in the subkey `APP_MANIFEST` of our own key `HKLM\Applications\VP2Media`;*
+> 5. *on removal, our own section may be taken out of `\Applications\AppsRegSave_2.reg`; every other character of that file stays.*
+
+**Why.** The live registry does not survive a restart. AppManager loads it at boot from `AppsRegSave_1.reg` (applications) and `_2.reg` (manifests). At
+shutdown it saves only the first (`exportToPersistency(0x0D)`, `0x1002b058`); the second only after a change of its own. So the first install kept
+its application key and lost its manifest: no shortcut, LIVE unharmed.
+- *Installing (4):* a manifest under the application's own key is the older format. It is saved with the list, and at boot AppManager moves it to
+  `Application_Manifests` and saves both files itself (`checkAndDeleteOldSchemeManifests`, `0x10030170`). We write no factory file.
+- *Removing (5):* by then AppManager has saved our manifest in `_2.reg`. Deleting only the live keys would leave one manifest too many at the
+  next boot, and LIVE could be the one left out (the rehearsal shows it). The original file goes to the stick first; the new text is
+  written beside it, read back, and only then put in its place.
 
 ### 4.2 Risk, plainly
 
-The two registry keys are next to the ones Uconnect LIVE and the APPS screen live on. Nothing of this has been done on the unit before.
-- *Our entry unreadable for AppManager:* it logs "Skipping entry" and goes on (`APP:MON:LIST:init`, STATIC).
-- *Interrupted half-way:* AppManager **counts** the entries of `Applications` and **reads** that many from `Application_Manifests`. With more
-  manifests than applications the last one, perhaps LIVE's, would be left out. So the manifest is written last and deleted first; the rehearsal
-  kills the tool at every stage and checks this.
+The registry keys are next to the ones Uconnect LIVE and the APPS screen live on.
+- *Our entry unreadable for AppManager:* it logs "Skipping entry" and goes on (seen on the unit: LIVE worked with our manifest missing).
+- *Interrupted half-way:* AppManager **counts** the entries of `Applications` and **reads** that many from `Application_Manifests`. The rehearsal
+  kills the tool at every stage, then simulates an orderly restart and a power cut, with the keys enumerated either way: LIVE is always there.
 - *Repair:* `vp2app.py remove` over the stick, which does not depend on AppManager.
-- *Unknown until tried:* whether AppManager starts an unsigned EXE; whether our app's registration with AppManager works (that code has never run
-  on the unit, the stick mode skips it); whether the live registry survives a restart (docs/18 says so, STATIC; if not, the app is just gone).
+- *Unknown until tried:* that the move at boot works as read in the code; whether AppManager starts an unsigned EXE; our app's own
+  registration with AppManager (that code has never run on the unit).
 
 ### 4.3 Values
 
@@ -177,7 +188,7 @@ As in `AppReg.cs` `Values()`: names and types are UConnectApp's. Slot 2, `AutoSt
 | Step | Command | Writes | Pass |
 |---|---|---|---|
 | **A3a** | `python3 tools/vp2app.py read` | nothing | `end rc=0`; live `UConnectApp` has the 28 values of A1; no `VP2Media` anywhere |
-| **A3b** | `python3 tools/vp2app.py install` (after §4.1 is in docs/01) | ours only | `checks passed`, `files copied and compared`, `manifest written and read back: 28 values`, `end rc=0`. `REFUSED` = nothing was changed |
+| **A3b** | `python3 tools/vp2app.py install`; first `remove` for what the first install left | ours only | `checks passed`, `files copied and compared`, `manifest written and read back: 28 values`, `end rc=0`. `REFUSED` = nothing was changed |
 | **A3c** | the restart of §0.3, disclaimer, then `drive wait:6000 key:0A wait:3500 shot` | nothing | the APPS screen shows our shortcut **and** Uconnect LIVE; LIVE opens (touch 330,140) |
 | **A4** | touch our shortcut, screenshots, then keys 06 and 05 | the app's own `MediaTrace.txt` | our screen, live; the factory keys leave it; it opens again |
 | Undo | `python3 tools/vp2app.py remove`, then the restart | ours only | `removed`, `end rc=0`; APPS as before |

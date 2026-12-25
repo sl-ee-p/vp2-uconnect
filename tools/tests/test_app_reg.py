@@ -32,6 +32,7 @@ class AppReg(unittest.TestCase):
         self.t = Path(tempfile.mkdtemp(dir=self.bin))
         self.unit = fake_registry.FakeUnit(self.t)
         self.hklm, self.apps, self.key, self.values, self.subkeys = self.unit.hklm, self.unit.apps, self.unit.key, self.unit.values, self.unit.subkeys
+        self.saved = (self.apps / "AppsRegSave_2.reg").read_bytes()
         self.payload = self.t / "PAYLOAD"
         (self.payload / "ICONS").mkdir(parents=True)
         for f in ("VP2Media.exe", "VP2Media.png", "VP2Media_SC.png", "VP2Media_SCD.png", "ICONS/a_d.png", "ICONS/a_n.png"):
@@ -48,20 +49,29 @@ class AppReg(unittest.TestCase):
         self.assertIn("uconnectapp", self.subkeys("Applications"), where)
         self.assertLessEqual(len(self.subkeys("Application_Manifests")), len(self.subkeys("Applications")), where)
         self.assertEqual((self.apps / "UConnectApp" / "PROG" / "UConnectApp.exe").read_bytes(), b"live", where)
-        for n in (1, 2):
-            self.assertEqual((self.apps / f"AppsRegSave_{n}.reg").read_bytes(), f"saved {n} UConnectApp".encode("utf-16-le"), where)
+        # and it would still be there after a restart from exactly here, whichever way the keys are enumerated
+        for backwards in (False, True):
+            for step in ("restart", "boot"):                     # an orderly shutdown, or the power just gone
+                copy = Path(tempfile.mkdtemp(dir=self.bin))
+                shutil.copytree(self.t / "reg", copy / "reg")
+                shutil.copytree(self.apps, copy / "Applications")
+                twin = object.__new__(fake_registry.FakeUnit)
+                twin.home, twin.hklm, twin.apps = copy, copy / "reg" / "LocalMachine", copy / "Applications"
+                self.assertEqual(getattr(twin, step)(backwards).get("uconnectapp"), LIVE, f"{where}: {step}, backwards={backwards}")
 
     def nothing_of_ours(self, where):
         self.assertEqual(self.subkeys("Applications"), ["uconnectapp"], where)
         self.assertEqual(self.subkeys("Application_Manifests"), ["uconnectapp"], where)
         self.assertFalse((self.apps / "VP2Media").exists(), where)
+        self.assertEqual((self.apps / "AppsRegSave_2.reg").read_bytes(), self.saved, where + ": the factory's file, byte for byte")
+        self.assertEqual(sorted(p.name for p in self.apps.iterdir()), ["AppsRegSave_1.reg", "AppsRegSave_2.reg", "UConnectApp"], where)
 
     def test_install_then_remove_leaves_the_unit_as_it_was(self):
         rc, log, out = self.run_reg("install", self.payload)
         self.assertEqual(rc, 0, log)
         self.assertTrue(log.rstrip().endswith("end rc=0"))
         self.assertEqual(vp2lock.problems(out), [])
-        m = self.values("Application_Manifests/VP2Media/APP_MANIFEST")
+        m = self.values("Applications/VP2Media/APP_MANIFEST")
         self.assertEqual(set(m), set(LIVE), "the same 28 values as the factory's app")
         self.assertEqual({k: type(v) for k, v in m.items()}, {k: type(v) for k, v in LIVE.items()})
         for k in ("AppSWI", "AppBIPID", "ConflictingApps"):
@@ -69,7 +79,8 @@ class AppReg(unittest.TestCase):
         self.assertEqual(m["AppLabel"], b"\x01\x63" + "VP2 Media\0".encode("utf-16-le"))
         self.assertEqual(m["AppSCLabel"], LIVE["AppSCLabel"])
         self.assertEqual((m["AppSCPosition"], m["AutoStart"], m["RunstateOnShutdown"], m["ExtendedInit"]), (2, 0, 0, 0))
-        self.assertEqual(self.subkeys("Applications/VP2Media"), ["app_prog_entries", "app_user_entries"])
+        self.assertEqual(self.subkeys("Applications/VP2Media"), ["app_manifest", "app_prog_entries", "app_user_entries"])
+        self.assertEqual((self.apps / "AppsRegSave_2.reg").read_bytes(), self.saved, "installing writes no factory file")
         self.assertEqual((self.apps / "VP2Media" / "PROG" / "ICONS" / "a_n.png").read_bytes(), (self.payload / "ICONS" / "a_n.png").read_bytes())
         self.live_is_safe("installed")
         (self.apps / "VP2Media" / "PROG" / "MediaTrace.txt").write_text("the app's own log")
@@ -77,6 +88,57 @@ class AppReg(unittest.TestCase):
         self.assertEqual(rc, 0, log)
         self.live_is_safe("removed")
         self.nothing_of_ours("removed")
+
+    def test_a_restart_keeps_the_app_and_removal_undoes_that_too(self):
+        self.assertEqual(self.run_reg("install", self.payload)[0], 0)
+        ours = self.values("Applications/VP2Media/APP_MANIFEST")
+        for _ in range(3):
+            self.assertEqual(self.unit.restart(), {"uconnectapp": LIVE, "vp2media": ours})
+        self.assertNotEqual((self.apps / "AppsRegSave_2.reg").read_bytes(), self.saved, "AppManager has saved our manifest")
+        self.live_is_safe("restarted")
+        for die in ("file", "undo", None):
+            rc, log, out = self.run_reg("remove", **({"FAKE_DIE": die} if die else {}))
+            self.live_is_safe(f"removing, died at {die}")
+        self.assertEqual(rc, 0, log)
+        self.nothing_of_ours("removed after restarts")
+        self.assertEqual(self.unit.restart(), {"uconnectapp": LIVE})
+        self.nothing_of_ours("and restarted")
+
+    def test_removal_keeps_the_original_file_on_the_stick(self):
+        self.run_reg("install", self.payload)
+        self.unit.restart()
+        before = (self.apps / "AppsRegSave_2.reg").read_bytes()
+        rc, log, out = self.run_reg("remove")
+        self.assertEqual((out / "AppsRegSave_2.reg").read_bytes(), before)
+        self.assertIn("our section taken out", log)
+
+    def test_an_unknown_saved_file_is_left_alone(self):
+        self.run_reg("install", self.payload)
+        self.unit.restart()
+        f = self.apps / "AppsRegSave_2.reg"
+        f.write_bytes(f.read_bytes()[:-20])
+        rc, log, _ = self.run_reg("remove")
+        self.assertEqual(rc, 2)
+        self.assertIn("left alone", log)
+        self.assertIn("vp2media", self.subkeys("Applications"), "nothing was removed")
+
+    def test_what_the_first_install_left_on_the_unit_can_be_removed(self):
+        """2026-12-25: the manifest went straight into Application_Manifests and was lost at the restart; key and folder stayed."""
+        for k in ("", "/APP_PROG_ENTRIES", "/APP_USER_ENTRIES"):
+            self.key("Applications/VP2Media" + k, {})
+        (self.apps / "VP2Media" / "PROG" / "ICONS").mkdir(parents=True)
+        self.live_is_safe("as it is on the unit now")
+        self.assertEqual(self.run_reg("remove")[0], 0)
+        self.nothing_of_ours("cleaned")
+        self.assertEqual(self.run_reg("install", self.payload)[0], 0)
+        self.assertIn("vp2media", self.unit.restart())
+
+    REAL = Path.home() / "research/vp2/readback/20261225-102029-regs/AutoLaunch/T"
+
+    @unittest.skipUnless(REAL.is_dir(), "the readback of A1 is not here")
+    def test_the_fake_files_are_the_units_files(self):
+        for n in (1, 2):
+            self.assertEqual((self.apps / f"AppsRegSave_{n}.reg").read_bytes(), (self.REAL / f"AppsRegSave_{n}.reg").read_bytes())
 
     def test_a_fault_anywhere_is_undone(self):
         for where in ("copy", "between", "values"):
@@ -115,7 +177,7 @@ class AppReg(unittest.TestCase):
         refused("has 29 values", lambda: self.key(MANIFEST, dict(LIVE, New=1)), lambda: self.key(MANIFEST, LIVE))
         refused("exists", lambda: (self.apps / "VP2Media").mkdir(), lambda: (self.apps / "VP2Media").rmdir())
         extra = self.hklm / "applications" / "other"
-        refused("entries", lambda: self.key("Applications/Other", {}), lambda: shutil.rmtree(extra))
+        refused("has no manifest", lambda: self.key("Applications/Other", {}), lambda: shutil.rmtree(extra))
         self.live_is_safe("refusals")
         self.assertEqual(self.run_reg("install", self.payload)[0], 0)
         rc, log, _ = self.run_reg("install", self.payload)
@@ -125,7 +187,9 @@ class AppReg(unittest.TestCase):
     def test_update_replaces_files_only(self):
         self.assertEqual(self.run_reg("update", self.payload)[0], 2, "not installed")
         self.run_reg("install", self.payload)
+        self.unit.restart()
         before = self.values("Application_Manifests/VP2Media/APP_MANIFEST")
+        self.assertTrue(before)
         (self.payload / "VP2Media.exe").write_bytes(b"new")
         rc, log, _ = self.run_reg("update", self.payload)
         self.assertEqual(rc, 0, log)
@@ -153,7 +217,7 @@ class Tool(unittest.TestCase):
         text = vp2app.RULES.read_text()
         self.assertIsNone(vp2app.LIFT.search("Lifted by the owner on [date] for the app **VP2Media**"))
         self.assertIsNotNone(vp2app.LIFT.search("*Lifted by the owner on 2026-12-26 for the app **VP2Media** only"))
-        if not vp2app.LIFT.search(text):
+        if not vp2app.EXTENDED.search(text):
             for mode in ("install", "update", "remove"):
                 with self.assertRaises(SystemExit):
                     vp2app.run(mode)
@@ -163,6 +227,7 @@ class Tool(unittest.TestCase):
         self.assertNotIn("DeleteSubKeyTree", src)
         self.assertNotRegex(src, r"Delete\([^)]*, *true\)")
         self.assertEqual(len(re.findall(r"CreateSubKey\((?!s\))", src)), 2)
+        self.assertNotIn("CreateSubKey(Manifests", src)
         for call in re.findall(r"CreateSubKey\((?!s\))([^;]*?)\)\)", src):
             self.assertIn('"\\\\" + App', call)
 

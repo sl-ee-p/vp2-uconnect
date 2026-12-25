@@ -1,17 +1,21 @@
 // AppReg: put VP2Media into the factory APPS menu, or take it out again (docs/59 A3, docs/61 §4). Only our own places are written:
 //   \Applications\VP2Media\                                     the app's folder
-//   HKLM\Applications\VP2Media                                  with two empty subkeys, as UConnectApp has them
-//   HKLM\Application_Manifests\VP2Media\APP_MANIFEST            the 28 values
-// The factory's .reg backups are never written. AppManager reads them only when HKLM\Applications is missing: then our app is
-// simply gone and Uconnect LIVE comes back as before.
+//   HKLM\Applications\VP2Media                                  two empty subkeys, as UConnectApp has them, and APP_MANIFEST: 28 values
+//   \Applications\AppsRegSave_2.reg                            only on removal: our own section is taken out
+//
+// The registry does not survive a restart (seen 2026-12-25). AppManager saves HKLM\Applications into AppsRegSave_1.reg at every shutdown,
+// but HKLM\Application_Manifests into AppsRegSave_2.reg only after a change of its own, and loads both files at boot. So a manifest
+// written straight into Application_Manifests is lost. Under the application's own key (the "old scheme") it is saved with the list, and at
+// boot AppManager itself moves it to Application_Manifests and saves both files (CVTOAPPMANAGERDRV.DLL 0x10030170). We only write the former.
 //
 //   AppReg.exe OUT_DIR read
 //   AppReg.exe OUT_DIR install | update PAYLOAD_DIR      PAYLOAD_DIR = the built PROG folder
 //   AppReg.exe OUT_DIR remove
 //
 // Order: AppManager COUNTS the subkeys of Applications and READS that many from Application_Manifests (CVTOAPPMANAGERDRV.DLL
-// 0x1002f6d4 / 0x1002ff40). With more manifests than applications the last one, perhaps UConnectApp's, would be left out. So the
-// manifest is written last and deleted first. Log: OUT_DIR\APPREG_LOG.TXT, last line "end rc=N".
+// 0x1002f6d4 / 0x1002ff40). With more manifests than applications the last one, perhaps UConnectApp's, would be left out. So removal
+// clears the saved manifest first, then the live one, then the application key: a restart in between is harmless at every point.
+// Log: OUT_DIR\APPREG_LOG.TXT, last line "end rc=N".
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -24,6 +28,7 @@ namespace Vp2AppReg
     {
         const string App = "VP2Media", Live = "UConnectApp", Apps = "Applications", Manifests = "Application_Manifests", Manifest = "APP_MANIFEST";
         const int Slot = 2;
+        const string Saved = "AppsRegSave_2.reg", Work = "AppsRegSave_2.v2m", Trailer = "end ssw_RegistryAccessLib exported\n";
         static readonly string[] Subkeys = { "APP_PROG_ENTRIES", "APP_USER_ENTRIES" };
 
         static string logPath;
@@ -162,8 +167,8 @@ namespace Vp2AppReg
         static string[] CheckFactory()
         {
             string[] a = Names(Apps), m = Names(Manifests);
-            Need(a.Length == m.Length, Apps + " has " + a.Length.ToString() + " entries, " + Manifests + " " + m.Length.ToString());
-            foreach (string n in a) Need(Has(m, n), n + " has no manifest");
+            foreach (string n in a) Need(Has(m, n) || Ours(n), n + " has no manifest");
+            foreach (string n in m) Need(Has(a, n), n + " has a manifest but is no application");
             Need(Has(a, Live), Live + " is not registered");
             using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Manifests + "\\" + Live + "\\" + Manifest))
             {
@@ -178,6 +183,8 @@ namespace Vp2AppReg
             }
             return a;
         }
+
+        static bool Ours(string name) { return string.Compare(name, App, true) == 0; }
 
         /// <summary>Registry names ignore case.</summary>
         static bool Has(string[] names, string name)
@@ -199,7 +206,7 @@ namespace Vp2AppReg
         {
             foreach (string n in CheckFactory())
             {
-                Need(string.Compare(n, App, true) != 0, App + " is already registered");
+                Need(!Ours(n), App + " is already registered");
                 using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Manifests + "\\" + n + "\\" + Manifest))
                 {
                     Need(k != null, n + " has no " + Manifest);
@@ -220,7 +227,7 @@ namespace Vp2AppReg
                 Undo();
                 throw;
             }
-            Log("installed; the APPS menu shows it after a restart");
+            Log("installed; AppManager takes it over at the next restart");
         }
 
         static void Register()
@@ -229,7 +236,7 @@ namespace Vp2AppReg
                 foreach (string s in Subkeys) a.CreateSubKey(s).Close();
             Log("key " + Apps + "\\" + App);
             Fault("between");
-            using (RegistryKey k = Registry.LocalMachine.CreateSubKey(Manifests + "\\" + App + "\\" + Manifest))
+            using (RegistryKey k = Registry.LocalMachine.CreateSubKey(Apps + "\\" + App + "\\" + Manifest))
             {
                 foreach (KeyValuePair<string, object> v in Values())
                 {
@@ -239,7 +246,7 @@ namespace Vp2AppReg
                 k.Flush();
             }
             Registry.LocalMachine.Flush();
-            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Manifests + "\\" + App + "\\" + Manifest))
+            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Apps + "\\" + App + "\\" + Manifest))
                 foreach (KeyValuePair<string, object> v in Values())
                     if (Show(k.GetValue(v.Key)) != Show(v.Value)) throw new IOException("read back differs: " + v.Key);
             CheckFactory();
@@ -297,24 +304,85 @@ namespace Vp2AppReg
 
         static void Remove()
         {
+            Forget();
             Undo();
-            foreach (string f in new string[] { "AppsRegSave_1.reg", "AppsRegSave_2.reg", "AppsLUM.reg" })
-            {
-                string p = Path.Combine(appsDir, f);
-                if (File.Exists(p) && Encoding.Unicode.GetString(Bytes(p), 0, (int)new FileInfo(p).Length).IndexOf(App) >= 0)
-                    Log("NOTE: " + f + " names " + App + " (written by AppManager); it is only read when the registry is rebuilt");
-            }
             CheckFactory();
             Need(!Exists(Manifests + "\\" + App) && !Exists(Apps + "\\" + App), "a key is left");
             Need(!Directory.Exists(AppDir), AppDir + " is left (is the app running? restart the unit and repeat)");
             Log("removed; the APPS menu follows after a restart");
         }
 
-        /// <summary>Takes away whatever of ours is there: manifest first (see the top), then the application key, then the folder.</summary>
+        /// <summary>
+        /// Our section out of AppsRegSave_2.reg, where AppManager put it; every other character stays. The new text is written beside the file
+        /// and read back before the file is replaced; if we die while replacing, the next run finds the finished text and completes it.
+        /// The original goes to the stick first. (AppsRegSave_1.reg needs nothing: AppManager writes it anew at every shutdown.)
+        /// </summary>
+        static void Forget()
+        {
+            string file = Path.Combine(appsDir, Saved), work = Path.Combine(appsDir, Work);
+            string old = File.Exists(file) ? Text(file) : "";
+            string text;
+            if (Whole(old) && !File.Exists(work))
+            {
+                text = Without(old);
+                if (text == old) { Log(Saved + " does not name " + App); return; }
+                Need(Whole(text), "taking " + App + " out of " + Saved + " would break it");
+                File.Copy(file, Path.Combine(Path.GetDirectoryName(logPath), Saved), true);
+                Write(work, text);
+            }
+            else
+            {
+                text = File.Exists(work) ? Text(work) : "";
+                Need(Whole(text) && Without(text) == text, Saved + " is not as expected: left alone");
+                Log("an earlier run died while replacing " + Saved + ": completing");
+            }
+            Write(file, text);
+            File.Delete(work);
+            Log("our section taken out of " + Saved + ": " + old.Length.ToString() + " -> " + text.Length.ToString() + " characters");
+        }
+
+        static void Write(string path, string text)
+        {
+            byte[] b = Encoding.Unicode.GetBytes(text);
+            // Written over the old text and cut to length last: what comes before our section, on the unit LIVE's, never changes.
+            using (FileStream s = new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write))
+            {
+                s.Write(b, 0, b.Length / 2);
+                if (path.EndsWith(".reg")) { s.Flush(); Fault("file"); }
+                s.Write(b, b.Length / 2, b.Length - b.Length / 2);
+                s.SetLength(b.Length);
+            }
+            if (Text(path) != text) throw new IOException("read back differs: " + path);
+        }
+
+        static string Text(string path) { byte[] b = Bytes(path); return Encoding.Unicode.GetString(b, 0, b.Length); }
+
+        static bool Whole(string t)
+        {
+            return t.StartsWith("ssw_RegistryAccessLib exported\n") && t.EndsWith("\n" + Trailer)
+                && t.IndexOf("\n[HKEY_LOCAL_MACHINE\\" + Manifests + "\\" + Live + "\\" + Manifest + "]\n") > 0;
+        }
+
+        /// <summary>The text without the sections of our key: a section runs from its [key] line to the next one or to the trailer.</summary>
+        static string Without(string t)
+        {
+            string ours = "[HKEY_LOCAL_MACHINE\\" + Manifests + "\\" + App;
+            StringBuilder s = new StringBuilder();
+            bool skip = false;
+            foreach (string line in t.Split('\n'))
+            {
+                if (line.StartsWith("[")) skip = line.StartsWith(ours + "]") || line.StartsWith(ours + "\\");
+                else if (line + "\n" == Trailer) skip = false;
+                if (!skip) s.Append(line).Append('\n');
+            }
+            return s.ToString(0, s.Length - 1);
+        }
+
+        /// <summary>Takes away whatever of ours is live: manifest first (see the top), then the application key, then the folder.</summary>
         static void Undo()
         {
             DeleteKeys(Manifests, new string[] { Manifest });
-            DeleteKeys(Apps, Subkeys);
+            DeleteKeys(Apps, new string[] { Manifest, Subkeys[0], Subkeys[1] });
             Registry.LocalMachine.Flush();
             try
             {

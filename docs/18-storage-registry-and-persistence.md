@@ -26,6 +26,8 @@ The VP2 maintains **three separate configuration/registry layers** (**CONFIRMED,
 ### 2.1 Windows CE 6.0 Hive-Based Registry
 - **`boot.hv`** (90,112 B in XIP Reg 1) + **`boot.rgu`** (413 B): Boot-phase registry for NOR/NAND filesystem and early device enumeration.
 - **`default.hv`** (487,424 B in XIP Reg 3) & **`user.hv`** (32,768 B in XIP Reg 3): Full OS default `HKLM` and `HKCU` hives (drivers, services, `HKLM\Init`, GWES, BT stack, LayerManager, TCP/IP).
+- **Corrected on the unit (DEVICE, 2026-12-25):** what we wrote under `HKLM\Application_Manifests` was gone after a restart, although it was
+  flushed; only what AppManager had saved in its `.reg` files came back. Do not count on live registry writes surviving ([61](61-car-session-checklist.md) §4.1).
 - **Hive Persistence & Reset:** Runtime changes persist on NAND flash via WinCE hive-based registry. Firmware fragment `4010140` executes `SET_CLEAN_HIVE_FLAG 1` to wipe and regenerate hives from ROM defaults during a full firmware update.
 
 ### 2.2 AppManager Registry Persistence Files (`\Applications\*.reg`)

@@ -27,12 +27,15 @@ import vp2shot  # noqa: E402
 SRC = ROOT / "src" / "AppReg" / "AppReg.cs"
 RULES = ROOT / "docs" / "01-status.md"
 LIFT = re.compile(r"\*Lifted by the owner on \d{4}-\d\d-\d\d for the app \*\*VP2Media\*\*")
+# the second approval (docs/61 §4.1): the manifest under our application key, and our section in the saved file on removal
+EXTENDED = re.compile(r"\*Extended by the owner on \d{4}-\d\d-\d\d\*")
 MODES = ("read", "install", "update", "remove")
 WAIT = {"read": 45, "install": 200, "update": 200, "remove": 90}     # longer than the EXE's own watchdog (150 s) where it writes
 
 
 def lifted():
-    return bool(LIFT.search(RULES.read_text()))
+    text = RULES.read_text()
+    return bool(LIFT.search(text) and EXTENDED.search(text))
 
 
 def tree(mode, out):
@@ -51,7 +54,7 @@ def tree(mode, out):
 
 def run(mode):
     if mode != "read" and not lifted():
-        sys.exit("docs/01 rule 5 has no owner's lift for VP2Media: nothing done (text: docs/61 §4.1)")
+        sys.exit("docs/01 rule 5 has no complete owner's lift for VP2Media: nothing done (text: docs/61 §4.1)")
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(mode, vp2shot.RESEARCH / "sticks" / f"{stamp}-app-{mode}")
     vp2shot.stick("cycle", str(t))
