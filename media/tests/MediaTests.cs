@@ -18,6 +18,34 @@ namespace NavLink.Tests
         }
 
         [Test]
+        public static void StatusScreensHaveTheirOwnToneAndIcon()
+        {
+            MediaReading bt = new MediaReading(); bt.Source = MediaSource.Bluetooth; bt.Deck = Deck.Unloaded;
+            MediaModel m = MediaDisplay.Build(bt, Lang.It, false);
+            Assert.Equal("st_btoff", m.MessageIcon, "BT lost: struck-through BT");
+            Assert.Equal("blue", MediaColors.ToneOf(m.MessageIcon), "BT screens are blue");
+            MediaReading radio = new MediaReading(); radio.Source = MediaSource.Radio;
+            Assert.Equal("teal", MediaColors.ToneOf(MediaDisplay.Build(radio, Lang.It, false).MessageIcon), "radio playing: teal");
+            MediaReading dead = new MediaReading(); dead.ServiceOk = false;
+            Assert.Equal("amber", MediaColors.ToneOf(MediaDisplay.Build(dead, Lang.It, false).MessageIcon), "errors: amber");
+            bool bg = false;
+            foreach (DrawOp o in MediaLayout.Render(m, new ApproxMeasurer())) if (o.Image == "bg_msg_blue_n") bg = true;
+            Assert.True(bg, "drawn on the blue background");
+        }
+
+        [Test]
+        public static void LoadingAnimatesTrackDoesNotUseDots()
+        {
+            MediaReading r = new MediaReading(); r.Source = MediaSource.Usb; r.Deck = Deck.Loading; r.TrackCount = 0;
+            MediaContext c = Context(Lang.It, false);
+            c.NowMs = MediaDisplay.EqStepMs;
+            MediaModel m = MediaDisplay.Build(r, c);
+            Assert.Equal(MediaScreen.Loading, m.Kind, "loading screen");
+            Assert.Equal(1, m.BusyPhase, "second dot lit");
+            Assert.Equal("st_usb", m.MessageIcon, "USB stick icon");
+        }
+
+        [Test]
         public static void EmptyStickShowsTheFactoryMessage()
         {
             MediaReading r = Usb(Deck.Stop, 0, 0, 0, 0);   // unit 2026-12-25 R1: probe stick, FILE_TRACK_NOT_FOUND
@@ -215,6 +243,8 @@ namespace NavLink.Tests
             r.Shuffle = true; r.Repeat = true; l.Add(r);
             r = new MediaReading(); r.Source = MediaSource.Radio; l.Add(r);
             r = new MediaReading(); r.ServiceOk = false; l.Add(r);
+            r = Usb(Deck.Unloaded, 0, 0, 0, 0); l.Add(r);
+            l.Add(new MediaReading());   // source not known yet: Waiting
             return l;
         }
     }

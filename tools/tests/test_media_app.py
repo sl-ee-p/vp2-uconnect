@@ -83,6 +83,22 @@ class Build(unittest.TestCase):
                     seen += 1
         self.assertGreater(seen, 20)
 
+    def test_status_icons_sit_on_their_tone_background(self):
+        """Each status icon is cut from bg_msg_TONE_n: drawn on any other background its square would show."""
+        tones = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["status_tones"]
+        out = self.tmp / "media-out3"
+        subprocess.run([str(ROOT / "media" / "build.sh"), str(out)], check=True, capture_output=True)
+        draw = self.tmp / "draw3"
+        subprocess.run(["mono", str(out / "Media.Harness.exe"), str(draw)], check=True, capture_output=True)
+        seen = 0
+        for name in json.loads((draw / "index.json").read_text()):
+            srcs = [op["src"] for op in json.loads((draw / f"{name}.json").read_text())["ops"] if op["k"] == "image"]
+            for src in srcs:
+                if src in tones:
+                    self.assertEqual(srcs[0], f"bg_msg_{tones[src]}_n", f"{name}: {src}")
+                    seen += 1
+        self.assertGreater(seen, 8)
+
     def test_accents_match_the_design(self):
         """The runtime accent (progress, meter) must be the colour the images were drawn with."""
         accents = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["accents"]

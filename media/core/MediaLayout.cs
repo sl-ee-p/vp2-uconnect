@@ -23,6 +23,21 @@ namespace Media.Core
             0xFF6F86FF, 0xFF8CC63F, 0xFFD466C9 };
 
         public static uint AccentFor(int variant) { return variant >= 0 && variant + 1 < Accents.Length ? Accents[variant + 1] : Accents[0]; }
+
+        /// <summary>Status-screen tone by its icon: Bluetooth blue, radio teal, errors amber, USB/media red. The tone names
+        /// the background (bg_msg_TONE_n) the icon is composited on; must match media/mockup/design.py TONES (tested).</summary>
+        public static string ToneOf(string icon)
+        {
+            if (icon.StartsWith("st_bt")) return "blue";
+            if (icon == "st_radio") return "teal";
+            if (icon == "st_error") return "amber";
+            return "red";
+        }
+
+        public static uint ToneColor(string tone)
+        {
+            return tone == "blue" ? Accents[2] : tone == "teal" ? Accents[3] : tone == "amber" ? Accents[4] : Accents[0];
+        }
     }
 
     public static class MediaLayout
@@ -33,14 +48,14 @@ namespace Media.Core
         public const int ChipY = 32, ChipIconPx = 18;
         public const int BarTop = 186, ProgY = 152, ProgH = 4;
         public const int SkipPx = 36, PlayPx = 48, IndPx = 20;
-        public const int MsgIconX = 168, MsgIconY = 54, MsgIconPx = 64;
+        public const int MsgIconX = 148, MsgIconY = 28, MsgIconPx = 104, MsgTitleY = 140;
 
         /// <summary>Draw solid colours instead of the background images.</summary>
         public static bool Flat;
 
         /// <summary>Images composited onto the background: stem prefix -> fixed position (x, y).</summary>
         public static readonly string[] Placed = {
-            "cover_", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "168,54", "btn_prev", "82,195", "btn_next", "282,195",
+            "cover_", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "148,28", "btn_prev", "82,195", "btn_next", "282,195",
             "btn_play", "176,189", "btn_pause", "176,189", "ind_shuffle", "18,203", "ind_repeat", "362,203",
             "tile_", "14,30", "src_radio", "170,32", "btn_seekdn", "12,195", "btn_seekup", "352,195" };
 
@@ -73,7 +88,7 @@ namespace Media.Core
                 ops.Add(Rect(0, 0, Width, Height, MediaColors.Bg));
                 if (track) { ops.Add(Rect(0, BarTop, Width, Height - BarTop, MediaColors.Bar)); ops.Add(Line(0, BarTop, Width - 1, BarTop, MediaColors.BarLine)); }
             }
-            else ops.Add(Img(track ? "bg_track" + Sfx(m) + "_n" : "bg_msg_n", 0, 0, Width, Height));
+            else ops.Add(Img(track ? "bg_track" + Sfx(m) + "_n" : "bg_msg_" + MediaColors.ToneOf(m.MessageIcon) + "_n", 0, 0, Width, Height));
             if (m.Clock.Length > 0)
             {
                 int cw = meas.Width(m.Clock, 16);
@@ -172,14 +187,30 @@ namespace Media.Core
 
         static void Message(List<DrawOp> ops, MediaModel m, ITextMeasurer meas)
         {
-            if (m.SourceLabel.Length > 0) Chip(ops, m, meas, ColX, ChipY, ColX + ColW);
-            if (m.MessageIcon.Length > 0) ops.Add(Img(m.MessageIcon + "_n", MsgIconX, MsgIconY, MsgIconPx, MsgIconPx));
-            string[] lines = Layout.Wrap(m.Message, 26, Width - 40, 2, meas);
-            int y = MsgIconY + MsgIconPx + 12;
+            Status(ops, m.MessageIcon, m.Message, m.MessageSub, m.BusyPhase, meas);
+        }
+
+        /// <summary>Status screen (Media and Radio): a large haloed icon in the screen's tone, the message, a hint line,
+        /// and three animated dots while something is being read (busyPhase 0..2; -1 none). No source chip: the icon says it.</summary>
+        public static void Status(List<DrawOp> ops, string icon, string title, string sub, int busyPhase, ITextMeasurer meas)
+        {
+            if (icon.Length > 0) ops.Add(Img(icon + "_n", MsgIconX, MsgIconY, MsgIconPx, MsgIconPx));
+            string[] lines = Layout.Wrap(title, 26, Width - 40, 2, meas);
+            int y = MsgTitleY;
             for (int i = 0; i < lines.Length; i++) ops.Add(Txt(20, y + i * 30, Width - 40, 26, "FONT_26R", MediaColors.Fg, lines[i], Align.Center));
-            y += lines.Length * 30 + 6;
-            if (m.MessageSub.Length > 0 && y + 18 <= Height)
-                ops.Add(Txt(20, y, Width - 40, 18, "FONT_18R", MediaColors.Fg2, Layout.Fit(m.MessageSub, 18, Width - 40, meas), Align.Center));
+            y += lines.Length * 30 + 4;
+            if (sub.Length > 0 && y + 18 <= Height)
+            {
+                ops.Add(Txt(20, y, Width - 40, 18, "FONT_18R", MediaColors.Fg2, Layout.Fit(sub, 18, Width - 40, meas), Align.Center));
+                y += 26;
+            }
+            if (busyPhase >= 0) Dots(ops, Width / 2, Math.Min(y + 6, Height - 12), busyPhase, MediaColors.ToneColor(MediaColors.ToneOf(icon)));
+        }
+
+        /// <summary>Three 6 px dots centred on cx; the one at `phase` lit in the accent, the others dim.</summary>
+        public static void Dots(List<DrawOp> ops, int cx, int y, int phase, uint accent)
+        {
+            for (int i = 0; i < 3; i++) ops.Add(Rect(cx - 21 + i * 15, y, 6, 6, i == phase % 3 ? accent : MediaColors.Track));
         }
 
         static DrawOp Rect(int x, int y, int w, int h, uint c)

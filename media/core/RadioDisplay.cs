@@ -47,7 +47,7 @@ namespace Media.Core
             NotActive, "The radio is not playing", "La radio non è attiva",
             NotActiveSub, "Press RADIO to listen", "Premi RADIO per ascoltarla",
             NoService, "Radio not available", "Radio non disponibile",
-            NoServiceSub, "Use the RADIO key for the factory screen", "Usa il tasto RADIO per la schermata di serie",
+            NoServiceSub, "Press RADIO for the factory screen", "Premi RADIO per la schermata di serie",
             Waiting, "Reading the radio…", "Lettura della radio…",
             EmptyPreset, "—", "—",
             NoPresets, "No presets saved", "Nessuna preselezione memorizzata",
@@ -93,10 +93,12 @@ namespace Media.Core
         public string PtyLabel = "";
         public int SignalBars = -1;                        // 0..4; -1 unknown
         public string[] PresetLabels = new string[0];
+        public string[] PresetFreqs = new string[0];      // frequency per slot ("102.5"): shown when the name does not fit
         public int PresetSelected = -1;
         public string PresetsNote = "";
         public string Message = "", MessageSub = "", MessageIcon = "";
         public string Clock = "";
+        public int BusyPhase = -1;                         // 0..2 while tuning or waiting (animated dots); -1: none
         public int Variant = -1;                           // 0..7 tint by station name; -1 neutral
         public bool ControlsEnabled;                       // seek/presets: only after R2
     }
@@ -111,7 +113,7 @@ namespace Media.Core
             Lang L = ctx.Language;
             m.Clock = ctx.Clock ?? "";
             m.ControlsEnabled = ctx.ControlsEnabled;
-            if (r == null) { Msg(m, RadioScreen.Waiting, RadioStrings.Waiting, "", "st_radio", L); return m; }
+            if (r == null) { Msg(m, RadioScreen.Waiting, RadioStrings.Waiting, "", "st_radio", L); Busy(m, ctx); return m; }
             if (!r.ServiceOk) { Msg(m, RadioScreen.NoService, RadioStrings.NoService, RadioStrings.NoServiceSub, "st_error", L); return m; }
             if (!r.RadioActive) { Msg(m, RadioScreen.NotActive, RadioStrings.NotActive, RadioStrings.NotActiveSub, "st_radio", L); return m; }
 
@@ -119,6 +121,7 @@ namespace Media.Core
             m.BandIcon = r.Band == Band.Unknown ? "" : "src_radio";
             Frequency(r.Band, r.Frequency, out m.FreqValue, out m.FreqUnit);
             m.Kind = r.Tuning ? RadioScreen.Tuning : RadioScreen.Station;
+            if (r.Tuning) Busy(m, ctx);
 
             string ps = Clean(r.Ps);
             if (ps != null && !r.Tuning) m.Name = ps;
@@ -131,15 +134,18 @@ namespace Media.Core
             // Presets: the first PresetSlots of the current band; the selected one is the preset on the current frequency.
             int filled = 0;
             m.PresetLabels = new string[PresetSlots];
+            m.PresetFreqs = new string[PresetSlots];
             for (int i = 0; i < PresetSlots; i++)
             {
                 Preset p = i < r.Presets.Count ? r.Presets[i] : null;
+                m.PresetFreqs[i] = "";
                 if (p == null || p.Empty) { m.PresetLabels[i] = RadioStrings.Get(RadioStrings.EmptyPreset, L); continue; }
                 filled++;
                 string name = Clean(p.Name);
                 string v, u;
                 Frequency(r.Band, p.Frequency, out v, out u);
                 m.PresetLabels[i] = name ?? v;
+                m.PresetFreqs[i] = v;
                 if (p.Frequency == r.Frequency && r.Frequency > 0 && m.PresetSelected < 0) m.PresetSelected = i;
             }
             if (filled == 0) m.PresetsNote = RadioStrings.Get(RadioStrings.NoPresets, L);
@@ -165,8 +171,13 @@ namespace Media.Core
         public static string Key(RadioModel m)
         {
             return m.Kind + "|" + m.BandLabel + "|" + m.Name + "|" + m.FreqValue + "|" + m.Text + "|" + m.PtyLabel + "|" + m.SignalBars
-                + "|" + m.NameIsFallback + "|" + string.Join(",", m.PresetLabels) + "|" + m.PresetSelected + "|" + m.PresetsNote + "|" + m.Message
-                + "|" + m.Clock + "|" + m.Variant + "|" + m.ControlsEnabled;
+                + "|" + m.NameIsFallback + "|" + string.Join(",", m.PresetLabels) + "|" + string.Join(",", m.PresetFreqs) + "|" + m.PresetSelected + "|" + m.PresetsNote + "|" + m.Message
+                + "|" + m.Clock + "|" + m.Variant + "|" + m.ControlsEnabled + "|" + m.BusyPhase;
+        }
+
+        static void Busy(RadioModel m, MediaContext ctx)
+        {
+            if (ctx.NowMs >= 0) m.BusyPhase = (int)(ctx.NowMs / MediaDisplay.EqStepMs % 3);
         }
 
         static void Msg(RadioModel m, RadioScreen k, string title, string sub, string icon, Lang L)

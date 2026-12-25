@@ -19,7 +19,9 @@ Screen: a 140 px station tile tinted by the station name with the frequency on i
 `576 kHz`), band chip with signal bars, the RDS name (or "Nessun nome stazione"), two lines of RadioText, the programme
 type in the accent colour, and a control bar with seek buttons and the first four presets of the band (current one
 underlined in the accent; empty slots a short dash; "Nessuna preselezione memorizzata" when all are empty, as on the
-owner's AM band). Seek and presets are drawn disabled until R2.
+owner's AM band; a preset name too wide for its 70 px slot shows its frequency instead of being cut). Seek and presets
+are drawn disabled until R2. While tuning, three dots move under "Sintonizzazione…". The status screens (radio not
+active, waiting, not available) use the shared status design (docs/59 §5, teal/amber tones).
 
 ## 2. Unknowns the first radio read settles (docs/57 R1 `radio` + `lists` steps, never run)
 

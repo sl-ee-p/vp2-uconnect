@@ -340,24 +340,36 @@
    32
   ],
   "st_bt_n": [
-   168,
-   54
+   148,
+   28
+  ],
+  "st_btoff_n": [
+   148,
+   28
   ],
   "st_error_n": [
-   168,
-   54
+   148,
+   28
   ],
   "st_media_n": [
-   168,
-   54
+   148,
+   28
   ],
   "st_nofiles_n": [
-   168,
-   54
+   148,
+   28
   ],
   "st_radio_n": [
-   168,
-   54
+   148,
+   28
+  ],
+  "st_usb_n": [
+   148,
+   28
+  ],
+  "st_usboff_n": [
+   148,
+   28
   ],
   "tile_none_n": [
    14,
@@ -395,5 +407,15 @@
    14,
    30
   ]
+ },
+ "status_tones": {
+  "st_bt_n": "blue",
+  "st_btoff_n": "blue",
+  "st_error_n": "amber",
+  "st_media_n": "red",
+  "st_nofiles_n": "red",
+  "st_radio_n": "teal",
+  "st_usb_n": "red",
+  "st_usboff_n": "red"
  }
 }

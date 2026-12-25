@@ -53,7 +53,7 @@ namespace Media.Core
             OtherSourceSub, "Press MEDIA to play USB or Bluetooth", "Premi MEDIA per USB o Bluetooth",
             Waiting, "Reading media…", "Lettura in corso…",
             NoService, "Media service not available", "Servizio media non disponibile",
-            NoServiceSub, "Use the MEDIA key for the factory screen", "Usa il tasto MEDIA per la schermata di serie",
+            NoServiceSub, "Press MEDIA for the factory screen", "Premi MEDIA per la schermata di serie",
             Paused, "Paused", "In pausa",
             Stopped, "Stopped", "Fermo",
             Loading, "Loading…", "Caricamento…",
@@ -107,6 +107,7 @@ namespace Media.Core
         public bool Shuffle, Repeat;
         public string Clock = "";
         public int EqPhase = -1;                           // 0..3 while playing (animated bars); -1: none
+        public int BusyPhase = -1;                         // 0..2 on the Waiting/Loading screens (animated dots); -1: none
         public int CoverVariant = -1;                      // 0..7 tinted placeholder by album/artist; -1: neutral
     }
 
@@ -128,6 +129,7 @@ namespace Media.Core
             MediaModel m = BuildCore(r, ctx.Language, ctx.ControlsEnabled);
             m.Clock = ctx.Clock ?? "";
             if (m.Kind == MediaScreen.Track && m.Playing && ctx.NowMs >= 0) m.EqPhase = (int)(ctx.NowMs / EqStepMs % 4);
+            if ((m.Kind == MediaScreen.Waiting || m.Kind == MediaScreen.Loading) && ctx.NowMs >= 0) m.BusyPhase = (int)(ctx.NowMs / EqStepMs % 3);
             return m;
         }
 
@@ -143,19 +145,19 @@ namespace Media.Core
             else
             {
                 Message(m, MediaScreen.OtherSource, r.Source == MediaSource.Radio ? MediaStrings.OtherSourceRadio : MediaStrings.OtherSource,
-                        MediaStrings.OtherSourceSub, "st_media", L);
+                        MediaStrings.OtherSourceSub, r.Source == MediaSource.Radio ? "st_radio" : "st_media", L);
                 return m;
             }
 
             if (r.Deck == Deck.Unloaded)
             {
-                if (r.Source == MediaSource.Bluetooth) Message(m, MediaScreen.Disconnected, MediaStrings.BtLost, MediaStrings.BtLostSub, "st_bt", L);
-                else Message(m, MediaScreen.Disconnected, MediaStrings.UsbLost, MediaStrings.UsbLostSub, "st_nofiles", L);
+                if (r.Source == MediaSource.Bluetooth) Message(m, MediaScreen.Disconnected, MediaStrings.BtLost, MediaStrings.BtLostSub, "st_btoff", L);
+                else Message(m, MediaScreen.Disconnected, MediaStrings.UsbLost, MediaStrings.UsbLostSub, "st_usboff", L);
                 return m;
             }
             if (r.Source == MediaSource.Usb && r.Deck == Deck.Loading && r.TrackCount <= 0)
             {
-                Message(m, MediaScreen.Loading, MediaStrings.UsbLoading, MediaStrings.UsbLoadingSub, "st_media", L);
+                Message(m, MediaScreen.Loading, MediaStrings.UsbLoading, MediaStrings.UsbLoadingSub, "st_usb", L);
                 return m;
             }
             if (r.Source == MediaSource.Usb && (r.NoFiles || r.TrackCount == 0) && r.Deck != Deck.Loading)
@@ -225,7 +227,7 @@ namespace Media.Core
             return m.Kind.ToString() + "|" + m.Night + "|" + m.SourceIcon + "|" + m.Counter + "|" + m.Title + "|" + m.Artist + "|" + m.Album
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
                 + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.ControlsEnabled + "|" + m.Shuffle + "|" + m.Repeat
-                + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.CoverVariant.ToString();
+                + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.BusyPhase.ToString() + "|" + m.CoverVariant.ToString();
         }
 
         static void Message(MediaModel m, MediaScreen k, string title, string sub, string icon, Lang L)

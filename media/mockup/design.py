@@ -20,7 +20,7 @@ FG, FG2, DIM, ACCENT, NOTE = "#f3f4f6", "#b9bdc7", "#737884", "#e8424f", "#ffb54
 OFF_GLYPH, OFF_PLATE = "#4a4e57", "#24272d"
 
 # stem prefix -> (x, y, px): images composited onto the background (MediaLayout.Placed). Longest prefix wins.
-PLACED = {"cover_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (168, 54, 64),
+PLACED = {"cover_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (148, 28, 104),
           "btn_prev": (82, 195, 36), "btn_next": (282, 195, 36), "btn_play": (176, 189, 48), "btn_pause": (176, 189, 48),
           "ind_shuffle": (18, 203, 20), "ind_repeat": (362, 203, 20),
           # radio (docs/60)
@@ -31,13 +31,18 @@ PLACED = {"cover_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32,
 ACCENTS = ["#e8424f", "#9b6bff", "#4a95ff", "#2ec4a6", "#f5a524", "#ff5a6e", "#6f86ff", "#8cc63f", "#d466c9"]
 COVER_TINTS = [("#3a2a52", "#1a1426"), ("#22405a", "#101c28"), ("#1f4a44", "#0e211f"), ("#4a3a1c", "#21190c"),
                ("#55262c", "#251013"), ("#2c3a5c", "#131a2a"), ("#3c4a26", "#1a2110"), ("#4a2a48", "#211220")]
+# Status screens: tone by icon (MediaColors.ToneOf); each icon is composited on bg_msg_TONE_n.
+TONES = {"red": ACCENTS[0], "blue": ACCENTS[2], "teal": ACCENTS[3], "amber": ACCENTS[4]}
+STATUS = {"st_media": "red", "st_usb": "red", "st_nofiles": "red", "st_usboff": "red", "st_bt": "blue", "st_btoff": "blue",
+          "st_radio": "teal", "st_error": "amber"}
 VARIANTS = [("", ACCENTS[0], None)] + [(f"_v{i}", ACCENTS[i + 1], COVER_TINTS[i]) for i in range(8)]
 
 
-def background(track, accent=ACCENT):
+def background(track, accent=ACCENT, glow=(84, 100)):
+    gx, gy = glow
     body = ('<defs><linearGradient id="bgv" x1="0" y1="0" x2="0" y2="1">'
             f'<stop offset="0" stop-color="{BG_TOP}"/><stop offset="1" stop-color="{BG_BOTTOM}"/></linearGradient>'
-            '<radialGradient id="glow" cx="84" cy="100" r="230" gradientUnits="userSpaceOnUse">'
+            f'<radialGradient id="glow" cx="{gx}" cy="{gy}" r="230" gradientUnits="userSpaceOnUse">'
             f'<stop offset="0" stop-color="{accent}" stop-opacity="0.26"/>'
             f'<stop offset="0.45" stop-color="{accent}" stop-opacity="0.08"/>'
             f'<stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient>'
@@ -61,11 +66,14 @@ def svg(body, w, h, view=None):
             f'{body}</svg>\n')
 
 
-def placed(stem, overlay, track_bg, accent=ACCENT):
+MSG_GLOW = (200, 80)
+
+
+def placed(stem, overlay, track_bg, accent=ACCENT, glow=(84, 100)):
     """overlay is drawn in screen coordinates; the result is the screen patch at the image's position."""
     pre = max((p for p in PLACED if stem.startswith(p)), key=len)
     x, y, px = PLACED[pre]
-    return svg(background(track_bg, accent) + overlay(x, y, px), px, px, (x, y, px, px)), (x, y)
+    return svg(background(track_bg, accent, glow) + overlay(x, y, px), px, px, (x, y, px, px)), (x, y)
 
 
 def g(x, y, px, body):
@@ -170,19 +178,46 @@ def chip(glyph):
     return lambda x, y, px: g(x, y, px, glyph(FG2))
 
 
+def slash(col, plate):
+    """Diagonal strike with a gap in the plate colour, so it reads over any glyph."""
+    return (f'<path d="M14 106 L106 14" stroke="{plate}" stroke-width="22" stroke-linecap="round"/>'
+            f'<path d="M14 106 L106 14" stroke="{col}" stroke-width="10" stroke-linecap="round"/>')
+
+
+def hourglass(col):
+    return (f'<path d="M30 10 L90 10 M30 110 L90 110" stroke="{col}" stroke-width="10" stroke-linecap="round"/>'
+            f'<path d="M36 12 L36 30 L60 60 L84 30 L84 12 M36 108 L36 90 L60 60 L84 90 L84 108" stroke="{col}" stroke-width="8" '
+            'fill="none" stroke-linejoin="round"/>' + tri([(46, 104), (74, 104), (60, 84)], col))
+
+
 def message(kind):
+    """Status icon: a plate tinted with the screen's tone inside two faint halo rings, the glyph in the tone's light."""
+    tone = TONES[STATUS[kind]]
+
     def draw(x, y, px):
-        c = x + px / 2
-        plate = f'<circle cx="{c}" cy="{y + px / 2}" r="{px / 2 - 1}" fill="#1b1e24" stroke="#2e323b" stroke-width="1.5"/>'
-        inner = g(x + px * 0.22, y + px * 0.22, px * 0.56, {
-            "st_media": note(FG2),
-            "st_nofiles": note(DIM) + f'<path d="M14 106 L106 14" stroke="{ACCENT}" stroke-width="11" stroke-linecap="round"/>',
-            "st_bt": bt(FG2, 10),
-            "st_radio": radio_waves(FG2, 8),
-            "st_error": tri([(60, 8), (114, 106), (6, 106)], NOTE) + '<rect x="54" y="40" width="12" height="36" fill="#1b1e24"/>'
-                        '<rect x="54" y="84" width="12" height="12" fill="#1b1e24"/>',
-        }[kind])
-        return plate + inner
+        cx, cy = x + px / 2, y + px / 2
+        plate_c = "#1a1d23"
+        halo = (f'<circle cx="{cx}" cy="{cy}" r="{px / 2 - 2}" fill="none" stroke="{tone}" stroke-opacity="0.10" stroke-width="1.5"/>'
+                f'<circle cx="{cx}" cy="{cy}" r="{px / 2 - 10}" fill="none" stroke="{tone}" stroke-opacity="0.18" stroke-width="1.5"/>')
+        plate = (f'<defs><radialGradient id="sp" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="{tone}" stop-opacity="0.30"/>'
+                 f'<stop offset="1" stop-color="{tone}" stop-opacity="0.06"/></radialGradient></defs>'
+                 f'<circle cx="{cx}" cy="{cy + 1.5}" r="{px / 2 - 17}" fill="#00000055"/>'
+                 f'<circle cx="{cx}" cy="{cy}" r="{px / 2 - 17}" fill="{plate_c}"/>'
+                 f'<circle cx="{cx}" cy="{cy}" r="{px / 2 - 17}" fill="url(#sp)" stroke="{tone}" stroke-opacity="0.55" stroke-width="1.5"/>')
+        light = "#e9ecf2"
+        glyph = {
+            "st_media": note(light),
+            "st_usb": usb(light),
+            "st_nofiles": note(light) + slash(tone, plate_c),
+            "st_usboff": usb(light) + slash(tone, plate_c),
+            "st_bt": bt(light, 10),
+            "st_btoff": bt(light, 10) + slash(tone, plate_c),
+            "st_radio": radio_waves(light, 8),
+            "st_error": tri([(60, 8), (114, 106), (6, 106)], tone) + f'<rect x="54" y="40" width="12" height="36" fill="{plate_c}"/>'
+                        f'<rect x="54" y="84" width="12" height="12" fill="{plate_c}"/>',
+        }[kind]
+        gp = px * 0.36
+        return halo + plate + g(cx - gp / 2, cy - gp / 2, gp, glyph)
     return draw
 
 
@@ -210,9 +245,10 @@ def mark(glyph, accent):
 def main(outdir):
     os.makedirs(outdir, exist_ok=True)
     manifest, files = {}, {}
-    files["bg_msg_n"] = svg(background(False), W, H)
-    for kind in ("st_media", "st_nofiles", "st_bt", "st_error", "st_radio"):
-        files[kind + "_n"], manifest[kind + "_n"] = placed(kind, message(kind), False)
+    for tone, col in TONES.items():
+        files[f"bg_msg_{tone}_n"] = svg(background(False, col, MSG_GLOW), W, H)
+    for kind, tone in STATUS.items():
+        files[kind + "_n"], manifest[kind + "_n"] = placed(kind, message(kind), False, TONES[tone], MSG_GLOW)
     for sfx, accent, tint in VARIANTS:
         files[f"bg_track{sfx}_n"] = svg(background(True, accent), W, H)
         cov = f"cover{sfx or '_none'}_n"
@@ -237,7 +273,7 @@ def main(outdir):
         with open(os.path.join(outdir, stem + ".svg"), "w") as f:
             f.write(text)
     with open(os.path.join(outdir, "design_manifest.json"), "w") as f:
-        json.dump({"placed": manifest, "accents": ACCENTS}, f, indent=1, sort_keys=True)
+        json.dump({"placed": manifest, "accents": ACCENTS, "status_tones": {k + "_n": v for k, v in STATUS.items()}}, f, indent=1, sort_keys=True)
     print(f"wrote {len(files)} SVG images to {outdir}")
 
 

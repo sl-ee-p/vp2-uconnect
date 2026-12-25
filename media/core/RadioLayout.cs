@@ -39,7 +39,7 @@ namespace Media.Core
                 ops.Add(Rect(0, 0, W, H, MediaColors.Bg));
                 if (station) ops.Add(Rect(0, Bar, W, H - Bar, MediaColors.Bar));
             }
-            else ops.Add(Img(station ? "bg_track" + Sfx(m) + "_n" : "bg_msg_n", 0, 0, W, H));
+            else ops.Add(Img(station ? "bg_track" + Sfx(m) + "_n" : "bg_msg_" + MediaColors.ToneOf(m.MessageIcon) + "_n", 0, 0, W, H));
             if (m.Clock.Length > 0)
             {
                 int cw = meas.Width(m.Clock, 16);
@@ -94,6 +94,7 @@ namespace Media.Core
                 for (int i = 0; i < lines.Length; i++) ops.Add(Txt(ColX, y - 2 + i * 28, ColW, 24, "FONT_24R", nc, lines[i], Align.Left));
                 y += lines.Length * 28 + 8;
             }
+            if (m.BusyPhase >= 0) { MediaLayout.Dots(ops, ColX + 21, y, m.BusyPhase, Accent(m)); y += 14; }
             if (m.Text.Length > 0)
             {
                 int max = y <= 100 ? 2 : 1;
@@ -120,7 +121,10 @@ namespace Media.Core
                 if (i > 0) ops.Add(Line(sx, Bar + 14, sx, H - 14, MediaColors.BarLine));
                 bool sel = i == m.PresetSelected;
                 if (m.PresetLabels[i] == "—") { ops.Add(Rect(sx + PresetW / 2 - 7, cy - 3, 14, 2, MediaColors.Dim)); continue; }   // empty slot
-                string label = Layout.Fit(m.PresetLabels[i], 16, PresetW - 8, meas);
+                // A name too long for the slot ("RTL102.5") reads better as its frequency than cut ("RTL10…").
+                string label = m.PresetLabels[i];
+                if (meas.Width(label, 16) > PresetW - 8 && i < m.PresetFreqs.Length && m.PresetFreqs[i].Length > 0) label = m.PresetFreqs[i];
+                label = Layout.Fit(label, 16, PresetW - 8, meas);
                 int lw = meas.Width(label, 16);
                 ops.Add(Txt(sx + (PresetW - lw) / 2, cy - 11, lw, 16, "FONT_16R", sel ? MediaColors.Fg : MediaColors.Fg2, label, Align.Center));
                 if (sel) ops.Add(Rect(sx + PresetW / 2 - 14, cy + 11, 28, 3, Accent(m)));
@@ -129,13 +133,7 @@ namespace Media.Core
 
         static void Message(List<DrawOp> ops, RadioModel m, ITextMeasurer meas)
         {
-            if (m.MessageIcon.Length > 0) ops.Add(Img(m.MessageIcon + "_n", MediaLayout.MsgIconX, MediaLayout.MsgIconY, MediaLayout.MsgIconPx, MediaLayout.MsgIconPx));
-            string[] lines = Layout.Wrap(m.Message, 26, W - 40, 2, meas);
-            int y = MediaLayout.MsgIconY + MediaLayout.MsgIconPx + 12;
-            for (int i = 0; i < lines.Length; i++) ops.Add(Txt(20, y + i * 30, W - 40, 26, "FONT_26R", MediaColors.Fg, lines[i], Align.Center));
-            y += lines.Length * 30 + 6;
-            if (m.MessageSub.Length > 0 && y + 18 <= H)
-                ops.Add(Txt(20, y, W - 40, 18, "FONT_18R", MediaColors.Fg2, Layout.Fit(m.MessageSub, 18, W - 40, meas), Align.Center));
+            MediaLayout.Status(ops, m.MessageIcon, m.Message, m.MessageSub, m.BusyPhase, meas);
         }
 
         static DrawOp Rect(int x, int y, int w, int h, uint c)

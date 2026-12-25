@@ -78,6 +78,15 @@ images: 9 backgrounds + covers + chips + buttons = 83 PNGs. CAFE keeps every dra
 so a drive through many albums could hold all 9 variants (~2–3 MB): `MediaLayout.Ambient = false` falls back to the
 neutral set (tested). Decide after A2/A4 memory readings.
 
+**Status screens (0.3.0):** every non-track screen (no files, USB loading/removed, Bluetooth connected/lost, radio
+playing, service unavailable, waiting) shows a 104 px icon in a tinted plate with two faint halo rings, on a background
+whose glow is centred behind it, in the screen's tone: Bluetooth blue, radio teal, errors amber, USB/media red
+(`MediaColors.ToneOf`, equal to `design.py` STATUS; each icon is cut from its own tone's background, tested). New icons:
+USB stick (loading), USB and Bluetooth struck through (removed / lost), radio (another source is the radio). No source
+chip on these screens: the icon says it. Waiting and loading screens show three dots lit in turn (2.5 fps, like the
+playing meter). Hints are never cut (test); the no-service hint is now "Premi MEDIA per la schermata di serie". Shared
+with the Radio screen (`MediaLayout.Status`). 4 tone backgrounds replace `bg_msg_n`: 112 images in total.
+
 ## 6. Rules kept in the code
 
 - No factory call that is not proven on the unit **and** rehearsed against the fakes (IL allowlist test).

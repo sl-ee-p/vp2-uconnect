@@ -24,7 +24,7 @@ namespace NavLink.Tests
 
         public static MediaContext Ctx(Lang L)
         {
-            MediaContext c = new MediaContext(); c.Language = L; c.Clock = "02:35"; return c;
+            MediaContext c = new MediaContext(); c.Language = L; c.Clock = "02:35"; c.NowMs = MediaDisplay.EqStepMs * 2; return c;
         }
 
         [Test]
@@ -127,6 +127,56 @@ namespace NavLink.Tests
             Assert.Equal(2, p, "third slot");
             c.ControlsEnabled = false;
             Assert.Equal(RadioButton.None, RadioLayout.Hit(RadioDisplay.Build(r, c), 200, 220, out p), "disabled until R2");
+        }
+
+        [Test]
+        public static void LongPresetNameShowsItsFrequency()
+        {
+            RadioReading r = Fm(99700, "DEEJAY", null);
+            r.Presets.Add(P("RTL102.5", 102500)); r.Presets.Add(P("Virgin", 104500));
+            List<string> texts = new List<string>();
+            foreach (DrawOp o in RadioLayout.Render(RadioDisplay.Build(r, Ctx(Lang.It)), new ApproxMeasurer()))
+                if (o.Kind == DrawKind.Text) texts.Add(o.Text);
+            Assert.True(texts.Contains("102.5"), "RTL102.5 does not fit 70 px: its frequency instead");
+            Assert.True(texts.Contains("Virgin"), "a name that fits stays");
+        }
+
+        [Test]
+        public static void TuningAndWaitingAnimate()
+        {
+            MediaContext c = Ctx(Lang.It);
+            RadioReading r = Fm(10170, null, null); r.Tuning = true;
+            List<int> phases = new List<int>();
+            for (long t = 0; t < 3 * MediaDisplay.EqStepMs; t += MediaDisplay.EqStepMs) { c.NowMs = t; phases.Add(RadioDisplay.Build(r, c).BusyPhase); }
+            Assert.Equal("0,1,2", string.Join(",", phases.ConvertAll<string>(delegate(int i) { return i.ToString(); }).ToArray()), "dots move");
+            Assert.Equal(0, RadioDisplay.Build(null, c).BusyPhase >= 0 ? 0 : 1, "waiting animates");
+            Assert.Equal(-1, RadioDisplay.Build(Fm(102500, "RTL102.5", null), c).BusyPhase, "a tuned station does not");
+        }
+
+        [Test]
+        public static void StatusTextsAreNeverCut()
+        {
+            ApproxMeasurer meas = new ApproxMeasurer();
+            foreach (Lang L in new Lang[] { Lang.It, Lang.En })
+            {
+                foreach (RadioReading r in Readings())
+                {
+                    RadioModel m = RadioDisplay.Build(r, Ctx(L));
+                    if (m.Message.Length > 0) Assert.True(HasText(RadioLayout.Render(m, meas), m.MessageSub), "radio hint whole: " + m.MessageSub);
+                }
+                foreach (MediaReading r in MediaTests.Readings())
+                {
+                    MediaModel m = MediaDisplay.Build(r, MediaTests.Context(L, false));
+                    if (m.Message.Length > 0) Assert.True(HasText(MediaLayout.Render(m, meas), m.MessageSub), "media hint whole: " + m.MessageSub);
+                }
+            }
+        }
+
+        static bool HasText(List<DrawOp> ops, string t)
+        {
+            if (t.Length == 0) return true;
+            foreach (DrawOp o in ops) if (o.Kind == DrawKind.Text && o.Text == t) return true;
+            return false;
         }
 
         [Test]
