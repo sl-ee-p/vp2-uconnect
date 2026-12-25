@@ -23,6 +23,7 @@ namespace Vp2Media
         private volatile bool stalled;
         public const int LeaveMs = 1000;
         private volatile bool away;    // another screen has the focus: the thread waits
+        private volatile bool unseen;  // started by the unit, not opened yet: the thread is ready and waits
         private bool leaving;          // GUI thread only
         private int leftAt;
 
@@ -35,6 +36,19 @@ namespace Vp2Media
 
         /// <summary>The app's window, as soon as it exists.</summary>
         public void Attach(IntPtr window) { wiring.Attach(window); wake.Set(); }
+
+        /// <summary>Before Start: the unit starts the app by itself (AUTO). It then says "activated" although nothing of ours is on the screen,
+        /// so until the first paint (Seen) nothing is read and Bluetooth is not asked for: the radio goes on (unit, 2026-12-25).</summary>
+        public void WaitUntilSeen() { unseen = true; }
+
+        /// <summary>GUI thread: our picture is being painted, so we are on the screen.</summary>
+        public void Seen()
+        {
+            if (!unseen) return;
+            unseen = false;
+            log("on the screen");
+            Start();
+        }
 
         /// <summary>A new picture is ready. Raised on the worker's thread, now and then on the GUI thread.</summary>
         public event EventHandler Changed;
@@ -50,14 +64,14 @@ namespace Vp2Media
             leaving = false;
             if (running)
             {
-                if (!away) return;
+                if (!away || unseen) return;
                 heart.Beat(Environment.TickCount);
                 away = false;
                 wake.Set();
                 return;
             }
             running = true;
-            away = false;
+            away = unseen;
             int gen = ++generation;
             log("worker start gen=" + gen.ToString());
             Publish(gen, MediaSession.Waiting(DateTime.Now));

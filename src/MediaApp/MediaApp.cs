@@ -40,7 +40,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.17.1";
+        public const string Version = "0.17.2";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -69,6 +69,7 @@ namespace Vp2Media
             Pictures.LoadAhead(Path.Combine(AppDir(), "ICONS"));
             // Before anything of the window: registering with AppManager takes 0.8 s, and the music does not need to wait for it.
             worker = new MediaWorker(IntPtr.Zero, new LogLine(AppTrace.Write), new ArtImages());
+            if (!probe && args.Length > 0 && args[0] == "AUTO") worker.WaitUntilSeen();
             worker.Start();
             try
             {
@@ -366,7 +367,7 @@ namespace Vp2Media
 
         protected override void OnWidgetPaint(GraphicsContext gfx)
         {
-            try { PaintContent(gfx); }
+            try { worker.Seen(); PaintContent(gfx); }
             catch (Exception ex) { AppTrace.Fail("paint", ex); }   // the area is no longer due: the next picture is the next try
         }
 

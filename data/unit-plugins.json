@@ -5,7 +5,7 @@
    "folder": "PLUG_HelloApp",
    "name": "Hello",
    "version": "0.1.0",
-   "state": "retired",
+   "state": "removed",
    "files": {
     "HelloApp.dll": "17aeba95f42c66fb5cd1b059afa09e3a67c9d98115bf33c1de2a54f9469b47af",
     "ICONS\\Hello.png": "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09",
@@ -35,7 +35,7 @@
    "folder": "PLUG_Hello_v0_3_0",
    "name": "Hello",
    "version": "0.3.0",
-   "state": "active",
+   "state": "removed",
    "files": {
     "Hello_v0_3_0App.dll": "d2bd7b661de41d291446b5f6a2a75b515432def87aa0a7b48ee17051b746d8ee",
     "ICONS\\Hello.png": "c49159ea841b0183dfb1a625a17a75c7a3851d2460328c908a62e6e6cec75f09",

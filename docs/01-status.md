@@ -42,6 +42,9 @@ and tested off-car, aiming at phone navigation on the VP2 display.
    *Extended by the owner on 2026-12-25*: *the app's 28 settings may also be stored inside our own key `HKLM\Applications\VP2Media`; and
    when removing the app, our own section may be taken out of the file `\Applications\AppsRegSave_2.reg`, leaving everything else in it
    unchanged.* (Only on removal, only after the unit has saved our section there; original copied to the stick first, new text checked.)
+   *Lifted by the owner on 2026-12-25 for the **start of Uconnect LIVE** only: the value `AutoStart` of `UConnectApp` may be set to 0, and back to 1, in
+   `HKLM\Application_Manifests\UConnectApp\APP_MANIFEST` and in the file `\Applications\AppsRegSave_2.reg`. No other value and no other character
+   of that file.* (docs/61 §5)
 6. **PCF: never answer 192.168.1.100 / port 50001** (SWL software-load / trace server).
 7. Firmware and extracted proprietary files stay **outside the repo** (`~/research/vp2/`) and are never redistributed. No
    further firmware downloads without approval.
@@ -58,8 +61,8 @@ The original phase rules (A–E) are in [archive/00](archive/00-rules-and-scope.
 ## Open items
 
 - ~~Regression after the 0.2 install~~: **owner reports everything works on the unit** (2026-12-21).
-- **On hold (owner, 2026-12-21):** clean up the 0.1 leftovers (`PLUG_HelloApp\HelloApp.dll` + icons) with a removal stick, after a restart.
-- ~~Write a `PLUG_Hello2` variant of the removal script~~: done (`remove-hello2`), offline-tested only. **No removal script has run on the unit.**
+- ~~Clean up the 0.1 leftovers~~: done 2026-12-25, together with Hello 0.3.0.
+- ~~Write a `PLUG_Hello2` variant of the removal script~~: done (`remove-hello2`), offline-tested only. Removals run by `vp2plug.py` (docs/03).
 - Owner decisions pending: list in [24 §0](24-evidence-and-unknowns.md).
 
 ## Next steps

@@ -99,7 +99,8 @@ but **not the HMI or LIVE**.
 | Settings (after key 08) | rows Display / Comandi vocali / Orologio & Data / Luci; ▲ ▼; ✕ | ~(205,66) / (205,112) / (205,158) / (205,204); (355,30) (355,200); (45,200) — read from one screenshot, not touched yet |
 
 LIVE reopens the **last app** (Hello, Efficient Drive or the menu): take a `shot` after opening LIVE before touching.
-Open LIVE needs ~7 s; the LIVE menu ~3 s; Hello ~4 s.
+Open LIVE needs ~7 s; the LIVE menu ~3 s. **Since 2026-12-25:** LIVE no longer runs from the start (first opening within 20 s), and Hello is removed: the menu is
+Efficient Drive / NavLink ~(150,164) / Uconnect LIVE ~(150,214).
 
 ## 5. Screenshots
 

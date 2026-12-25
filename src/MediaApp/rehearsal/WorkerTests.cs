@@ -81,6 +81,40 @@ namespace Rehearsal
             Assert.Equal(0, World.Clients, "nothing left registered");
         }
 
+        /// <summary>The unit starts the app with itself (AUTO): the radio plays, then the phone connects. On 2026-12-25 the app went to
+        /// Bluetooth then, without having been on the screen.</summary>
+        [Test]
+        public static void WorkerStartedByTheUnitLeavesTheRadioAloneUntilItIsSeen()
+        {
+            MediaWorker w = New();
+            World.Source = Rig.Fm;
+            w.WaitUntilSeen();
+            w.Start();
+            w.Start();                                                  // "activated", though nothing is on the screen
+            w.PauseSoon(Environment.TickCount);
+            w.Start();
+            w.Check(unchecked(Environment.TickCount + MediaWorker.LeaveMs));
+            Thread.Sleep(1500);
+            w.Check(unchecked(Environment.TickCount + Heartbeat.StallMs * 2));
+            Assert.Equal(0, World.Reads, "nothing is read");
+            Assert.Equal(0, World.Commands.Count, "nothing is sent");
+            Assert.Equal(MediaScreen.Waiting, w.Frame.Media.Kind, "waiting is not hanging");
+            w.Start();                                                  // the driver opens it: activated, then painted
+            w.Seen();
+            w.Seen();
+            Assert.True(Within(2000, delegate { return World.Commands.Count > 0; }), "now it goes to Bluetooth");
+            Assert.True(Within(2000, delegate { return World.Clients == 2; }), "and registers");
+            w.Stop("exit");
+            Assert.True(w.Join(2000), "ends");
+            w = New();
+            w.WaitUntilSeen();
+            w.Start();
+            Thread.Sleep(100);
+            w.Stop("exit");                                             // LIVE is opened before the app ever was
+            Assert.True(w.Join(2000), "ends unseen");
+            Assert.Equal(0, World.Clients, "nothing left registered");
+        }
+
         [Test]
         public static void WorkerNeverPutsTwoThreadsIntoTheSdk()
         {

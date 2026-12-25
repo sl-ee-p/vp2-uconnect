@@ -30,19 +30,14 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 and A4 (APPS menu): done 2026-12-25.** New versions of the app: `vp2app.py update` (works, open LIVE first).
 
-### VP2Media (our Media and Radio app) — **0.17.0 on the unit and tested**; 0.17.1 ready, not installed
+### VP2Media (our Media and Radio app) — **0.17.2 on the unit and tested** (2026-12-26)
 
-**0.17.0 (2026-12-25)** answers the owner's findings: no loading look after volume, skip or Phone (docs/59 §4, docs/03). **0.17.1** only removes the old
-position that shows under the new song for about a second. Install with a go: open LIVE, `vp2app.py update`.
-- **Not seen on the unit:** the volume popup (no key code for the knob; same path as PHONE, which works); the owner's phone with 0.17.
-- **Parked by the owner:** keeping LIVE open (`CategoryID` 2), the car stats screen. **Dropped:** Android Auto, OBD.
-- **Owner's order of 2026-12-25, evening:** (1) install 0.17.1, (2) LIVE no longer loads at start-up, (3) remove the Hello test app, (4) run the processor
-  checks. **State: (4) half done, (1) and (3) not started, (2) built and rehearsed, needs the owner's lift (text: docs/61 §5).**
-- **The crash lock is set** (`vp2shot.py drive` pulled the stick while `Drive.exe` ran; our tool's fault, corrected; docs/03). Next session: the owner knows and says go →
-  `vp2stick.py unlock` → `drive` for LIVE (`key:0A wait:3500 touch:130,185 load:12000 shot load:10000`) → with LIVE open `vp2app.py update` (0.17.1) →
-  `vp2plug.py remove PLUG_Hello_v0_3_0`, its tree with `vp2stick.py cycle`, `pull`, `vp2plug.py report` (the same for the 0.1 rest `PLUG_HelloApp`; NavLink stays) → measure our app
-  with a song **playing** → if lifted, `vp2app.py live-manual` → one restart for all → measure again.
-- **Measured so far:** the unit is about 85 % idle on Radio, in our app and in factory Media, 42 MB free. It waits, it does not lack processor time.
+- **Done on the unit (docs/03):** 0.17.2; Hello test app removed (NavLink stays); **Uconnect LIVE no longer starts by itself** (undo: `vp2app.py live-auto`, restart); our app
+  starts with the unit instead, waits unseen, and opens in about 1.6 s. Processor checks done: the unit is mostly idle, only starting an app is limited by the processor.
+- **Limits:** whichever of the two apps was running at switch-off starts at the next switch-on. Only one of the two runs at a time.
+- **Not seen on the unit:** a real switch-off and -on with the key (only remote restarts); the volume popup (no key code for the knob); the owner's own phone with 0.17.
+- **Next, if wanted:** the first paint (~0.7 s) could be prepared while the app waits unseen; the song appears after ~5.5 s because the unit needs up to 3 s to start Bluetooth.
+- **Parked by the owner:** keeping LIVE open next to ours (`CategoryID` 2), the car stats screen. **Dropped:** Android Auto, OBD.
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).

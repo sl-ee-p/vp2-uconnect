@@ -215,7 +215,7 @@ As in `AppReg.cs` `Values()`: names and types are UConnectApp's. Slot 2, `AutoSt
 **Any doubt about the APPS menu or LIVE: remove first, analyse later.** A new version of the app: `vp2app.py update` (files only; the app must
 not be running).
 
-## 5. Uconnect LIVE no longer starts with the unit (owner's wish, 2026-12-25; **needs a lift of rule 5, not run**)
+## 5. Uconnect LIVE no longer starts with the unit (owner's wish; rule 5 lifted by the owner on 2026-12-25; **done and seen on the unit the same day**, docs/03)
 
 **How the unit decides (STATIC, `CVTOAPPMANAGERDRV.DLL`):** at boot AppManager starts every app that has `AutoStart` 1 in its manifest (flag 0x80, `0x1003c098`)
 **or** has a key under `HKLM\LUM`, that is, was still running at the last shutdown (`0x1003e2e4`); the list is built at `0x1003dc90`. LIVE has `AutoStart` 1; ours has 0
@@ -229,9 +229,9 @@ and still comes back by itself through the second way (seen 2026-12-25: `args=AU
   depend on it (INFERRED). The tool changes one byte, reads the file back, and refuses a file it does not know. Repair: the original from the stick.
 - *Rehearsed* (`tools/tests/test_app_reg.py`): off, three restarts, power cut, death between the two writes, back on = the file byte for byte.
 
-**Text for docs/01 rule 5, for the owner to approve:**
+**Text approved by the owner (in force: docs/01 rule 5):**
 
-> *Lifted by the owner on [date] for the **start of Uconnect LIVE** only: the value `AutoStart` of `UConnectApp` may be set to 0, and back to 1, in
+> *Lifted by the owner on 2026-12-25 for the **start of Uconnect LIVE** only: the value `AutoStart` of `UConnectApp` may be set to 0, and back to 1, in
 > `HKLM\Application_Manifests\UConnectApp\APP_MANIFEST` and in the file `\Applications\AppsRegSave_2.reg`. No other value and no other character of that file.*
 
 | Step | Command | Pass |

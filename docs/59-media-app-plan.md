@@ -338,6 +338,10 @@ off)`; so are the first 20 taps. **Open for the car:** which keys reach a standa
 the same press too (then a key would skip twice, and the keys must stay unmapped); whether presets count from 0. *Settled:* the native
 SDK ignores the second argument of `SetTrackPosition` for NEXT and PREVIOUS and always sends a step of 1 (STATIC, `ENTMEDIANATIVESDK.DLL`).
 
+**Started by the unit (0.17.2):** the unit starts the app at switch-on when it was running at switch-off (`args=AUTO`), and "activates" its screen though nothing is shown.
+Until the first paint the worker therefore waits (`WaitUntilSeen`, `Seen` in `Worker.cs`): no reads, no command. 0.17.1 went to Bluetooth as soon as the phone connected, over
+the radio (docs/03, 2026-12-26). Test: `WorkerStartedByTheUnitLeavesTheRadioAloneUntilItIsSeen`.
+
 ## 11. Demo (0.11.6)
 
 `media/demo/vp2media-demo.html`: one file for any browser, phone included, that needs no connection. Two minutes of a scripted drive in
@@ -388,3 +392,5 @@ cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
   cache (`ImageResourceCache`, STATIC: when another *app* takes the focus). Nothing is painted while another screen has the focus.
 - Once a minute, with the clock, the whole screen is repainted, whatever may have happened to it.
 - Still slow, and not ours: the 11 s in which the unit closes Uconnect LIVE. Way out: [63](63-beyond-the-factory-screen.md) §3.
+- **Processor (2026-12-25, docs/03):** a start costs 6.7 s of processor time, 6.2 s of it in the GUI thread; running costs 3 %. So the start is the only place where faster code helps, and since
+  LIVE stays closed the start happens at switch-on, unseen. Opening then costs the first paint: 676–698 ms (images uploaded, code compiled), 14–16 ms for the next ones.
