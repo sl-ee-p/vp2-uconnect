@@ -6,11 +6,11 @@ or replacing the factory screen itself is out (docs/37, docs/39 option D: no API
 Taking over the MEDIA key was weighed and parked (needs a resident watcher, unproven). Data side: [docs/57](57-radio-media-screens-plan.md);
 registration contract: [docs/25](25-standalone-app-implementation-spec.md), [docs/30](30-appmanager-complete-reference.md).*
 
-## 1. What exists (VP2Media 0.11.6, off-car, 2026-12-25)
+## 1. What exists (VP2Media 0.11.7, off-car, 2026-12-25)
 
 | Part | Where | State |
 |---|---|---|
-| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 107 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Logic: trackers, models, layouts, motion, covers, controls, budget, engine | `media/core/` (C# 2.0, no factory types; builds on `navlink/core` DrawOp/Fit) | 108 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Images and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_{it,en}_{day,night}.png`) | 226 opaque images in two themes, 168 screens, reviewed by `media/mockup/review.py` |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only the ten calls proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat) |
 | App | `src/MediaApp/`: `MediaApp.cs` (AppManager handshake, screen, widget), `Worker.cs` (thread), `Session.cs` (failures), `Wiring.cs` (switches), `ArtImages.cs` | compiles against the unit's assemblies (`tools/build_media_app.py`); `probe` mode for the stick; **never run on the unit** |
@@ -82,7 +82,7 @@ driver skips A → B → C within one interval, the readings show a single chang
 ## 5. Design (v6; owner: "much better", "even nicer", "even better")
 
 Gradient background with a soft accent glow; a 140 px panel at the left (album cover, else the grille placeholder, else the dial
-for an untagged track); source chip with a small "playing" meter (2.5 fps, only while playing) and the track counter; a big title
+for an untagged track); source chip with a small "playing" meter (2 steps a second, only while playing) and the track counter; a big title
 (two smaller lines when long, then the artist), album; a 6 px progress bar with a knob, and the times; the clock at the top; a
 control bar with skip buttons, a round play/pause button and shuffle/repeat marks, grey while commands are off (§10).
 
@@ -109,7 +109,7 @@ playing, service unavailable, waiting) shows a 104 px icon in a tinted plate wit
 whose glow is centred behind it, in the screen's tone: Bluetooth blue, radio teal, errors amber, USB/media red
 (`MediaColors.ToneOf`, equal to `design.py` STATUS; each icon is cut from its own tone's background, tested). New icons:
 USB stick (loading), USB and Bluetooth struck through (removed / lost), radio (another source is the radio). No source
-chip on these screens: the icon says it. Waiting and loading screens show three dots lit in turn (2.5 fps, like the
+chip on these screens: the icon says it. Waiting and loading screens show three dots lit in turn (like the
 playing meter). Hints are never cut (test); the no-service hint is now "Premi MEDIA per la schermata di serie". Shared
 with the Radio screen (`Parts.Status`).
 
@@ -137,8 +137,8 @@ would need images for every colour pair. Mock-ups: `change_*`. The Radio screen 
 
 **Alfa touches (0.7.0, design v6; owner: "slightly Alfa Romeo themed", without an overhaul):** same layout and colour system.
 - **Dial** for a track without metadata (every USB track until R1b is proven): an instrument face with the track number and a
-  ring of 31 dots lit up to the song's position (`MediaLayout.Dial`). Only filled rectangles and text at run time, 31 more
-  small rectangles per paint (count them in the A2 paint times). Dark in both themes, like the car's instruments.
+  ring of 31 dots lit up to the song's position (`MediaLayout.Dial`). Only filled rectangles and text at run time, one per lit
+  dot (§12). Dark in both themes, like the car's instruments.
 - **Placeholder cover:** barred shield grille between two low intakes, a note in place of the badge. Own geometry, no logo.
 - **Rosso Alfa** (`#e32636`) is the neutral accent and the neutral tile; night tints are richer (text contrast tested);
   chrome bezel on the play button; 6 px progress bar; brighter album, clock and counter text at night.
@@ -312,3 +312,24 @@ the screen are drawn grey, as in the app. Rebuilt by `media/run_tests.sh --mocku
 **Found by watching it:** a new station without a name still showed the old station's programme type (now held like the name). And a
 consequence of the image budget (§8): colours used by day still count after sunset, so after about five albums in one
 focus session the night starts in Rosso Alfa until the app is opened again.
+
+## 12. What painting costs (0.11.7)
+
+Measured with the app's own engine over a minute of each situation (`mono media/out/Media.Harness.exe --paint`):
+
+| A minute of | repaints before → now | draw ops per repaint before → now |
+|---|---|---|
+| USB without titles (dial), as shipped | 180 → **120** | 50 → **38** (49 at the end of a song) |
+| USB with title and colour | 180 → 120 | 20 |
+| Bluetooth without data; reading the stick | 150 → 120 | 13; 8 |
+| Radio with a long text rolling | 30 | 25 |
+| Paused, or a message screen | 1 | 18; 5 |
+
+- Meter, dots and clock now move together, with the regular 500 ms poll, so one repaint serves all. (If the worker hangs they stop too.)
+- The dial's unlit dots are part of its image; only lit ones are drawn.
+- Line pens are kept instead of made anew for every line.
+- No repaint draws the same picture twice (test); `media/tests/PaintTests.cs` holds these limits.
+
+**Left on the table on purpose:** each repaint still fills the whole screen (about 140,000 pixels). Repainting only what changed would
+save most of that, but needs clipping or drawing part of an image, which nobody has seen work on the unit. **Decide by the paint times in
+A2's log:** under about 50 ms nothing needs doing; above, first try `Motion.Enabled = false`, then a slower meter, then partial repaints.

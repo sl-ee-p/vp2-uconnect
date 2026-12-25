@@ -39,7 +39,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.11.6";
+        public const string Version = "0.11.7";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -252,6 +252,7 @@ namespace Vp2Media
         private readonly ScreenPainter painter;
         private readonly Dictionary<string, Image> images = new Dictionary<string, Image>();
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
+        private readonly Dictionary<int, Pen> pens = new Dictionary<int, Pen>();
         private readonly string iconDir;
         private const int IdleMs = 200, HurryMs = 50, HurryTicks = 20;
         private int painted = -1, paints, paintMs, paintMax, hurry;
@@ -355,7 +356,7 @@ namespace Vp2Media
                     gfx.FillRectangle(c, op.X, op.Y, op.W, op.H);
                     break;
                 case DrawKind.Line:
-                    gfx.DrawLine(new Pen(c), op.X, op.Y, op.W, op.H);
+                    gfx.DrawLine(PenFor(c), op.X, op.Y, op.W, op.H);
                     break;
                 case DrawKind.Text:
                     if (op.Text.Length == 0) break;
@@ -370,6 +371,14 @@ namespace Vp2Media
                     if (img != null) gfx.DrawImage(img, op.X, op.Y);
                     break;
             }
+        }
+
+        /// <summary>Two line colours, one per theme: kept instead of a new native pen for every line.</summary>
+        private Pen PenFor(Color c)
+        {
+            Pen p;
+            if (!pens.TryGetValue(c.ToArgb(), out p)) { p = new Pen(c); pens[c.ToArgb()] = p; }
+            return p;
         }
 
         private ContiFontTypes.Fonts FontFor(string name)

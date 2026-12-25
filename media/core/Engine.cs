@@ -95,6 +95,7 @@ namespace Media.Core
         private string key, lastError = "", radioError = "";
         private long nextPoll, lastPoll = -EventGapMs, hintAt = -1;
         private int followUps, polls, lastGeneration;
+        private long animation;                    // moves one step per regular poll, so that meter, dots and clock share a repaint
 
         public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, IRadioFeed radio, MediaEvents events, LogLine log)
         {
@@ -129,11 +130,13 @@ namespace Media.Core
         {
             int hints = events == null ? EventHint.None : events.Take();
             if ((hints & (EventHint.State | EventHint.Radio)) != 0) Hurry(nowMs);
-            if (nowMs >= nextPoll || EventDue(nowMs)) Poll(nowMs);
+            bool regular = nowMs >= nextPoll;
+            if (regular) animation += MediaDisplay.EqStepMs;
+            if (regular || EventDue(nowMs)) Poll(nowMs);
             if ((hints & EventHint.Track) != 0) tracker.Doubt();
             if (metadata != null) Metadata(hints, nowMs);
 
-            ctx.NowMs = nowMs;
+            ctx.NowMs = animation;
             ctx.Clock = local.ToString("HH:mm");
             ctx.Night = SunClock.IsNight(local);
             MediaReading shown = tracked == null ? null : tracker.Show(tracked, nowMs);

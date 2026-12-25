@@ -30,7 +30,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 (APPS menu) needs hard rule 5 lifted in writing:** draft in docs/61 §4, not approved.
 
-### VP2Media (our Media and Radio app) — 0.11.6, off-car only, never run on the unit
+### VP2Media (our Media and Radio app) — 0.11.7, off-car only, never run on the unit
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).
@@ -54,7 +54,7 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
 | 9 | docs/61 dry run | done: `tools/car_dryrun.py` runs every command off-car, `test_car_dryrun.py` holds doc and tools together |
 | S1 | Stretch: demo | done, 0.11.6: open `media/demo/vp2media-demo.html` in a browser (docs/59 §11) |
 | S2 | Stretch: user guide in Italian | done: [docs/62](docs/62-guida-vp2media.md), its texts tested against the app |
-| S3 | Stretch: fewer draw ops per frame, measured in the harness | **next** |
+| S3 | Stretch: paint cost | done, 0.11.7: a third fewer repaints, half the ops on the dial screen (docs/59 §12) |
 
 **Not verified (needs the unit):**
 - Drawing: whether our window comes up over the HMI, text over images, paint time (logged; `Motion.Enabled = false` if slow), day

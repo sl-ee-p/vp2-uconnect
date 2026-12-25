@@ -157,23 +157,20 @@ namespace Media.Core
 
         public const int DialDots = 31;
 
-        /// <summary>Instrument dial: the track number inside a 270 degree ring of dots lit up to the song's position.
+        /// <summary>Instrument dial: the track number inside a 270 degree ring of dots lit up to the song's position. The unlit
+        /// dots are in the image (design.py, same positions, tested): only lit ones cost a rectangle.
         /// The face is dark in both themes, so the colours are always the night ones.</summary>
         static void Dial(List<DrawOp> ops, MediaModel m, Palette p, ITextMeasurer meas)
         {
             const int cx = CoverX + CoverPx / 2, cy = CoverY + CoverPx / 2, radius = 50, inner = 80;
             ops.Add(Draw.Img("dial_none" + p.Suffix, CoverX, CoverY, CoverPx, CoverPx));
-            for (int i = 0; i < DialDots; i++)
+            for (int i = 0; i < DialDots && m.ProgressPermille >= 0 && i * 1000 <= m.ProgressPermille * (DialDots - 1); i++)
             {
                 double a = (135 + 270.0 * i / (DialDots - 1)) * Math.PI / 180;
-                bool lit = m.ProgressPermille >= 0 && i * 1000 <= m.ProgressPermille * (DialDots - 1);
-                ops.Add(Draw.Rect(cx + (int)Math.Round(radius * Math.Cos(a)) - 2, cy + (int)Math.Round(radius * Math.Sin(a)) - 2, 4, 4,
-                             lit ? Palette.Night.Accents[0] : DialOff));
+                ops.Add(Draw.Rect(cx + (int)Math.Round(radius * Math.Cos(a)) - 2, cy + (int)Math.Round(radius * Math.Sin(a)) - 2, 4, 4, Palette.Night.Accents[0]));
             }
             int px = meas.Width(m.DialNumber, 44) <= inner ? 44 : meas.Width(m.DialNumber, 36) <= inner ? 36 : 26;
             ops.Add(Draw.Txt(cx - inner / 2, cy - px / 2, inner, px, "FONT_" + px + "R", Palette.Night.Fg, Layout.Fit(m.DialNumber, px, inner, meas), Align.Center));
         }
-
-        const uint DialOff = 0xFF4A4E57;
     }
 }

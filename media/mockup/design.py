@@ -13,6 +13,7 @@ colours instead of the gradient. Without an argument the default in MediaLayout.
 navlink/mockup/render.js rasterises the SVGs (Chromium); tools/build_media_app.py ships the PNGs.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -210,8 +211,17 @@ def cover(t, x, y, px, tint=None):
         f'<circle cx="60" cy="44" r="19" fill="{dark}" stroke="{chrome}" stroke-width="3"/>' + g(48, 31.5, 24, note("#ffffff"))))
 
 
+DIAL_DOTS, DIAL_OFF = 31, "#4a4e57"
+
+
+def dial_dots(cx=84, cy=100, radius=50):
+    """Top left corners of the 4 px dots, exactly where MediaLayout.Dial lights them (both round half to even)."""
+    angles = [(135 + 270.0 * i / (DIAL_DOTS - 1)) * math.pi / 180 for i in range(DIAL_DOTS)]
+    return [(cx + round(radius * math.cos(a)) - 2, cy + round(radius * math.sin(a)) - 2) for a in angles]
+
+
 def dial(t, x, y, px, tint=None):
-    """Instrument face for a track without metadata; the track number and the ring of progress dots are drawn at run time
+    """Instrument face for a track without metadata, with the ring of unlit dots; number and lit dots are drawn at run time
     (MediaLayout.Dial). Dark in both themes, like the car's own instruments."""
     cx, cy, r = x + px / 2, y + px / 2, px * 0.43
     return panel(t, x, y, px, tint) + (
@@ -219,7 +229,8 @@ def dial(t, x, y, px, tint=None):
         '<stop offset="1" stop-color="#0b0c0f"/></radialGradient></defs>'
         f'<circle cx="{cx}" cy="{cy + 2}" r="{r + 3}" fill="#00000050"/>'
         f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#face)" stroke="url(#metal)" stroke-width="3.5"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="{r * 0.66:.1f}" fill="none" stroke="#ffffff16" stroke-width="1"/>')
+        f'<circle cx="{cx}" cy="{cy}" r="{r * 0.66:.1f}" fill="none" stroke="#ffffff16" stroke-width="1"/>'
+        + "".join(f'<rect x="{dx}" y="{dy}" width="4" height="4" fill="{DIAL_OFF}"/>' for dx, dy in dial_dots()))
 
 
 def radio_waves(col, sw=9):
@@ -332,7 +343,6 @@ def app_badge(cx, cy, r, col, arc):
     """Ring (an open arc in the accent at the top right) with a note inside."""
     sw = max(1.6, r * 0.13)
     a0, a1 = -80, 20   # degrees, accent arc
-    import math
     p = lambda d: (cx + r * math.cos(math.radians(d)), cy + r * math.sin(math.radians(d)))
     (x0, y0), (x1, y1) = p(a0), p(a1)
     ring = (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{col}" stroke-width="{sw:.2f}"/>'

@@ -94,7 +94,7 @@ namespace Media.Core
         public int Allowed { get { return ControlsEnabled ? CommandKinds : CommandKind.None; } }
         public string Clock = "";             // "02:35", from the unit's clock; "" hides it
         public bool Night = true;             // theme: SunClock.IsNight(unit clock)
-        public long NowMs = -1;               // drives the playing indicator; -1: no animation
+        public long NowMs = -1;               // drives the meter and the dots; -1: no animation
     }
 
     public sealed class MediaModel
@@ -143,7 +143,7 @@ namespace Media.Core
 
     public static class MediaDisplay
     {
-        public const int CoverVariants = 8, EqStepMs = 400;   // EqStepMs: one step of the meter and the dots
+        public const int CoverVariants = 8, EqStepMs = 500;   // one step of the meter and the dots, taken with a poll (MediaEngine)
 
         /// <summary>Shorthand without clock and animation.</summary>
         public static MediaModel Build(MediaReading r, Lang L, bool controlsEnabled)
