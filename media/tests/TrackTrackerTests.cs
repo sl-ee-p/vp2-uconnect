@@ -96,7 +96,7 @@ namespace NavLink.Tests
         {
             TrackTracker t = new TrackTracker();
             t.Apply(Bt(0, 0, 10, 200, "Song A"), 0);
-            Assert.False(t.NeedsMetadata(1000), "fresh");
+            Assert.False(t.NeedsMetadata(900), "fresh");
             Assert.True(t.NeedsMetadata(TrackTracker.BtRefreshMs), "refresh on BT");
         }
 
@@ -212,6 +212,61 @@ namespace NavLink.Tests
             Assert.Equal("Song B", t.Apply(Bt(0, 0, 5, 180, null), 6100).Title, "still shown");
             t.OnMetadata(t.Generation, "Song B", null, null, 6400);
             Assert.False(t.NeedsMetadata(6500), "settled again");
+        }
+
+        /// <summary>A phone as the app sees it: duration, position and a title that lags. skips: {when, song}.</summary>
+        static MediaReading PhoneAt(int t, int[][] skips, int[] durations, string[] titles, int lag)
+        {
+            int song = 0, since = -100000, shown = 0;
+            foreach (int[] s in skips) if (s[0] <= t) { song = s[1]; since = s[0]; }
+            foreach (int[] s in skips) if (s[0] + lag <= t) shown = s[1];
+            return Bt(0, 0, (t - since) / 1000, durations[song], titles[shown]);
+        }
+
+        [Test]
+        public static void TwoSkipsBetweenTwoPollsCannotBeToldFromOne()
+        {
+            // World 1: A, then C. World 2: A, B, C within one poll interval, and B happens to be called what C is called in world 1.
+            // Up to the moment the SDK corrects itself every reading is the same, so whatever a tracker shows in world 1 it
+            // shows in world 2. Only a delay as long as the SDK's lag, on every single skip, could avoid it.
+            int[] durations = { 200, 170, 220 };
+            int[][] one = { new int[] { 5100, 2 } }, two = { new int[] { 5100, 1 }, new int[] { 5400, 2 } };
+            string[] titles1 = { "A", "?", "X" }, titles2 = { "A", "X", "C" };
+            TrackTracker t1 = new TrackTracker(), t2 = new TrackTracker();
+            int same = 0, wrong = 0;
+            for (int t = 0; t <= 12000; t += 500)
+            {
+                MediaReading r1 = PhoneAt(t, one, durations, titles1, 700), r2 = PhoneAt(t, two, durations, titles2, 700);
+                bool equal = TrackTracker.Identity(r1) == TrackTracker.Identity(r2) && r1.PositionS == r2.PositionS && r1.Title == r2.Title;
+                string s1 = t1.Apply(r1, t).Title, s2 = t2.Apply(r2, t).Title;
+                if (t > 5100 && equal && same >= 0) { same++; Assert.Equal(s1, s2, "same readings, same answer, at " + t); }
+                else if (t > 5100) same = -100;
+                if (s2 == "X") wrong++;
+            }
+            Assert.True(wrong > 0, "so world 2 does show the title in between");
+            Assert.True(wrong <= 1, "for one poll, then the SDK's own correction is taken over: " + wrong);
+        }
+
+        [Test]
+        public static void ABluetoothTitleIsConfirmedAfterASecond()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
+            t.Apply(Bt(0, 0, 0, 180, null), 10000);
+            t.OnMetadata(t.Generation, "Song B", null, null, 10400);
+            Assert.False(t.NeedsMetadata(11000), "0.6 s later: no");
+            Assert.True(t.NeedsMetadata(11400), "after a second: once more");
+            t.OnMetadata(t.Generation, "Song C", null, null, 11600);           // B was skipped over unseen
+            Assert.Equal("Song C", t.Show(Bt(0, 0, 1, 180, null), 11600).Title, "corrected");
+            Assert.True(t.NeedsMetadata(12600), "the new title is confirmed too");
+            t.OnMetadata(t.Generation, "Song C", null, null, 12700);
+            Assert.False(t.NeedsMetadata(13900), "then quiet ...");
+            Assert.True(t.NeedsMetadata(14000), "... until 4 s after the change");
+            TrackTracker u = new TrackTracker();
+            MediaReading usb = Bt(1, 9, 60, 200, null); usb.Source = MediaSource.Usb;
+            u.Apply(usb, 0);
+            u.OnExactMetadata(u.Generation, "Song A", null, null, 100);
+            Assert.False(u.NeedsMetadata(60000), "USB is looked up by number: once");
         }
 
         [Test]

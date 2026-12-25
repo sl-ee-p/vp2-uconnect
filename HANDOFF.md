@@ -41,10 +41,10 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    [docs/60](docs/60-radio-screen-plan.md), built off-car; its reader is pending until `svc radio`/`lists` run on the unit.
    **Resume here (backlog of 25 Dec, second session):** 1 album art **done** (0.10.0, docs/59 §9; not verified: the unit's decoder
    and its speed); 2 controls layer **done**, off (0.11.0, docs/59 §10; not verified: which keys arrive, touch in our window).
-   Next: 3 double-skip limit → 4 docs → 5 code quality → 6 test gaps → 7 mock-up
+   3 double-skip limit **answered** (docs/59 §4: no polling can prevent it, now cut to 1.4 s, 0.11.1). Next: 4 docs → 5 code quality → 6 test gaps → 7 mock-up
    review → 8 memory budget → 9 docs/61 dry run → stretch: demo mode, Italian user guide (docs/62), paint performance.
    Before each commit: `tools/checkpoint.sh MESSAGE_FILE` (all suites, leak scan, commit, push).
-   **VP2Media 0.11.0 (25 Dec, off-car only):** controls layer (off), album cover pipeline, Radio/Media switching by source (tuner reads behind `VP2_RADIO`, docs/60 §5), soak-tested (1,035 simulated hours, docs/59 §8), testable engine, event path behind the build switch `VP2_EVENTS` (never in the shipped app, docs/59 §7), Alfa touches (dial for untagged tracks, grille cover, Rosso Alfa), day theme by the calculated sun (`SunClock`), track/station change transitions
+   **VP2Media 0.11.1 (25 Dec, off-car only):** controls layer (off), album cover pipeline, Radio/Media switching by source (tuner reads behind `VP2_RADIO`, docs/60 §5), soak-tested (1,035 simulated hours, docs/59 §8), testable engine, event path behind the build switch `VP2_EVENTS` (never in the shipped app, docs/59 §7), Alfa touches (dial for untagged tracks, grille cover, Rosso Alfa), day theme by the calculated sun (`SunClock`), track/station change transitions
    and rolling RadioText (`Motion.cs`), docs/59 §5 and docs/60 §1. **Not verified on the unit:** everything drawn, above all
    paint time per frame (`Motion.Enabled = false` if slow), the day colours in sunlight, that the unit's date is right (the
    theme depends on it), and memory with both image sets loaded. A2 should log paint times.

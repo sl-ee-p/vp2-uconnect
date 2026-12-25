@@ -10,7 +10,7 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 92 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 94 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Design v6 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 226 opaque images in two themes, 152 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
@@ -58,6 +58,21 @@ sits between every poll and the screen:
   telefono", no meaningless 0:00 when the phone sends no position).
 Tests: `media/tests/TrackTrackerTests.cs` (skip with only a new duration, skip with only a position reset, late answer,
 stale SDK title, same song twice, duration becoming known, seek forward, BT refresh, source change).
+
+**Two skips between two reads (settled 2026-12-25): cannot be prevented, only cut short.** The app polls every 500 ms. If the
+driver skips A → B → C within one interval, the readings show a single change, and the SDK, lagging behind, may still say
+"B" for a moment.
+- *Why polling cannot tell:* a phone that goes A → C, where C is called what B is called here, gives **the same readings**
+  (duration, position, title) until the SDK catches up. Whatever shows the first phone's title promptly shows the second one's wrong
+  one (test `TwoSkipsBetweenTwoPollsCannotBeToldFromOne`). The only sure way is to hold every title for as long as the SDK may
+  lag (4 s), on every ordinary skip: rejected, that is worse than the fault.
+- *Faster polling* only makes it rarer: two skips g ms apart fall into one interval with probability (500 − g)/500, and each
+  read costs up to 0.12 s on the unit (docs/57 R1).
+- *USB is not affected:* its titles are looked up by track number.
+- *What was done (0.11.1):* a Bluetooth title is read again 1 s after it first came. In the worst case of the rehearsal (both skips
+  in one interval, no message at all) the title in between shows in 18 of 40 tries and for at most **1.4 s**, before that until
+  the read 4 s after the skip. With messages (`VP2_EVENTS`) each skip normally causes its own read, and the case disappears unless
+  they come less than 50 ms apart.
 
 ## 5. Design v4 (owner: "much better", "even nicer", "even better")
 
@@ -181,10 +196,10 @@ screen in the drives (0.9.0): 835 h more, no stale station name either.
 - The first title after opening the app or changing source is trusted when the song is 5 s in or more; one that has just begun
   is held like after a skip.
 - A title that arrives just before the position resets belongs to the next track and is not held.
-- On Bluetooth the title is read once more 4 s after each change.
+- On Bluetooth the title is read again 1 s after it first came and once more 4 s after each change.
 
 **Limits, by the nature of the readings:** (a) an SDK that lags more than 4 s; (b) two skips between two reads look like one:
-the title in between can show until the confirming read (allowed for 8 s in the soak, 84 of 22.6 million turns);
+the title in between can show for up to 1.4 s (§4; the soak allows 8 s and saw it in 84 of 22.6 million turns);
 (c) a phone that gives neither duration nor numbers, skipped within a song's first 3 s: corrected at the next track message or
 the 5 s refresh.
 

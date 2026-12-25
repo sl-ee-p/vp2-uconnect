@@ -72,6 +72,37 @@ namespace Rehearsal
         }
 
         [Test]
+        public static void TheTitleInBetweenTwoFastSkipsGoesWithinTwoSeconds()
+        {
+            // The worst case for the app: both skips between two polls, and not one message about them.
+            Rig r = New();
+            r.After = null;
+            World.FillMs = 300;
+            List<Song> l = Rig.Album(9);
+            int worst = 0, seen = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                r.PlayBt(l[i % 9], 0);
+                r.Run(9000 + i * 37 % 500);
+                r.PlayBt(l[(i + 1) % 9], 400);
+                FakeClock.Advance(150);
+                r.PlayBt(l[(i + 2) % 9], 400);
+                int wrong = 0, t0 = FakeClock.Now;
+                while (FakeClock.Now - t0 < 6000)
+                {
+                    int t = FakeClock.Now;
+                    r.Step();
+                    if (r.Model.Title == l[(i + 1) % 9].Title) wrong += FakeClock.Now - t;
+                }
+                if (wrong > 0) seen++;
+                worst = Math.Max(worst, wrong);
+                Assert.Equal(l[(i + 2) % 9].Title, r.Model.Title, "the right one in the end");
+            }
+            Console.WriteLine("double skip: title in between seen in " + seen + " of 40, at most " + worst + " ms");
+            Assert.True(worst <= 2000, "gone after the confirming read: " + worst + " ms");
+        }
+
+        [Test]
         public static void AMessageBeforeTheDataIsFollowedUp()
         {
             Rig r = New();

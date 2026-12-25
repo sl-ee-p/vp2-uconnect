@@ -47,7 +47,7 @@ class Rehearsal(unittest.TestCase):
                                timeout=900, cwd=tmp)
         bad = [l for l in r.stdout.splitlines() if not l.startswith("PASS ")]
         self.assertEqual(r.returncode, 0, "\n".join(bad) + r.stderr)
-        print("\n".join(l for l in bad if l.startswith("seed ")))
+        print("\n".join(l for l in bad if l.startswith(("seed ", "double skip"))))
         return r.stdout
 
     def test_every_scenario_with_all_switches(self):

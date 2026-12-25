@@ -18,9 +18,11 @@
 //   5. The other way round: a shown title that changes up to EarlyMs before the identity does was the next track's, early.
 //   6. The first track after the app opened or the source changed has no known predecessor. A song at least FirstSightS in
 //      has outlived any lag: its title shows at once; one that has just begun is held back like after a skip.
-//   7. NeedsMetadata: at once after a change, then every BtRefreshMs on Bluetooth (AVRCP updates arrive late or not at
-//      all) and once StaleHoldMs after the change: two skips between two polls look like one, and the title in between
-//      would pass for the current one until this confirming read. Once per track on USB.
+//   7. Two skips between two polls look like one, and nothing in the readings tells them apart (docs/59 §4): the title in
+//      between can pass for the current one. So on Bluetooth a title is read again ConfirmMs after it first came, which
+//      ends that as soon as the SDK has caught up, and once more StaleHoldMs after the change.
+//   8. NeedsMetadata: at once after a change, for the confirming reads, then every BtRefreshMs on Bluetooth (AVRCP updates
+//      arrive late or not at all). Once per track on USB.
 // Pure logic, C# 2.0; times are caller-supplied milliseconds (Environment.TickCount on the unit, fixed values in tests).
 using System;
 
@@ -28,12 +30,13 @@ namespace Media.Core
 {
     public sealed class TrackTracker
     {
-        public const int StaleHoldMs = 4000, BtRefreshMs = 5000, RestartWindowS = 3, EarlyMs = 3000, FirstSightS = 5;
+        public const int StaleHoldMs = 4000, BtRefreshMs = 5000, RestartWindowS = 3, EarlyMs = 3000, FirstSightS = 5, ConfirmMs = 1000;
 
         private string id;
         private int generation;
         private int lastPos = -1, metaPos = -1;   // the position now, and when the title was read
         private long changedAt, metaAt = -1;
+        private long titleAt = -1;            // when the current title first came
         private string title, artist, album;   // accepted for the current generation
         private string prevTitle;             // the last title known before the current generation
         private bool doubt;                   // a message says: read the title again (it stays on the screen meanwhile)
@@ -76,7 +79,7 @@ namespace Media.Core
                 id = newId;
                 generation++;
                 changedAt = nowMs;
-                metaAt = -1;
+                metaAt = titleAt = -1;
                 title = artist = album = null;
                 earlyFrom = null;
                 exact = false;
@@ -111,6 +114,7 @@ namespace Media.Core
             if (gen != generation) return false;
             string c = Clean(t);
             if (c != null && c != title && TitleSettled()) { earlyFrom = title; earlyAt = nowMs; }
+            if (c != null && c != title) titleAt = nowMs;
             title = c; artist = Clean(ar); album = Clean(al);
             metaAt = nowMs;
             metaPos = lastPos;
@@ -138,6 +142,7 @@ namespace Media.Core
             if (metaAt < 0 || doubt) return true;
             if (Suspect()) return true;
             if (source != MediaSource.Bluetooth) return false;
+            if (titleAt >= 0 && nowMs - titleAt >= ConfirmMs && metaAt - titleAt < ConfirmMs) return true;
             return nowMs - metaAt >= BtRefreshMs || (nowMs - changedAt >= StaleHoldMs && metaAt - changedAt < StaleHoldMs);
         }
 
