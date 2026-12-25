@@ -83,6 +83,14 @@ class Build(unittest.TestCase):
                     seen += 1
         self.assertGreater(seen, 20)
 
+    def test_accents_match_the_design(self):
+        """The runtime accent (progress, meter) must be the colour the images were drawn with."""
+        accents = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["accents"]
+        src = (ROOT / "media" / "core" / "MediaLayout.cs").read_text()
+        block = re.search(r"Accents = \{([^}]*)\}", src).group(1)
+        cs = ["#" + h[4:].lower() for h in re.findall(r"0x[0-9A-Fa-f]{8}", block)]
+        self.assertEqual(cs, accents)
+
     def test_design_images_are_opaque_before_flattening(self):
         """Flattening would hide transparency behind a guessed colour; the rendered design must not need it."""
         sys.path.insert(0, str(ROOT / "tools"))

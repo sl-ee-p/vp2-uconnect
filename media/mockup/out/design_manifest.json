@@ -1,5 +1,112 @@
 {
+ "accents": [
+  "#e8424f",
+  "#9b6bff",
+  "#4a95ff",
+  "#2ec4a6",
+  "#f5a524",
+  "#ff5a6e",
+  "#6f86ff",
+  "#8cc63f",
+  "#d466c9"
+ ],
  "placed": {
+  "btn_next_n": [
+   282,
+   195
+  ],
+  "btn_next_off_n": [
+   282,
+   195
+  ],
+  "btn_pause_n": [
+   176,
+   189
+  ],
+  "btn_pause_off_n": [
+   176,
+   189
+  ],
+  "btn_pause_v0_n": [
+   176,
+   189
+  ],
+  "btn_pause_v1_n": [
+   176,
+   189
+  ],
+  "btn_pause_v2_n": [
+   176,
+   189
+  ],
+  "btn_pause_v3_n": [
+   176,
+   189
+  ],
+  "btn_pause_v4_n": [
+   176,
+   189
+  ],
+  "btn_pause_v5_n": [
+   176,
+   189
+  ],
+  "btn_pause_v6_n": [
+   176,
+   189
+  ],
+  "btn_pause_v7_n": [
+   176,
+   189
+  ],
+  "btn_play_n": [
+   176,
+   189
+  ],
+  "btn_play_off_n": [
+   176,
+   189
+  ],
+  "btn_play_v0_n": [
+   176,
+   189
+  ],
+  "btn_play_v1_n": [
+   176,
+   189
+  ],
+  "btn_play_v2_n": [
+   176,
+   189
+  ],
+  "btn_play_v3_n": [
+   176,
+   189
+  ],
+  "btn_play_v4_n": [
+   176,
+   189
+  ],
+  "btn_play_v5_n": [
+   176,
+   189
+  ],
+  "btn_play_v6_n": [
+   176,
+   189
+  ],
+  "btn_play_v7_n": [
+   176,
+   189
+  ],
+  "btn_prev_n": [
+   82,
+   195
+  ],
+  "btn_prev_off_n": [
+   82,
+   195
+  ],
   "cover_none_n": [
    14,
    30
@@ -36,11 +143,147 @@
    14,
    30
   ],
+  "ind_repeat_n": [
+   362,
+   203
+  ],
+  "ind_repeat_v0_n": [
+   362,
+   203
+  ],
+  "ind_repeat_v1_n": [
+   362,
+   203
+  ],
+  "ind_repeat_v2_n": [
+   362,
+   203
+  ],
+  "ind_repeat_v3_n": [
+   362,
+   203
+  ],
+  "ind_repeat_v4_n": [
+   362,
+   203
+  ],
+  "ind_repeat_v5_n": [
+   362,
+   203
+  ],
+  "ind_repeat_v6_n": [
+   362,
+   203
+  ],
+  "ind_repeat_v7_n": [
+   362,
+   203
+  ],
+  "ind_shuffle_n": [
+   18,
+   203
+  ],
+  "ind_shuffle_v0_n": [
+   18,
+   203
+  ],
+  "ind_shuffle_v1_n": [
+   18,
+   203
+  ],
+  "ind_shuffle_v2_n": [
+   18,
+   203
+  ],
+  "ind_shuffle_v3_n": [
+   18,
+   203
+  ],
+  "ind_shuffle_v4_n": [
+   18,
+   203
+  ],
+  "ind_shuffle_v5_n": [
+   18,
+   203
+  ],
+  "ind_shuffle_v6_n": [
+   18,
+   203
+  ],
+  "ind_shuffle_v7_n": [
+   18,
+   203
+  ],
   "src_bt_n": [
    170,
    32
   ],
+  "src_bt_v0_n": [
+   170,
+   32
+  ],
+  "src_bt_v1_n": [
+   170,
+   32
+  ],
+  "src_bt_v2_n": [
+   170,
+   32
+  ],
+  "src_bt_v3_n": [
+   170,
+   32
+  ],
+  "src_bt_v4_n": [
+   170,
+   32
+  ],
+  "src_bt_v5_n": [
+   170,
+   32
+  ],
+  "src_bt_v6_n": [
+   170,
+   32
+  ],
+  "src_bt_v7_n": [
+   170,
+   32
+  ],
   "src_usb_n": [
+   170,
+   32
+  ],
+  "src_usb_v0_n": [
+   170,
+   32
+  ],
+  "src_usb_v1_n": [
+   170,
+   32
+  ],
+  "src_usb_v2_n": [
+   170,
+   32
+  ],
+  "src_usb_v3_n": [
+   170,
+   32
+  ],
+  "src_usb_v4_n": [
+   170,
+   32
+  ],
+  "src_usb_v5_n": [
+   170,
+   32
+  ],
+  "src_usb_v6_n": [
+   170,
+   32
+  ],
+  "src_usb_v7_n": [
    170,
    32
   ],
@@ -60,18 +303,5 @@
    168,
    54
   ]
- },
- "track_bg_only": [
-  "cover_none_n",
-  "cover_v0_n",
-  "cover_v1_n",
-  "cover_v2_n",
-  "cover_v3_n",
-  "cover_v4_n",
-  "cover_v5_n",
-  "cover_v6_n",
-  "cover_v7_n",
-  "src_bt_n",
-  "src_usb_n"
- ]
+ }
 }

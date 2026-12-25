@@ -10,8 +10,8 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night theme | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 26 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
-| Design v2 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_media_it.png`) | 27 opaque images, 36 screens, 0 text overflows against the real glyphs |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night theme | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 27 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Design v2 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_media_it.png`) | 83 opaque images (964 KB), 36 screens, 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
 | Tests | `tools/tests/test_media_app.py` | layout + 32×32 / 100×30 menu icons, every drawn icon shipped, IL allowlist (proven calls only, no enum array initializers), reader against the fakes (USB, empty stick, radio, BT, dead service, deck states) |
@@ -57,7 +57,7 @@ sits between every poll and the screen:
 Tests: `media/tests/TrackTrackerTests.cs` (skip with only a new duration, skip with only a position reset, late answer,
 stale SDK title, same song twice, duration becoming known, seek forward, BT refresh, source change).
 
-## 5. Design v3 (owner: "much better", then "even nicer")
+## 5. Design v4 (owner: "much better", "even nicer", "even better")
 
 Gradient background with a soft accent glow, a 140 px cover panel (placeholder art until album art is proven), the
 source chip and track counter, a big title (two lines at a smaller size when long, then the artist), a thin red progress
@@ -69,6 +69,14 @@ commands are not proven) and shuffle/repeat marks. The unit ignores PNG alpha, s
 gradient are cut from the exact background patch they cover at build time, and must be drawn there (test). **Open for
 A2:** whether `DrawString` over a background image draws cleanly on the unit; if not, `MediaLayout.Flat = true` draws
 solid colours instead (same layout).
+
+**v4, ambient colour:** each of the 8 cover tints has its own accent (purple, blue, teal, amber, coral, indigo, green,
+magenta; red when no album is known). The background glow, progress bar, playing meter, play button (with a soft shine
+and shadow) and shuffle/repeat marks follow it, so every album gets its own colour, like a cover-driven theme. The
+control bar has a subtle gradient; all its buttons are cut from the bar at their fixed positions too. Variants cost
+images: 9 backgrounds + covers + chips + buttons = 83 PNGs. CAFE keeps every drawn image until focus loss (docs/33),
+so a drive through many albums could hold all 9 variants (~2–3 MB): `MediaLayout.Ambient = false` falls back to the
+neutral set (tested). Decide after A2/A4 memory readings.
 
 ## 6. Rules kept in the code
 

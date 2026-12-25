@@ -19,22 +19,37 @@ BG_TOP, BG_BOTTOM, BAR_C, BAR_LINE = "#17191e", "#08090b", "#0c0d10", "#23262c"
 FG, FG2, DIM, ACCENT, NOTE = "#f3f4f6", "#b9bdc7", "#737884", "#e8424f", "#ffb547"
 OFF_GLYPH, OFF_PLATE = "#4a4e57", "#24272d"
 
-# stem prefix -> (x, y, px): images composited onto the gradient (MediaLayout.Placed)
-PLACED = {"cover_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (168, 54, 64)}
+# stem prefix -> (x, y, px): images composited onto the background (MediaLayout.Placed). Longest prefix wins.
+PLACED = {"cover_": (14, 30, 140), "src_usb": (170, 32, 18), "src_bt": (170, 32, 18), "st_": (168, 54, 64),
+          "btn_prev": (82, 195, 36), "btn_next": (282, 195, 36), "btn_play": (176, 189, 48), "btn_pause": (176, 189, 48),
+          "ind_shuffle": (18, 203, 20), "ind_repeat": (362, 203, 20)}
+
+# Variants: "" = neutral (no album known, accent red); _v0.._v7 follow the placeholder cover tint picked by
+# FNV-1a(album or artist) % 8. The accent (glow, progress, meter, play button) follows the tint: MediaColors.Accents.
+ACCENTS = ["#e8424f", "#9b6bff", "#4a95ff", "#2ec4a6", "#f5a524", "#ff5a6e", "#6f86ff", "#8cc63f", "#d466c9"]
+COVER_TINTS = [("#3a2a52", "#1a1426"), ("#22405a", "#101c28"), ("#1f4a44", "#0e211f"), ("#4a3a1c", "#21190c"),
+               ("#55262c", "#251013"), ("#2c3a5c", "#131a2a"), ("#3c4a26", "#1a2110"), ("#4a2a48", "#211220")]
+VARIANTS = [("", ACCENTS[0], None)] + [(f"_v{i}", ACCENTS[i + 1], COVER_TINTS[i]) for i in range(8)]
 
 
-def background(track):
+def background(track, accent=ACCENT):
     body = ('<defs><linearGradient id="bgv" x1="0" y1="0" x2="0" y2="1">'
             f'<stop offset="0" stop-color="{BG_TOP}"/><stop offset="1" stop-color="{BG_BOTTOM}"/></linearGradient>'
-            '<radialGradient id="glow" cx="84" cy="96" r="190" gradientUnits="userSpaceOnUse">'
-            f'<stop offset="0" stop-color="{ACCENT}" stop-opacity="0.20"/>'
-            f'<stop offset="0.55" stop-color="{ACCENT}" stop-opacity="0.05"/>'
-            f'<stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></radialGradient></defs>'
+            '<radialGradient id="glow" cx="84" cy="100" r="230" gradientUnits="userSpaceOnUse">'
+            f'<stop offset="0" stop-color="{accent}" stop-opacity="0.26"/>'
+            f'<stop offset="0.45" stop-color="{accent}" stop-opacity="0.08"/>'
+            f'<stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient>'
+            '<radialGradient id="glow2" cx="360" cy="10" r="160" gradientUnits="userSpaceOnUse">'
+            f'<stop offset="0" stop-color="{accent}" stop-opacity="0.07"/><stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient>'
+            '<linearGradient id="barg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14161a"/>'
+            f'<stop offset="1" stop-color="{BAR_C}"/></linearGradient></defs>'
             f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#bgv)"/>'
-            f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#glow)"/>')
+            f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#glow)"/>'
+            f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#glow2)"/>')
     if track:
-        body += (f'<rect x="0" y="{BAR}" width="{W}" height="{H - BAR}" fill="{BAR_C}"/>'
-                 f'<rect x="0" y="{BAR}" width="{W}" height="1" fill="{BAR_LINE}"/>')
+        body += (f'<rect x="0" y="{BAR}" width="{W}" height="{H - BAR}" fill="url(#barg)"/>'
+                 f'<rect x="0" y="{BAR}" width="{W}" height="1" fill="{BAR_LINE}"/>'
+                 f'<rect x="0" y="{BAR + 1}" width="{W}" height="1" fill="#ffffff08"/>')
     return body
 
 
@@ -44,11 +59,11 @@ def svg(body, w, h, view=None):
             f'{body}</svg>\n')
 
 
-def placed(stem, overlay, track_bg):
+def placed(stem, overlay, track_bg, accent=ACCENT):
     """overlay is drawn in screen coordinates; the result is the screen patch at the image's position."""
-    pre = next(p for p in PLACED if stem.startswith(p))
+    pre = max((p for p in PLACED if stem.startswith(p)), key=len)
     x, y, px = PLACED[pre]
-    return svg(background(track_bg) + overlay(x, y, px), px, px, (x, y, px, px)), (x, y)
+    return svg(background(track_bg, accent) + overlay(x, y, px), px, px, (x, y, px, px)), (x, y)
 
 
 def g(x, y, px, body):
@@ -105,11 +120,6 @@ def repeat(col):
 
 
 # ---- composited images
-# 8 placeholder tints, picked on the unit by FNV-1a(album or artist) % 8 (Media.Core.MediaDisplay.CoverVariant)
-COVER_TINTS = [("#3a2a52", "#1a1426"), ("#22405a", "#101c28"), ("#1f4a44", "#0e211f"), ("#4a3a1c", "#21190c"),
-               ("#55262c", "#251013"), ("#2c3a5c", "#131a2a"), ("#3c4a26", "#1a2110"), ("#4a2a48", "#211220")]
-
-
 def cover(x, y, px, tint=None):
     top, bottom = tint or ("#30343e", "#16181d")
     ring = "#353a45" if tint is None else "#ffffff22"
@@ -146,45 +156,53 @@ def message(kind):
     return draw
 
 
-# ---- control bar (solid background)
-def bar_icon(px, body):
-    return svg(f'<rect x="0" y="0" width="{px}" height="{px}" fill="{BAR_C}"/>' + g(0, 0, px, body), px, px)
+# ---- control bar (on the bar gradient, composited at fixed positions)
+def skip_btn(forward, enabled):
+    return lambda x, y, px: g(x, y, px, skip(FG if enabled else OFF_GLYPH, forward))
 
 
-def play_button(glyph, enabled):
-    plate = ACCENT if enabled else OFF_PLATE
-    col = "#ffffff" if enabled else OFF_GLYPH
-    return (f'<rect x="0" y="0" width="120" height="120" fill="{BAR_C}"/><circle cx="60" cy="60" r="58" fill="{plate}"/>'
-            + f'<g transform="translate(30 30) scale(0.5)">{glyph(col)}</g>')
+def play_btn(glyph, enabled, accent):
+    def draw(x, y, px):
+        c, r = x + px / 2, px / 2 - 0.5
+        plate = (f'<defs><radialGradient id="pb" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>'
+                 f'<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>'
+                 f'<circle cx="{c}" cy="{y + px / 2 + 1.5}" r="{r}" fill="#00000066"/>'
+                 f'<circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="{accent}"/><circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="url(#pb)"/>'
+                 if enabled else f'<circle cx="{c}" cy="{y + px / 2}" r="{r}" fill="{OFF_PLATE}"/>')
+        return plate + g(x + px / 4, y + px / 4, px / 2, glyph("#ffffff" if enabled else OFF_GLYPH))
+    return draw
+
+
+def mark(glyph, accent):
+    return lambda x, y, px: g(x, y, px, glyph(accent))
 
 
 def main(outdir):
     os.makedirs(outdir, exist_ok=True)
-    manifest = {}
-    files = {}
-    files["bg_track_n"] = svg(background(True), W, H)
+    manifest, files = {}, {}
     files["bg_msg_n"] = svg(background(False), W, H)
-    for stem, (overlay, track_bg) in {
-        "cover_none_n": (cover, True),
-        **{f"cover_v{i}_n": ((lambda t: lambda x, y, px: cover(x, y, px, t))(t), True) for i, t in enumerate(COVER_TINTS)},
-        "src_usb_n": (chip(usb), True), "src_bt_n": (chip(bt), True),
-        "st_media_n": (message("st_media"), False), "st_nofiles_n": (message("st_nofiles"), False),
-        "st_bt_n": (message("st_bt"), False), "st_error_n": (message("st_error"), False),
-    }.items():
-        files[stem], manifest[stem] = placed(stem, overlay, track_bg)
-    for on, suffix in ((True, ""), (False, "_off")):
-        col = FG if on else OFF_GLYPH
-        files[f"btn_prev{suffix}_n"] = bar_icon(36, skip(col, False))
-        files[f"btn_next{suffix}_n"] = bar_icon(36, skip(col, True))
-        files[f"btn_play{suffix}_n"] = svg(play_button(play, on), 48, 48, (0, 0, 120, 120))
-        files[f"btn_pause{suffix}_n"] = svg(play_button(pause, on), 48, 48, (0, 0, 120, 120))
-    files["ind_shuffle_n"] = bar_icon(20, shuffle(ACCENT))
-    files["ind_repeat_n"] = bar_icon(20, repeat(ACCENT))
+    for kind in ("st_media", "st_nofiles", "st_bt", "st_error"):
+        files[kind + "_n"], manifest[kind + "_n"] = placed(kind, message(kind), False)
+    for sfx, accent, tint in VARIANTS:
+        files[f"bg_track{sfx}_n"] = svg(background(True, accent), W, H)
+        cov = f"cover{sfx or '_none'}_n"
+        files[cov], manifest[cov] = placed(cov, (lambda t: lambda x, y, px: cover(x, y, px, t))(tint), True, accent)
+        for stem, glyph in (("src_usb", usb), ("src_bt", bt)):
+            files[f"{stem}{sfx}_n"], manifest[f"{stem}{sfx}_n"] = placed(stem, chip(glyph), True, accent)
+        for stem, glyph in (("btn_play", play), ("btn_pause", pause)):
+            files[f"{stem}{sfx}_n"], manifest[f"{stem}{sfx}_n"] = placed(stem, play_btn(glyph, True, accent), True, accent)
+        for stem, glyph in (("ind_shuffle", shuffle), ("ind_repeat", repeat)):
+            files[f"{stem}{sfx}_n"], manifest[f"{stem}{sfx}_n"] = placed(stem, mark(glyph, accent), True, accent)
+    for on, off in ((True, ""), (False, "_off")):
+        for stem, fwd in (("btn_prev", False), ("btn_next", True)):
+            files[f"{stem}{off}_n"], manifest[f"{stem}{off}_n"] = placed(stem, skip_btn(fwd, on), True)
+    for stem, glyph in (("btn_play", play), ("btn_pause", pause)):
+        files[f"{stem}_off_n"], manifest[f"{stem}_off_n"] = placed(stem, play_btn(glyph, False, ACCENT), True)
     for stem, text in files.items():
         with open(os.path.join(outdir, stem + ".svg"), "w") as f:
             f.write(text)
     with open(os.path.join(outdir, "design_manifest.json"), "w") as f:
-        json.dump({"placed": manifest, "track_bg_only": sorted(k for k in manifest if not k.startswith("st_"))}, f, indent=1, sort_keys=True)
+        json.dump({"placed": manifest, "accents": ACCENTS}, f, indent=1, sort_keys=True)
     print(f"wrote {len(files)} SVG images to {outdir}")
 
 

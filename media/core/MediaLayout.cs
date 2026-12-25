@@ -12,11 +12,17 @@ namespace Media.Core
 {
     public enum MediaButton { None, Previous, PlayPause, Next }
 
-    /// <summary>Night palette (0xAARRGGBB). Accent: a warm red in keeping with the car.</summary>
+    /// <summary>Night palette (0xAARRGGBB). Accent: a warm red in keeping with the car, or the album tint's colour.</summary>
     public static class MediaColors
     {
         public const uint Bg = 0xFF0E0F12, Bar = 0xFF0C0D10, BarLine = 0xFF23262C, Fg = 0xFFF3F4F6, Fg2 = 0xFFB9BDC7,
             Dim = 0xFF737884, Accent = 0xFFE8424F, Track = 0xFF2A2D34, Note = 0xFFFFB547;
+
+        /// <summary>Accent per variant: [0] neutral, [1 + v] cover tint v. Must equal media/mockup/design.py ACCENTS (tested).</summary>
+        public static readonly uint[] Accents = { 0xFFE8424F, 0xFF9B6BFF, 0xFF4A95FF, 0xFF2EC4A6, 0xFFF5A524, 0xFFFF5A6E,
+            0xFF6F86FF, 0xFF8CC63F, 0xFFD466C9 };
+
+        public static uint AccentFor(int variant) { return variant >= 0 && variant + 1 < Accents.Length ? Accents[variant + 1] : Accents[0]; }
     }
 
     public static class MediaLayout
@@ -34,7 +40,17 @@ namespace Media.Core
 
         /// <summary>Images composited onto the background: stem prefix -> fixed position (x, y).</summary>
         public static readonly string[] Placed = {
-            "cover_", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "168,54" };
+            "cover_", "14,30", "src_usb", "170,32", "src_bt", "170,32", "st_", "168,54", "btn_prev", "82,195", "btn_next", "282,195",
+            "btn_play", "176,189", "btn_pause", "176,189", "ind_shuffle", "18,203", "ind_repeat", "362,203" };
+
+        /// <summary>Album-coloured variants (glow, accent, cover tint). Off: the neutral set only, at most ~25 images ever
+        /// drawn (CAFE keeps every drawn image until focus loss, docs/33: switch off if A2/A4 show memory pressure).</summary>
+        public static bool Ambient = true;
+
+        /// <summary>Image name suffix of the model's colour variant: "" neutral, "_v3" for cover tint 3.</summary>
+        public static string Sfx(MediaModel m) { return Ambient && m.CoverVariant >= 0 ? "_v" + m.CoverVariant.ToString() : ""; }
+
+        static uint Accent(MediaModel m) { return MediaColors.AccentFor(Ambient ? m.CoverVariant : -1); }
 
         /// <summary>Bar heights (px) of the playing indicator per phase: three bars, like a level meter.</summary>
         static readonly int[] Eq = { 6, 12, 9,  12, 7, 14,  9, 14, 6,  14, 9, 11 };
@@ -56,7 +72,7 @@ namespace Media.Core
                 ops.Add(Rect(0, 0, Width, Height, MediaColors.Bg));
                 if (track) { ops.Add(Rect(0, BarTop, Width, Height - BarTop, MediaColors.Bar)); ops.Add(Line(0, BarTop, Width - 1, BarTop, MediaColors.BarLine)); }
             }
-            else ops.Add(Img(track ? "bg_track_n" : "bg_msg_n", 0, 0, Width, Height));
+            else ops.Add(Img(track ? "bg_track" + Sfx(m) + "_n" : "bg_msg_n", 0, 0, Width, Height));
             if (m.Clock.Length > 0)
             {
                 int cw = meas.Width(m.Clock, 16);
@@ -72,7 +88,7 @@ namespace Media.Core
             int cw = m.Counter.Length > 0 ? meas.Width(m.Counter, 18) : 0;
             if (cw > 0) ops.Add(Txt(right - cw, y, cw, 18, "FONT_18R", MediaColors.Dim, m.Counter, Align.Right));
             int lx = x;
-            if (m.SourceIcon.Length > 0) { ops.Add(Img(m.SourceIcon + "_n", x, y, ChipIconPx, ChipIconPx)); lx += ChipIconPx + 6; }
+            if (m.SourceIcon.Length > 0) { ops.Add(Img(m.SourceIcon + Sfx(m) + "_n", x, y, ChipIconPx, ChipIconPx)); lx += ChipIconPx + 6; }
             int lw = right - (cw > 0 ? cw + 10 : 0) - lx;
             string label = m.SourceLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture);
             if (m.SourceLabel.Length > 0 && lw > 20)
@@ -85,7 +101,7 @@ namespace Media.Core
                     for (int i = 0; i < 3; i++)
                     {
                         int h = Eq[(m.EqPhase % 4) * 3 + i];
-                        ops.Add(Rect(ex + i * 5, y + 16 - h, 3, h, MediaColors.Accent));
+                        ops.Add(Rect(ex + i * 5, y + 16 - h, 3, h, Accent(m)));
                     }
             }
         }
@@ -93,7 +109,7 @@ namespace Media.Core
         static void Track(List<DrawOp> ops, MediaModel m, ITextMeasurer meas)
         {
             // Cover panel (placeholder until album art is proven, docs/57 R1b).
-            ops.Add(Img(m.CoverVariant >= 0 ? "cover_v" + m.CoverVariant.ToString() + "_n" : "cover_none_n", CoverX, CoverY, CoverPx, CoverPx));
+            ops.Add(Img(Sfx(m).Length > 0 ? "cover" + Sfx(m) + "_n" : "cover_none_n", CoverX, CoverY, CoverPx, CoverPx));
 
             Chip(ops, m, meas, ColX, ChipY, ColX + ColW);
 
@@ -126,7 +142,7 @@ namespace Media.Core
             {
                 ops.Add(Rect(ColX, ProgY, ColW, ProgH, MediaColors.Track));
                 int fill = ColW * Math.Max(0, Math.Min(1000, m.ProgressPermille)) / 1000;
-                if (fill > 0) ops.Add(Rect(ColX, ProgY, fill, ProgH, MediaColors.Accent));
+                if (fill > 0) ops.Add(Rect(ColX, ProgY, fill, ProgH, Accent(m)));
                 if (fill >= 2 && fill <= ColW - 2) ops.Add(Rect(ColX + fill - 2, ProgY - 3, 4, ProgH + 6, MediaColors.Fg));   // knob
             }
             int ty = ProgY + 10;
@@ -144,12 +160,13 @@ namespace Media.Core
 
             if (!m.ControlsShown) return;
             string off = m.ControlsEnabled ? "" : "_off";
+            string play = (m.Playing ? "btn_pause" : "btn_play") + (m.ControlsEnabled ? Sfx(m) : "_off") + "_n";
             int cy = BarTop + (Height - BarTop) / 2;
             ops.Add(Img("btn_prev" + off + "_n", Width / 2 - 100 - SkipPx / 2, cy - SkipPx / 2, SkipPx, SkipPx));
-            ops.Add(Img((m.Playing ? "btn_pause" : "btn_play") + off + "_n", Width / 2 - PlayPx / 2, cy - PlayPx / 2, PlayPx, PlayPx));
+            ops.Add(Img(play, Width / 2 - PlayPx / 2, cy - PlayPx / 2, PlayPx, PlayPx));
             ops.Add(Img("btn_next" + off + "_n", Width / 2 + 100 - SkipPx / 2, cy - SkipPx / 2, SkipPx, SkipPx));
-            if (m.Shuffle) ops.Add(Img("ind_shuffle_n", 18, cy - IndPx / 2, IndPx, IndPx));
-            if (m.Repeat) ops.Add(Img("ind_repeat_n", Width - 18 - IndPx, cy - IndPx / 2, IndPx, IndPx));
+            if (m.Shuffle) ops.Add(Img("ind_shuffle" + Sfx(m) + "_n", 18, cy - IndPx / 2, IndPx, IndPx));
+            if (m.Repeat) ops.Add(Img("ind_repeat" + Sfx(m) + "_n", Width - 18 - IndPx, cy - IndPx / 2, IndPx, IndPx));
         }
 
         static void Message(List<DrawOp> ops, MediaModel m, ITextMeasurer meas)
