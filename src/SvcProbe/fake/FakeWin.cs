@@ -80,6 +80,16 @@ namespace Vp2Fake
         // what the app did
         public static int NativeFaults, OpenHandles, MaxOpenHandles, Clients, Reads;
         public static List<string> Commands = new List<string>();
+        public static Action<string> OnCommand;   // what the unit does with it
+        public static bool Refuse;                // commands return false
+
+        public static bool Command(string c)
+        {
+            Commands.Add(c);
+            if (Refuse) return false;
+            if (OnCommand != null) OnCommand(c);
+            return true;
+        }
 
         /** Every factory call of the fakes passes here. */
         public static void Enter()
@@ -108,6 +118,7 @@ namespace Vp2Fake
             Tuning = false; Frequency = 102500; Pty = 10; Ps = "RTL102.5"; RadioText = null; TunerCalls = 0; TunerThrow = false; Presets = new List<object[]>();
             NativeFaults = OpenHandles = MaxOpenHandles = Clients = Reads = 0;
             Commands = new List<string>();
+            OnCommand = null; Refuse = false;
             FakeWin.Reset();
         }
     }

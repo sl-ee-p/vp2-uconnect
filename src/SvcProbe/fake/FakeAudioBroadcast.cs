@@ -98,6 +98,8 @@ namespace Continental.Broadcast
     public class AmFmTypes
     {
         public enum TunerState { Tuning = 0, Tuned = 1 }
+        public enum SeekDirection { SeekUp = 0, SeekDown = 1 }
+        public enum PresetSelection { NextPreset = 0, PreviousPreset = 1, Position = 2 }
         public enum Waveband { Unknown = 0, FM = 1, LW = 2, MW = 3, SW = 4 }
         public struct AmFmStationInfo { public string PsName; public Waveband Waveband; public ushort ProgramID; public uint Frequency; public byte Pty; }
         public struct AmFmSignalInfo { public int SignalStrength; public int Quality; }
@@ -142,6 +144,8 @@ namespace Continental.Broadcast
             else { v.Waveband = AmFmTypes.Waveband.MW; v.Frequency = 576; }
             return true;
         }
+        public bool Seek(AmFmTypes.SeekDirection d) { return W && Vp2Fake.World.Command("Seek " + d); }
+        public bool SetPreset(AmFmTypes.PresetSelection s, ushort n) { return W && Vp2Fake.World.Command("SetPreset " + s + " " + n); }
         public bool GetSignalInfo(out AmFmTypes.AmFmSignalInfo v) { v = new AmFmTypes.AmFmSignalInfo(); v.SignalStrength = 80; v.Quality = 70; return true; }
         public bool GetRdsRadioText(out string v) { if (W) { v = Vp2Fake.World.RadioText; return v != null; } v = Fm ? "Ora in onda: Vasco Rossi" : ""; return Fm; }
         public bool GetRdsDateTime(out AmFmTypes.AmFmDateTime v) { v = new AmFmTypes.AmFmDateTime(); return false; }

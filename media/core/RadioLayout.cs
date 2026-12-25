@@ -24,7 +24,7 @@ namespace Media.Core
         public static RadioButton Hit(RadioModel m, int x, int y, out int preset)
         {
             preset = -1;
-            if (m == null || !m.ControlsEnabled || (m.Kind != RadioScreen.Station && m.Kind != RadioScreen.Tuning) || y < Bar) return RadioButton.None;
+            if (m == null || !m.ControlsEnabled || !m.HasControls || x < 0 || x >= W || y >= H || y < Bar) return RadioButton.None;
             if (x < PresetX) return RadioButton.SeekDown;
             if (x >= PresetX + RadioDisplay.PresetSlots * PresetW) return RadioButton.SeekUp;
             preset = (x - PresetX) / PresetW;
@@ -122,7 +122,7 @@ namespace Media.Core
                 ops.Add(Txt(ColX, 154, ColW, 16, "FONT_16R", Accent(m, p), Layout.Fit(m.PtyLabel.ToUpper(System.Globalization.CultureInfo.InvariantCulture), 16, ColW, meas), Align.Left));
 
             // Control bar: seek buttons and presets.
-            string off = m.ControlsEnabled ? "" : "_off";
+            string off = (m.Allowed & CommandKind.Seek) != 0 ? "" : "_off";
             int cy = Bar + (H - Bar) / 2;
             ops.Add(Img("btn_seekdn" + off + p.Suffix, SeekDnX, cy - SeekPx / 2, SeekPx, SeekPx));
             ops.Add(Img("btn_seekup" + off + p.Suffix, SeekUpX, cy - SeekPx / 2, SeekPx, SeekPx));

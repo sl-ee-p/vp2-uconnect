@@ -86,7 +86,10 @@ namespace Media.Core
     public sealed class MediaContext
     {
         public Lang Language = Lang.It;
-        public bool ControlsEnabled;          // only after R2 (owner go per command kind)
+        /// <summary>Master switch for every command. False in the app until R2 (docs/59 §10).</summary>
+        public bool ControlsEnabled;
+        public int CommandKinds = CommandKind.All;   // which kinds the master switch turns on (owner go per kind)
+        public int Allowed { get { return ControlsEnabled ? CommandKinds : CommandKind.None; } }
         public string Clock = "";             // "02:35", from the unit's clock; "" hides it
         public bool Night = true;             // theme: SunClock.IsNight(unit clock)
         public long NowMs = -1;               // drives the playing indicator; -1: no animation
@@ -96,6 +99,7 @@ namespace Media.Core
     {
         public MediaScreen Kind;
         public bool Night = true;
+        public MediaSource Source;
         public string SourceLabel = "", SourceIcon = "";   // icon stem: src_usb / src_bt
         public string Counter = "";                        // "3 di 12"
         public string Title = "", Artist = "", Album = "";
@@ -106,7 +110,9 @@ namespace Media.Core
         public bool Playing;
         public string StateNote = "";                      // "In pausa" / "Fermo" / "Caricamento…"
         public string Message = "", MessageSub = "", MessageIcon = "";
-        public bool ControlsShown, ControlsEnabled;        // enabled only after R2 (owner go per command kind)
+        public bool ControlsShown;
+        public int Allowed;                                // CommandKind bits; 0: every button is drawn disabled
+        public bool ControlsEnabled { get { return Allowed != CommandKind.None; } }
         public bool Shuffle, Repeat;
         public string Clock = "";
         public int EqPhase = -1;                           // 0..3 while playing (animated bars); -1: none
@@ -148,15 +154,16 @@ namespace Media.Core
 
         public static MediaModel Build(MediaReading r, MediaContext ctx)
         {
-            MediaModel m = BuildCore(r, ctx.Language, ctx.ControlsEnabled);
+            MediaModel m = BuildCore(r, ctx.Language, ctx.Allowed);
             m.Night = ctx.Night;
+            m.Source = r == null ? MediaSource.Unknown : r.Source;
             m.Clock = ctx.Clock ?? "";
             if (m.Kind == MediaScreen.Track && m.Playing && ctx.NowMs >= 0) m.EqPhase = (int)(ctx.NowMs / EqStepMs % 4);
             if ((m.Kind == MediaScreen.Waiting || m.Kind == MediaScreen.Loading) && ctx.NowMs >= 0) m.BusyPhase = (int)(ctx.NowMs / EqStepMs % 3);
             return m;
         }
 
-        static MediaModel BuildCore(MediaReading r, Lang L, bool controlsEnabled)
+        static MediaModel BuildCore(MediaReading r, Lang L, int allowed)
         {
             MediaModel m = new MediaModel();
             if (r == null) { Message(m, MediaScreen.Waiting, MediaStrings.Waiting, "", "st_media", L); return m; }
@@ -220,7 +227,7 @@ namespace Media.Core
                 }
             }
             m.ControlsShown = true;
-            m.ControlsEnabled = controlsEnabled;
+            m.Allowed = allowed;
             m.Shuffle = r.Shuffle;
             m.Repeat = r.Repeat;
             string tint = !Empty(r.Album) ? r.Album : !Empty(r.Artist) ? r.Artist : null;
@@ -249,7 +256,7 @@ namespace Media.Core
         {
             return m.Kind.ToString() + "|" + m.Night + "|" + m.SourceIcon + "|" + m.Counter + "|" + m.Title + "|" + m.Artist + "|" + m.Album
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
-                + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.ControlsEnabled + "|" + m.Shuffle + "|" + m.Repeat
+                + "|" + m.Message + "|" + m.MessageSub + "|" + m.ControlsShown + "|" + m.Allowed + "|" + m.Shuffle + "|" + m.Repeat
                 + "|" + m.Clock + "|" + m.EqPhase.ToString() + "|" + m.BusyPhase.ToString() + "|" + m.CoverVariant.ToString()
                 + "|" + m.DialNumber + "|" + m.ArtId.ToString() + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
         }

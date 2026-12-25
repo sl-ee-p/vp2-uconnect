@@ -42,8 +42,10 @@ def version():
 # Unproven factory calls (docs/01 rule 9): switch -> files of src/MediaApp/pending/ it adds, see src/MediaApp/Wiring.cs.
 # build(), the only way to an installable app or a stick, takes no switches: these are for the rehearsal and IL tests.
 PENDING = {"VP2_EVENTS": ["EventClient.cs", "MetadataReader.cs"], "VP2_ART": ["ArtReader.cs"],
+           "VP2_MEDIA_COMMANDS": ["MediaCommands.cs"], "VP2_RADIO_COMMANDS": ["RadioCommands.cs"],
            "VP2_RADIO": ["RadioReader.cs"]}
-PENDING_REFS = {"VP2_RADIO": ["GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL"]}   # assemblies the shipped app does not need
+BROADCAST = ["GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL"]            # an assembly the shipped app does not need
+PENDING_REFS = {"VP2_RADIO": BROADCAST, "VP2_RADIO_COMMANDS": BROADCAST}
 
 
 def sources(switches=()):
@@ -56,7 +58,7 @@ def sources(switches=()):
 def compile_exe(out_exe, switches=()):
     cmd = ["mcs", "-noconfig", "-nostdlib+", "-target:winexe", "-optimize+", "-langversion:ISO-2", f"-out:{out_exe}"]
     cmd += [f"-define:{s}" for s in switches]
-    cmd += [f"-reference:{REFS / f}" for f in REF_FILES + [f for s in switches for f in PENDING_REFS.get(s, [])]] + sources(switches)
+    cmd += [f"-reference:{REFS / f}" for f in REF_FILES + sorted({f for s in switches for f in PENDING_REFS.get(s, [])})] + sources(switches)
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         sys.exit("mcs failed:\n" + r.stdout + r.stderr)
@@ -86,14 +88,27 @@ def screen_icons(prog):
 
 
 def stage_refs(directory):
-    """Copy the Continental reference assemblies into `directory` under their assembly names, so monodis can resolve
+    """Copy the Continental and forms/drawing reference assemblies into `directory` under their assembly names, so monodis can resolve
     them when it disassembles an EXE placed there (otherwise it prints BROKEN CLASS or crashes)."""
     directory = Path(directory)
-    for f in sorted(REFS.glob("GAC_CONTINENTAL.*.DLL")):
+    for f in sorted([*REFS.glob("GAC_CONTINENTAL.*.DLL"), *REFS.glob("GAC_SYSTEM.WINDOWS.FORMS_*.DLL"), *REFS.glob("GAC_SYSTEM.DRAWING_*.DLL"),
+                     *REFS.glob("GAC_MICROSOFT.WINDOWSCE.FORMS_*.DLL")]):
         r = subprocess.run(["monodis", "--assembly", str(f)], capture_output=True, text=True)
         m = re.search(r"^Name:\s*(\S+)", r.stdout, re.M)
         if m:
             (directory / (m.group(1) + ".dll")).write_bytes(f.read_bytes())
+
+
+def disassemble(exe):
+    """The whole IL of an EXE staged with stage_refs. monodis dies halfway on a signature it cannot resolve and leaves a dump
+    that looks fine, so an incomplete one is an error: the allowlist tests must never pass on half an EXE."""
+    r = subprocess.run(["monodis", exe.name], capture_output=True, text=True, cwd=exe.parent)
+    types = subprocess.run(["monodis", "--typedef", exe.name], capture_output=True, text=True, cwd=exe.parent).stdout
+    want = len(re.findall(r"^\d+: ", types, re.M)) - 1        # without <Module>
+    got = len(re.findall(r"\} // end of class ", r.stdout))
+    if r.returncode or not want or got < want:
+        raise RuntimeError(f"monodis {exe.name}: exit {r.returncode}, {got} of {want} types dumped\n{r.stderr[-300:]}{r.stdout[-300:]}")
+    return r.stdout
 
 
 def factory_calls(exe):
@@ -101,7 +116,7 @@ def factory_calls(exe):
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copy(exe, tmp)
         stage_refs(tmp)
-        il = subprocess.run(["monodis", Path(exe).name], capture_output=True, text=True, cwd=tmp).stdout
+        il = disassemble(Path(tmp) / Path(exe).name)
     return il, set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.(?:Media|Audio|Broadcast)\]Continental\.[\w./]+::([A-Za-z_.']+)\(", il))
 
 

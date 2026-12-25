@@ -213,7 +213,8 @@ class SvcIlAgainstRealRefs(unittest.TestCase):
                 shutil.copy(ref, tmp)
                 name = re.search(r"CONTINENTAL\.(\w+)_V", ref.name).group(1).capitalize()
                 shutil.copy(ref, Path(tmp) / f"Continental.{name}.dll")
-            il = subprocess.run(["monodis", str(exe)], capture_output=True, text=True, cwd=tmp).stdout
+            import build_media_app
+            il = build_media_app.disassemble(exe)
         called = set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.\w+\]Continental\.[\w./]+::([A-Za-z_.']+)\(", il))
         self.assertTrue(called, "no factory calls found: IL parse broke")
         self.assertEqual(called - ALLOWED, set())

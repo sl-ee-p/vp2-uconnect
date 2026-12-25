@@ -10,7 +10,7 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 | Part | Where | State |
 |---|---|---|
-| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 84 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
+| Screen core: reading → track tracker → model → 400×240 draw list, Italian + English, night and day themes | `media/core/` (C# 2.0, builds on `navlink/core` DrawOp/Fit) | 92 Mono tests (`media/run_tests.sh`), anchored on the unit's own readings of 25 Dec |
 | Design v6 and mock-ups | `media/mockup/design.py`, `media/build_mockups.sh` → `media/mockup/out/` (`sheet_it_day.png`, `sheet_it_night.png`) | 226 opaque images in two themes, 152 screens (Media + Radio), 0 text overflows against the real glyphs |
 | Factory reader | `src/MediaApp/FactoryReader.cs` | **only reads proven on the unit** (audio source; USB player with browsing, BT player without; deck, media event, track, time, random/repeat); rehearsed against the fake SDK |
 | App | `src/MediaApp/MediaApp.cs` → `VP2Media.exe` (`tools/build_media_app.py`) | compiles against the unit's assemblies; AppManager handshake per docs/25 §5.2; `probe` mode for the stick; **never run on the unit** |
@@ -151,6 +151,8 @@ its listed calls.
 |---|---|---|
 | `VP2_EVENTS` | `Register*Client` / `Unregister*Client`, `BrowseCurrentPlaylist`, `GetCurrentPlaylistInfo`, `GetCurrentPlaylist`; browsing also on the Bluetooth player | docs/57 runs 1–4 |
 | `VP2_ART` | `GetAlbumArt`, `GetAlbumArtData` (§9) | docs/57 runs 3b, 4b |
+| `VP2_MEDIA_COMMANDS` | `SetDeckStatus`, `SetTrackPosition` (§10) | docs/57 R2, a go per kind |
+| `VP2_RADIO_COMMANDS` | `Seek`, `SetPreset` (§10) | docs/57 R2, a go per kind |
 | `VP2_RADIO` | the tuner reads of `RadioReader.cs`; the app then shows the Radio screen by itself (docs/60 §5) | docs/60 §4 |
 
 **Events are hints.** A `WM_AUDIO_*` / `WM_MEDIA_*` message only means "read now"; its parameters are ignored, because what
@@ -219,3 +221,28 @@ corners filled from the background the cover sits on, every pixel opaque) → dr
   1 MB buffer is (run 3b, docs/61).
 - **Tests:** real JPEG and PNG files through the app's own code (`tools/tests/test_album_art.py`, Mono with libgdiplus), the
   chain against the fakes (`rehearsal/ArtRehearsal.cs`). **Not verified:** the unit's own decoder, and how long it takes there.
+
+## 10. Controls (0.11.0, built and rehearsed, **off**)
+
+A tap (press and release on the same button) or a hard key becomes a `Command` (`media/core/Controls.cs`), goes into a queue, and
+the worker sends it, so factory calls stay on one thread. After a command the unit is read at once.
+
+- **Two locks.** `Wiring.ControlsEnabled` is a constant `false`: buttons are drawn grey, taps do nothing, the queue refuses
+  everything. And the calls themselves (`pending/MediaCommands.cs`, `pending/RadioCommands.cs`) are only in builds with
+  `VP2_MEDIA_COMMANDS` / `VP2_RADIO_COMMANDS`; the shipped EXE does not contain them (IL test).
+- **Per kind:** play/pause, skip, seek and presets are allowed separately (`MediaContext.CommandKinds`), as each needs its own
+  go (docs/57 R2). A kind that is not allowed is drawn grey while the others work.
+- **Dropped, never sent late:** a repeat within 250 ms, more than 4 waiting, anything older than 2 s (the worker was stuck),
+  anything meant for a source that no longer plays.
+
+| Key (`Continental.GUI.HardKeys`) | Media | Radio |
+|---|---|---|
+| `SeekUp`/`ScanUp` 105, `SeekDown`/`ScanDown` 99 | next, previous | seek up, down |
+| `PresetUp` 85, `PresetDown` 68 | next, previous | next, previous preset |
+| `Enter` 50 | play/pause | — |
+| `Back` 8, `Voice` 83, `Preset` 80 | left to the unit | left to the unit |
+
+Every key press is logged with number, name and meaning, e.g. `hard key 105 SeekUp/ScanUp on Track: Next (not sent: controls
+off)`; so are the first 20 taps. **Open for the car:** which keys reach a standalone app at all, and whether the factory acts on
+the same press too (then a key would skip twice, and the keys must stay unmapped); the second argument of
+`SetTrackPosition(NEXT, …)`; whether presets count from 0.

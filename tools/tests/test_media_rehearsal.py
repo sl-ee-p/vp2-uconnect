@@ -20,6 +20,8 @@ PENDING_CALLS = {
     "VP2_EVENTS": {"RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
                    "GetBrowsingControl", "BrowseCurrentPlaylist", "GetCurrentPlaylistInfo", "GetCurrentPlaylist"},
     "VP2_ART": {"GetAlbumArt", "GetAlbumArtData"},
+    "VP2_MEDIA_COMMANDS": {"SetDeckStatus", "SetTrackPosition"},
+    "VP2_RADIO_COMMANDS": {"'.ctor'", "Seek", "SetPreset"},
     "VP2_RADIO": {"'.ctor'", "get_AmFmTunerState", "GetStationInfo", "GetSignalInfo", "GetRdsRadioText", "GetAmPresetListSize",
                   "GetFmPresetListSize", "GetAmPresetList", "GetFmPresetList"},
 }
@@ -71,6 +73,14 @@ class PendingSwitches(unittest.TestCase):
             il, called = self.calls([switch])
             self.assertEqual(called - PROVEN, allowed, switch)
 
+    def test_half_a_disassembly_is_refused(self):
+        """monodis dies on a type it cannot load and leaves a dump that looks fine: that must never count as "no other calls"."""
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "x.exe"
+            app.compile_exe(exe)
+            with self.assertRaises(RuntimeError):
+                app.disassemble(exe)          # without the reference assemblies next to it
+
     def test_the_shipped_build_has_none_of_them(self):
         il, called = self.calls([])
         for switch, names in PENDING_CALLS.items():
@@ -78,6 +88,8 @@ class PendingSwitches(unittest.TestCase):
         src = (ROOT / "tools" / "build_media_app.py").read_text()
         body = src[src.index("def build("):]
         self.assertIsNone(re.search(r"switches|PENDING", body), "build() must not know the switches")
+        wiring = (ROOT / "src" / "MediaApp" / "Wiring.cs").read_text()
+        self.assertIn("public const bool ControlsEnabled = false;", wiring, "commands need the owner's go on the car (docs/57 R2)")
         for cs in (ROOT / "src" / "MediaApp").glob("*.cs"):
             self.assertNotRegex(cs.read_text(), r"(?m)^\s*#define", cs.name)
 

@@ -75,6 +75,16 @@ namespace Vp2Media
             return true;
         }
 
+        /// <summary>GUI thread: a tap or a key. False: refused (always, while the controls are off).</summary>
+        public bool Post(Command c)
+        {
+            ScreenFrame f = Frame;
+            if (c.What == AppCommand.None || !running) return false;
+            if (!session.Commands.Post(c, f.Radio != null ? MediaSource.Radio : f.Media.Source, Environment.TickCount)) return false;
+            wake.Set();
+            return true;
+        }
+
         /// <summary>GUI thread, every timer tick: when a factory call hangs, show that instead of an old song.</summary>
         public void Check(int tick)
         {

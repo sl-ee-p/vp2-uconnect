@@ -17,7 +17,7 @@
 // One app, two screens (docs/60): Radio while AM/FM plays, else Media; without the tuner reads (VP2_RADIO, not in this
 // build) the Media screen says that the radio is playing.
 // Drawing: Media.Core draw lists, budgeted by ScreenPainter, replayed in one widget (as HelloNav, VERIFIED on the unit).
-// No commands (play/pause/next) until R2; no browsing, events or album art until proven (docs/57). No CAN, no vehicle
+// Buttons and keys end in the worker's command queue, which refuses everything while the controls are off (docs/59 §10); no browsing, events or album art until proven (docs/57). No CAN, no vehicle
 // data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
 using System;
 using System.Collections.Generic;
@@ -39,7 +39,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.10.0";
+        public const string Version = "0.11.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -235,8 +235,11 @@ namespace Vp2Media
 
         private void OnHardKey(object sender, HardKeyEventArgs e)
         {
-            // The key layout of a standalone app is not known yet (docs/59 A2): log it, act on nothing.
-            AppTrace.Write("hard key " + e.ToString());
+            // Which keys reach a standalone app is not known yet (docs/61 A2): log number, name and meaning. Nothing is sent
+            // while the controls are off (Wiring.ControlsEnabled).
+            ScreenFrame f = worker.Frame;
+            AppTrace.Write(ControlMap.Describe(f, (int)e.Key));
+            if (worker.Post(ControlMap.Key(f, (int)e.Key))) widget.Hurry();
         }
     }
 
@@ -265,6 +268,29 @@ namespace Vp2Media
             timer.Interval = IdleMs;
             timer.Tick += Guard.Timer("MediaTimer", new EventHandler(OnTick));
             timer.Enabled = true;
+            MouseDown += new MouseEventHandler(OnPress);
+            MouseUp += new MouseEventHandler(OnRelease);
+        }
+
+        private readonly TapTracker taps = new TapTracker();
+        private int tapsLogged;
+
+        private void OnPress(object sender, MouseEventArgs e)
+        {
+            try { taps.Press(worker.Frame, e.X, e.Y); }
+            catch (Exception ex) { AppTrace.Fail("press", ex); }
+        }
+
+        private void OnRelease(object sender, MouseEventArgs e)
+        {
+            try
+            {
+                Command c = taps.Release(worker.Frame, e.X, e.Y);
+                bool sent = worker.Post(c);
+                if (++tapsLogged <= 20 || sent) AppTrace.Write("tap " + e.X.ToString() + "," + e.Y.ToString() + " " + c.ToString() + (sent ? "" : " (not sent)"));
+                if (sent) Hurry();
+            }
+            catch (Exception ex) { AppTrace.Fail("release", ex); }
         }
 
         private void OnTick(object sender, EventArgs e)

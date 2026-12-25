@@ -113,6 +113,12 @@ namespace Media.Core
             art = new ArtLoader(feed, decoder, store, new LogLine(Log));
         }
 
+        /// <summary>What plays, as last read.</summary>
+        public MediaSource Playing { get { return tracked == null ? MediaSource.Unknown : tracked.Source; } }
+
+        /// <summary>Something was just changed on purpose: read as after a message.</summary>
+        public void Hurry(long nowMs) { hintAt = nowMs; followUps = 3; }
+
         public ScreenFrame Frame { get { return frame; } }
         public MediaContext Context { get { return ctx; } }
         public int Polls { get { return polls; } }
@@ -122,7 +128,7 @@ namespace Media.Core
         public bool Step(long nowMs, DateTime local)
         {
             int hints = events == null ? EventHint.None : events.Take();
-            if ((hints & (EventHint.State | EventHint.Radio)) != 0) { hintAt = nowMs; followUps = 3; }
+            if ((hints & (EventHint.State | EventHint.Radio)) != 0) Hurry(nowMs);
             if (nowMs >= nextPoll || EventDue(nowMs)) Poll(nowMs);
             if ((hints & EventHint.Track) != 0) tracker.Doubt();
             if (metadata != null) Metadata(hints, nowMs);

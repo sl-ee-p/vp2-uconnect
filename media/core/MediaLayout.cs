@@ -222,8 +222,8 @@ namespace Media.Core
             }
 
             if (!m.ControlsShown) return;
-            string off = m.ControlsEnabled ? "" : "_off";
-            string play = (m.Playing ? "btn_pause" : "btn_play") + (m.ControlsEnabled ? Sfx(m) : "_off") + p.Suffix;
+            string off = (m.Allowed & CommandKind.Skip) != 0 ? "" : "_off";
+            string play = (m.Playing ? "btn_pause" : "btn_play") + ((m.Allowed & CommandKind.PlayPause) != 0 ? Sfx(m) : "_off") + p.Suffix;
             int cy = BarTop + (Height - BarTop) / 2;
             ops.Add(Img("btn_prev" + off + p.Suffix, Width / 2 - 100 - SkipPx / 2, cy - SkipPx / 2, SkipPx, SkipPx));
             ops.Add(Img(play, Width / 2 - PlayPx / 2, cy - PlayPx / 2, PlayPx, PlayPx));

@@ -265,13 +265,14 @@ class RadioReaderPending(unittest.TestCase):
     def test_compiles_against_the_units_broadcast_assembly_and_calls_only_reads(self):
         with tempfile.TemporaryDirectory() as tmp:
             dll = Path(tmp) / "RadioReader.dll"
-            refs = [build_media_app.REFS / f for f in ("GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL")]
+            refs = [build_media_app.REFS / f for f in ("GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_SYSTEM_V3_5_0_0_CNEUTRAL_1.DLL",
+                                                 "GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL")]
             core = sorted(str(p) for p in (ROOT / "navlink" / "core").glob("*.cs")) + sorted(str(p) for p in (ROOT / "media" / "core").glob("*.cs"))
             mcs("-noconfig", "-nostdlib+", "-target:library", "-langversion:ISO-2", "-out:" + str(dll), *["-r:" + str(r) for r in refs],
                 str(ROOT / "src" / "MediaApp" / "pending" / "RadioReader.cs"), *core)
             shutil.copy(dll, Path(tmp) / "x")
             build_media_app.stage_refs(tmp)
-            il = subprocess.run(["monodis", "RadioReader.dll"], capture_output=True, text=True, cwd=tmp).stdout
+            il = build_media_app.disassemble(dll)
         called = set(re.findall(r"(?:call|callvirt|newobj) +.*\[Continental\.Broadcast\]Continental\.[\w./]+::([A-Za-z_.']+)\(", il))
         self.assertIn("GetStationInfo", called, "IL parse broke")
         self.assertEqual(called - RADIO_PENDING, set())

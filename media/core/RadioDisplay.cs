@@ -112,7 +112,10 @@ namespace Media.Core
         }
 
         public int NameFade = 1000;                        // 0..1000: text colour from the background (Motion)
-        public bool ControlsEnabled;                       // seek/presets: only after R2
+        public int Allowed;                                // CommandKind bits; 0 until R2 (docs/59 §10)
+        public bool ControlsEnabled { get { return Allowed != CommandKind.None; } }
+        public bool HasControls { get { return Kind == RadioScreen.Station || Kind == RadioScreen.Tuning; } }
+        public bool HasPreset(int slot) { return slot >= 0 && slot < PresetFreqs.Length && PresetFreqs[slot].Length > 0; }
     }
 
     public static class RadioDisplay
@@ -125,7 +128,7 @@ namespace Media.Core
             Lang L = ctx.Language;
             m.Night = ctx.Night;
             m.Clock = ctx.Clock ?? "";
-            m.ControlsEnabled = ctx.ControlsEnabled;
+            m.Allowed = ctx.Allowed;
             if (r == null) { Msg(m, RadioScreen.Waiting, RadioStrings.Waiting, "", "st_radio", L); Busy(m, ctx); return m; }
             if (!r.ServiceOk) { Msg(m, RadioScreen.NoService, RadioStrings.NoService, RadioStrings.NoServiceSub, "st_error", L); return m; }
             if (!r.RadioActive) { Msg(m, RadioScreen.NotActive, RadioStrings.NotActive, RadioStrings.NotActiveSub, "st_radio", L); return m; }
@@ -185,7 +188,7 @@ namespace Media.Core
         {
             return m.Kind + "|" + m.Night + "|" + m.BandLabel + "|" + m.Name + "|" + m.FreqValue + "|" + m.Text + "|" + m.PtyLabel + "|" + m.SignalBars
                 + "|" + m.NameIsFallback + "|" + string.Join(",", m.PresetLabels) + "|" + string.Join(",", m.PresetFreqs) + "|" + m.PresetSelected + "|" + m.PresetsNote + "|" + m.Message
-                + "|" + m.Clock + "|" + m.Variant + "|" + m.ControlsEnabled + "|" + m.BusyPhase + "|" + m.NameFade
+                + "|" + m.Clock + "|" + m.Variant + "|" + m.Allowed + "|" + m.BusyPhase + "|" + m.NameFade
                 + "|" + m.TextOffset + "|" + m.TextFade + "|" + m.TextFadeFrom;
         }
 

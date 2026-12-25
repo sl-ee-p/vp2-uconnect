@@ -18,6 +18,9 @@ namespace Vp2Media
 
         public MediaSession(Wiring wiring, LogLine log) { this.wiring = wiring; this.log = log; }
 
+        private readonly CommandQueue commands = new CommandQueue();
+        public CommandQueue Commands { get { return commands; } }
+
         /// <summary>Never null: a first turn that fails must leave something to draw.</summary>
         public ScreenFrame Frame = Waiting(DateTime.Now);
         public MediaEngine Engine { get { return engine; } }
@@ -28,6 +31,8 @@ namespace Vp2Media
         {
             engine = wiring.Open();
             engine.Context.Language = Lang.It;
+            engine.Context.ControlsEnabled = Wiring.ControlsEnabled;
+            commands.Clear();
             failures = 0;
         }
 
@@ -39,6 +44,7 @@ namespace Vp2Media
             try
             {
                 if (engine == null) Open();
+                Send(tick, now);
                 changed = engine.Step(now, local);
                 if (changed || failures > 0) { Frame = engine.Frame; changed = true; }
                 failures = 0;
@@ -55,6 +61,17 @@ namespace Vp2Media
                 Close();
                 Restarts++;
                 return BackoffMs;
+            }
+        }
+
+        /// <summary>Waiting commands, one after the other, then a read at once to see their effect.</summary>
+        private void Send(int tick, long now)
+        {
+            for (Command c = commands.Take(engine.Playing, engine.Context.Allowed, tick); c != null; c = commands.Take(engine.Playing, engine.Context.Allowed, tick))
+            {
+                bool ok = wiring.Send(c);
+                log("command " + c.ToString() + (ok ? " sent" : " refused " + wiring.CommandError));
+                engine.Hurry(now);
             }
         }
 

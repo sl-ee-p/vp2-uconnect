@@ -33,6 +33,7 @@ namespace Continental.Media
             FAST_FORWARD = 7, FAST_BACKWARD = 8, STOP_FFRW = 0x22, MEDIA_TIMEOUT = 0x50, READ_ANALYSIS = 0x51 }
         public enum DeckEvent { NORMAL_OPERATION = 0, DECK_ERROR = 1 }
         public enum MediaEvent { NORMAL_OPERATION = 0, END_OF_FILE = 7, END_OF_TRACKLIST = 9, FILE_TRACK_NOT_FOUND = 0x11, FILTER_WITH_NO_MEDIA_FILE_TRACK = 0x12 }
+        public enum TrackSelection { EXPLICIT = 0, PREVIOUS = 1, NEXT = 2 }
         public enum RandomMode { OFF = 0, ON = 0x0c }
         public enum RepeatMode { OFF = 0 }
         public enum DeviceClass { NONE = 0, UNKNOWN = 1, DATABASE_DEVICE = 2, MSD = 3 }
@@ -72,6 +73,8 @@ namespace Continental.Media
         void GetDeviceInfo(out MediaPlayerTypes.DeviceInfo DeviceInfo);
         MediaPlayerTypes.DeckStatus GetDeckStatus();
         MediaPlayerTypes.DeckEvent GetDeckEvent();
+        bool SetDeckStatus(MediaPlayerTypes.DeckStatus DeckStatus);
+        bool SetTrackPosition(MediaPlayerTypes.TrackSelection TrackSelection, uint TrackPosition);
         MediaPlayerTypes.MediaEvent GetMediaEvent();
         void GetTrackInformation(out MediaPlayerTypes.TrackInformation TrackInformation);
         uint GetTrackPosition();
@@ -203,6 +206,19 @@ namespace Continental.Media
         public MediaPlayerTypes.RandomMode GetRandomMode() { Fake.Called("GetRandomMode"); return MediaPlayerTypes.RandomMode.OFF; }
         public MediaPlayerTypes.RepeatMode GetRepeatMode() { Fake.Called("GetRepeatMode"); return MediaPlayerTypes.RepeatMode.OFF; }
         public IMediaPlayerContentBrowser GetBrowsingControl() { Fake.Called("GetBrowsingControl"); return browser; }
+
+        // Commands (docs/57 R2, never run on the unit): recorded, and World.OnCommand plays the unit's part.
+        public bool SetDeckStatus(MediaPlayerTypes.DeckStatus s)
+        {
+            Fake.Called("SetDeckStatus(" + s + ")");
+            return World.Command(type + " SetDeckStatus " + s);
+        }
+
+        public bool SetTrackPosition(MediaPlayerTypes.TrackSelection s, uint n)
+        {
+            Fake.Called("SetTrackPosition(" + s + "," + n + ")");
+            return World.Command(type + " SetTrackPosition " + s);
+        }
 
         public bool RegisterMediaPlayerClient(IntPtr hWnd)
         {
