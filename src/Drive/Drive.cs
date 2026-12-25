@@ -11,6 +11,7 @@
 //                  builds them ({0x52 down | 0x12 up, 0, x:u16, y:u16, 0...}); the HMI ignores GWES mouse_event
 //     tap:X,Y      GWES mouse_event tap (reaches ordinary windows only, src/TapTool)
 //     wait:MS      sleep
+//     load:MS      processor time per process and thread over MS milliseconds, free memory (read-only, Load.cs)
 //     restart      controlled system restart exactly as the diagnostic ECU reset requests it:
 //                  SLS0: IOCTL 0x2D {mode 0, reason 5} (sls_RequestSystemRestart2; PIC code 3, not the watchdog code).
 //                  Only when uptime >= 3 min, so the boot re-run of the stick can never restart again.
@@ -153,7 +154,9 @@ namespace Vp2Drive
                 first = r + 1;
                 Log("boot continuation after restart: uptime " + up / 1000 + " s, running steps " + first + ".." + (args.Length - 1));
             }
-            Vp2Common.Watchdog.Arm(120 + 20 * (args.Length - 1), Log);
+            int seconds = 120 + 20 * (args.Length - 1);
+            foreach (string a in args) if (a.StartsWith("load:")) seconds += int.Parse(a.Substring(5)) / 1000;
+            Vp2Common.Watchdog.Arm(seconds, Log);
             IntPtr hp = IntPtr.Zero;
             uint[] surfaces = null;
             int shot = 0, rc = 0;
@@ -199,6 +202,7 @@ namespace Vp2Drive
                         Log("tap " + x + "," + y);
                     }
                     else if (st.StartsWith("wait:")) Thread.Sleep(int.Parse(st.Substring(5)));
+                    else if (st.StartsWith("load:")) Vp2Load.Probe.Run(int.Parse(st.Substring(5)), new Vp2Load.Say(Log));
                     else if (st == "restart")
                     {
                         if (GetTickCount() < MIN_UPTIME_MS) { Log("restart skipped: uptime < 3 min"); continue; }

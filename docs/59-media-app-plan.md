@@ -58,7 +58,8 @@ look for a volume change, a skip or a visit to the Phone screen; "it should just
   becomes known (BT reports 0 first) is not a change. Metadata counts only for the generation it was requested in. A title equal to
   the song before is suspected old for 4 s (the SDK may lag); **any other title counts at once**.
 - Why the old hold went: a phone that reports one skip in two steps (position, then length) looked like two quick skips, and the title was held for
-  4 s. The test songs all had the same length, so this never showed on the bench (INFERRED cause; the trace now logs `title gen=… after … ms`).
+  4 s. DEVICE: the owner's phone sends the length first and the position 0.7–1.3 s later (docs/03); the test songs all had the same length, so this never
+  showed before. Since 0.17.1 the two steps count as one change, and the old position is shown as 0 until then. Replayed in `ASkipAsTheOwnersPhoneReportsIt`.
 - Bluetooth titles are read again every second until 4 s after the change (every 0.5 s while there is none), then every 5 s; USB titles once per track,
   by track number;
 - **Another screen in front** (volume popup, Phone, a factory screen): the session is kept and its thread only waits; nothing is read or sent. On
@@ -383,7 +384,7 @@ cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
 - **Images:** a small file costs about 38 ms (8 read, 17 decode, 13 upload), so all but the backgrounds lie in one sheet per theme
   (`tools/build_media_app.py`). PNG is as good as BMP. **The unit ignores the source position when it draws part of a cached image**, so the app cuts
   the sheet up in memory (`src/MediaApp/Pictures.cs`) and draws whole images only (test).
-- **0.17.0, not measured on the unit yet:** the image objects are kept over a focus change; `ImageResource.Draw` uploads again only if the framework cleared its
+- **0.17.0 (measured: coming back paints in 173 ms, 480 before):** the image objects are kept over a focus change; `ImageResource.Draw` uploads again only if the framework cleared its
   cache (`ImageResourceCache`, STATIC: when another *app* takes the focus). Nothing is painted while another screen has the focus.
 - Once a minute, with the clock, the whole screen is repainted, whatever may have happened to it.
 - Still slow, and not ours: the 11 s in which the unit closes Uconnect LIVE. Way out: [63](63-beyond-the-factory-screen.md) §3.

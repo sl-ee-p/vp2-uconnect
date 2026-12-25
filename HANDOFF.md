@@ -30,13 +30,14 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 and A4 (APPS menu): done 2026-12-25.** New versions of the app: `vp2app.py update` (works, open LIVE first).
 
-### VP2Media (our Media and Radio app) — 0.16.1 on the unit; **0.17.0 ready, not installed**
+### VP2Media (our Media and Radio app) — **0.17.0 on the unit and tested**; 0.17.1 ready, not installed
 
-**0.17.0 (2026-12-25, off-car only) answers the owner's three findings from using 0.16.1 with the car:** after the volume popup, at a skip and after the Phone
-screen the app looked as if it loaded again ("Musica dal telefono"). Now the song stays on the screen (docs/59 §4).
-- **Next, with a go and the radio on:** open LIVE, `vp2app.py update`, open the app; first read the old trace (`app-read`): it holds the owner's own drive with 0.16.1.
-- **Look at on the unit:** volume popup (long enough: more than 1 s), Phone and back, skips with songs of **different** lengths, all buttons drawn right after coming back
-  (the image objects are now kept, docs/59 §12); in the trace `back after … ms`, `title gen=… after … ms`, `reads as …`.
+**0.17.0 (2026-12-25)** answers the owner's findings: no loading look after volume, skip or Phone (docs/59 §4, docs/03). **0.17.1** only removes the old
+position that shows under the new song for about a second. Install with a go: open LIVE, `vp2app.py update`.
+- **Not seen on the unit:** the volume popup (no key code for the knob; same path as PHONE, which works); the owner's phone with 0.17.
+- **Parked by the owner:** keeping LIVE open (`CategoryID` 2), the car stats screen. **Dropped:** Android Auto, OBD.
+- **Now: performance of the unit's software** (owner's wish). Next step with a go: `drive … load:10000` on Radio, factory Media, our app, LIVE and idle, to see who uses
+  the processor. The factory registry was read for slow settings: flash cache on, tracing off, priorities sensible (STATIC).
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).

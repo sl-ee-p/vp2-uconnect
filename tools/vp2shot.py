@@ -5,7 +5,7 @@
   vp2shot.py take [--count N] [--interval MS] [--wait S]
                                                     tree → phone image → attach → wait → pull → PNGs
   vp2shot.py erg read KEYS [LEN] | write KEY HEX OLD   src/ErgTool/Erg.exe: Embedded Registry via ERG1:
-  vp2shot.py drive STEP...                          src/Drive/Drive.exe: shot | key:HH | tap:X,Y | wait:MS in one launch
+  vp2shot.py drive STEP...                          src/Drive/Drive.exe: shot | key:HH | tap:X,Y | wait:MS | load:MS in one launch
   vp2shot.py net STEP... [--wait S]                src/NetProbe/Net.exe: ips | get:PATH | bench:N | wait:MS, HTTP to
                                                     192.168.1.1:80 over PCF (needs the phone's guarded answering)
   vp2shot.py nav SECONDS [--it] [--wait S]         src/NavProbe/NavProbe.exe: NavLink v1 client (navlink/core) polling the
@@ -58,7 +58,7 @@ PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
 FB_SRC = ROOT / "src" / "FrameGrab" / "Fb.cs"
 ERG_SRC = ROOT / "src" / "ErgTool" / "Erg.cs"
-DRIVE_SRCS = [ROOT / "src" / "Drive" / "Drive.cs", FB_SRC, TAP_SRC]
+DRIVE_SRCS = [ROOT / "src" / "Drive" / "Drive.cs", ROOT / "src" / "Drive" / "Load.cs", FB_SRC, TAP_SRC]
 WATCHDOG = ROOT / "src" / "Common" / "Watchdog.cs"
 S = "\\Hard Disk\\AutoLaunch\\S"
 

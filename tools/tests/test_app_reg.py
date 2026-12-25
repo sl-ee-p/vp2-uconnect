@@ -219,8 +219,10 @@ class AppReg(unittest.TestCase):
     def test_read_brings_the_apps_own_log(self):
         self.run_reg("install", self.payload)
         (self.apps / "VP2Media" / "PROG" / "MediaTrace.txt").write_text("start VP2Media")
+        (self.apps / "VP2Media" / "PROG" / "MediaTrace.txt.prev").write_text("the half before")
         _, _, out = self.run_reg("read")
         self.assertEqual((out / "MediaTrace.txt").read_text(), "start VP2Media")
+        self.assertEqual((out / "MediaTrace.txt.prev").read_text(), "the half before")
 
     def test_a_booting_unit_is_left_alone(self):
         rc, log, _ = self.run_reg("install", self.payload, FAKE_UPTIME_MS="20000")

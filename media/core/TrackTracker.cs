@@ -13,7 +13,9 @@
 //      §4), and holding every title back for 4 s was worse (owner, 2026-12-25; a phone that reports one skip in two steps, position
 //      then length, looks like two skips). So a Bluetooth title is read again every ConfirmMs until StaleHoldMs after the change.
 //      A title looked up by track number (OnExactMetadata) cannot lag.
-//   5. NeedsMetadata: at once after a change, for the confirming reads, then every BtRefreshMs on Bluetooth (AVRCP updates
+//   5. A phone reports one skip in two steps: the new length first, the position 0.7 to 1.3 s later (the owner's phone and the Redmi, unit,
+//      2026-12-25). In between the position is still the old song's: it is given out as 0, and its jump back is no second change.
+//   6. NeedsMetadata: at once after a change, for the confirming reads, then every BtRefreshMs on Bluetooth (AVRCP updates
 //      arrive late or not at all). Once per track on USB.
 // Pure logic, C# 2.0; times are caller-supplied milliseconds (Environment.TickCount on the unit, fixed values in tests).
 using System;
@@ -22,11 +24,12 @@ namespace Media.Core
 {
     public sealed class TrackTracker
     {
-        public const int StaleHoldMs = 4000, BtRefreshMs = 5000, RestartWindowS = 3, ConfirmMs = 1000, RetryMs = 500;
+        public const int StaleHoldMs = 4000, BtRefreshMs = 5000, RestartWindowS = 3, ConfirmMs = 1000, RetryMs = 500, OldPositionMs = 3000;
 
         private string id;
         private int generation;
         private int lastPos = -1;
+        private bool oldPosition;             // the length is the new song's, the position not yet
         private long changedAt, metaAt = -1;
         private string title, artist, album;   // accepted for the current generation
         private string prevTitle;             // the last title known before the current generation
@@ -51,6 +54,7 @@ namespace Media.Core
             if (r == null) return null;
             MediaReading o = r.Copy();
             string newId = Identity(r);
+            if (oldPosition && (newId != id || r.PositionS <= RestartWindowS || nowMs - changedAt >= OldPositionMs)) { oldPosition = false; if (newId == id) lastPos = r.PositionS; }
             bool restart = id != null && newId == id && lastPos > RestartWindowS && r.PositionS >= 0 && r.PositionS <= RestartWindowS
                            && r.PositionS < lastPos - 2;
             if (newId != id && !restart && Refines(id, r))
@@ -61,6 +65,7 @@ namespace Media.Core
             {
                 if (r.Source != source) prevTitle = null;
                 else if (title != null) prevTitle = title;
+                oldPosition = r.Source == source && newId != id && r.PositionS > RestartWindowS && lastPos >= 0 && Math.Abs(r.PositionS - lastPos) <= RestartWindowS;
                 lastPos = -1;
                 id = newId;
                 generation++;
@@ -70,6 +75,7 @@ namespace Media.Core
                 exact = false;
             }
             source = r.Source;
+            if (oldPosition) o.PositionS = 0;
             if (r.PositionS >= 0) lastPos = r.PositionS;
             // Metadata read in the same poll belongs to this generation.
             if (r.Title != null || r.Artist != null || r.Album != null) OnMetadata(generation, r.Title, r.Artist, r.Album, nowMs);

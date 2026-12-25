@@ -87,13 +87,16 @@ namespace Vp2AppReg
             Dump(Apps); Dump(Manifests); Dump("LUM"); Dump("SETTINGS");
             Log("folder " + AppDir + ": " + (Directory.Exists(AppDir) ? "exists" : "none"));
             if (Directory.Exists(Prog)) foreach (string f in Directory.GetFiles(Prog)) Log("  " + Path.GetFileName(f) + " " + new FileInfo(f).Length.ToString());
-            string trace = Path.Combine(Prog, "MediaTrace.txt");         // our app's own log, for the stick; the app may have it open
-            if (File.Exists(trace))
-                using (FileStream s = new FileStream(Path.Combine(Path.GetDirectoryName(logPath), "MediaTrace.txt"), FileMode.Create))
+            foreach (string name in new string[] { "MediaTrace.txt", "MediaTrace.txt.prev" })   // our app's own log and the half before it, for the stick; the app may have it open
+            {
+                string trace = Path.Combine(Prog, name);
+                if (!File.Exists(trace)) continue;
+                using (FileStream s = new FileStream(Path.Combine(Path.GetDirectoryName(logPath), name), FileMode.Create))
                 {
                     byte[] b = Bytes(trace);
                     s.Write(b, 0, b.Length);
                 }
+            }
         }
 
         static void Dump(string path)

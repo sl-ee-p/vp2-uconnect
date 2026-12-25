@@ -425,6 +425,42 @@ namespace Rehearsal
             }
         }
 
+        /// <summary>The owner's phone, 2026-12-25 (trace of 0.16.1): length first, position 773, 1246 or 743 ms later.</summary>
+        [Test]
+        public static void ASkipAsTheOwnersPhoneReportsIt()
+        {
+            int[] gap = { 773, 1246, 743 };
+            for (int lag = 0; lag <= 600; lag += 200)
+            {
+                Rig r = New();
+                World.FillMs = 130;
+                List<Song> l = Rig.Album(gap.Length + 1);
+                r.PlayBt(l[0], 0);
+                Beat(r, delegate { return true; });
+                r.Run(60000);
+                AlwaysASong(r);
+                for (int i = 0; i < gap.Length; i++)
+                {
+                    int old = World.PositionS, t0 = FakeClock.Now;
+                    r.PlayBt(l[i + 1], lag);
+                    World.PositionS = old;
+                    Rig.Notify(TrackInfo);
+                    int shown = -1;
+                    while (FakeClock.Now - t0 < gap[i])
+                    {
+                        r.Step();
+                        Assert.True(r.Model.Elapsed.StartsWith("0:0") || r.Model.Elapsed == MediaDisplay.Clock(old), "the new song's clock, not the old one's: " + r.Model.Elapsed);
+                        if (shown < 0 && r.Model.Title == l[i + 1].Title) shown = FakeClock.Now - t0;
+                    }
+                    Assert.True(shown >= 0 && shown <= lag + 700, "title after " + shown + " ms, the phone's own delay " + lag);
+                    World.PositionS = 0;
+                    r.Run(30000);
+                    Assert.Equal(l[i + 1].Title, r.Model.Title, "and it stays");
+                }
+                Assert.Equal(gap.Length, r.Log.FindAll(delegate(string s) { return s.StartsWith("track change"); }).Count - 1, "one change a skip");
+            }
+        }
+
         /// <summary>Changed to the radio meanwhile: opening our screen again goes back to Bluetooth, over the song that was there.</summary>
         [Test]
         public static void BackFromTheRadioScreenBluetoothComesByItself()

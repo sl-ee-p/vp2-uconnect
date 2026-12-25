@@ -163,6 +163,27 @@ namespace NavLink.Tests
         }
 
         [Test]
+        public static void TheOldPositionIsNotShownUnderTheNewSong()
+        {
+            TrackTracker t = new TrackTracker();
+            t.Apply(Bt(0, 0, 109, 163, "Song A"), 0);
+            MediaReading r = t.Apply(Bt(0, 0, 109, 78, null), 1000);
+            Assert.Equal(0, r.PositionS, "not 1:18 of 1:18");
+            int gen = t.Generation;
+            t.Apply(Bt(0, 0, 110, 78, "Song B"), 1500);
+            r = t.Apply(Bt(0, 0, 0, 78, null), 2300);
+            Assert.Equal("Song B 0", r.Title + " " + r.PositionS, "the position follows");
+            Assert.Equal(gen, t.Generation, "one skip, one change");
+            t.Apply(Bt(0, 0, 40, 78, null), 42000);
+            t.Apply(Bt(0, 0, 0, 78, null), 43000);
+            Assert.Equal(gen + 1, t.Generation, "a real restart still counts");
+            TrackTracker u = new TrackTracker();                         // a phone whose position really goes on
+            u.Apply(Bt(0, 0, 50, 200, "Mix"), 0);
+            u.Apply(Bt(0, 0, 51, 210, null), 1000);
+            Assert.Equal(55, u.Apply(Bt(0, 0, 55, 210, null), 1000 + TrackTracker.OldPositionMs).PositionS, "believed after a while");
+        }
+
+        [Test]
         public static void TheFirstTitleOfASourceCountsAtOnce()
         {
             TrackTracker t = new TrackTracker();
