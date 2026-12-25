@@ -40,7 +40,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.16.1";
+        public const string Version = "0.17.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -226,12 +226,13 @@ namespace Vp2Media
             base.OnActivated(e);
             AppTrace.Write("activated");
             worker.Start();
+            widget.Back();
         }
 
         protected override void OnDeactivate(EventArgs e)
         {
             AppTrace.Write("deactivated");
-            worker.StopSoon(Environment.TickCount);
+            worker.PauseSoon(Environment.TickCount);
             widget.Forget();
             base.OnDeactivate(e);
         }
@@ -261,6 +262,7 @@ namespace Vp2Media
         private const int IdleMs = 500;
         private readonly EventHandler refresh, painted1;
         private int painted = -1, paints, asked;
+        private bool here = true;              // this app has the focus: only then can it draw (docs/33)
         private readonly Canvas canvas = new Canvas();
         private readonly Meter own = new Meter(), whole = new Meter(), pixels = new Meter();
         private string minute = "";
@@ -320,8 +322,8 @@ namespace Vp2Media
         {
             int now = Environment.TickCount;
             worker.Check(now);
-            if (worker.Version != painted) Refresh();
-            else Ask(canvas.Again(now));
+            if (here && worker.Version != painted) Refresh();
+            else if (here) Ask(canvas.Again(now));
             AppTrace.Idle(now);
         }
 
@@ -334,7 +336,7 @@ namespace Vp2Media
 
         private void OnChanged(object sender, EventArgs e)
         {
-            try { if (worker.Version != painted) Refresh(); }
+            try { if (here && worker.Version != painted) Refresh(); }
             catch (Exception ex) { AppTrace.Fail("refresh", ex); }
         }
 
@@ -349,13 +351,16 @@ namespace Vp2Media
 
         private void Ask(Area a) { if (!a.Empty) InvalidateWidget(new Rectangle(a.X, a.Y, a.W, a.H)); }
 
-        /// <summary>Focus lost: CAFE has dropped every image (docs/33), so they are uploaded again. The decoded ones stay (about 0.5 MB a
-        /// theme): reading them again took 0.4 s at every opening.</summary>
+        /// <summary>Focus back: the whole picture, whatever another screen left there.</summary>
+        public void Back() { here = true; canvas.Lost(); Refresh(); }
+
+        /// <summary>Focus lost. The framework clears its image cache when another app takes over, and ImageResource.Draw then uploads again by
+        /// itself (ImageResourceCache, STATIC); after a popup that leaves the cache alone, nothing is uploaded twice.</summary>
         public void Forget()
         {
+            here = false;
             Summary();
             canvas.Lost();
-            uploaded.Clear();
             painter.Budget.Reset();
         }
 

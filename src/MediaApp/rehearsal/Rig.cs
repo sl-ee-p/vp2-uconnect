@@ -65,14 +65,16 @@ namespace Rehearsal
         /// <summary>The last step read the unit.</summary>
         public bool GoodPoll;
         private int polls, lastTick;
-        private bool failed, unseen;
-        private int lastBegun;
-        // Songs begun since the last good read: more than one, and the app saw a single change (docs/59 §8, limits).
-        private readonly List<Begun> started = new List<Begun>(), between = new List<Begun>();
-        private sealed class Begun { public Song S; public int At; }
-        /// <summary>How long a title from in between may stand: the hold, one request and a late message.</summary>
-        public const int BetweenMs = 8000;
-        public int BetweenShown;
+        private bool failed;
+        // Every song that played, in order; Ended: when the next one began.
+        private sealed class Played { public Song S; public int No, Ended; }
+        private readonly List<Played> played = new List<Played>();
+        private int playedNo, shownNo;
+        /// <summary>How long a song that is over may stay on the screen (docs/59 §4): Steady.KeepMs, one poll, one request, a late
+        /// message. While messages get lost (FakeWin.ChaosLose) a request must be given up and made again, now and then twice.</summary>
+        public const int OverMs = 8000, OverLostMs = 25000;
+        public int LongestOver, LongestOverLost;
+        private int lostAt = int.MinValue / 2;
 
         public Rig() : this(1000) { }
 
@@ -116,6 +118,7 @@ namespace Rehearsal
         /// <summary>One turn of the worker loop in MediaApp.cs: messages, step, sleep.</summary>
         public void Step()
         {
+            if (FakeWin.ChaosLose) lostAt = FakeClock.Now;
             FakeWin.Msg m;
             while (FakeWin.Take(Window, out m)) if (Pump) Wiring.Events.Post(m.Message);
             Local = Local.AddMilliseconds(unchecked(FakeClock.Now - lastTick));
@@ -134,15 +137,6 @@ namespace Rehearsal
                 GoodPoll = Wiring.Reader.Failures == 0 && World.Source != "UNKNOWN";
                 if (GoodPoll)
                 {
-                    if (started.Count > 1 && Seen != null)
-                    {
-                        Begun b = new Begun(); b.S = Seen; b.At = FakeClock.Now; between.Add(b);   // same duration as now: no change at all
-                    }
-                    if (started.Count > 1) unseen = true;                                  // the app saw one change for these
-                    else if (started.Count > 0 && unchecked(started[0].At - lastBegun) > TrackTracker.StaleHoldMs) unseen = false;
-                    if (started.Count > 0) lastBegun = started[started.Count - 1].At;
-                    if (unseen) between.AddRange(started);                                 // also for skips right after them
-                    started.Clear();
                     Seen = Playing;
                 }
             }
@@ -165,7 +159,26 @@ namespace Rehearsal
             World.Playlist = new List<string[]>();
             foreach (Song s in list) World.Playlist.Add(s.Fields);
             World.Tracks = list.Count; World.TrackNo = no; World.DurationS = list[no - 1].Duration; World.PositionS = 0; World.Deck = "PLAY";
-            Playing = new Song(list[no - 1].Title, "", "", list[no - 1].Duration);   // USB gives the title only (docs/58 §9)
+            Begins(new Song(list[no - 1].Title, "", "", list[no - 1].Duration));   // USB gives the title only (docs/58 §9)
+        }
+
+        private void Begins(Song s)
+        {
+            Playing = s;
+            if (played.Count > 0) played[played.Count - 1].Ended = FakeClock.Now;
+            Played p = new Played(); p.S = s; p.No = ++playedNo;
+            played.Add(p);
+            if (played.Count > 200) played.RemoveAt(0);
+        }
+
+        /// <summary>Another screen has the focus for ms, as in Worker.Pause: messages pile up, nothing is read, the picture stays.</summary>
+        public void Away(int ms, Action during)
+        {
+            int t0 = FakeClock.Now;
+            if (during != null) during();
+            FakeClock.Advance(Math.Max(0, ms - unchecked(FakeClock.Now - t0)));
+            foreach (Played p in played) if (p.S.Title == Model.Title && p.Ended != 0) p.Ended = FakeClock.Now;    // the time counts from now
+            Session.Resume(unchecked(FakeClock.Now - t0), FakeClock.Now);
         }
 
         /// <summary>A Bluetooth skip: duration and position change now, the SDK's title follows after lagMs.</summary>
@@ -173,9 +186,8 @@ namespace Rehearsal
         {
             World.Source = Bt;
             World.TrackNo = 1; World.Tracks = 1; World.DurationS = s.Duration; World.PositionS = 0; World.Deck = "PLAY";
-            Playing = s;
+            Begins(s);
             int no = ++btSongs;
-            Begun b = new Begun(); b.S = s; b.At = FakeClock.Now; started.Add(b);
             Note("phone plays " + s.Title + " " + s.Duration + " s, title " + lagMs + " ms later");
             if (lagMs <= 0) { btShown = no; World.Bt = s.Fields; }
             else FakeClock.After(lagMs, delegate { if (no > btShown) { btShown = no; World.Bt = s.Fields; } });   // titles arrive in order
@@ -189,18 +201,27 @@ namespace Rehearsal
             if (msg < 0x800) AudioCoreFactory.FakeNotify(msg); else MediaPlayer.FakeNotify(msg);
         }
 
-        /// <summary>The rule of docs/59 §4: a title on the screen is the title of the track that was last read.</summary>
+        /// <summary>The rule of docs/59 §4: a title on the screen is a song that plays or that ended a moment ago, whole (its own artist and
+        /// album), and the screen never goes back to a song before the one it showed last.</summary>
         public void NoStaleTitle()
         {
             MediaModel m = Model;
             if (m.Kind != MediaScreen.Track || m.TitleIsFallback || m.Title.Length == 0) return;
-            between.RemoveAll(delegate(Begun b) { return unchecked(FakeClock.Now - b.At) > BetweenMs; });
-            foreach (Begun b in started) if (b.S.Title == m.Title) return;           // begun after the last read: ahead, not behind
-            foreach (Begun b in between) if (b.S != Seen && b.S.Title == m.Title) { BetweenShown++; return; }
-            if (Playing != null && m.Title == Playing.Title) return;   // ahead of the last read: it is what plays now
-            if (Seen == null || m.Title != Seen.Title || m.Artist != Seen.Artist || m.Album != Seen.Album)
-                throw new Exception("stale: screen shows '" + m.Title + "' / '" + m.Artist + "', playing '" + (Seen == null ? "nothing" : Seen.Title)
-                    + "' at " + FakeClock.Now + " position " + World.PositionS + "\n  " + string.Join("\n  ", History.ToArray()));
+            Played next = null, latest = null;
+            foreach (Played p in played)
+            {
+                if (p.S.Title != m.Title || p.S.Artist != m.Artist || p.S.Album != m.Album) continue;
+                if (next == null && p.No >= shownNo) next = p;
+                latest = p;
+            }
+            string what = "'" + m.Title + "' / '" + m.Artist + "' while '" + (Playing == null ? "nothing" : Playing.Title) + "' plays, at " + FakeClock.Now + "\n  " + string.Join("\n  ", History.ToArray());
+            if (latest == null) throw new Exception("mixed or unknown: " + what);
+            if (next == null) throw new Exception("back to an older song: " + what);
+            shownNo = next.No;
+            int over = latest.Ended == 0 ? 0 : unchecked(FakeClock.Now - latest.Ended);
+            bool lost = unchecked(FakeClock.Now - lostAt) < OverLostMs;
+            if (lost) LongestOverLost = Math.Max(LongestOverLost, over); else LongestOver = Math.Max(LongestOver, over);
+            if (over > (lost ? OverLostMs : OverMs)) throw new Exception("over for " + over + " ms: " + what);
         }
 
         public static List<Song> Album(int n)

@@ -42,20 +42,28 @@ runs at a time.
 screens do, inside UConnectApp); which hard keys reach it (`HardKeyDown` is logged); does the unit start an unsigned EXE
 through AppManager (docs/25 §6: UNKNOWN; stick EXEs through the AutoLauncher do run).
 
-## 4. Never the previous song's title (owner, 2026-12-25)
+## 4. From song to song (owner, 2026-12-25)
 
-The owner sees the factory Media screen keep the old song after a Bluetooth track change. `Media.Core.TrackTracker`
-sits between every poll and the screen:
-- each reading gets a track identity (source | track number | count | duration); an identity change, or the position
-  jumping back to the start on the same identity (BT often reports no track numbers), starts a new generation and
-  **drops the old title, artist and album on that same poll**; a duration that only becomes known (BT reports 0 first)
-  is not a change;
-- metadata is accepted only for the generation it was requested in: a late answer for the previous track is dropped;
-- a title is shown at once after a change when the track before it had shown its own and the new one differs; in every doubtful
-  case (same title, quick skips, the first track after opening the app) it is held until it is read 4 s after the change, since the
-  SDK may still hold old AVRCP data: rules and reasons in §8;
-- Bluetooth titles are read again 1 s after they first came, 4 s after the change and every 5 s; USB titles once per track,
+First the owner asked never to see the old song after a change, as on the factory screen. Up to 0.16.1 the old text therefore went at once and
+every doubtful title was held back for up to 4 s. **After trying it with their own phone, the owner asked for the opposite balance (0.17.0):** no loading
+look for a volume change, a skip or a visit to the Phone screen; "it should just show the next song". Now:
+- **`Media.Core.Steady`** (after the display model): once a song is on the screen, the old **text** stays until the new title is there and changes in
+  one go; clock and ring are the new song's at once. Readings that say nothing (no length yet, a deck that stops, loads or disconnects for a
+  moment, a source being switched) leave the whole picture as it was. Limits: 6 s without a title (USB 2 s), 2.5 s for idle or
+  disconnected. Radio, no files, a removed stick and a dead service show at once.
+- **"Musica dal telefono"** is only for a phone that sends no titles: after 3 s without one (until then "Lettura in corso…", which now appears only
+  when the app starts).
+- **`Media.Core.TrackTracker`** decides which title is the current one: each reading gets a track identity (source | track number | count |
+  duration); an identity change, or the position jumping back to the start on the same identity, starts a new generation; a duration that only
+  becomes known (BT reports 0 first) is not a change. Metadata counts only for the generation it was requested in. A title equal to
+  the song before is suspected old for 4 s (the SDK may lag); **any other title counts at once**.
+- Why the old hold went: a phone that reports one skip in two steps (position, then length) looked like two quick skips, and the title was held for
+  4 s. The test songs all had the same length, so this never showed on the bench (INFERRED cause; the trace now logs `title gen=… after … ms`).
+- Bluetooth titles are read again every second until 4 s after the change (every 0.5 s while there is none), then every 5 s; USB titles once per track,
   by track number;
+- **Another screen in front** (volume popup, Phone, a factory screen): the session is kept and its thread only waits; nothing is read or sent. On
+  return the picture is there at once and the first read follows. Before, more than 1 s away closed the session and began again from nothing. Bluetooth
+  is asked for again only if the unit was changed to another source meanwhile, or after 30 s away.
 - `Stabilizer`: a source that reads Unknown for a moment (source switch, SDK busy) keeps the last good screen for up to
   2 s instead of flashing "Lettura in corso…"; another source, no files or a dead service still show at once;
 - `PlaybackClock`: while playing, the elapsed time runs on between position updates (BT/AVRCP updates can be sparse),
@@ -77,7 +85,7 @@ driver skips A → B → C within one interval, the readings show a single chang
 - *Faster polling* only makes it rarer: two skips g ms apart fall into one interval with probability (500 − g)/500, and each
   read costs up to 0.12 s on the unit (docs/57 R1).
 - *USB is not affected:* its titles are looked up by track number.
-- *What was done (0.11.1):* a Bluetooth title is read again 1 s after it first came. In the worst case of the rehearsal (both skips
+- *What was done (0.11.1; since 0.17.0 without any hold, so the title in between shows in all 40 tries, still for at most 1.4 s):* a Bluetooth title is read again 1 s after it first came. In the worst case of the rehearsal (both skips
   in one interval, no message at all) the title in between shows in 18 of 40 tries and for at most **1.4 s**, before that until
   the read 4 s after the skip. With messages (`VP2_EVENTS`) each skip normally causes its own read, and the case disappears unless
   they come less than 50 ms apart.
@@ -88,7 +96,7 @@ driver skips A → B → C within one interval, the readings show a single chang
 `media/core/CofanoLayout.cs`, checked against the design's own numbers in `media/tests/CofanoTests.cs` and `tools/tests/test_cofano.py`.
 - The badge is a trademark and stays out of the public repo: `tools/build_media_app.py` takes it from `~/research/vp2/design/logo_{night,day}.png`;
   without those files the logo area is plain. The design page itself is kept there too.
-- Added to the design where it says nothing: while a new title is awaited the three squares stand in for it; a new line fades in over 0.4 s; other
+- Added to the design where it says nothing: a new line fades in over 0.4 s; other
   messages (service not available, stick removed) follow its message rules.
 - No covers (Bluetooth has none), no shuffle or repeat, no level meter. `Art.cs` and `pending/ArtReader.cs` are still there but nothing draws them.
 - The rest of this section describes the older look, which the Radio screen (not in the app yet) still has.
@@ -138,10 +146,9 @@ A2/A4 memory readings should include one change.
 
 **Track-change transition (0.5.0, `media/core/Motion.cs`):** a skip used to flash album colour → neutral red with "Brano N"
 → album colour. Now, after the finished model and before the layout:
-- the **colour** is held while the new title is awaited (up to 4 s, same source only); the old **text** still goes on the
-  same poll (§4 is unchanged, tested through the real tracker);
-- three dots stand in for the title for up to 2 s, only if this source has shown real titles before, so with today's
-  proven reads (no metadata) "Brano N" appears at once;
+- (since 0.17.0 on the Media screen the old text stays until the new one is there, §4; the next two points are what is left for the Radio screen)
+- the **colour** is held while the new title is awaited (up to 4 s, same source only);
+- three dots stand in for the title for up to 2 s, only if this source has shown real titles before;
 - only lines whose text is new fade in (40 %, 75 %, 100 % at 200 ms steps); the same artist or album does not blink;
 - the progress bar sweeps back in the same steps; a seek still jumps.
 Steps follow the clock, so a slow paint skips steps. Paint cost on the unit is not measured: `Motion.Enabled = false`
@@ -204,12 +211,11 @@ its listed calls.
 **Events are hints.** A `WM_AUDIO_*` / `WM_MEDIA_*` message only means "read now"; its parameters are ignored, because what
 the unit sends is unknown. State messages cause a read at once and again after 120 and 300 ms (the message may come before
 the data), at most one read per 50 ms; `WM_MEDIA_CTRL_TIME_POSITION` causes none. Polling every 500 ms goes on unchanged.
-On the fakes an old title is off the model within 260 ms with a message, within 760 ms without. (The unit's screen timer
-adds up to 50 ms, or 200 ms without a message.)
+On the fakes, with titles as fast as on the unit (0.13 s), the new title is there within 0.4 s with a message, 0.9 s without (0.17.0).
 
 **Playlist reads** (`MetadataReader`) need both the 0x812 message since the request and `NumberOfResults` > 0 for the
 item: a ready message for an older request cannot trigger a read of the new, empty list (docs/58). One request at a time,
-given up after 10 s; without messages nothing is ever read.
+given up after 10 s (Bluetooth since 0.17.0: 4 s, then once more after 1 s); without messages nothing is ever read.
 
 ## 8. Robustness (0.8.1, off-car only)
 
@@ -220,7 +226,11 @@ counter wrapping. After every turn: no stale title, right track number, nothing 
 no stale title, no crash; memory +28 KB at most, at most 47 images drawn between two focus losses. With the radio
 screen in the drives (0.9.0): 835 h more, no stale station name either. Repeated on 0.11.7: 1,035 h, 215,849 skips, clean.
 
-**Titles (§4), changed by what the soak found:**
+**0.17.0:** the rule checked after every turn is now: the title is a song that plays or ended a moment ago, with its own artist and album, and the
+screen never goes back to an older song. Drives include being away while songs change. 870 h: a song that is over stayed 7.8 s at most, 11.7 s while
+messages were being lost.
+
+**Titles (§4), changed by what the soak found (replaced in 0.17.0 by §4, except the last point):**
 - A title may be shown at once after a skip only if the track before it had **shown** its own title. After a quicker skip
   nothing is trusted until it is read 4 s after the last skip (a title of a skipped track may still be on its way).
 - A held title is released by a **reading** 4 s after the change, not by time passing.
@@ -373,5 +383,7 @@ cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
 - **Images:** a small file costs about 38 ms (8 read, 17 decode, 13 upload), so all but the backgrounds lie in one sheet per theme
   (`tools/build_media_app.py`). PNG is as good as BMP. **The unit ignores the source position when it draws part of a cached image**, so the app cuts
   the sheet up in memory (`src/MediaApp/Pictures.cs`) and draws whole images only (test).
+- **0.17.0, not measured on the unit yet:** the image objects are kept over a focus change; `ImageResource.Draw` uploads again only if the framework cleared its
+  cache (`ImageResourceCache`, STATIC: when another *app* takes the focus). Nothing is painted while another screen has the focus.
 - Once a minute, with the clock, the whole screen is repainted, whatever may have happened to it.
 - Still slow, and not ours: the 11 s in which the unit closes Uconnect LIVE. Way out: [63](63-beyond-the-factory-screen.md) §3.

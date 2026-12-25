@@ -130,6 +130,8 @@ namespace Media.Core
         public int ArtId;                                  // cover in the ArtStore; 0: none (not drawn: no cover in the design)
         public int CoverVariant = -1;                      // 0..7 colour by album/artist; -1: neutral
         public int TitleFade = 1000, ArtistFade = 1000, AlbumFade = 1000;   // 0..1000: text colour from the background (Motion)
+
+        public MediaModel Copy() { return (MediaModel)MemberwiseClone(); }
     }
 
     public static class MediaDisplay
@@ -198,7 +200,7 @@ namespace Media.Core
                 Message(m, MediaScreen.NoMedia, MediaStrings.NoMedia, MediaStrings.NoMediaSub, "st_nofiles", L);
                 return m;
             }
-            if (r.Source == MediaSource.Bluetooth && r.TrackCount <= 0 && r.Deck != Deck.Play && r.Deck != Deck.Pause)
+            if (r.Source == MediaSource.Bluetooth && r.TrackCount <= 0 && r.Deck != Deck.Play && r.Deck != Deck.Pause && r.Deck != Deck.Seeking)
             {
                 Message(m, MediaScreen.BtIdle, MediaStrings.BtIdle, MediaStrings.BtIdleSub, "st_bt", L);
                 return m;

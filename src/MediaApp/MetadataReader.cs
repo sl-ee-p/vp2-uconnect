@@ -6,7 +6,8 @@
 //      older request therefore cannot trigger a read of the new, still empty list. (TotalNumberOfResults stays 0.)
 // Items and rows count from 1; row 0 lies before the SDK's buffer and is what crashed (docs/58 §8).
 // One request at a time (each opens a native handle that only GetCurrentPlaylist closes), one item per request, given up
-// after TimeoutMs and then not repeated for BackoffMs. An answer carries the generation it was asked for; the engine drops
+// after TimeoutMs (Bluetooth, one row, about 0.1 s on the unit: BtTimeoutMs) and then not repeated for BackoffMs (the
+// first failure in a row on Bluetooth: AgainMs). An answer carries the generation it was asked for; the engine drops
 // it when the track has changed since.
 // Bluetooth (docs/58 §9, STATIC): the answer is one row, title, artist and album of the track that plays, whatever Start says; more than one row
 // must never be asked for. USB answers with the title only: any other field is garbage, so only the title is asked for.
@@ -21,7 +22,7 @@ namespace Vp2Media
 {
     public sealed class MetadataReader : IMetadataFeed, IPlayerHook
     {
-        public const int TimeoutMs = 10000, BackoffMs = 5000, InfoEveryMs = 250;
+        public const int TimeoutMs = 10000, BtTimeoutMs = 4000, BackoffMs = 5000, AgainMs = 1000, InfoEveryMs = 250;
 
         private readonly LogLine log;
         private IMediaPlayerContentBrowser usb, bt;
@@ -30,7 +31,7 @@ namespace Vp2Media
         private IMediaPlayerContentBrowser asked;    // null: no request running
         private MediaPlayerTypes.RequestElements request;
         private int generation;
-        private bool exact, hinted;
+        private bool exact, hinted, failed;
         private long askedAt, lastInfo, notBefore;
 
         public MetadataReader(LogLine log) { this.log = log; }
@@ -45,6 +46,8 @@ namespace Vp2Media
 
         /// <summary>A new engine counts its generations anew: the running request may finish, but its answer is nobody's.</summary>
         public void Reset() { generation = -1; answers.Clear(); }
+
+        public void Resume(long nowMs) { Reset(); askedAt = nowMs; }
 
         public void Request(int gen, MediaReading track, long nowMs)
         {
@@ -83,7 +86,8 @@ namespace Vp2Media
 
         private void Advance(long nowMs)
         {
-            if (nowMs - askedAt >= TimeoutMs) { Failed("playlist not ready after " + TimeoutMs.ToString() + " ms", nowMs); return; }
+            int limit = exact ? TimeoutMs : BtTimeoutMs;         // exact: USB
+            if (nowMs - askedAt >= limit) { Failed("playlist not ready after " + limit.ToString() + " ms", nowMs); return; }
             if (!hinted || nowMs - lastInfo < InfoEveryMs) return;
             lastInfo = nowMs;
             try
@@ -97,6 +101,7 @@ namespace Vp2Media
                 e = asked.GetCurrentPlaylist(ref request, out items);
                 asked = null;
                 if (e != MediaPlayerTypes.MediaBrowsingError.NO_ERROR || items == null || items.Length == 0) { Failed("GetCurrentPlaylist: " + e, nowMs); return; }
+                failed = false;
                 if (generation < 0) return;
                 MetadataAnswer a = new MetadataAnswer();
                 a.Generation = generation; a.Exact = exact;
@@ -109,7 +114,8 @@ namespace Vp2Media
         private void Failed(string why, long nowMs)
         {
             asked = null;
-            notBefore = nowMs + BackoffMs;
+            notBefore = nowMs + (exact || failed ? BackoffMs : AgainMs);
+            failed = true;
             log("metadata: " + why);
         }
     }

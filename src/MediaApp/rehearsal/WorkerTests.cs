@@ -30,7 +30,7 @@ namespace Rehearsal
         }
 
         [Test]
-        public static void WorkerShowsWaitingNotTheOldSongWhenReopened()
+        public static void WorkerShowsWaitingWhenItHadToBeStartedAnew()
         {
             MediaWorker w = New();
             w.Start();
@@ -44,6 +44,41 @@ namespace Rehearsal
             Assert.True(Within(2000, delegate { return w.Frame.Media.Counter == "5 di 9"; }), "track 5");
             w.Stop("test");
             w.Join(2000);
+        }
+
+        /// <summary>The focus goes to a popup and comes back (MediaApp: OnDeactivate, timer, OnActivated).</summary>
+        [Test]
+        public static void WorkerWaitsWhileAwayAndKeepsTheSong()
+        {
+            MediaWorker w = New();
+            w.Start();
+            Assert.True(Within(2000, delegate { return w.Frame.Media.Counter == "1 di 9" && World.Clients == 2; }), "track 1");
+            w.PauseSoon(Environment.TickCount);
+            w.Start();
+            w.Check(unchecked(Environment.TickCount + MediaWorker.LeaveMs));
+            World.TrackNo = 2;
+            Assert.True(Within(2000, delegate { return w.Frame.Media.Counter == "2 di 9"; }), "a short flap changes nothing");
+            w.PauseSoon(Environment.TickCount);
+            w.Check(unchecked(Environment.TickCount + MediaWorker.LeaveMs));
+            Thread.Sleep(700);                                          // the turn that was under way
+            int reads = World.Reads;
+            World.TrackNo = 5;
+            Thread.Sleep(1500);
+            Assert.Equal(reads, World.Reads, "nothing is read while another screen is there");
+            w.Check(unchecked(Environment.TickCount + Heartbeat.StallMs * 2));
+            Assert.Equal("Track 2 di 9", w.Frame.Media.Kind + " " + w.Frame.Media.Counter, "the picture stays, and waiting is not hanging");
+            Assert.False(w.Post(new Command(AppCommand.Next, 0)), "no commands from behind");
+            Assert.Equal(2, World.Clients, "still registered");
+            int t0 = Environment.TickCount;
+            w.Start();
+            Assert.Equal(MediaScreen.Track, w.Frame.Media.Kind, "no loading screen");
+            Assert.True(Within(400, delegate { return w.Frame.Media.Counter == "5 di 9"; }), "and what plays now follows at once");
+            w.PauseSoon(Environment.TickCount);
+            w.Check(unchecked(Environment.TickCount + MediaWorker.LeaveMs));
+            Thread.Sleep(700);
+            w.Stop("exit");
+            Assert.True(w.Join(2000), "ends from the pause too");
+            Assert.Equal(0, World.Clients, "nothing left registered");
         }
 
         [Test]

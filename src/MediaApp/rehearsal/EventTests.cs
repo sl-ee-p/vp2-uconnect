@@ -20,11 +20,11 @@ namespace Rehearsal
             return r;
         }
 
-        /// <summary>Milliseconds from a track change until the old title is off the screen.</summary>
-        static int TimeToDrop(bool messages, int phase)
+        /// <summary>Milliseconds from a track change until the new title is there; nothing but the two songs may show in between.</summary>
+        static int TimeToChange(bool messages, int phase)
         {
             Rig r = New();
-            r.Pump = true;
+            World.FillMs = 130;                                          // measured on the unit (docs/03)
             List<Song> l = Rig.Album(4);
             r.PlayUsb(l, 1);
             r.Run(5000 + phase);
@@ -32,21 +32,21 @@ namespace Rehearsal
             int t0 = FakeClock.Now;
             r.PlayUsb(l, 2);
             if (messages) Rig.Notify(TrackInfo);
-            while (r.Model.Title == l[0].Title) r.Step();
+            while (r.Model.Title != l[1].Title) { Assert.Equal("Track " + l[0].Title, r.Model.Kind + " " + r.Model.Title, "in between"); r.Step(); }
             return FakeClock.Now - t0;
         }
 
         [Test]
-        public static void ASongChangeRepaintsAtOnceWithAMessageWithinAPollWithout()
+        public static void ASongChangeGoesFromSongToSong()
         {
             int worstWith = 0, worstWithout = 0;
             for (int phase = 0; phase < 500; phase += 50)
             {
-                worstWith = Math.Max(worstWith, TimeToDrop(true, phase));
-                worstWithout = Math.Max(worstWithout, TimeToDrop(false, phase));
+                worstWith = Math.Max(worstWith, TimeToChange(true, phase));
+                worstWithout = Math.Max(worstWithout, TimeToChange(false, phase));
             }
-            Assert.True(worstWith <= 260, "with a message, one worker turn: " + worstWith);
-            Assert.True(worstWithout > worstWith && worstWithout <= 760, "polling is still the fallback: " + worstWithout);
+            Assert.True(worstWith <= 400, "with a message, one request: " + worstWith);
+            Assert.True(worstWithout > worstWith && worstWithout <= 900, "polling is still the fallback: " + worstWithout);
         }
 
         [Test]
@@ -112,7 +112,7 @@ namespace Rehearsal
             int t0 = FakeClock.Now;
             Rig.Notify(TrackInfo);                                     // the message comes first ...
             FakeClock.After(100, delegate { r.PlayUsb(l, 2); });       // ... the SDK's values 100 ms later
-            while (r.Model.Title == l[0].Title) r.Step();
+            while (r.Model.Counter != "2 di 4") r.Step();
             Assert.True(FakeClock.Now - t0 < 400, "seen by a follow-up read: " + (FakeClock.Now - t0));
         }
 
@@ -231,10 +231,7 @@ namespace Rehearsal
             Song a = new Song("Prima", "X", "Y", 0), b = new Song("Seconda", "X", "Y", 0);
             World.FillMs = 300;
             r.PlayBt(a, 0);
-            r.Run(2000);
-            Assert.True(r.Model.TitleIsFallback, "just begun, nothing known before it: held back");
-            r.PlayBt(a, 0); World.PositionS = 1;
-            r.Run(5000);
+            r.Run(1000);
             Assert.Equal("Prima", r.Model.Title, "first");
             r.PlayBt(b, 0);
             Rig.Notify(TrackInfo);
@@ -336,6 +333,7 @@ namespace Rehearsal
         {
             Rig r = New();
             r.After = delegate(Rig x) { x.NoStaleTitle(); };
+            World.FillMs = 130;
             List<Song> l = Rig.Album(6);
             r.PlayBt(l[0], 0);
             Beat(r, delegate { return true; });
@@ -344,10 +342,112 @@ namespace Rehearsal
             {
                 r.PlayBt(l[i], 200);
                 r.Run(1500);
-                Assert.True(r.Model.Title.Length == 0 || r.Model.Title == l[i].Title, "also without its own message: " + r.Model.Title);
+                Assert.Equal(l[i].Title, r.Model.Title, "also without its own message");
                 r.Run(8000);
                 Assert.Equal(l[i].Title, r.Model.Title, "the new title");
             }
+        }
+
+        /// <summary>Every picture is a song: no loading screen, no stand-in title, no empty line, no missing ring.</summary>
+        static void AlwaysASong(Rig r)
+        {
+            r.After = delegate(Rig x)
+            {
+                x.NoStaleTitle();
+                MediaModel m = x.Model;
+                Assert.True(m.Kind == MediaScreen.Track && !m.TitleIsFallback && m.Title.Length > 0 && m.BusyPhase < 0, "a song on the screen: " + m.Kind + " '" + m.Title + "'");
+                Assert.True(m.Elapsed.Length > 0 && m.ProgressPermille >= 0, "with its clock and ring");
+            };
+        }
+
+        /// <summary>The owner's first report (2026-12-25): the volume popup takes the focus for a few seconds.</summary>
+        [Test]
+        public static void AfterTheVolumePopupTheSongIsStillThere()
+        {
+            Rig r = New();
+            r.Session.BluetoothFirst = true; r.Reopen();
+            r.PlayBt(Rig.Album(1)[0], 0);
+            Beat(r, delegate { return true; });
+            r.Run(6000);
+            AlwaysASong(r);
+            for (int i = 0; i < 10; i++) { r.Away(1500 + i * 400, null); r.Run(3000); }
+            Assert.Equal(2, World.Clients, "registered all the time");
+            Assert.Equal("", string.Join(",", World.Commands.ToArray()), "and nothing is asked of a unit that plays");
+        }
+
+        /// <summary>The third: another screen for a while, and the phone has gone on.</summary>
+        [Test]
+        public static void BackFromThePhoneScreenTheSongIsThereAtOnce()
+        {
+            foreach (bool skipped in new bool[] { false, true })
+            {
+                Rig r = New();
+                World.FillMs = 130;                                                  // measured on the unit (docs/03)
+                List<Song> l = Rig.Album(3);
+                r.PlayBt(l[0], 0);
+                Beat(r, delegate { return true; });
+                r.Run(6000);
+                AlwaysASong(r);
+                r.Away(40000, delegate { FakeClock.Advance(10000); if (skipped) r.PlayBt(l[1], 400); });
+                int t0 = FakeClock.Now;
+                while (r.Model.Title != l[skipped ? 1 : 0].Title || r.Model.Elapsed != MediaDisplay.Clock(World.PositionS)) r.Step();
+                Assert.True(FakeClock.Now - t0 <= 350, "right within a third of a second: " + (FakeClock.Now - t0));
+                r.Run(5000);
+            }
+        }
+
+        /// <summary>The second: a skip as phones report it, in pieces: a stopped deck, no length, position before length, title last.</summary>
+        [Test]
+        public static void ASkipInPiecesGoesFromSongToSong()
+        {
+            foreach (string deck in new string[] { "PLAY", "PAUSE", "STOP", "LOAD_CONNECT", "SEARCH_FORWARD", "UNLOAD_DISCONNECT" })
+            {
+                Rig r = New();
+                World.FillMs = 130;
+                List<Song> l = Rig.Album(8);
+                r.PlayBt(l[0], 0);
+                Beat(r, delegate { return true; });
+                r.Run(6000);
+                AlwaysASong(r);
+                for (int i = 1; i < l.Count; i++)
+                {
+                    int t0 = FakeClock.Now, length = l[i].Duration;
+                    World.PositionS = 0; World.Deck = deck; Rig.Notify(DeckStatus);
+                    r.Run(150);
+                    World.DurationS = 0; Rig.Notify(TrackInfo);
+                    r.Run(150);
+                    r.PlayBt(l[i], 300);
+                    Rig.Notify(TrackInfo);
+                    while (r.Model.Title != l[i].Title) r.Step();
+                    Assert.True(FakeClock.Now - t0 <= 1300, deck + ": " + (FakeClock.Now - t0) + " ms, 600 of them the phone's");
+                    r.Run(i % 2 == 0 ? 900 : 9000);
+                }
+            }
+        }
+
+        /// <summary>Changed to the radio meanwhile: opening our screen again goes back to Bluetooth, over the song that was there.</summary>
+        [Test]
+        public static void BackFromTheRadioScreenBluetoothComesByItself()
+        {
+            Rig r = New();
+            r.Session.BluetoothFirst = true; r.Reopen();
+            List<Song> l = Rig.Album(1);
+            r.PlayBt(l[0], 0);
+            r.Run(6000);
+            World.OnCommand = delegate(string c) { FakeClock.After(400, delegate { World.Source = Rig.Bt; World.Deck = "LOAD_CONNECT"; World.DurationS = World.PositionS = 0; });
+                                                   FakeClock.After(3000, delegate { r.PlayBt(l[0], 0); }); };
+            r.After = delegate(Rig x) { x.NoStaleTitle(); Assert.Equal("Track " + l[0].Title, x.Model.Kind + " " + x.Model.Title, "no other screen in between"); };
+            r.Away(5000, delegate { World.Source = Rig.Fm; });
+            r.Run(8000);
+            Assert.Equal("SetEntertainmentSource ENTERTAINMENT_BT", string.Join(",", World.Commands.ToArray()), "asked once");
+            // But a volume popup while the radio plays under our screen is no reason to leave the radio.
+            r.After = null;
+            World.Commands.Clear();
+            World.Source = Rig.Fm;
+            r.Run(3000);
+            r.Away(3000, null);
+            r.Run(5000);
+            Assert.Equal(0, World.Commands.Count, "the driver's choice stays");
         }
     }
 }

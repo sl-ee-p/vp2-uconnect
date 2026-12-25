@@ -41,6 +41,13 @@ namespace Vp2Media
             failures = 0;
         }
 
+        /// <summary>The screen is back; nothing was asked of the unit for awayMs.</summary>
+        public void Resume(int awayMs, int tick)
+        {
+            commands.Clear();
+            if (engine != null) engine.Resume(awayMs, clock.Read(tick));
+        }
+
         /// <summary>One turn; returns how long to sleep. changed: Frame is new.</summary>
         public int Turn(int tick, DateTime local, out bool changed)
         {
@@ -113,7 +120,7 @@ namespace Vp2Media
             return new ScreenFrame(MediaDisplay.Build(r, c), null);
         }
 
-        /// <summary>"Reading…": what a reopened screen shows until its first poll, never the song it was closed on.</summary>
+        /// <summary>"Reading…": what the app shows until its first poll.</summary>
         public static ScreenFrame Waiting(DateTime local)
         {
             MediaContext c = new MediaContext();

@@ -1,5 +1,5 @@
-// MediaWorker: runs a MediaSession on a background thread while the screen is active and publishes its latest frame
-// (docs/59 §8). Every factory call happens on this thread, one thread at a time: after a quick close and reopen the new
+// MediaWorker: runs a MediaSession on a background thread and publishes its latest frame (docs/59 §8). While another screen has the
+// focus the thread only waits: nothing is read or sent, but the session is kept, so coming back shows the song at once (docs/59 §4). Every factory call happens on this thread, one thread at a time: after a quick close and reopen the new
 // thread waits until the old one has left the SDK. No Continental.GUI here, so the rehearsal can run it with real threads.
 using System;
 using System.Threading;
@@ -22,6 +22,7 @@ namespace Vp2Media
         private volatile bool running;
         private volatile bool stalled;
         public const int LeaveMs = 1000;
+        private volatile bool away;    // another screen has the focus: the thread waits
         private bool leaving;          // GUI thread only
         private int leftAt;
 
@@ -47,8 +48,16 @@ namespace Vp2Media
         public void Start()
         {
             leaving = false;
-            if (running) return;
+            if (running)
+            {
+                if (!away) return;
+                heart.Beat(Environment.TickCount);
+                away = false;
+                wake.Set();
+                return;
+            }
             running = true;
+            away = false;
             int gen = ++generation;
             log("worker start gen=" + gen.ToString());
             Publish(gen, MediaSession.Waiting(DateTime.Now));
@@ -69,9 +78,9 @@ namespace Vp2Media
             log("worker stop (" + why + ")");
         }
 
-        /// <summary>The screen went away. The unit takes the focus and gives it back within 0.1 s while it opens the app, and stopping
-        /// and starting again cost 2 s there (2026-12-25): so stop only if it stays away (Check).</summary>
-        public void StopSoon(int tick) { leaving = running; leftAt = tick; }
+        /// <summary>The screen went away. The unit takes the focus and gives it back within 0.1 s while it opens the app, and a title may be
+        /// on its way: so the thread pauses only if it stays away (Check). Start wakes it.</summary>
+        public void PauseSoon(int tick) { leaving = running; leftAt = tick; }
 
         /// <summary>Before the process ends: let a running factory call return, so it does not die inside the SDK (docs/58).</summary>
         public bool Join(int ms)
@@ -84,7 +93,7 @@ namespace Vp2Media
         /// <summary>GUI thread: a factory SDK message for our window. True: the screen may change any moment.</summary>
         public bool OnMessage(int msg)
         {
-            if (!wiring.Events.Post(msg)) return false;
+            if (!wiring.Events.Post(msg) || away) return false;
             wake.Set();
             return true;
         }
@@ -93,7 +102,7 @@ namespace Vp2Media
         public bool Post(Command c)
         {
             ScreenFrame f = Frame;
-            if (c.What == AppCommand.None || !running) return false;
+            if (c.What == AppCommand.None || !running || away) return false;
             if (!session.Commands.Post(c, f.Radio != null ? MediaSource.Radio : f.Media.Source, Environment.TickCount)) return false;
             wake.Set();
             return true;
@@ -102,8 +111,8 @@ namespace Vp2Media
         /// <summary>GUI thread, every timer tick: when a factory call hangs, show that instead of an old song.</summary>
         public void Check(int tick)
         {
-            if (leaving && unchecked(tick - leftAt) >= LeaveMs) { leaving = false; Stop("deactivated"); }
-            if (!running || stalled || !heart.Stalled(tick)) return;
+            if (leaving && unchecked(tick - leftAt) >= LeaveMs) { leaving = false; away = running; }
+            if (!running || away || stalled || !heart.Stalled(tick)) return;
             stalled = true;
             log("worker stalled: no turn for " + Heartbeat.StallMs.ToString() + " ms");
             Publish(generation, MediaSession.Unavailable(DateTime.Now));
@@ -131,6 +140,16 @@ namespace Vp2Media
             public void Run() { w.Run(gen); }
         }
 
+        private void Pause(int gen)
+        {
+            int since = Environment.TickCount;
+            while (away && Mine(gen)) wake.WaitOne(Timeout.Infinite, false);
+            if (!Mine(gen)) return;
+            int now = Environment.TickCount, ms = unchecked(now - since);
+            log("back after " + ms.ToString() + " ms");
+            session.Resume(ms, now);
+        }
+
         private void Run(int gen)
         {
             int turns = 0, begun = Environment.TickCount;
@@ -145,6 +164,7 @@ namespace Vp2Media
                         if (Mine(gen)) session.Open();
                         while (Mine(gen))
                         {
+                            if (away) { Pause(gen); continue; }
                             bool changed;
                             int t0 = Environment.TickCount;
                             int sleep = session.Turn(t0, DateTime.Now, out changed);

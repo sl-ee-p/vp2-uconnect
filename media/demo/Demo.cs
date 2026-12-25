@@ -53,6 +53,7 @@ namespace Media.Demo
         RadioReading IRadioFeed.Poll(bool active) { return Tuner.Copy(); }
 
         void IMetadataFeed.Reset() { titleAt = -1; }
+        void IMetadataFeed.Resume(long nowMs) { titleAt = -1; }
         public void Request(int generation, MediaReading track, long nowMs) { if (Titles && Song != null && titleAt < 0) { asked = generation; titleSong = Song; titleAt = nowMs + 450; } }
         public void Hint(int hints, long nowMs) { }
         MetadataAnswer IMetadataFeed.Take(long nowMs)

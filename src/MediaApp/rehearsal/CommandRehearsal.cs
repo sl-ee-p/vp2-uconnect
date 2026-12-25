@@ -135,6 +135,7 @@ namespace Rehearsal
         static Rig Opened(string source, int delay)
         {
             Rig.Fresh();
+            World.FillMs = 130;                                     // titles as fast as on the unit (docs/03)
             World.Source = source;
             Rig r = new Rig();
             Song song = Rig.Album(1)[0];

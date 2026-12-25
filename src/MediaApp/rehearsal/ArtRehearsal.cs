@@ -42,6 +42,7 @@ namespace Rehearsal
             Rig r = New(3);
             Play(r, 1, 7);
             r.Run(9000);
+            World.PositionS = 9; r.Run(600);                            // the cover alone makes no new picture: nothing draws it
             Assert.Equal(7, Shown(r), "cover of album 7");
             Assert.Equal(140, r.Wiring.Covers.Get(r.Model.ArtId).W, "at drawing size");
             for (int i = 2; i < 8; i++) { Play(r, i, 7); r.Run(3000); Assert.Equal(7, Shown(r), "next song, same album"); }

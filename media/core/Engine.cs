@@ -1,7 +1,7 @@
 // MediaEngine: one step of the app's worker, without threads, windows or factory types (docs/59 §7). The unit's worker
 // (src/MediaApp/MediaApp.cs) and the off-car soak tests (src/MediaApp/rehearsal/) drive the same code: the caller gives the
 // time, the feeds give the readings.
-//   reading -> Stabilizer -> TrackTracker (+ titles, covers) -> PlaybackClock -> MediaDisplay -> TrackMotion -> Frame.Media
+//   reading -> Stabilizer -> TrackTracker (+ titles, covers) -> PlaybackClock -> MediaDisplay -> Steady -> TrackMotion -> Frame.Media
 // and while the AM/FM tuner plays, if a radio feed is there (docs/60):
 //   reading -> RadioStabilizer -> StationTracker -> RadioDisplay -> RadioMotion -> Frame.Radio
 // Pure logic, C# 2.0.
@@ -47,6 +47,7 @@ namespace Media.Core
     public interface IMetadataFeed
     {
         void Reset();                          // a new engine: answers to older requests are void
+        void Resume(long nowMs);               // the app was away: the answer to a request from before is void too
         void Request(int generation, MediaReading track, long nowMs);
         void Hint(int hints, long nowMs);
         MetadataAnswer Take(long nowMs);       // null: nothing (more) has arrived
@@ -86,6 +87,7 @@ namespace Media.Core
         private readonly Stabilizer stable = new Stabilizer();
         private readonly TrackTracker tracker = new TrackTracker();
         private readonly PlaybackClock clock = new PlaybackClock();
+        private readonly Steady steady = new Steady();
         private readonly TrackMotion motion = new TrackMotion();
         private readonly MediaContext ctx = new MediaContext();
 
@@ -97,9 +99,10 @@ namespace Media.Core
         private ScreenFrame frame;
         private string key, lastError = "", radioError = "";
         private long nextPoll, lastPoll = -EventGapMs, hintAt = -1;
-        private int followUps, polls, lastGeneration;
+        private int followUps, polls, lastGeneration, titled;
+        private MediaScreen kind = MediaScreen.Waiting;
         private long readingSince;
-        private readonly BluetoothFirst first = new BluetoothFirst();
+        private BluetoothFirst first = new BluetoothFirst();
         private bool askBluetooth;
         private long beatAt = -BeatLostMs;
         private bool beat, moving = true;          // moving: something on the screen changes between polls
@@ -141,6 +144,20 @@ namespace Media.Core
         /// <summary>Something was just changed on purpose: read as after a message.</summary>
         public void Hurry(long nowMs) { hintAt = nowMs; followUps = 3; }
 
+        /// <summary>Away for longer than this counts as opening the app again.</summary>
+        public const int OpenedAgainMs = 30000;
+
+        /// <summary>The app has the screen again after another one (volume, phone, a factory screen); nothing was read meanwhile. What was on
+        /// the screen stays until the first read, and what the unit was left on tells whether to go to Bluetooth: not when it was the radio
+        /// just before a volume popup, but when somebody changed to the radio in between.</summary>
+        public void Resume(long awayMs, long nowMs)
+        {
+            if (awayMs >= OpenedAgainMs || (Playing != MediaSource.Radio && Playing != MediaSource.Other)) first = new BluetoothFirst();
+            tracker.Doubt();
+            if (metadata != null) metadata.Resume(nowMs);
+            Hurry(nowMs);
+        }
+
         public ScreenFrame Frame { get { return frame; } }
         public MediaContext Context { get { return ctx; } }
         public int Polls { get { return polls; } }
@@ -172,9 +189,16 @@ namespace Media.Core
             bool reading = shown != null && shown.Source == MediaSource.Usb && shown.Deck == Deck.Loading && shown.TrackCount <= 0;
             if (!reading) readingSince = nowMs;
             ctx.ReadingMs = nowMs - readingSince;
-            MediaModel m = motion.Apply(MediaDisplay.Build(clock.Apply(shown, nowMs), ctx), tracker.Generation, nowMs);
-            moving = motion.Moving || m.BusyPhase >= 0 || station != null || (m.Kind == MediaScreen.Track && !tracker.Settled(nowMs));
-            if (covers != null && m.Kind == MediaScreen.Track && m.Title.Length > 0 && !m.TitleIsFallback) m.ArtId = covers.Find(ArtStore.Key(shown.Album, shown.Artist));
+            MediaModel m = MediaDisplay.Build(clock.Apply(shown, nowMs), ctx);
+            if (m.Kind != kind) { kind = m.Kind; Log("reads as " + kind); }
+            if (shown != null && shown.Title != null && titled != tracker.Generation)
+            {
+                titled = tracker.Generation;
+                Log("title gen=" + titled.ToString() + " after " + (nowMs - tracker.ChangedAt).ToString() + " ms");
+            }
+            m = motion.Apply(steady.Apply(m, ctx, nowMs), tracker.Generation, nowMs);
+            moving = motion.Moving || steady.Bridging || m.BusyPhase >= 0 || station != null || (m.Kind == MediaScreen.Track && !tracker.Settled(nowMs));
+            if (covers != null && m.Kind == MediaScreen.Track && m.Title.Length > 0 && !m.TitleIsFallback) m.ArtId = covers.Find(ArtStore.Key(m.Album, m.Artist));
             RadioModel s = station == null ? null : radioMotion.Apply(RadioDisplay.Build(station, ctx), nowMs);
             string k = s == null ? MediaDisplay.Key(m) : "radio|" + RadioDisplay.Key(s);
             if (k == key) return false;

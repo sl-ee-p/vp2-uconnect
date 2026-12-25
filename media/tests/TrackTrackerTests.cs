@@ -43,9 +43,7 @@ namespace NavLink.Tests
             Assert.False(t.OnMetadata(genA, "Song A", "X", "Y", 1100), "late answer refused");
             Assert.Null(t.Apply(Bt(4, 10, 1, 240, null), 1500).Title, "still nothing shown for track 4");
             Assert.True(t.OnMetadata(t.Generation, "Song B", "X", "Y", 1600), "current answer accepted");
-            Assert.Null(t.Apply(Bt(4, 10, 2, 240, null), 2000).Title, "A's title was never seen, so this could be it");
-            Assert.True(t.OnMetadata(t.Generation, "Song B", "X", "Y", 5000), "read again after the hold");
-            Assert.Equal("Song B", t.Apply(Bt(4, 10, 5, 240, null), 5000).Title, "B shown");
+            Assert.Equal("Song B", t.Apply(Bt(4, 10, 2, 240, null), 2000).Title, "B shown at once");
         }
 
         [Test]
@@ -114,17 +112,16 @@ namespace NavLink.Tests
         }
 
         [Test]
-        public static void SkippedTracksNeverLendTheirTitle()
+        public static void AfterQuickSkipsATitleInBetweenGivesWayToTheRightOne()
         {
             // The SDK lags: at track C it still says A, then B, then C. (B was skipped before its own title came.)
             TrackTracker t = new TrackTracker();
             t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
             Assert.Null(t.Apply(Bt(0, 0, 0, 180, "Song A"), 1000).Title, "B: still A's title");
             Assert.Null(t.Apply(Bt(0, 0, 0, 220, "Song A"), 1500).Title, "C: still A's title");
-            Assert.Null(t.Apply(Bt(0, 0, 1, 220, "Song B"), 2500).Title, "C: B's title is not C's");
-            Assert.True(t.NeedsMetadata(2600), "asked again");
-            Assert.Null(t.Apply(Bt(0, 0, 2, 220, "Song C"), 3000).Title, "nobody can tell yet that this is C's own");
-            Assert.Equal("Song C", t.Apply(Bt(0, 0, 4, 220, "Song C"), 1500 + TrackTracker.StaleHoldMs).Title, "4 s after the last skip");
+            Assert.Equal("Song B", t.Apply(Bt(0, 0, 1, 220, "Song B"), 2500).Title, "nothing tells that this is not C's");
+            Assert.True(t.NeedsMetadata(2500 + TrackTracker.ConfirmMs), "so it is asked again soon");
+            Assert.Equal("Song C", t.Apply(Bt(0, 0, 2, 220, "Song C"), 3500).Title, "and corrected");
             // and with no title at all for B
             TrackTracker u = new TrackTracker();
             u.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
@@ -133,24 +130,14 @@ namespace NavLink.Tests
         }
 
         [Test]
-        public static void ATitleTheSdkSkippedToIsShownAfterTheHold()
+        public static void OneSkipReportedInTwoStepsDoesNotDelayTheTitle()
         {
+            // The phone first puts the position back, then sends the new length: two changes for one skip.
             TrackTracker t = new TrackTracker();
             t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
-            t.Apply(Bt(0, 0, 0, 180, "Song A"), 1000);
-            t.Apply(Bt(0, 0, 0, 220, "Song A"), 1500);
-            Assert.Null(t.Apply(Bt(0, 0, 1, 220, "Song C"), 2000).Title, "B's or C's? not known yet");
-            Assert.Equal("Song C", t.Apply(Bt(0, 0, 5, 220, "Song C"), 1500 + TrackTracker.StaleHoldMs).Title, "it stayed: C's");
-        }
-
-        [Test]
-        public static void ATitleThatArrivesBeforeTheTrackChangeIsNotHeld()
-        {
-            TrackTracker t = new TrackTracker();
-            t.Apply(Bt(0, 0, 190, 200, "Song A"), 0);
-            t.Apply(Bt(0, 0, 199, 200, "Song B"), 5000);
-            Assert.Equal("Song B", t.Apply(Bt(0, 0, 0, 180, "Song B"), 5500).Title, "early title, shown at once");
-            Assert.Null(t.Apply(Bt(0, 0, 0, 220, "Song B"), 9000).Title, "but it is stale for the track after");
+            Assert.Null(t.Apply(Bt(0, 0, 0, 200, null), 1000).Title, "position first");
+            Assert.Null(t.Apply(Bt(0, 0, 0, 180, null), 1200).Title, "then the length");
+            Assert.Equal("Song B", t.Apply(Bt(0, 0, 0, 180, "Song B"), 1400).Title, "the title counts at once, not 4 s later");
         }
 
         [Test]
@@ -176,28 +163,14 @@ namespace NavLink.Tests
         }
 
         [Test]
-        public static void TheFirstTitleOfASourceIsTrustedByThePosition()
+        public static void TheFirstTitleOfASourceCountsAtOnce()
         {
             TrackTracker t = new TrackTracker();
-            Assert.Equal("Song A", t.Apply(Bt(0, 0, 42, 200, "Song A"), 0).Title, "opened mid-song: at once");
-            TrackTracker u = new TrackTracker();
-            Assert.Null(u.Apply(Bt(0, 0, 1, 200, "Song A"), 0).Title, "just begun: it may still be the song before");
-            Assert.Equal("Song B", u.Apply(Bt(0, 0, 5, 200, "Song B"), 4000).Title, "after the hold");
+            Assert.Equal("Song A", t.Apply(Bt(0, 0, 1, 200, "Song A"), 0).Title, "just begun");
             MediaReading r = new MediaReading(); r.Source = MediaSource.Radio;
-            u.Apply(r, 5000);
-            Assert.Null(u.Apply(Bt(0, 0, 0, 180, "Song B"), 9000).Title, "back from the radio, the phone has just moved on");
-        }
-
-        [Test]
-        public static void AHeldTitleGivingWayIsNotAnEarlyOne()
-        {
-            // Soak seed 104: at C the SDK says B, then C; D follows at once and the SDK still says C.
-            TrackTracker t = new TrackTracker();
-            t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
-            t.Apply(Bt(0, 0, 0, 180, null), 1000);
-            Assert.Null(t.Apply(Bt(0, 0, 0, 220, "Song B"), 2000).Title, "B's title at C");
-            Assert.Null(t.Apply(Bt(0, 0, 1, 220, "Song C"), 2700).Title, "C's, not certain yet");
-            Assert.Null(t.Apply(Bt(0, 0, 0, 160, "Song C"), 3200).Title, "D is not C");
+            t.Apply(r, 5000);
+            Assert.Equal("Song A", t.Apply(Bt(0, 0, 2, 200, "Song A"), 6000).Title, "back from the radio to the same song");
+            Assert.True(t.NeedsMetadata(6000 + TrackTracker.ConfirmMs), "confirmed soon");
         }
 
         [Test]
@@ -248,20 +221,20 @@ namespace NavLink.Tests
         }
 
         [Test]
-        public static void ABluetoothTitleIsConfirmedAfterASecond()
+        public static void ABluetoothTitleIsConfirmedEverySecondAtFirst()
         {
             TrackTracker t = new TrackTracker();
             t.Apply(Bt(0, 0, 60, 200, "Song A"), 0);
             t.Apply(Bt(0, 0, 0, 180, null), 10000);
+            t.OnMetadata(t.Generation, null, null, null, 10100);
+            Assert.True(t.NeedsMetadata(10100 + TrackTracker.RetryMs), "an empty answer: again after half a second");
             t.OnMetadata(t.Generation, "Song B", null, null, 10400);
             Assert.False(t.NeedsMetadata(11000), "0.6 s later: no");
             Assert.True(t.NeedsMetadata(11400), "after a second: once more");
             t.OnMetadata(t.Generation, "Song C", null, null, 11600);           // B was skipped over unseen
             Assert.Equal("Song C", t.Show(Bt(0, 0, 1, 180, null), 11600).Title, "corrected");
-            Assert.True(t.NeedsMetadata(12600), "the new title is confirmed too");
-            t.OnMetadata(t.Generation, "Song C", null, null, 12700);
-            Assert.False(t.NeedsMetadata(13900), "then quiet ...");
-            Assert.True(t.NeedsMetadata(14000), "... until 4 s after the change");
+            for (long at = 12600; at <= 14600; at += 1000) { Assert.True(t.NeedsMetadata(at), "at " + at); t.OnMetadata(t.Generation, "Song C", null, null, at); }
+            Assert.False(t.NeedsMetadata(16000), "then quiet");
             TrackTracker u = new TrackTracker();
             MediaReading usb = Bt(1, 9, 60, 200, null); usb.Source = MediaSource.Usb;
             u.Apply(usb, 0);

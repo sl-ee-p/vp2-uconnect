@@ -30,15 +30,21 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 and A4 (APPS menu): done 2026-12-25.** New versions of the app: `vp2app.py update` (works, open LIVE first).
 
-### VP2Media (our Media and Radio app) — 0.16.1, installed on the unit since 2026-12-25 (APPS menu)
+### VP2Media (our Media and Radio app) — 0.16.1 on the unit; **0.17.0 ready, not installed**
+
+**0.17.0 (2026-12-25, off-car only) answers the owner's three findings from using 0.16.1 with the car:** after the volume popup, at a skip and after the Phone
+screen the app looked as if it loaded again ("Musica dal telefono"). Now the song stays on the screen (docs/59 §4).
+- **Next, with a go and the radio on:** open LIVE, `vp2app.py update`, open the app; first read the old trace (`app-read`): it holds the owner's own drive with 0.16.1.
+- **Look at on the unit:** volume popup (long enough: more than 1 s), Phone and back, skips with songs of **different** lengths, all buttons drawn right after coming back
+  (the image objects are now kept, docs/59 §12); in the trace `back after … ms`, `title gen=… after … ms`, `reads as …`.
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).
 - **In the shipped EXE:** only proven calls. Titles (Bluetooth also artist and album), times, messages, status screens; since 0.14.0 play/pause,
   next, previous, and **opening the app goes to Bluetooth by itself** (docs/59 §10). Hard keys are only logged.
 - **Built and rehearsed, not in it** (`src/MediaApp/pending/`): covers (USB only), Radio screen, radio commands.
-- **0.16.1 is on the unit and tested** (docs/03): Bluetooth by itself, buttons, partial repaint. The unit is off since 21:57 CET on 2026-12-25.
-- **Next, each with a go:** (1) `CategoryID` 2, so that LIVE is not closed and the app opens in about 3 s: `vp2app.py remove`, `install`, restart
+- **0.16.1 is on the unit and tested** (docs/03): Bluetooth by itself, buttons, partial repaint.
+- **After that, each with a go:** (1) `CategoryID` 2, so that LIVE is not closed and the app opens in about 3 s: `vp2app.py remove`, `install`, restart
   (docs/63 §3; `remove` has not yet run on the unit since AppManager saved our section); (2) notifications: the owner chooses between the ways of docs/63 §1; (3) with the
   owner in the car: hard keys, their own phone. The radio stands on FM 94.20 instead of AM 576 (our stray tap).
 - **Before each commit:** `tools/checkpoint.sh MESSAGE_FILE` (all suites, leak scan, commit, push; about 3 min). The
