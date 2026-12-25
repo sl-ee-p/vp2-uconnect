@@ -17,7 +17,7 @@
 // One app, two screens (docs/60): Radio while AM/FM plays, else Media; without the tuner reads (VP2_RADIO, not in this
 // build) the Media screen says that the radio is playing.
 // Drawing: Media.Core draw lists, budgeted by ScreenPainter, replayed in one widget (as HelloNav, VERIFIED on the unit).
-// Buttons and keys end in the worker's command queue, which refuses everything while the controls are off (docs/59 §10); no album art or commands until proven (docs/57). No CAN, no vehicle
+// Buttons end in the worker's command queue (docs/59 §10); hard keys are only logged; opening goes to Bluetooth (BluetoothFirst). No CAN, no vehicle
 // data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
 using System;
 using System.Collections.Generic;
@@ -40,7 +40,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.13.0";
+        public const string Version = "0.14.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -236,11 +236,10 @@ namespace Vp2Media
 
         private void OnHardKey(object sender, HardKeyEventArgs e)
         {
-            // Which keys reach a standalone app is not known yet (docs/61 A2): log number, name and meaning. Nothing is sent
-            // while the controls are off (Wiring.ControlsEnabled).
+            // Which keys reach a standalone app is not known yet (docs/61 A2b): log number, name and meaning (Wiring.KeysEnabled).
             ScreenFrame f = worker.Frame;
-            AppTrace.Write(ControlMap.Describe(f, (int)e.Key));
-            if (worker.Post(ControlMap.Key(f, (int)e.Key))) widget.Hurry();
+            AppTrace.Write(ControlMap.Describe(f, (int)e.Key) + (Wiring.KeysEnabled ? "" : " (keys are only logged)"));
+            if (Wiring.KeysEnabled && worker.Post(ControlMap.Key(f, (int)e.Key))) widget.Hurry();
         }
     }
 

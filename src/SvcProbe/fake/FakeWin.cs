@@ -71,6 +71,7 @@ namespace Vp2Fake
         public static int CreateThrows;        // the next N createInstance calls throw
         public static List<string[]> Playlist; // USB: {title, artist, album} per track
         public static string[] Bt;             // what the SDK holds for Bluetooth now (may lag behind the track)
+        public static bool Phone;              // connected over Bluetooth
         public static int FillMs, ArtMs;
         public static bool NeverFill;
         public static byte[] Art;              // null: no cover
@@ -119,6 +120,7 @@ namespace Vp2Fake
             Source = "ENTERTAINMENT_USB"; Deck = "PLAY"; Event = "NORMAL_OPERATION";
             TrackNo = 1; Tracks = 4; PositionS = 0; DurationS = 120;
             Throw = false; HangMs = 0; CreateThrows = CreateNulls = 0; ArtError = BrowseError = null; RefuseClients = TunerRefuse = PresetsRefuse = false; Playlist = new List<string[]>(); Bt = null;
+            Phone = true;
             FillMs = 1500; ArtMs = 2000; NeverFill = false; Art = null; ArtRequests = ArtReads = 0;
             Tuning = false; Frequency = 102500; Pty = 10; Ps = "RTL102.5"; RadioText = null; TunerCalls = 0; TunerThrow = false; Presets = new List<object[]>();
             NativeFaults = OpenHandles = MaxOpenHandles = Clients = Reads = 0;

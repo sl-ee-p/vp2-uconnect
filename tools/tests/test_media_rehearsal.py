@@ -18,7 +18,6 @@ from test_media_app import FAKE, HAVE_MONO, HAVE_REFS, PROVEN, mcs  # noqa: E402
 # What each switch may add to the EXE. Nothing else, and nothing at all without the switch.
 PENDING_CALLS = {
     "VP2_ART": {"GetAlbumArt", "GetAlbumArtData"},
-    "VP2_MEDIA_COMMANDS": {"SetDeckStatus", "SetTrackPosition"},
     "VP2_RADIO_COMMANDS": {"'.ctor'", "Seek", "SetPreset"},
     "VP2_RADIO": {"'.ctor'", "get_AmFmTunerState", "GetStationInfo", "GetSignalInfo", "GetRdsRadioText", "GetAmPresetListSize",
                   "GetFmPresetListSize", "GetAmPresetList", "GetFmPresetList"},
@@ -87,7 +86,8 @@ class PendingSwitches(unittest.TestCase):
         body = src[src.index("def build("):]
         self.assertIsNone(re.search(r"switches|PENDING", body), "build() must not know the switches")
         wiring = (ROOT / "src" / "MediaApp" / "Wiring.cs").read_text()
-        self.assertIn("public const bool ControlsEnabled = false;", wiring, "commands need the owner's go on the car (docs/57 R2)")
+        self.assertIn("CommandKinds = CommandKind.PlayPause | CommandKind.Skip | CommandKind.Source;", wiring, "each kind needs the owner's go and a run on the unit (docs/57 R2)")
+        self.assertIn("KeysEnabled = false;", wiring, "hard keys need a try with a person in the car (docs/61 A2b)")
         for cs in (ROOT / "src" / "MediaApp").glob("*.cs"):
             self.assertNotRegex(cs.read_text(), r"(?m)^\s*#define", cs.name)
 

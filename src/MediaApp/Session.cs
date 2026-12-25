@@ -24,6 +24,8 @@ namespace Vp2Media
         /// <summary>Never null: a first turn that fails must leave something to draw.</summary>
         public ScreenFrame Frame = Waiting(DateTime.Now);
         public MediaEngine Engine { get { return engine; } }
+        /// <summary>Opening goes to Bluetooth by itself (the rehearsal turns it off where it would be in the way).</summary>
+        public bool BluetoothFirst = true;
         public int Restarts;
         public int Failures { get { return failures; } }
 
@@ -32,6 +34,8 @@ namespace Vp2Media
             engine = wiring.Open();
             engine.Context.Language = Lang.It;
             engine.Context.ControlsEnabled = Wiring.ControlsEnabled;
+            engine.Context.CommandKinds = Wiring.CommandKinds;
+            engine.GoToBluetooth = BluetoothFirst && (engine.Context.Allowed & CommandKind.Source) != 0;
             commands.Clear();
             failures = 0;
         }
@@ -48,6 +52,7 @@ namespace Vp2Media
                 changed = engine.Step(now, local);
                 if (changed || failures > 0) { Frame = engine.Frame; changed = true; }
                 failures = 0;
+                if (engine.TakeBluetooth()) Send(new Command(AppCommand.Bluetooth, 0), now);
                 return engine.SleepMs(now);
             }
             catch (Exception ex)
@@ -68,11 +73,15 @@ namespace Vp2Media
         private void Send(int tick, long now)
         {
             for (Command c = commands.Take(engine.Playing, engine.Context.Allowed, tick); c != null; c = commands.Take(engine.Playing, engine.Context.Allowed, tick))
-            {
-                bool ok = wiring.Send(c);
-                log("command " + c.ToString() + (ok ? " sent" : " refused " + wiring.CommandError));
-                engine.Hurry(now);
-            }
+                Send(c, now);
+        }
+
+        private void Send(Command c, long now)
+        {
+            bool ok = wiring.Send(c);
+            log("command " + c.ToString() + (ok ? " sent" : " refused " + wiring.CommandError));
+            if (ok && c.What == AppCommand.Bluetooth) engine.BluetoothAsked(now);
+            engine.Hurry(now);
         }
 
         public void Close()

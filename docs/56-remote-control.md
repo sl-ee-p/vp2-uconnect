@@ -21,6 +21,7 @@ after about a minute without input, so a navigation sequence cannot be split ove
 | `vp2shot.py drive STEP...` | `src/Drive/Drive.exe` | Step list in one launch (below) | No |
 | `vp2shot.py net STEP...` | `src/NetProbe/Net.exe` | HTTP/1.0 GETs to 192.168.1.1:80 over PCF: `ips`, `get:PATH`, `bench:N` (checks the pattern), `wait:MS`; needs guarded answering on the phone | No |
 | `vp2shot.py nav SECONDS [--it]` | `src/NavProbe/NavProbe.exe` | NavLink v1 client (`navlink/core`) polling the phone over PCF; logs snapshots and what the display would show; needs `answerNav=on` | No |
+| `vp2shot.py act STEP... --first DRIVE_STEPS` | `src/ActProbe/Act.exe` | **Commands** to the factory media service: `pause`, `play`, `next`, `previous` (Bluetooth player), `bluetooth` (source); `state`, `watch:S`, `wait:MS` (docs/57 R2) | No, but it changes what plays |
 | `vp2shot.py fb` | `src/FrameGrab/Fb.exe` | Full scan for the HMI's surfaces, dumps all blocks | No |
 | `vp2shot.py proc list` | `src/ProcTool/Proc.exe` | Process list and top-level windows | No |
 | `vp2shot.py proc restart-live` | same | Stop `UConnectApp.exe` (WM_CLOSE, then TerminateProcess) | No (process only). **Never run so far** |

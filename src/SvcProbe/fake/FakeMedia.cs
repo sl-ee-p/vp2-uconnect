@@ -186,7 +186,11 @@ namespace Continental.Media
             v = new MediaPlayerTypes.DeviceInfo();
             v.DeviceClass = MediaPlayerTypes.DeviceClass.MSD; v.DeviceName = "fake (00000000:07e03c00)"; v.DeviceType = MediaPlayerTypes.DeviceType.MSD;
         }
-        public MediaPlayerTypes.DeckStatus GetDeckStatus() { Fake.Called("GetDeckStatus"); return Fake.Pick("FAKE_DECK", MediaPlayerTypes.DeckStatus.PLAY); }
+        public MediaPlayerTypes.DeckStatus GetDeckStatus() { Fake.Called("GetDeckStatus");
+            // While another source plays, the Bluetooth player only says whether a phone is connected (unit, 2026-12-25).
+            if (World.On && type == MediaPlayerTypes.MediaType.BT_MEDIA && World.Source != "ENTERTAINMENT_BT")
+                return World.Phone ? MediaPlayerTypes.DeckStatus.LOAD_CONNECT : MediaPlayerTypes.DeckStatus.UNLOAD_DISCONNECT;
+            return Fake.Pick("FAKE_DECK", MediaPlayerTypes.DeckStatus.PLAY); }
         public MediaPlayerTypes.DeckEvent GetDeckEvent() { Fake.Called("GetDeckEvent"); return MediaPlayerTypes.DeckEvent.NORMAL_OPERATION; }
         public MediaPlayerTypes.MediaEvent GetMediaEvent() { Fake.Called("GetMediaEvent"); return Fake.Pick("FAKE_EVENT", MediaPlayerTypes.MediaEvent.NORMAL_OPERATION); }
         public void GetTrackInformation(out MediaPlayerTypes.TrackInformation v)

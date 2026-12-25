@@ -30,7 +30,7 @@ namespace Rehearsal
             string station, stationSeen;
             int tuned, decoded;
             public int Stations, Named;
-            public int MaxImages, MaxOptional, Titled, Skips, Opens, Throws, Hours;
+            public int Switches, MaxImages, MaxOptional, Titled, Skips, Opens, Throws, Hours;
             public Dictionary<string, int> Screens = new Dictionary<string, int>();
 
             public Drive(int seed, int startTick)
@@ -41,6 +41,14 @@ namespace Rehearsal
                 for (int i = 1; i <= 200; i++) phone.Add(new Song("Phone " + i, "Artist " + i % 31, "Record " + i % 57, 61 + i % 101));
                 R = new Rig(startTick);
                 R.After = Check;
+                R.Session.BluetoothFirst = seed % 2 == 0;       // from the first reopening on
+                World.OnCommand = delegate(string c)
+                {
+                    if (!c.EndsWith("ENTERTAINMENT_BT") || rnd.Next(4) == 0) return;    // now and then the unit does not follow
+                    Switches++;
+                    R.PlayBt(btSong, rnd.Next(2500));
+                    Started(0);
+                };
                 btSong = phone[0];
                 startedAt = FakeClock.Now;
                 R.PlayUsb(usb, usbNo);
@@ -175,7 +183,10 @@ namespace Rehearsal
                     else if (what < 97)                                                  // another screen, then back
                     {
                         while (R.BtTitlePending) R.Run(500);                             // see docs/59 §8, limits
+                        bool radio = R.Session.BluetoothFirst && rnd.Next(2) == 0;       // opened while the radio plays
+                        if (radio) World.Source = Rig.Fm;
                         R.Reopen(); painter.Budget.Reset(); Opens++; R.Run(3000);
+                        if (radio && World.Source == Rig.Fm) { R.Run(5000); if (World.Source == Rig.Fm) { World.Source = Rig.Usb; R.PlayUsb(usb, usbNo); Started(0); R.Run(3000); } }
                     }
                     else if (what < 98) { R.LogThrows = 5; World.Throw = !World.Throw; R.Run(3000); World.Throw = false; R.Run(5000); R.LogThrows = 0; }   // our own bug
                     else { World.CreateThrows = 2; R.Run(1000); }
@@ -199,7 +210,7 @@ namespace Rehearsal
             for (int h = 1; h < hours; h++) { d.Hour(); Assert.True(d.R.Log.Count < 6000, "log lines in an hour: " + d.R.Log.Count); d.R.Log.Clear(); }
             long grown = Memory() - before;
             string what = "seed " + seed + ": ";
-            Console.WriteLine(what + hours + " h, " + d.R.Steps + " turns, " + d.R.Repaints + " repaints, " + d.Skips + " skips, " + d.Titled + " titled frames, " + d.Stations + " stations, " + d.Named + " named, "
+            Console.WriteLine(what + hours + " h, " + d.R.Steps + " turns, " + d.R.Repaints + " repaints, " + d.Skips + " skips, " + d.Titled + " titled frames, " + d.Switches + " switches, " + d.Stations + " stations, " + d.Named + " named, "
                 + d.DistinctImages + " images, max " + d.MaxImages + " at once, optional " + d.MaxOptional + " B, in-between titles " + d.R.BetweenShown + " turns, memory " + grown + " B, screens "
                 + string.Join(",", new List<string>(d.Screens.Keys).ToArray()));
             Assert.Equal(0, World.NativeFaults, what + "native faults");
@@ -211,6 +222,7 @@ namespace Rehearsal
             foreach (string s in new string[] { "Track", "Disconnected", "Loading", "NoService", "OtherSource" })
                 Assert.True(d.Screens.ContainsKey(s), what + "never saw the screen " + s);
             Assert.True(d.Named == 0 || (d.Screens.ContainsKey("RadioStation") && d.Screens.ContainsKey("RadioTuning")), what + "radio screens");
+            Assert.True(d.Switches > 0 || !d.R.Session.BluetoothFirst, what + "never went to Bluetooth by itself");
             Assert.True(d.Skips > 100 * hours / 4 && d.Throws > 0 && d.Opens > 0, what + "a real workout");
         }
 

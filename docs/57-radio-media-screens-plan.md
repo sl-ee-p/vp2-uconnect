@@ -120,6 +120,10 @@ makes one new call.)*
 | 3 | `svc wait:25000 meta:USB_MTP_IPOD --music` | `GetCurrentPlaylist` (fixed) | 4 titles "Prova …", cover bytes |
 | 4 | `svc wait:25000 evmeta:USB_MTP_IPOD:30 --music` (waits for 0x812 / 0x80E instead of polling; written and rehearsed 2026-12-25, to be reviewed after run 2) | — | as run 3, no polling |
 
+**R2 status (2026-12-25): media commands proven on the unit** ([03](03-device-log.md)): pause, play, next, previous and Bluetooth as the source, each in
+its own run with `vp2shot.py act` (`src/ActProbe/Act.cs`; the tool allows one new command per run, as the last one). `Svc.exe` stays read-only. In
+the app since 0.14.0. Radio commands: not tried.
+
 **App side of run 4 (2026-12-25, off-car only):** the event-driven path is written and rehearsed in the app behind
 `VP2_EVENTS` (docs/59 §7): late, doubled, reordered and lost messages. In the app since 0.12.0.
 

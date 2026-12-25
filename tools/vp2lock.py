@@ -19,6 +19,7 @@ LOCK = Path(os.environ.get("VP2_STICK_LOCK", str(Path.home() / "research" / "vp2
 # EXE log -> the line it writes last. NAV_LOG.TXT (NavProbe) has no end line and is not checked.
 END_MARKERS = {
     "SVC_LOG.TXT": " end fails=",
+    "ACT_LOG.TXT": " end fails=",
     "DRIVE_LOG.TXT": " end rc=",
     "NET_LOG.TXT": " end fails=",
     "SHOT_LOG.TXT": " end rc=",

@@ -14,6 +14,8 @@
                                                     (audio | radio | lists | media:TYPE | meta:TYPE |
                                                     listen:audio|TYPE:S | evmeta:TYPE:S | wait:MS), docs/57 R1-R1c; --music adds
                                                     test MP3s; rehearse new calls first (test_svc_probe.py)
+  vp2shot.py act STEP... --first DRIVE_STEPS        src/ActProbe/Act.exe: COMMANDS (state | watch:S | wait:MS | pause | play |
+                                                    next | previous | bluetooth), docs/57 R2; one new command per run
   vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
   vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
@@ -47,6 +49,9 @@ NAV_SRCS = [ROOT / "src" / "NavProbe" / "NavProbe.cs", ROOT / "src" / "NavProbe"
 SVC_SRC = ROOT / "src" / "SvcProbe" / "Svc.cs"
 SVC_REFS = [RESEARCH / "phaseZ" / "refs" / f"GAC_CONTINENTAL.{n}_V1_0_0_0_CNEUTRAL_1.DLL" for n in ("BROADCAST", "MEDIA", "AUDIO")]
 MAINS = {"Drive.exe": "Vp2Drive.Drive", "NavProbe.exe": "Vp2Nav.NavProbe"}
+ACT_SRC = ROOT / "src" / "ActProbe" / "Act.cs"
+ACT_COMMANDS = ("pause", "play", "next", "previous", "bluetooth")
+ACT_PROVEN = set(ACT_COMMANDS)      # commands that have run on the unit (docs/03); every other one: one per run, after all others (docs/01 rule 9)
 SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
 PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
@@ -184,13 +189,34 @@ def nav(seconds, it, wait):
 
 
 def svc(steps, wait, music=False, first=None):
+    return service_stick("Svc", SVC_SRC, steps, wait, music, first)
+
+
+def check_act(steps):
+    """docs/01 rule 9 for commands: known steps only, at most one command that is new on the unit, and it is the last command."""
+    bad = [s for s in steps if s not in ACT_COMMANDS and s != "state" and not (s.split(":")[0] in ("wait", "watch") and s.split(":")[-1].isdigit())]
+    if bad:
+        sys.exit(f"unknown act steps: {bad}")
+    sent = [s for s in steps if s in ACT_COMMANDS]
+    new = [s for s in sent if s not in ACT_PROVEN]
+    if len(new) > 1 or (new and sent[-1] != new[0]):
+        sys.exit(f"one new command per run, after every other command: {new}")
+
+
+def act(steps, wait, music=False, first=None):
+    check_act(steps)
+    return service_stick("Act", ACT_SRC, steps, wait, music, first)
+
+
+def service_stick(name, src, steps, wait, music, first):
+    low, up = name.lower(), name.upper()
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
-    t = tree(RESEARCH / "sticks" / f"{stamp}-svc", 0, 0, "Svc.exe", SVC_SRC, "@SVC.TXT", refs=SVC_REFS)
+    t = tree(RESEARCH / "sticks" / f"{stamp}-{low}", 0, 0, f"{name}.exe", src, f"@{up}.TXT", refs=SVC_REFS)
     if music:  # R1b: a real USB track to read (the unit may start playing it on attach; owner's go 2026-12-25)
         import make_test_music
         make_test_music.make(t / "MUSIC")
-    (t / "AutoLaunch" / "S" / "SVC.TXT").write_text("\r\n".join(steps) + "\r\n")
-    if first:  # Drive.exe before Svc.exe in the same stick session: an attach makes the unit leave Bluetooth, keys bring it back
+    (t / "AutoLaunch" / "S" / f"{up}.TXT").write_text("\r\n".join(steps) + "\r\n")
+    if first:  # Drive.exe before the probe in the same stick session: an attach makes the unit leave Bluetooth, keys bring it back
         build_exe(t / "AutoLaunch" / "Drive.exe", DRIVE_SRCS)
         (t / "AutoLaunch" / "S" / "STEPS.TXT").write_text("\r\n".join(first) + "\r\n")
         cmd = t / "AutoLaunch" / "run.cmd"
@@ -198,10 +224,10 @@ def svc(steps, wait, music=False, first=None):
         cmd.write_bytes("\r\n".join(lines[:2] + [f'"\\Hard Disk\\AutoLaunch\\Drive.exe" "{S}" @STEPS.TXT > "{S}\\S1_DRIVE.TXT"'] + lines[2:]).encode())
     stick("cycle", str(t))
     time.sleep(wait)
-    out = RESEARCH / "readback" / f"{stamp}-svc"
+    out = RESEARCH / "readback" / f"{stamp}-{low}"
     stick("pull", str(out))
     s = out / "AutoLaunch" / "S"
-    for f in ("S9_DONE.TXT", "SVC_LOG.TXT", "S1_OUT.TXT"):
+    for f in ("S9_DONE.TXT", f"{up}_LOG.TXT", "S1_OUT.TXT"):
         p = s / f
         print(f"== {f}:\n" + (p.read_text(errors="replace").strip() if p.exists() else "MISSING"))
     return out
@@ -302,6 +328,11 @@ def main():
     p = sp.add_parser("net")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=90)
+    p = sp.add_parser("act")
+    p.add_argument("steps", nargs="+")
+    p.add_argument("--wait", type=int, default=90)
+    p.add_argument("--music", action="store_true", help="as for svc")
+    p.add_argument("--first", nargs="+", help="as for svc")
     p = sp.add_parser("svc")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=90)
@@ -326,6 +357,8 @@ def main():
         regs(a.wait)
     elif a.cmd == "media":
         media_probe(a.seconds, a.wait, a.steps, a.music)
+    elif a.cmd == "act":
+        act(a.steps, a.wait, a.music, a.first)
     elif a.cmd == "svc":
         svc(a.steps, a.wait, a.music, a.first)
     elif a.cmd == "nav":

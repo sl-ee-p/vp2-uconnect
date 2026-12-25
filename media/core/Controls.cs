@@ -1,17 +1,16 @@
-// Controls (docs/59 §10): taps and hard keys -> commands -> the worker. OFF: MediaContext.ControlsEnabled is false in the app
-// and stays so until the owner has allowed each kind of command on the car (docs/57 R2). With it off no button reacts, keys
-// are only logged, and the queue refuses everything. Pure logic, C# 2.0.
+// Controls (docs/59 §10): taps and hard keys -> commands -> the worker. MediaContext.ControlsEnabled turns them on, and each kind
+// separately. Off: no button reacts and the queue refuses everything. Pure logic, C# 2.0.
 using System;
 using System.Collections.Generic;
 
 namespace Media.Core
 {
-    public enum AppCommand { None, Play, Pause, Next, Previous, SeekUp, SeekDown, Preset, PresetNext, PresetPrevious }
+    public enum AppCommand { None, Play, Pause, Next, Previous, SeekUp, SeekDown, Preset, PresetNext, PresetPrevious, Bluetooth }
 
     /// <summary>Kinds of command, each allowed separately. Bits.</summary>
     public static class CommandKind
     {
-        public const int None = 0, PlayPause = 1, Skip = 2, Seek = 4, Preset = 8, All = 15;
+        public const int None = 0, PlayPause = 1, Skip = 2, Seek = 4, Preset = 8, Source = 16, All = 31;
 
         public static int Of(AppCommand c)
         {
@@ -21,6 +20,7 @@ namespace Media.Core
                 case AppCommand.Next: case AppCommand.Previous: return Skip;
                 case AppCommand.SeekUp: case AppCommand.SeekDown: return Seek;
                 case AppCommand.Preset: case AppCommand.PresetNext: case AppCommand.PresetPrevious: return Preset;
+                case AppCommand.Bluetooth: return Source;
                 default: return None;
             }
         }
@@ -82,6 +82,7 @@ namespace Media.Core
                     default: return Nothing;
                 }
             }
+            if (f.Media.TapForBluetooth) return Allowed(y >= 0 ? AppCommand.Bluetooth : AppCommand.None, 0, f.Media.Allowed);   // anywhere
             switch (CofanoLayout.Hit(f.Media, x, y))
             {
                 case MediaButton.Previous: return Allowed(AppCommand.Previous, 0, f.Media.Allowed);

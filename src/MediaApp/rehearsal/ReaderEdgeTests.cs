@@ -109,7 +109,7 @@ namespace Rehearsal
             Assert.Equal(0, World.Clients, "nor unregistered twice");
         }
 
-#if VP2_MEDIA_COMMANDS && VP2_RADIO_COMMANDS
+#if VP2_RADIO_COMMANDS
         [Test]
         public static void CommandsOutOfPlaceAreRefusedByTheSenders()
         {
@@ -168,7 +168,7 @@ namespace Rehearsal
             Assert.False(w.Post(new Command(AppCommand.None, 0)), "nothing to send");
             Assert.True(w.Post(new Command(AppCommand.Next, 0)), "queued ...");
             Thread.Sleep(400);
-            Assert.Equal(0, World.Commands.Count, "... and dropped by the worker: the controls are off");
+            Assert.Equal("USB_MTP_IPOD SetTrackPosition NEXT", string.Join(",", World.Commands.ToArray()), "... and sent by the worker");
             Assert.False(w.Post(new Command(AppCommand.Next, 0)) && w.Post(new Command(AppCommand.Next, 0)), "a bounce");
             w.Stop("test");
             Assert.True(w.Join(2000), "ends");

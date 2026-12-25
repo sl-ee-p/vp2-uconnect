@@ -31,6 +31,7 @@ namespace Continental.Audio
         byte MaxVolume { get; }
         byte MaxVolumeForApps { get; }
         AudioTypes.AudioSourceAvailability GetEntertainmentSourceAvailability(AudioTypes.AudioSource source);
+        bool SetEntertainmentSource(AudioTypes.AudioSource audioSource);
         bool RegisterAudioClient(IntPtr hWnd);
         bool UnregisterAudioClient(IntPtr hWnd);
     }
@@ -68,6 +69,15 @@ namespace Continental.Audio
         public AudioTypes.AudioSourceAvailability GetEntertainmentSourceAvailability(AudioTypes.AudioSource source)
         {
             return AudioTypes.AudioSourceAvailability.AVAILABLE;
+        }
+
+        // Command: recorded, and World.OnCommand plays the unit's part. The managed SDK sends only 7..18, asynchronously.
+        public bool SetEntertainmentSource(AudioTypes.AudioSource audioSource)
+        {
+            if ((int)audioSource < 7 || (int)audioSource > 18) return false;
+            string p = Environment.GetEnvironmentVariable("FAKE_CALLS");
+            if (!Vp2Fake.World.On && p != null && p.Length > 0) System.IO.File.AppendAllText(p, "Audio.SetEntertainmentSource(" + audioSource + ")\n");
+            return Vp2Fake.World.Command("SetEntertainmentSource " + audioSource);
         }
 
         // R1c guess (not seen on the unit): one WM_AUDIO_ENT_SRC_STATE_CHANGED right after registration.

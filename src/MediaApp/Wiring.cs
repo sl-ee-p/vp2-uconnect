@@ -3,8 +3,7 @@
 // from src/MediaApp/pending/ and exists for the rehearsal against the fake SDK (src/MediaApp/rehearsal/) until its calls are
 // proven on the unit (docs/01 rule 9, docs/61):
 //   VP2_ART        album covers (ArtReader.cs; docs/59 §9)
-//   VP2_MEDIA_COMMANDS, VP2_RADIO_COMMANDS
-//                  play/pause/skip and seek/presets (docs/57 R2). Besides the switch they need ControlsEnabled below
+//   VP2_RADIO_COMMANDS   seek/presets (docs/57 R2). Besides the switch they need their kinds in CommandKinds below
 //   VP2_RADIO      the AM/FM tuner reads (RadioReader.cs; docs/60). Without it: "the radio is playing", as before
 // No windows and no threads here: MediaApp.cs and the rehearsal drive it the same way.
 using System;
@@ -14,8 +13,11 @@ namespace Vp2Media
 {
     public sealed class Wiring
     {
-        /// <summary>The master switch for every command (docs/59 §10). Only the owner's go on the car (R2) changes it.</summary>
-        public const bool ControlsEnabled = false;
+        /// <summary>The master switch for every command, and the kinds that have the owner's go and have run on the unit (docs/59 §10).</summary>
+        public const bool ControlsEnabled = true;
+        public const int CommandKinds = CommandKind.PlayPause | CommandKind.Skip | CommandKind.Source;
+        /// <summary>Hard keys are only logged until it is known whether the factory acts on the same press (docs/61 A2b): a skip would count twice.</summary>
+        public static readonly bool KeysEnabled = false;
 
         private readonly LogLine log;
         private readonly IImageDecoder decoder;
@@ -27,9 +29,7 @@ namespace Vp2Media
 #if VP2_ART
         private readonly ArtReader art;
 #endif
-#if VP2_MEDIA_COMMANDS
         private readonly MediaCommands mediaCommands = new MediaCommands();
-#endif
 #if VP2_RADIO_COMMANDS
         private readonly RadioCommands radioCommands = new RadioCommands();
 #endif
@@ -46,9 +46,7 @@ namespace Vp2Media
             art = new ArtReader(log);
             reader.Hooks.Add(art);
 #endif
-#if VP2_MEDIA_COMMANDS
             reader.Hooks.Add(mediaCommands);
-#endif
             client = new EventClient(window, log);
             metadata = new MetadataReader(log);
             reader.Hooks.Add(client);
@@ -65,9 +63,7 @@ namespace Vp2Media
             commandError = "(not in this build)";
             try
             {
-#if VP2_MEDIA_COMMANDS
-                if (c.Source != MediaSource.Radio) { commandError = ""; return mediaCommands.Send(c); }
-#endif
+                if (c.Source != MediaSource.Radio || c.What == AppCommand.Bluetooth) { commandError = ""; return mediaCommands.Send(c); }
 #if VP2_RADIO_COMMANDS
                 if (c.Source == MediaSource.Radio) { commandError = ""; return radioCommands.Send(c); }
 #endif

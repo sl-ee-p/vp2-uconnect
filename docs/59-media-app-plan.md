@@ -20,8 +20,8 @@ registration contract: [docs/25](25-standalone-app-implementation-spec.md), [doc
 
 **What the shipped app shows today:** USB: dial with the track number, counter, times, progress, play state (no titles: R1b).
 Bluetooth: "Musica dal telefono", times when the phone sends them. Radio: "È attiva la radio". Plus the status screens (no files,
-loading, removed, Bluetooth idle or lost, service not available, waiting). All buttons are grey (§10). Titles, covers, the Radio
-screen and the buttons are built and rehearsed, and wait for their calls to be proven on the car.
+loading, removed, Bluetooth idle or lost, service not available, waiting). Since 0.12.0 titles (Bluetooth also artist and album); since
+0.14.0 the buttons work and opening the app goes to Bluetooth by itself (§10). Covers and the Radio screen are built and rehearsed, not in the app.
 
 ## 2. Device steps (each needs its own owner go; docs/01 rules 4, 5, 9; crash lock must be clear)
 
@@ -197,7 +197,7 @@ its listed calls.
 |---|---|---|
 | (none since 0.12.0) | titles and messages are in the app: `EventClient.cs`, `MetadataReader.cs` | proven 2026-12-25 |
 | `VP2_ART` | `GetAlbumArt`, `GetAlbumArtData` (§9) | docs/57 runs 3b, 4b |
-| `VP2_MEDIA_COMMANDS` | `SetDeckStatus`, `SetTrackPosition` (§10) | docs/57 R2, a go per kind |
+| (none since 0.14.0) | `SetDeckStatus`, `SetTrackPosition`, `SetEntertainmentSource`: `MediaCommands.cs` (§10) | proven 2026-12-25 |
 | `VP2_RADIO_COMMANDS` | `Seek`, `SetPreset` (§10) | docs/57 R2, a go per kind |
 | `VP2_RADIO` | the tuner reads of `RadioReader.cs`; the app then shows the Radio screen by itself (docs/60 §5) | docs/60 §4 |
 
@@ -294,16 +294,24 @@ corners filled from the background the cover sits on, every pixel opaque) → dr
 - **Tests:** real JPEG and PNG files through the app's own code (`tools/tests/test_album_art.py`, Mono with libgdiplus), the
   chain against the fakes (`rehearsal/ArtRehearsal.cs`). **Not verified:** the unit's own decoder, and how long it takes there.
 
-## 10. Controls (0.11.0, built and rehearsed, **off**)
+## 10. Controls (0.11.0; **media buttons on since 0.14.0**, hard keys only logged)
 
 A tap (press and release on the same button) or a hard key becomes a `Command` (`media/core/Controls.cs`), goes into a queue, and
 the worker sends it, so factory calls stay on one thread. After a command the unit is read at once.
 
-- **Two locks.** `Wiring.ControlsEnabled` is a constant `false`: buttons are drawn grey, taps do nothing, the queue refuses
-  everything. And the calls themselves (`pending/MediaCommands.cs`, `pending/RadioCommands.cs`) are only in builds with
-  `VP2_MEDIA_COMMANDS` / `VP2_RADIO_COMMANDS`; the shipped EXE does not contain them (IL test).
-- **Per kind:** play/pause, skip, seek and presets are allowed separately (`MediaContext.CommandKinds`), as each needs its own
-  go (docs/57 R2). A kind that is not allowed is drawn grey while the others work.
+- **Per kind:** play/pause, skip, source, seek and presets are allowed separately, as each needs its own go (docs/57 R2).
+  `Wiring.CommandKinds` lists the ones that have run on the unit: play/pause, skip, source. A kind that is not allowed is drawn grey
+  while the others work, and the radio's calls (`pending/RadioCommands.cs`) are not in the shipped EXE at all (IL test).
+- **Bluetooth by itself (0.14.0, the owner's wish of 2026-12-25; `media/core/BluetoothFirst.cs`).** Opening the app asks for Bluetooth as
+  the source, as the MEDIA key does on the factory screen: `IAudio.SetEntertainmentSource(ENTERTAINMENT_BT)`, the call that the factory's
+  LIVE app uses for its own streaming source. Once per opening, once more if nothing has happened after 3 s, and not while a USB track is
+  there. It waits up to two minutes for a phone: without one the unit would only interrupt the radio for 3 s, and the app may be opened before
+  the phone has connected. The unit then starts the phone's music itself, so no play command is sent; until it does (up to 8 s) the screen says "Lettura in
+  corso…". On the screens "È attiva la radio", "La musica non è in riproduzione" and "Nessuna musica da USB" a tap anywhere asks again.
+- **Is a phone there?** `GetEntertainmentSourceAvailability(BT)` read `AVAILABLE` in every run and says nothing. But while another source
+  plays, the Bluetooth player's deck reads `LOAD_CONNECT` with a phone connected and `UNLOAD_DISCONNECT` without (`MediaReading.NoPhone`).
+  Without one the screen says "Collega il telefono per il Bluetooth" and a tap does nothing.
+- **Hard keys** are logged, never sent (`Wiring.KeysEnabled`), until a try with a person in the car (docs/61 A2b).
 - **Dropped, never sent late:** a repeat within 250 ms, more than 4 waiting, anything older than 2 s (the worker was stuck),
   anything meant for a source that no longer plays.
 
@@ -316,8 +324,8 @@ the worker sends it, so factory calls stay on one thread. After a command the un
 
 Every key press is logged with number, name and meaning, e.g. `hard key 105 SeekUp/ScanUp on Track: Next (not sent: controls
 off)`; so are the first 20 taps. **Open for the car:** which keys reach a standalone app at all, and whether the factory acts on
-the same press too (then a key would skip twice, and the keys must stay unmapped); the second argument of
-`SetTrackPosition(NEXT, …)`; whether presets count from 0.
+the same press too (then a key would skip twice, and the keys must stay unmapped); whether presets count from 0. *Settled:* the native
+SDK ignores the second argument of `SetTrackPosition` for NEXT and PREVIOUS and always sends a step of 1 (STATIC, `ENTMEDIANATIVESDK.DLL`).
 
 ## 11. Demo (0.11.6)
 
@@ -325,7 +333,7 @@ the same press too (then a key would skip twice, and the keys must stay unmapped
 Italian or English: USB as the app is today, then with titles and covers, Bluetooth, Radio, what it says when something is missing,
 and the night theme. It is not a film of mock-ups: `media/demo/Demo.cs` runs the app's own engine on a simulated unit and records every
 repaint, `tools/make_demo.py` packs the recording with the images it uses. Songs, stations and covers are made up. The buttons on
-the screen are drawn grey, as in the app. Rebuilt by `media/run_tests.sh --mockups`; a test keeps the page equal to the code.
+the screen are drawn as in the app. Rebuilt by `media/run_tests.sh --mockups`; a test keeps the page equal to the code.
 
 **Found by watching it:** a new station without a name still showed the old station's programme type (now held like the name). And a
 consequence of the image budget (§8): colours used by day still count after sunset, so after about five albums in one

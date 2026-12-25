@@ -82,6 +82,7 @@ namespace Rehearsal
             lastTick = startTick;
             Wiring = new Wiring(Window, new LogLine(Write), new FakeDecoder());
             Session = new MediaSession(Wiring, new LogLine(Write));
+            Session.BluetoothFirst = false;
             Session.Open();
         }
 

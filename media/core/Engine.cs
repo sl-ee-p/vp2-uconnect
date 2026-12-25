@@ -96,6 +96,8 @@ namespace Media.Core
         private long nextPoll, lastPoll = -EventGapMs, hintAt = -1;
         private int followUps, polls, lastGeneration;
         private long readingSince;
+        private readonly BluetoothFirst first = new BluetoothFirst();
+        private bool askBluetooth;
         private long animation;                    // moves one step per regular poll, so that squares and clock share a repaint
 
         public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, IRadioFeed radio, MediaEvents events, LogLine log)
@@ -114,6 +116,15 @@ namespace Media.Core
             covers = store;
             art = new ArtLoader(feed, decoder, store, new LogLine(Log));
         }
+
+        /// <summary>Go to Bluetooth when this engine starts (BluetoothFirst). The caller sends the command.</summary>
+        public bool GoToBluetooth;
+
+        /// <summary>True once per request: send AppCommand.Bluetooth now.</summary>
+        public bool TakeBluetooth() { bool b = askBluetooth; askBluetooth = false; return b; }
+
+        /// <summary>A tap asked for Bluetooth: say "reading" until the unit has followed.</summary>
+        public void BluetoothAsked(long nowMs) { first.Asked(nowMs); }
 
         /// <summary>What plays, as last read.</summary>
         public MediaSource Playing { get { return tracked == null ? MediaSource.Unknown : tracked.Source; } }
@@ -137,6 +148,8 @@ namespace Media.Core
             if ((hints & EventHint.Track) != 0) tracker.Doubt();
             if (metadata != null) Metadata(hints, nowMs);
 
+            if (GoToBluetooth && first.Due(tracked, nowMs)) askBluetooth = true;
+            ctx.Switching = first.Pending(tracked, nowMs);
             ctx.NowMs = animation;
             ctx.Clock = local.ToString("HH:mm");
             ctx.Night = SunClock.IsNight(local);

@@ -11,14 +11,15 @@ sono già costruite, e si accendono una alla volta dopo le prove in auto. Per ve
 
 | Di notte | Di giorno |
 |---|---|
-| ![Titolo, artista e album](../media/mockup/out/screens/track_4_it_night.png) | ![Lo stesso di giorno, in pausa](../media/mockup/out/screens/track_2_it_day.png) |
+| ![Titolo, artista e album](../media/mockup/out/screens/track_ctl_4_it_night.png) | ![Lo stesso di giorno, in pausa](../media/mockup/out/screens/track_ctl_2_it_day.png) |
 
 - **Al centro** il titolo, e sotto l'artista e l'album. Un titolo lungo va su due righe; allora sotto resta solo l'artista.
 - **In alto** a sinistra da dove arriva la musica («USB» o «Bluetooth»), a destra l'ora e, con la chiavetta, il numero del brano, per esempio
   «1 di 4».
 - **In basso** i minuti trascorsi a sinistra e quelli che mancano a destra. L'anello attorno al tasto centrale si riempie man mano che la canzone
   avanza. In pausa compare «In pausa», a riproduzione ferma «Fermo».
-- **I pulsanti** sono grigi e per ora non fanno niente. Per cambiare brano si usano i comandi di sempre.
+- **I pulsanti** mettono in pausa e fanno ripartire la musica, e passano al brano prima o dopo. «Indietro» lo decide il telefono: di solito il
+  primo tocco riporta all'inizio della canzone, il secondo a quella prima.
 
 Se il titolo non c'è, al suo posto sta il numero del brano, in grande.
 
@@ -26,6 +27,9 @@ Se il titolo non c'è, al suo posto sta il numero del brano, in grande.
 si vedono tre quadratini, poi arriva il titolo giusto. Se si saltano più brani di fila ci vogliono circa quattro secondi.
 
 ## Bluetooth
+
+**Basta aprire l'app:** passa al Bluetooth da sola, senza premere prima MEDIA, e l'autoradio fa ripartire la musica del telefono. Ci vogliono
+pochi secondi. Se il telefono non è ancora collegato l'app lo aspetta per due minuti, e intanto la radio continua. Se dalla chiavetta sta già suonando un brano, resta la chiavetta. Se poi si torna alla radio, l'app non insiste.
 
 Titolo, artista e album arrivano dal telefono; la copertina no, l'autoradio non la riceve. Se il telefono non manda il titolo si legge
 «Musica dal telefono». Se è collegato ma non suona: «Bluetooth connesso», e basta avviare la musica dal telefono.
@@ -49,15 +53,18 @@ Oggi, con la radio accesa, l'app dice soltanto «È attiva la radio». *Più ava
 | Messaggio | Che cosa significa | Che cosa fare |
 |---|---|---|
 | «Lettura in corso…» | L'app è appena partita, o la chiavetta viene letta; con molti brani ci vuole un po' | Aspettare |
-| «Nessuna musica da USB» | Dopo mezzo minuto di lettura non è arrivato nessun brano | Controllare che la chiavetta sia inserita, o premere MEDIA |
+| «Nessuna musica da USB» | Dopo mezzo minuto di lettura non è arrivato nessun brano | Toccare lo schermo per passare al Bluetooth |
 | «Nessun file multimediale trovato» | Sulla chiavetta non c'è musica che l'autoradio sappia leggere | Copiarci dei brani |
 | «Dispositivo USB rimosso» | La chiavetta è stata tolta o non risponde più | Inserirla di nuovo |
 | «Bluetooth connesso» | Il telefono è collegato, ma non sta suonando | Avviare la musica sul telefono |
 | «Bluetooth disconnesso» | Il telefono si è scollegato | Ricollegarlo |
-| «È attiva la radio» | Sta suonando la radio, non USB o Bluetooth | Premere MEDIA per tornare alla musica |
-| «La musica non è in riproduzione» | Suona un'altra sorgente | Premere MEDIA |
+| «È attiva la radio» | Sta suonando la radio, non USB o Bluetooth | Toccare lo schermo per passare al Bluetooth |
+| «La musica non è in riproduzione» | Suona un'altra sorgente | Toccare lo schermo per passare al Bluetooth |
 | «Servizio media non disponibile» | L'autoradio non risponde all'app da qualche secondo | Premere MEDIA per la schermata di serie; l'app riprova da sola |
 | «Radio non disponibile» *(più avanti)* | Il sintonizzatore non risponde all'app | Premere RADIO per la schermata di serie |
+
+Se sotto il messaggio si legge «Collega il telefono per il Bluetooth», nessun telefono è collegato: toccare lo schermo non serve, bisogna
+collegare il telefono.
 
 ## Giorno e notte
 
@@ -67,5 +74,5 @@ chiaro.
 
 ## Che cosa l'app non fa
 
-Non cambia volume, sorgente o suono, non tocca niente dell'auto e non parte da sola. I tasti MEDIA e RADIO
+Non cambia volume o suono, la sorgente solo per passare al Bluetooth, non tocca niente dell'auto e non parte da sola. I tasti MEDIA e RADIO
 dell'autoradio riportano sempre alle schermate di serie.

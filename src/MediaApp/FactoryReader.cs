@@ -57,6 +57,7 @@ namespace Vp2Media
                 IMediaPlayer p = r.Source == MediaSource.Usb ? Usb() : r.Source == MediaSource.Bluetooth ? Bt() : null;
                 if (p != null) ReadPlayer(p, r);
                 if (r.Source == MediaSource.Bluetooth) r.TrackNo = r.TrackCount = 0;     // always 1 of 1 there (unit, 2026-12-25): says nothing
+                if (r.Source == MediaSource.Radio || r.Source == MediaSource.Other || (r.Source == MediaSource.Usb && r.TrackCount <= 0)) r.NoPhone = NoPhone();
                 failures = 0;
                 lastError = "";
             }
@@ -68,6 +69,14 @@ namespace Vp2Media
                 r.ServiceOk = failures < 3;
             }
             return r;
+        }
+
+        /// <summary>While another source plays, the Bluetooth player reads LOAD_CONNECT with a phone connected and UNLOAD_DISCONNECT
+        /// without (unit, 2026-12-25). Not known counts as a phone.</summary>
+        private bool NoPhone()
+        {
+            try { return Bt().GetDeckStatus() == MediaPlayerTypes.DeckStatus.UNLOAD_DISCONNECT; }
+            catch (Exception) { return false; }
         }
 
         private IMediaPlayer Usb()

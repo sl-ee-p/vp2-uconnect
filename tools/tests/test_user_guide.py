@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs" / "62-guida-vp2media.md"
 # quoted, but not a text of the string tables
-NOT_STRINGS = {"più avanti", "album sconosciuto", "1 di 4", "FM", "AM"}
+NOT_STRINGS = {"più avanti", "Indietro", "album sconosciuto", "1 di 4", "FM", "AM"}
 
 
 def table(cs, name):
@@ -40,10 +40,11 @@ class Guide(unittest.TestCase):
         for l in links:
             self.assertTrue((DOC.parent / l).exists(), l)
 
-    def test_buttons_are_still_off(self):
-        """The guide says the buttons do nothing: when that changes, so must the guide."""
-        self.assertIn("public const bool ControlsEnabled = false;", (ROOT / "src" / "MediaApp" / "Wiring.cs").read_text())
-        self.assertIn("**I pulsanti** sono grigi", self.doc)
+    def test_buttons_and_bluetooth_are_as_the_app_has_them(self):
+        """The guide says what the buttons and opening the app do: when that changes, so must the guide."""
+        self.assertIn("CommandKinds = CommandKind.PlayPause | CommandKind.Skip | CommandKind.Source;", (ROOT / "src" / "MediaApp" / "Wiring.cs").read_text())
+        self.assertIn("**I pulsanti** mettono in pausa", self.doc)
+        self.assertIn("passa al Bluetooth da sola", self.doc)
 
 
 if __name__ == "__main__":

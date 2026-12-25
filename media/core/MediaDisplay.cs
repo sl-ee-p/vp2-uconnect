@@ -26,6 +26,7 @@ namespace Media.Core
         public int PositionS = -1, DurationS = -1;
         public string Title, Artist, Album; // R1b metadata: null until browsing is proven on the unit
         public bool Shuffle, Repeat;
+        public bool NoPhone;               // another source plays, and the Bluetooth player says that no phone is connected
 
         public MediaReading Copy() { return (MediaReading)MemberwiseClone(); }
     }
@@ -40,7 +41,7 @@ namespace Media.Core
             Paused = "paused", Stopped = "stopped", Loading = "loading", Shuffle = "shuffle", Repeat = "repeat",
             BtLost = "bt_lost", BtLostSub = "bt_lost_sub",
             UsbLost = "usb_lost", UsbLostSub = "usb_lost_sub", FromPhone = "from_phone", OfN = "of_n", Radio = "radio",
-            UsbSilent = "usb_silent", UsbSilentSub = "usb_silent_sub";
+            UsbSilent = "usb_silent", UsbSilentSub = "usb_silent_sub", NoPhoneSub = "no_phone_sub";
 
         static readonly string[] Table = new string[] {
             // key, English, Italian
@@ -54,7 +55,7 @@ namespace Media.Core
             BtIdleSub, "Start playback on the phone", "Avvia la riproduzione sul telefono",
             OtherSource, "Media is not playing", "La musica non è in riproduzione",
             OtherSourceRadio, "The radio is playing", "È attiva la radio",
-            OtherSourceSub, "Press MEDIA to play USB or Bluetooth", "Premi MEDIA per USB o Bluetooth",
+            OtherSourceSub, "Tap for Bluetooth", "Tocca per il Bluetooth",
             Waiting, "Reading media…", "Lettura in corso…",
             NoService, "Media service not available", "Servizio media non disponibile",
             NoServiceSub, "Press MEDIA for the factory screen", "Premi MEDIA per la schermata di serie",
@@ -71,7 +72,8 @@ namespace Media.Core
             OfN, "of {0}", "di {0}",
             Radio, "Radio", "Radio",
             UsbSilent, "No music from USB", "Nessuna musica da USB",
-            UsbSilentSub, "Check the stick or press MEDIA", "Controlla la chiavetta o premi MEDIA",
+            UsbSilentSub, "Tap for Bluetooth", "Tocca per il Bluetooth",
+            NoPhoneSub, "Connect the phone for Bluetooth", "Collega il telefono per il Bluetooth",
         };
 
         public static string Get(string key, Lang lang)
@@ -91,13 +93,14 @@ namespace Media.Core
     public sealed class MediaContext
     {
         public Lang Language = Lang.It;
-        /// <summary>Master switch for every command. False in the app until R2 (docs/59 §10).</summary>
+        /// <summary>Master switch for every command (docs/59 §10).</summary>
         public bool ControlsEnabled;
         public int CommandKinds = CommandKind.All;   // which kinds the master switch turns on (owner go per kind)
         public int Allowed { get { return ControlsEnabled ? CommandKinds : CommandKind.None; } }
         public string Clock = "";             // "02:35", from the unit's clock; "" hides it
         public bool Night = true;             // theme: SunClock.IsNight(unit clock)
         public long NowMs = -1;               // drives the squares; -1: no animation
+        public bool Switching;                // Bluetooth was just asked for and has not come yet (BluetoothFirst)
         public long ReadingMs;                // how long the USB player has been reading without finding a track
     }
 
@@ -117,6 +120,7 @@ namespace Media.Core
         public bool Playing;
         public string StateNote = "";                      // "In pausa" / "Fermo" / "Caricamento…"
         public string Message = "", MessageSub = "", MessageIcon = "";
+        public bool TapForBluetooth;                       // a message screen that asks for the tap
         public bool ControlsShown;
         public int Allowed;                                // CommandKind bits; 0: every button is drawn disabled
         public bool ControlsEnabled { get { return Allowed != CommandKind.None; } }
@@ -144,7 +148,7 @@ namespace Media.Core
 
         public static MediaModel Build(MediaReading r, MediaContext ctx)
         {
-            MediaModel m = BuildCore(r, ctx.Language, ctx.Allowed, ctx.ReadingMs);
+            MediaModel m = BuildCore(ctx.Switching ? null : r, ctx.Language, ctx.Allowed, ctx.ReadingMs);
             m.Night = ctx.Night;
             m.Source = r == null ? MediaSource.Unknown : r.Source;
             m.Clock = ctx.Clock ?? "";
@@ -165,7 +169,9 @@ namespace Media.Core
             {
                 if (r.Source == MediaSource.Radio) { m.SourceLabel = MediaStrings.Get(MediaStrings.Radio, L); m.SourceIcon = "src_radio"; }
                 Message(m, MediaScreen.OtherSource, r.Source == MediaSource.Radio ? MediaStrings.OtherSourceRadio : MediaStrings.OtherSource,
-                        MediaStrings.OtherSourceSub, r.Source == MediaSource.Radio ? "st_radio" : "st_media", L);
+                        r.NoPhone ? MediaStrings.NoPhoneSub : MediaStrings.OtherSourceSub, r.Source == MediaSource.Radio ? "st_radio" : "st_media", L);
+                m.Allowed = allowed;
+                m.TapForBluetooth = !r.NoPhone;
                 return m;
             }
 
@@ -178,7 +184,12 @@ namespace Media.Core
             if (r.Source == MediaSource.Usb && r.Deck == Deck.Loading && r.TrackCount <= 0)
             {
                 // Without a stick the unit can say "reading" for ever (19 min on 2026-12-25).
-                if (readingMs >= SilentMs) Message(m, MediaScreen.NoMedia, MediaStrings.UsbSilent, MediaStrings.UsbSilentSub, "st_nofiles", L);
+                if (readingMs >= SilentMs)
+                {
+                    Message(m, MediaScreen.NoMedia, MediaStrings.UsbSilent, r.NoPhone ? MediaStrings.NoPhoneSub : MediaStrings.UsbSilentSub, "st_nofiles", L);
+                    m.Allowed = allowed;
+                    m.TapForBluetooth = !r.NoPhone;
+                }
                 else Message(m, MediaScreen.Loading, MediaStrings.Waiting, "", "st_usb", L);
                 return m;
             }

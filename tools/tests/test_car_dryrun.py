@@ -107,8 +107,8 @@ class DryRun(unittest.TestCase):
         section = doc[doc.index("## 3. A2"):doc.index("## 4. A3")]
         src = "".join(p.read_text() for p in [*(ROOT / "src" / "MediaApp").glob("*.cs"), *(ROOT / "media" / "core").glob("*.cs"), *(ROOT / "src" / "Drive").glob("*.cs")])
         for text, needle in (("`activated`", '"activated"'), ("`poll #1 source=Usb …`", '"poll #"'), ("`paint #1 … ms`", '"paint #"'), ("`worker end`", '"worker end'),
-                             ("`end rc=0`", '"end rc="'), ("`worker stalled`", '"worker stalled'), ("`ABORT: uptime`", '"ABORT: uptime'), ("`tap 200,213 None (not sent)`", '" (not sent)"'),
-                             ("`hard key <number> <name> on Track: … (not sent: controls off)`", "(not sent: controls off)"), ("`FAIL …`", '"FAIL "')):
+                             ("`end rc=0`", '"end rc="'), ("`worker stalled`", '"worker stalled'), ("`ABORT: uptime`", '"ABORT: uptime'), ("`tap 200,213 Pause`", '"tap "'), ("`command Pause sent`", '" sent"'),
+                             ("`hard key <number> <name> on Track: … (keys are only logged)`", "(keys are only logged)"), ("`FAIL …`", '"FAIL "')):
             self.assertIn(text, section)
             self.assertIn(needle, src, text)
 

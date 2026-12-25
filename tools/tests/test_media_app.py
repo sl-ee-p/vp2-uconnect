@@ -23,6 +23,7 @@ HAVE_MONO = bool(shutil.which("mono") and shutil.which("mcs"))
 PROVEN = {"getAudioCoreInterface", "get_CurrentEntertainmentAudioSource", "createInstance", "GetDeckStatus", "GetMediaEvent",
           "GetTrackInformation", "GetTimeInformation", "GetTimePosition", "GetRandomMode", "GetRepeatMode",
           "RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
+          "SetDeckStatus", "SetTrackPosition", "SetEntertainmentSource",       # commands (docs/57 R2)
           "GetBrowsingControl", "BrowseCurrentPlaylist", "GetCurrentPlaylistInfo", "GetCurrentPlaylist"}
 
 
@@ -155,7 +156,7 @@ class Build(unittest.TestCase):
         il, called = build_media_app.factory_calls(self.prog / f"{build_media_app.APP}.exe")
         self.assertIn("GetTimePosition", called, "IL parse broke")
         self.assertEqual(called - PROVEN, set())
-        self.assertFalse(re.search(r"Continental\.(Media|Audio)\][^:]*::(Set|Seek|BrowseFolder|BrowseMeta|GetAlbumArt|PlaySelected)", il))
+        self.assertFalse(re.search(r"Continental\.(Media|Audio)\][^:]*::(SetVolume|SetMute|SetTime|SetRandom|SetRepeat|SetSource|Seek|BrowseFolder|BrowseMeta|GetAlbumArt|PlaySelected)", il))
         # .NET CF rejects InitializeArray for enum arrays (unit, 2026-12-25); primitive arrays run (navlink/core in HelloNav).
         lines = il.splitlines()
         for i, l in enumerate(lines):
@@ -223,10 +224,10 @@ public static class Driver
         self.assertIn("deck=Stop track=0/0", lines[0])
         self.assertIn("nofiles=True", lines[0])
 
-    def test_radio_never_touches_the_media_sdk(self):
+    def test_radio_only_asks_whether_a_phone_is_there(self):
         lines, calls = self.poll(FAKE_SOURCE="ENTERTAINMENT_TUNER_AM")
         self.assertIn("src=Radio deck=Unknown", lines[0])
-        self.assertEqual(calls, [])
+        self.assertEqual(set(calls), {"Media.createInstance(BT_MEDIA,True)", "Media.GetDeckStatus"})
 
     def test_bluetooth_uses_the_browsing_player(self):
         lines, calls = self.poll(FAKE_SOURCE="ENTERTAINMENT_BT", FAKE_DECK="LOAD_CONNECT", FAKE_TRACKS="0")
