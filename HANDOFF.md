@@ -37,9 +37,22 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
 - **In the shipped EXE:** only the ten proven reads. USB dial and times, Bluetooth times, status screens; buttons grey.
 - **Built and rehearsed, not in it** (`src/MediaApp/pending/`): titles and messages, covers, Radio screen, commands.
 - **Before each commit:** `tools/checkpoint.sh MESSAGE_FILE` (all suites, leak scan, commit, push; about 3 min). The
+  tests need Mono with `libgdiplus` and `libmono-system-drawing4.0-cil` (installed on the dev box 2026-12-25) and `ffmpeg`; the
   mock-ups need `playwright-core` in `/tmp/pw` (`npm install --prefix /tmp/pw playwright-core@1.57.0` if /tmp was cleared).
 
-**Backlog of 25 Dec (second session) — RESUME HERE:**
+**RESUME HERE (written 2026-12-25, end of the second off-car session, VP2Media 0.11.7):** the off-car backlog and its stretch list are
+**finished**; nothing is half done, everything is pushed. The next step needs the owner and the car:
+1. The owner switches the radio on → [docs/61](docs/61-car-session-checklist.md) §0.1 (power check, `unlock`, screenshots).
+2. Then A1, and the runs in the order of docs/61 §0, **one owner go each**. To see beforehand what each command prints:
+   `python3 tools/car_dryrun.py [TEXT]`.
+3. After each run, its "write down" list in docs/61 decides which switch in `src/MediaApp/Wiring.cs` may become part of the app
+   (move the file out of `pending/`, add the proven calls to `PROVEN` in `tools/tests/test_media_app.py`).
+
+Decisions that are the owner's: a go per device step; the rule 5 text for A3 (docs/61 §4; also: may the app start while driving?); each
+kind of command (docs/57 R2). Off-car work that is possible but was **not** asked for: splitting `svc radio` / `svc lists` into single-call
+steps (docs/60 §4 step 0, needed before the first tuner read). The A3 install and removal tools wait for the A1 files.
+
+**Backlog of 25 Dec (second session):**
 
 | # | Item | State |
 |---|---|---|
@@ -57,8 +70,8 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
 | S3 | Stretch: paint cost | done, 0.11.7: a third fewer repaints, half the ops on the dial screen (docs/59 §12) |
 
 **Not verified (needs the unit):**
-- Drawing: whether our window comes up over the HMI, text over images, paint time (logged; `Motion.Enabled = false` if slow), day
-  colours in sunlight, memory with both image sets.
+- Drawing: whether our window comes up over the HMI, text over images, paint time (logged; what to do: docs/59 §12), day colours in
+  sunlight, whether 9.7 MB of images fit (docs/59 §8), the width of the unit's font (texts are measured with an estimate).
 - The unit's date and time: the theme depends on them.
 - Input: touch in our window, which hard keys arrive, and whether the factory acts on them too.
 - Every call behind a switch; how the SDK's messages really look; how far titles and covers lag (assumed: less than 4 s).

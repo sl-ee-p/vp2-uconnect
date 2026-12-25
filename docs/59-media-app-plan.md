@@ -200,7 +200,7 @@ phones, slow USB sticks, a failing service, exceptions of our own, disordered me
 counter wrapping. After every turn: no stale title, right track number, nothing drawn outside the screen. Every test run does
 35 h with all switches and 35 h as shipped; `MEDIA_SOAK_SEEDS=n` adds 4 h per n. Wide run of 2026-12-25: 1,035 h, 222,119 skips,
 no stale title, no crash; memory +28 KB at most, at most 47 images drawn between two focus losses. With the radio
-screen in the drives (0.9.0): 835 h more, no stale station name either.
+screen in the drives (0.9.0): 835 h more, no stale station name either. Repeated on 0.11.7: 1,035 h, 215,849 skips, clean.
 
 **Titles (§4), changed by what the soak found:**
 - A title may be shown at once after a skip only if the track before it had **shown** its own title. After a quicker skip
@@ -212,7 +212,7 @@ screen in the drives (0.9.0): 835 h more, no stale station name either.
 - On Bluetooth the title is read again 1 s after it first came and once more 4 s after each change.
 
 **Limits, by the nature of the readings:** (a) an SDK that lags more than 4 s; (b) two skips between two reads look like one:
-the title in between can show for up to 1.4 s (§4; the soak allows 8 s and saw it in 84 of 22.6 million turns);
+the title in between can show for up to 1.4 s (§4; the soak allows 8 s and saw it in 42 of 22.6 million turns);
 (c) a phone that gives neither duration nor numbers, skipped within a song's first 3 s: corrected at the next track message or
 the 5 s refresh.
 
