@@ -33,7 +33,12 @@ and tested off-car, aiming at phone navigation on the VP2 display.
 4. **Every device contact** (stick in the car, pairing, install) needs a **fresh explicit owner go**. Read each stick's result
    on TC1 **before** the next ignition cycle.
 5. Writes to the unit go only to our own plugin folders under `\Applications\UConnectApp\PROG\PLUG_Hello*`. Do not
-   overwrite or delete anything else.
+   overwrite or delete anything else. *Lifted by the owner on 2026-12-25 for the app **VP2Media** only, for exactly these places on the
+   unit: (1) the folder `\Applications\VP2Media\` with everything in it; (2) the registry key `HKLM\Applications\VP2Media` with its two empty
+   subkeys; (3) the registry key `HKLM\Application_Manifests\VP2Media` with its subkey `APP_MANIFEST` and 28 values. Installing, replacing the
+   app's files and removing exactly these again is included, each with its own go. Everything else stays forbidden, in particular every other
+   key under `HKLM\Applications` and `HKLM\Application_Manifests`, `HKLM\LUM`, `HKLM\SETTINGS`, all `.reg` files in `\Applications`, and every
+   factory folder. The app does not start by itself. The lift ends when the app is removed.* (docs/61 §4)
 6. **PCF: never answer 192.168.1.100 / port 50001** (SWL software-load / trace server).
 7. Firmware and extracted proprietary files stay **outside the repo** (`~/research/vp2/`) and are never redistributed. No
    further firmware downloads without approval.

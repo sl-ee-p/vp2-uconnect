@@ -28,7 +28,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    `drive wait:6000 touch:200,150 wait:3000 shot`; then keys 06/05 as in R1.
 2. **Then the checklist in order, each step with its own owner go:** A1, R1c runs 1, 2, 3a, 3b, 4a, 4b, A2, A2b. Runs 3 and 4 are
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
-3. **A3 (APPS menu) needs hard rule 5 lifted in writing:** draft in docs/61 §4, not approved.
+3. **A3 (APPS menu):** rule 5 lifted by the owner on 2026-12-25 for VP2Media only; steps in docs/61 §4.4.
 
 ### VP2Media (our Media and Radio app) — 0.11.10, first seen on the unit 2026-12-25 (A2, from the stick)
 
@@ -40,7 +40,7 @@ Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [doc
   tests need Mono with `libgdiplus` and `libmono-system-drawing4.0-cil` (installed on the dev box 2026-12-25) and `ffmpeg`; the
   mock-ups need `playwright-core` in `/tmp/pw` (`npm install --prefix /tmp/pw playwright-core@1.57.0` if /tmp was cleared).
 
-**Car session of 2026-12-25 (day): unit on, lock cleared, opening check, A1 (docs/61 §4.3) and R1c runs 1 and 2 passed; 3a and 4a ended cleanly without titles. Cause found off-car: rows count from 1 (docs/58 §8), probe corrected. **4a repeated: titles read, no crash.** Artist and album come back wrong (docs/03): keep them out of the app until understood. **A2 passed: the full design shows on the unit (0.11.8), but a repaint takes 300 ms; 0.11.9 uses the factory's image cache: 101 ms. Pictures in docs/assets/media-unit-2026-12-25. Centred text corrected in 0.11.10 with the unit's real font widths (not yet seen on the unit). The owner wants to rework the design with them. Next: **A3a** (`vp2app.py read`, read-only), then the owner's approval of the rule 5 text (docs/61 §4.1), then A3b, A3c, A4. The A3 tools are built and rehearsed. Later: A2b, 3b, 4b. Before 4b read docs/61 §2 "From run 2".**
+**Car session of 2026-12-25 (day): unit on, lock cleared, opening check, A1 (docs/61 §4.3) and R1c runs 1 and 2 passed; 3a and 4a ended cleanly without titles. Cause found off-car: rows count from 1 (docs/58 §8), probe corrected. **4a repeated: titles read, no crash.** Artist and album come back wrong (docs/03): keep them out of the app until understood. **A2 passed: the full design shows on the unit (0.11.8), but a repaint takes 300 ms; 0.11.9 uses the factory's image cache: 101 ms. Pictures in docs/assets/media-unit-2026-12-25. Centred text corrected in 0.11.10 with the unit's real font widths (not yet seen on the unit). The owner wants to rework the design with them. Next: A3a passed and rule 5 is lifted for VP2Media (docs/01). **Next: A3b install (`vp2app.py install`, own go), A3c restart, A4 first open** (docs/61 §4.4). Later: A2b, 3b, 4b. Before 4b read docs/61 §2 "From run 2".**
 
 **RESUME HERE (written 2026-12-25, end of the second off-car session, VP2Media 0.11.7):** the off-car backlog and its stretch list are
 **finished**; nothing is half done, everything is pushed. The next step needs the owner and the car:

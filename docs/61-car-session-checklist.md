@@ -122,12 +122,12 @@ python3 tools/vp2shot.py media 60 --music --steps wait:8000 shot touch:200,213 w
   then look for `hard key <number> <name> on Track: … (not sent: controls off)`. **Did the track change as well?** Then the factory
   acts on the same key, and our key mapping (docs/59 §10) must stay off for good.
 
-## 4. A3 — VP2Media in the APPS menu (**not approved, not applied**)
+## 4. A3 — VP2Media in the APPS menu (rule 5 lifted by the owner on 2026-12-25; not installed yet)
 
 Tool: `tools/vp2app.py` with `src/AppReg/AppReg.cs`; rehearsed in `tools/tests/test_app_reg.py` on a registry filled with the A1 values.
-`install`, `update` and `remove` refuse to run until docs/01 rule 5 carries the text of §4.1 with a date.
+`install`, `update` and `remove` refuse to run without the owner's lift in docs/01 rule 5 (there since 2026-12-25).
 
-### 4.1 Text for the owner to approve (goes into docs/01 rule 5)
+### 4.1 The text approved by the owner on 2026-12-25 (in force: docs/01 rule 5)
 
 > *Lifted by the owner on [date] for the app **VP2Media** only, for exactly these places on the unit:*
 >
@@ -157,7 +157,7 @@ The two registry keys are next to the ones Uconnect LIVE and the APPS screen liv
 ### 4.3 Values
 
 As in `AppReg.cs` `Values()`: names and types are UConnectApp's. Slot 2, `AutoStart` 0, label "VP2 Media".
-**Owner's decision:** `StartAllowedWhileCarInMotion` is **1** (can be opened while driving, like the factory Media screen); 0 = only when parked.
+`StartAllowedWhileCarInMotion` is **1**: it can be opened while driving, like the factory Media screen (owner, 2026-12-25).
 
 **A1 result (2026-12-25, DEVICE; readback `20261225-102029-regs`, no VIN in the files).** Only `UConnectApp` is registered.
 - **The keys have subkeys:** `HKLM\Applications\UConnectApp` holds no values, only the
@@ -166,11 +166,11 @@ As in `AppReg.cs` `Values()`: names and types are UConnectApp's. Slot 2, `AutoSt
 - Taken: `AppID` 0, `AppSCPosition` 1, `AppSWI` `a35`. No app is registered in slots 2..5.
 - Lengths: `AppSWI` 3, `AppBIPID` 18, `ConflictingApps` 320 bytes, as proposed.
 - Labels carry **no phonetics byte**: `AppSCLabel` = `01 63 00 00`; `AppLabel` = `01 63`, `Uconnect LIVE` in UTF-16, `00 00` (docs/25 §4.3
-  expects a count byte after the text: to be settled before A3).
+  expects a count byte after the text; our labels follow the live form, without it).
 - `RequiredFirmware` is `8.0.44.1`; the others are as proposed (`FGA`, `*`, `*`, `*`).
 - `AppMgrSettings.reg` is 0 bytes **on the unit itself** (its own listing says so): the copy did not fail.
 - Files are UTF-16 LE without BOM, LF line ends, values newest first. `AppsLUM.reg` has one 77-byte record for `UConnectApp`.
-- Not read: the live registry. That it equals the files is INFERRED.
+- The live registry equals the files, value by value (A3a, 2026-12-25).
 
 ### 4.4 Steps, each with its own go
 

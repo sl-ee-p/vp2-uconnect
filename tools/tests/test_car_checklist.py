@@ -1,5 +1,6 @@
 """docs/61: every command in the car checklist must be one the tools accept, wait longer than its run can last, and make
 at most the new calls it names. Nothing is run: only the argument parser is used, with every action replaced."""
+import re
 import shlex
 import sys
 import unittest
@@ -72,10 +73,14 @@ class Checklist(unittest.TestCase):
                 checked += 1
         self.assertGreaterEqual(checked, 7)
 
-    def test_the_draft_is_marked_as_a_draft(self):
-        self.assertIn("**not approved, not applied**", DOC)
-        rules = (ROOT / "docs" / "01-status.md").read_text()
-        self.assertNotIn("VP2Media", rules, "rule 5 is lifted only by the owner; then change this test with it")
+    def test_the_lift_of_rule_5_names_only_our_own_places(self):
+        rules = " ".join((ROOT / "docs" / "01-status.md").read_text().split())
+        lift = rules[rules.index("Lifted by the owner on 2026-12-25 for the app **VP2Media** only"):rules.index("The lift ends when the app is removed.")]
+        allowed, forbidden = lift.split("Everything else stays forbidden")
+        self.assertEqual(set(re.findall(r"`([^`]*\\[^`]*)`", allowed)),
+                         {"\\Applications\\VP2Media\\", "HKLM\\Applications\\VP2Media", "HKLM\\Application_Manifests\\VP2Media"})
+        for place in ("HKLM\\LUM", "HKLM\\SETTINGS", ".reg"):
+            self.assertIn(place, forbidden)
 
 
 if __name__ == "__main__":
