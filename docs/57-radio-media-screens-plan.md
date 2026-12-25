@@ -96,6 +96,9 @@ unit reset.** Learned:
   (polls `GetCurrentPlaylistInfo` up to 15 s for `TotalNumberOfResults > 0`, skips `GetCurrentPlaylist` otherwise).
   If the list never fills by polling, it needs R1c's message window first.
 
+> **Correction (2026-12-25, [58](58-incident-2026-12-25-media-probe-reset.md) §8):** where this doc says that `NumberOfResults` echoes the
+> request and `TotalNumberOfResults` tells when the list is ready, it is the other way round; and rows count from 1.
+
 **R1c status (2026-12-25, off-car only):** the SDK confirms the asynchronous model: `WM_MEDIA_BROWSE_CURRENT_PLAYLIST`
 (0x812) and `WM_MEDIA_CTRL_ALBUM_ART` (0x80E) exist beside the `WM_MEDIA_CTRL_*` state messages (0x800–0x81A) and
 `WM_AUDIO_*` (0x750–0x757); clients register with `IMediaPlayer.RegisterMediaPlayerClient(hWnd)` /

@@ -3,10 +3,10 @@
 // on 2026-12-25 (docs/03, docs/57 R1b):
 //   - the native player is cached per MediaType: the first createInstance decides browsing; later calls reuse it;
 //   - browsing calls on a player created without browsing return GENERAL_ERROR;
-//   - BrowseCurrentPlaylist starts an asynchronous fill: GetCurrentPlaylistInfo echoes NumberOfResults and reports
-//     TotalNumberOfResults = 0 until FAKE_FILL_MS (default 1500) have passed;
-//   - GetCurrentPlaylist before the list is filled ends the process at once with no managed exception (on the unit it
-//     was a native fault that killed Svc.exe, and the unit reset ~2 min later);
+//   - BrowseCurrentPlaylist starts an asynchronous fill: GetCurrentPlaylistInfo reports NumberOfResults = 0 until the reply is
+//     stored (FAKE_FILL_MS, default 1500), then the number of rows asked for; TotalNumberOfResults stays 0 (docs/58 §8);
+//   - GetCurrentPlaylist counts the stored rows from 1: Start = 0 (memory before the buffer) or no rows yet ends the process at
+//     once with no managed exception (on the unit: a native fault that killed Svc.exe, and the unit reset ~2 min later);
 //   - GetAlbumArt returns DATA_PENDING and a new, increasing value on every call; GetAlbumArtData returns DATA_PENDING
 //     until FAKE_ART_MS (default 2000) after the first request, then writes a 3 KB JPEG-like block and SUCCESS;
 //   - RegisterMediaPlayerClient(hWnd) (R1c, not seen on the unit yet: the message flow is the SDK's WM_MEDIA_* list, the
@@ -287,6 +287,8 @@ namespace Continental.Media
 
         readonly MediaPlayerTypes.MediaType type;
         bool open;
+        uint first;      // item asked for, from 1
+        ushort rows;
 
         public Browser(MediaPlayerTypes.MediaType type, bool enabled) { this.type = type; this.enabled = enabled; }
 
@@ -314,13 +316,14 @@ namespace Continental.Media
             if (World.On && World.BrowseError == "BrowseCurrentPlaylist") return MediaPlayerTypes.MediaBrowsingError.GENERAL_ERROR;
             if (!enabled) { req.Handle = 0; return MediaPlayerTypes.MediaBrowsingError.GENERAL_ERROR; }
             started = FakeClock.Now;
+            first = Math.Max(1u, req.Start); rows = req.NumberOfResults;
             handle = World.On ? (ushort)(handle == 0 ? 64201 : handle + 1) : (ushort)64201;
             if (World.On && !open) { open = true; World.OpenHandles++; World.MaxOpenHandles = Math.Max(World.MaxOpenHandles, World.OpenHandles); }
             if (World.On ? !World.NeverFill : Environment.GetEnvironmentVariable("FAKE_NEVER_FILL") != "1")
             {
-                int wait = World.On ? World.FillMs : Fake.Env("FAKE_FILL_MS", 1500), t0 = started;
+                int wait = World.On ? World.FillMs : Fake.Env("FAKE_FILL_MS", 1500), t0 = started, h0 = handle;
                 FakeWin.Every(wait, delegate { return FakeClock.Now - t0 > wait + 50; },
-                    delegate { if (FakeClock.Now - t0 >= wait) Fake.Notify(Fake.WM_MEDIA_BROWSE_CURRENT_PLAYLIST, 4); });
+                    delegate { if (FakeClock.Now - t0 >= wait) Fake.Notify(Fake.WM_MEDIA_BROWSE_CURRENT_PLAYLIST, h0); });
             }
             req.Handle = handle;
             return MediaPlayerTypes.MediaBrowsingError.NO_ERROR;
@@ -331,16 +334,15 @@ namespace Continental.Media
             Fake.Called("GetCurrentPlaylistInfo");
             v = new MediaPlayerTypes.RequestInfo();
             if (Handle != handle || started < 0) return MediaPlayerTypes.MediaBrowsingError.COULD_NOT_FIND_BUFFER;
-            v.NumberOfResults = 20;  // echoes the request, as on the unit
-            v.TotalNumberOfResults = Filled() ? (uint)Total : 0u;
+            v.NumberOfResults = Filled() ? rows : (ushort)0;
             return MediaPlayerTypes.MediaBrowsingError.NO_ERROR;
         }
 
         public MediaPlayerTypes.MediaBrowsingError GetCurrentPlaylist(ref MediaPlayerTypes.RequestElements req, out MediaPlayerTypes.MetaDataItem[] list)
         {
             Fake.Called("GetCurrentPlaylist");
-            if (!Filled() || req.Start + req.NumberOfResults > Total || req.Handle != handle)
-                Fake.Fault("GetCurrentPlaylist (list not ready, request past its end, or a closed handle)");
+            if (!Filled() || req.Start == 0 || req.Start - 1 + req.NumberOfResults > rows || req.Handle != handle)
+                Fake.Fault("GetCurrentPlaylist (no rows yet, row 0, rows past the end, or a closed handle)");
             list = new MediaPlayerTypes.MetaDataItem[req.NumberOfResults];
             if (World.On && World.BrowseError == "GetCurrentPlaylist")
             {
@@ -350,8 +352,10 @@ namespace Continental.Media
             }
             for (int i = 0; i < list.Length; i++)
             {
-                string[] t = !World.On ? new string[] { Fake.Titles[(int)req.Start + i], "VP2 Probe", "R1b Test" }
-                    : type == MediaPlayerTypes.MediaType.BT_MEDIA ? World.Bt : World.Playlist[(int)req.Start + i];
+                int item = (int)(first + req.Start) - 2 + i;
+                if (item >= Total) continue;     // rows past the last track stay empty
+                string[] t = !World.On ? new string[] { Fake.Titles[item], "VP2 Probe", "R1b Test" }
+                    : type == MediaPlayerTypes.MediaType.BT_MEDIA ? World.Bt : World.Playlist[item];
                 list[i].TitleName = t[0]; list[i].ArtistName = t[1]; list[i].AlbumName = t[2];
             }
             if (open) { open = false; World.OpenHandles--; }

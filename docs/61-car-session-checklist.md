@@ -78,13 +78,14 @@ its result line. Common failure: a `> name` line with nothing after it names the
 |---|---|---|---|---|
 | **1** | `python3 tools/vp2shot.py svc listen:audio:20` | `RegisterAudioClient`, and its `UnregisterAudioClient` at the end (they cannot be tried apart) | `RegisterAudioClient (…) = True`; `listened 20… ms, N SDK messages`. N = 0 is a result too: nothing changed meanwhile | `False` or an exception: no audio events; the app stays with polling. Go on with run 2 on another day |
 | **2** | `python3 tools/vp2shot.py svc wait:20000 listen:USB_MTP_IPOD:20 --music` | `RegisterMediaPlayerClient`, `UnregisterMediaPlayerClient` | `WM_MEDIA_CTRL_TIME_POSITION` about once a second while the test track plays | no messages at all: run 4 is pointless, and so is `VP2_EVENTS`; keep polling |
-| **3a** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:list --music --wait 150` | `GetCurrentPlaylist` (the call that crashed on 25 Dec, now guarded) | `TotalNumberOfResults=4`, then four titles `Prova Uno` … `Prova Quattro`, artist `VP2 Probe` | `playlist not ready: … skipped` and `fails=1` is a **clean** end: the list never fills by polling → go to 4a |
+| **3a** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:list --music --wait 150` | `GetCurrentPlaylist` (the call that crashed on 25 Dec, now guarded) | `NumberOfResults=4`, then four titles `Prova Uno` … `Prova Quattro`, artist `VP2 Probe` | `playlist not ready: … skipped` and `fails=1` is a **clean** end: the list never fills by polling → go to 4a |
 | **3b** | `python3 tools/vp2shot.py svc wait:25000 meta:USB_MTP_IPOD:art --music --wait 150` | `GetAlbumArtData` | `SUCCESS`; `bytes written` about 3,092 for track 1 (our four covers are 1.6–4.6 KB), first bytes `FF-D8`; `ART_USB_MTP_IPOD.BIN` opens as our test cover | stays `DATA_PENDING` after 8 tries: clean end → go to 4b |
 | **4a** | `python3 tools/vp2shot.py svc wait:25000 evmeta:USB_MTP_IPOD:30:list --music --wait 150` | none if 2 and 3a passed (their combination) | `WM_MEDIA_BROWSE_CURRENT_PLAYLIST after … ms`, then the four titles | `did not arrive`: the message is not sent for this list; note which messages did come |
 | **4b** | `python3 tools/vp2shot.py svc wait:25000 evmeta:USB_MTP_IPOD:30:art --music --wait 150` | none if 2 and 3b passed | `WM_MEDIA_CTRL_ALBUM_ART after … ms`, then the cover | as 4a |
 
 - **Stop rule for 3a** (docs/58 §6): if the process dies there again, R1b is over; no further playlist reads, only events.
-- 4a goes first if 3a ended with "not ready": then `GetCurrentPlaylist` is the new call of 4a.
+- **3a and 4a ran on 2026-12-25 with the old probe and ended cleanly without reading** (docs/03). Cause found and probe corrected
+  (rows count from 1, docs/58 §8). **Repeat 4a**, not 3a: it has the ready message as a second signal. `GetCurrentPlaylist` is its new call.
 - **Before 4a/4b, read run 2's log:** `evmeta` was written before anyone has seen a message from this unit. If wParam/lParam
   carry a handle or a status, or messages come *sent* and not *posted*, adapt and rehearse it first.
 - **From run 2 (2026-12-25):** messages come posted. `WM_MEDIA_CTRL_ALBUM_ART` (w=2) also came **without a request of ours**, so its arrival does

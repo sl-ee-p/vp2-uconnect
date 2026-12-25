@@ -254,7 +254,8 @@ namespace Vp2Svc
                 MediaPlayerTypes.BrowseTypeValues want = new MediaPlayerTypes.BrowseTypeValues();
                 want.Title = true; want.Artist = true; want.Album = true; want.TrackNumber = true; want.PlayTime = true; want.Filename = true;
                 MediaPlayerTypes.RequestElements req = new MediaPlayerTypes.RequestElements();
-                req.Start = 0; req.NumberOfResults = 20;
+                req.Start = 1; req.NumberOfResults = Rows(p);
+                if (req.NumberOfResults == 0) { Log("no tracks: playlist not requested"); fails++; return; }
                 object e = Try("BrowseCurrentPlaylist", delegate { MediaPlayerTypes.MediaBrowsingError r = br.BrowseCurrentPlaylist(ref req, want); return r + " handle=" + req.Handle; });
                 if (e != null && ((string)e).StartsWith("NO_ERROR"))
                 {
@@ -263,17 +264,17 @@ namespace Vp2Svc
                     for (int i = 0; i < 30; i++)
                     {
                         Try("GetCurrentPlaylistInfo #" + i, delegate { return br.GetCurrentPlaylistInfo(req.Handle, out info) + " " + Show(info); });
-                        // Only TotalNumberOfResults says the list is ready: NumberOfResults echoes the request (20).
-                        if (info.TotalNumberOfResults > 0) break;
+                        // NumberOfResults = rows in the SDK's buffer: 0 until the reply is stored (docs/58 §8). Total stays 0.
+                        if (info.NumberOfResults > 0) break;
                         System.Threading.Thread.Sleep(500);
                     }
                     Log("playlist info after " + (Environment.TickCount - t0) + " ms");
-                    // 2026-12-25: GetCurrentPlaylist on a list that was not ready (Total 0) killed this process at
-                    // once, and the unit reset ~2 min later. Never call it before the list is ready.
-                    if (info.TotalNumberOfResults == 0) { Log("playlist not ready: GetCurrentPlaylist skipped"); fails++; }
+                    // 2026-12-25: GetCurrentPlaylist with Start = 0 killed this process at once, and the unit reset ~2 min
+                    // later: rows count from 1, row 0 lies before the buffer. Never call it before rows are there.
+                    if (info.NumberOfResults == 0) { Log("playlist not ready: GetCurrentPlaylist skipped"); fails++; }
                     else
                     {
-                        req.NumberOfResults = (ushort)Math.Min(20, (int)info.TotalNumberOfResults);
+                        req.Start = 1; req.NumberOfResults = Math.Min(req.NumberOfResults, info.NumberOfResults);
                         Try("GetCurrentPlaylist", delegate { MediaPlayerTypes.MetaDataItem[] v; MediaPlayerTypes.MediaBrowsingError r = br.GetCurrentPlaylist(ref req, out v); return r + " " + Show(v); });
                     }
                 }
@@ -287,6 +288,14 @@ namespace Vp2Svc
             if (r0 == null || (MediaPlayerTypes.AlbumArtReturn)r0 == MediaPlayerTypes.AlbumArtReturn.NO_DATA
                 || (MediaPlayerTypes.AlbumArtReturn)r0 == MediaPlayerTypes.AlbumArtReturn.ERROR) return;
             ReadArt(outDir, type, p, 8);
+        }
+
+        /** Rows to ask for: the tracks there are, at most 20 (the reply reports as many rows as were asked for). */
+        static ushort Rows(IMediaPlayer p)
+        {
+            MediaPlayerTypes.TrackInformation t = new MediaPlayerTypes.TrackInformation();
+            Try("GetTrackInformation (rows)", delegate { p.GetTrackInformation(out t); return t; });
+            return (ushort)Math.Min(20, (int)t.CurrentNumberOfTracks);
         }
 
         /** GetAlbumArtData, at most `tries` times once a second while it says DATA_PENDING; the bytes go to OUT_DIR. */
@@ -348,12 +357,14 @@ namespace Vp2Svc
         }
 
         static int heard;
-        static readonly Dictionary<int, int> arrived = new Dictionary<int, int>();   // message -> how often, since Forget
+        static readonly Dictionary<long, bool> arrived = new Dictionary<long, bool>();   // message, and message with its wParam
+
+        static long Key(int m, int w) { return ((long)(w & 0xFFFF) + 1) << 16 | (long)m; }
 
         static void Heard(int m, IntPtr w, IntPtr l, string via)
         {
             heard++;
-            lock (arrived) { int n; arrived.TryGetValue(m, out n); arrived[m] = n + 1; }
+            lock (arrived) { arrived[m] = true; arrived[Key(m, w.ToInt32())] = true; }
             Log("msg " + WmName(m) + " w=0x" + w.ToInt32().ToString("x") + " l=0x" + l.ToInt32().ToString("x") + " (" + via + ")");
         }
 
@@ -397,13 +408,13 @@ namespace Vp2Svc
             }
         }
 
-        /** Pump until message m has arrived (since the last Forget) or ms have passed. */
-        static bool WaitFor(IntPtr h, int m, int ms)
+        /** Pump until message m has arrived (since the last Forget) or ms have passed. key: m, or Key(m, wParam). */
+        static bool WaitFor(IntPtr h, int m, long key, int ms)
         {
             int t0 = Environment.TickCount;
             while (true)
             {
-                lock (arrived) if (arrived.ContainsKey(m)) { Log(WmName(m) + " after " + (Environment.TickCount - t0) + " ms"); return true; }
+                lock (arrived) if (arrived.ContainsKey(key)) { Log(WmName(m) + " after " + (Environment.TickCount - t0) + " ms"); return true; }
                 if (Environment.TickCount - t0 >= ms) { Log(WmName(m) + " did not arrive in " + ms + " ms"); return false; }
                 Win.Pump(h, 100);
             }
@@ -429,7 +440,7 @@ namespace Vp2Svc
                 registered = Equals(Try("RegisterMediaPlayerClient", delegate { return p.RegisterMediaPlayerClient(h); }), true);
                 if (!registered) { fails++; return; }
                 IMediaPlayerContentBrowser br = part == "art" ? null : (IMediaPlayerContentBrowser)Try("GetBrowsingControl", delegate { return p.GetBrowsingControl(); });
-                if (br != null) EventPlaylist(br, h, ms);
+                if (br != null) EventPlaylist(p, br, h, ms);
                 if (part != "list") EventArt(outDir, type, p, h, ms);
             }
             finally
@@ -439,20 +450,21 @@ namespace Vp2Svc
             }
         }
 
-        static void EventPlaylist(IMediaPlayerContentBrowser br, IntPtr h, int ms)
+        static void EventPlaylist(IMediaPlayer p, IMediaPlayerContentBrowser br, IntPtr h, int ms)
         {
             MediaPlayerTypes.BrowseTypeValues want = new MediaPlayerTypes.BrowseTypeValues();
             want.Title = true; want.Artist = true; want.Album = true;
             MediaPlayerTypes.RequestElements req = new MediaPlayerTypes.RequestElements();
-            req.Start = 0; req.NumberOfResults = 20;
-            Forget(WM_PLAYLIST);
+            req.Start = 1; req.NumberOfResults = Rows(p);
+            if (req.NumberOfResults == 0) { Log("no tracks: playlist not requested"); fails++; return; }
             object e = Try("BrowseCurrentPlaylist", delegate { MediaPlayerTypes.MediaBrowsingError r = br.BrowseCurrentPlaylist(ref req, want); return r + " handle=" + req.Handle; });
             if (e == null || !((string)e).StartsWith("NO_ERROR")) { fails++; return; }
-            if (!WaitFor(h, WM_PLAYLIST, ms)) { Log("no ready message: GetCurrentPlaylist skipped"); fails++; return; }
+            if (!WaitFor(h, WM_PLAYLIST, Key(WM_PLAYLIST, req.Handle), ms))  // wParam = our handle (seen 2026-12-25)
+                { Log("no ready message: GetCurrentPlaylist skipped"); fails++; return; }
             MediaPlayerTypes.RequestInfo info = new MediaPlayerTypes.RequestInfo();
             Try("GetCurrentPlaylistInfo", delegate { return br.GetCurrentPlaylistInfo(req.Handle, out info) + " " + Show(info); });
-            if (info.TotalNumberOfResults == 0) { Log("ready message but an empty list: GetCurrentPlaylist skipped"); fails++; return; }
-            req.NumberOfResults = (ushort)Math.Min(20, (int)info.TotalNumberOfResults);
+            if (info.NumberOfResults == 0) { Log("ready message but an empty list: GetCurrentPlaylist skipped"); fails++; return; }
+            req.Start = 1; req.NumberOfResults = Math.Min(req.NumberOfResults, info.NumberOfResults);   // rows count from 1
             Try("GetCurrentPlaylist", delegate { MediaPlayerTypes.MetaDataItem[] v; MediaPlayerTypes.MediaBrowsingError r = br.GetCurrentPlaylist(ref req, out v); return r + " " + Show(v); });
         }
 
@@ -464,7 +476,7 @@ namespace Vp2Svc
             Log("  handle=" + h);
             if (r0 == null || (MediaPlayerTypes.AlbumArtReturn)r0 == MediaPlayerTypes.AlbumArtReturn.NO_DATA
                 || (MediaPlayerTypes.AlbumArtReturn)r0 == MediaPlayerTypes.AlbumArtReturn.ERROR) return;
-            if (!WaitFor(wnd, WM_ART, ms)) { Log("no art message: GetAlbumArtData skipped"); fails++; return; }
+            if (!WaitFor(wnd, WM_ART, WM_ART, ms)) { Log("no art message: GetAlbumArtData skipped"); fails++; return; }
             ReadArt(outDir, type, p, 1);
         }
 

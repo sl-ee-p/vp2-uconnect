@@ -28,6 +28,9 @@ someone switches the radio on in the car.
 
 ## 3. Root cause
 
+> **Corrected later the same day, see §8:** the read was fatal because it started at row 0 (rows count from 1), not because the
+> list was empty. `NumberOfResults` is the number of stored rows, not an echo; `TotalNumberOfResults` stays 0.
+
 **Primary: a bug in our probe.** `BrowseCurrentPlaylist` only *starts* an asynchronous request. `GetCurrentPlaylistInfo`
 returns `NumberOfResults`, which merely echoes the count we asked for (20), and `TotalNumberOfResults`, the real fill
 level (0). The probe's readiness test was `NumberOfResults > 0 || TotalNumberOfResults > 0`, so it judged the empty
@@ -92,3 +95,21 @@ chain started with our crash.**
   `vp2stick.py unlock`.
 - Open: whether the reset came from the stale media client or from a time-based watchdog. If it happens again with
   the fixed probe, stop R1b and move to R1c (events) only.
+
+## 8. Correction: what really killed the probe (2026-12-25, after runs 3a and 4a)
+
+Runs 3a and 4a showed `TotalNumberOfResults = 0` for 16 s, and even after the unit's own ready message for our request. So that
+field cannot be the ready signal. `ENTMEDIANATIVESDK.DLL` (12.00.24.01, disassembled off-car) says why. STATIC unless marked:
+
+- **Row getter** (`0x100203d0`): pointer = buffer + `Start` × 32 − 32. **Rows count from 1.** `Start = 0` points 32 bytes before the
+  buffer. The range check before it (`0x100202e8`) lets 0 through. The managed wrapper then reads string pointers from there: the crash.
+- **Info** (`0x100201d0`) copies the buffer's fields. They are cleared when a buffer is freed, and written only when a reply is
+  stored (`0x100206f0`). So `NumberOfResults` = **rows stored**, 0 before the reply. The reply came within about 30 ms on the unit
+  (DEVICE: 20 already at the first read, in all three runs).
+- `TotalNumberOfResults` is what the player sends; for our stick 0 (DEVICE). Its meaning is UNKNOWN; not used any more.
+- The ready message's wParam is the request handle (DEVICE: `0xfac9` = 64201).
+
+INFERRED, not yet seen on the unit: that a read from row 1 works. That the reset followed from our crash (§3, secondary) is unchanged.
+**Now in the code:** request and read from 1, as many rows as there are tracks; read only when rows are stored and, in `evmeta`, after the
+message with our own handle. `pending/MetadataReader.cs` had the same fault (`TrackNo - 1`) and is fixed. The fake SDK had copied our
+wrong belief, so its rehearsals could not notice; it now follows the library, and the row 0 read is a test that must die.

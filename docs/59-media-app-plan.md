@@ -189,7 +189,7 @@ the data), at most one read per 50 ms; `WM_MEDIA_CTRL_TIME_POSITION` causes none
 On the fakes an old title is off the model within 260 ms with a message, within 760 ms without. (The unit's screen timer
 adds up to 50 ms, or 200 ms without a message.)
 
-**Playlist reads** (`MetadataReader`) need both the 0x812 message since the request and `TotalNumberOfResults` covering the
+**Playlist reads** (`MetadataReader`) need both the 0x812 message since the request and `NumberOfResults` > 0 for the
 item: a ready message for an older request cannot trigger a read of the new, empty list (docs/58). One request at a time,
 given up after 10 s; without messages nothing is ever read.
 

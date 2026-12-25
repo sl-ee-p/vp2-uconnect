@@ -1,14 +1,15 @@
 // MetadataReader: title, artist and album of the current track from the factory playlist (docs/57 R1b/R1c). PENDING:
-// compiled only with VP2_EVENTS, see EventClient.cs. GetCurrentPlaylist on a list that was not ready killed our probe and
-// the unit reset (docs/58), so the read happens only when BOTH are true:
+// compiled only with VP2_EVENTS, see EventClient.cs. A wrong GetCurrentPlaylist killed our probe and the unit reset
+// (docs/58), so the read happens only when BOTH are true:
 //   1. WM_MEDIA_BROWSE_CURRENT_PLAYLIST (0x812) has arrived since the request: without messages nothing is ever read;
-//   2. GetCurrentPlaylistInfo then reports TotalNumberOfResults > the item asked for. A late message of an older request
-//      therefore cannot trigger a read of the new, still empty list.
+//   2. GetCurrentPlaylistInfo then reports NumberOfResults > 0: rows of this very request are stored. A late message of an
+//      older request therefore cannot trigger a read of the new, still empty list. (TotalNumberOfResults stays 0.)
+// Items and rows count from 1; row 0 lies before the SDK's buffer and is what crashed (docs/58 §8).
 // One request at a time (each opens a native handle that only GetCurrentPlaylist closes), one item per request, given up
 // after TimeoutMs and then not repeated for BackoffMs. An answer carries the generation it was asked for; the engine drops
 // it when the track has changed since.
-// Unproven besides the calls themselves: Start > 0 (run 4, docs/61), browsing on Bluetooth, and that the current
-// Bluetooth track is item 0.
+// Unproven besides the calls themselves: Start > 1 (run 4, docs/61), browsing on Bluetooth, and that the current
+// Bluetooth track is item 1.
 using System;
 using System.Collections.Generic;
 using Continental.Audio;
@@ -51,7 +52,7 @@ namespace Vp2Media
             IMediaPlayerContentBrowser b = onUsb ? usb : track.Source == MediaSource.Bluetooth ? bt : null;
             if (b == null || (onUsb && track.TrackNo <= 0)) return;
             request = new MediaPlayerTypes.RequestElements();
-            request.Start = onUsb ? (uint)(track.TrackNo - 1) : 0;
+            request.Start = onUsb ? (uint)track.TrackNo : 1;
             request.NumberOfResults = 1;
             MediaPlayerTypes.BrowseTypeValues want = new MediaPlayerTypes.BrowseTypeValues();
             want.Title = true; want.Artist = true; want.Album = true;
@@ -87,7 +88,9 @@ namespace Vp2Media
             {
                 MediaPlayerTypes.RequestInfo info;
                 MediaPlayerTypes.MediaBrowsingError e = asked.GetCurrentPlaylistInfo(request.Handle, out info);
-                if (e != MediaPlayerTypes.MediaBrowsingError.NO_ERROR || info.TotalNumberOfResults < request.Start + request.NumberOfResults) return;
+                if (e != MediaPlayerTypes.MediaBrowsingError.NO_ERROR || info.NumberOfResults == 0) return;
+                request.Start = 1;                       // the first stored row, whichever item was asked for
+                request.NumberOfResults = 1;
                 MediaPlayerTypes.MetaDataItem[] items;
                 e = asked.GetCurrentPlaylist(ref request, out items);
                 asked = null;

@@ -41,10 +41,10 @@ ALLOWED = {
     "RegisterAudioClient", "UnregisterAudioClient", "RegisterMediaPlayerClient", "UnregisterMediaPlayerClient",
 }
 
-# The readiness test that crashed the unit on 2026-12-25 (docs/58 §3).
-OLD_READY = "if (info.NumberOfResults > 0 || info.TotalNumberOfResults > 0) break;"
-NEW_READY = "if (info.TotalNumberOfResults > 0) break;"
-OLD_GUARD = "if (info.TotalNumberOfResults == 0) {"
+# What crashed the unit on 2026-12-25: rows count from 1, and the probe read from row 0 (docs/58 §8).
+ROW_ONE = "req.Start = 1; req.NumberOfResults = Math.Min("
+ROW_ZERO = "req.Start = 0; req.NumberOfResults = Math.Min("
+GUARD = "if (info.NumberOfResults == 0) {"
 
 
 def mcs(*args):
@@ -116,14 +116,19 @@ class SvcAgainstFakes(unittest.TestCase):
         self.assertNotIn("Media.GetCurrentPlaylist", calls)
         self.assertIn("end fails=0", log)
 
-    def test_the_2026_12_25_readiness_bug_dies_and_locks(self):
-        """The probe as it ran on the car: the fake must kill it like the unit did, and the lock must notice."""
+    def test_reading_row_zero_or_an_empty_list_dies_and_locks(self):
+        """The 2026-12-25 crash (row 0), and a read with no rows stored: the fake must kill both, and the lock must notice."""
         src = SVC.read_text()
-        self.assertIn(NEW_READY, src)
-        self.assertIn(OLD_GUARD, src)
-        old = src.replace(NEW_READY, OLD_READY).replace(OLD_GUARD, "if (false) {")
-        self.build(old, "SvcOld.exe")
-        r, log, calls, out = self.run_svc("meta:USB_MTP_IPOD", exe="SvcOld.exe")
+        self.assertEqual(src.count(ROW_ONE), 2)
+        self.assertEqual(src.count(GUARD), 2)
+        self.build(src.replace(ROW_ONE, ROW_ZERO), "SvcRow0.exe")
+        self.build(src.replace(GUARD, "if (false) {"), "SvcEmpty.exe")
+        self.dies("SvcRow0.exe", "meta:USB_MTP_IPOD:list")
+        self.dies("SvcRow0.exe", "evmeta:USB_MTP_IPOD:5:list")
+        self.dies("SvcEmpty.exe", "meta:USB_MTP_IPOD:list", FAKE_NEVER_FILL="1")
+
+    def dies(self, exe, step, **env):
+        r, log, calls, out = self.run_svc(step, exe=exe, **env)
         self.assertNotEqual(r.returncode, 0)
         self.assertNotIn("end fails=", log)
         self.assertTrue(log.rstrip().endswith("> GetCurrentPlaylist"), "the pre-call line must name the fatal call")
