@@ -214,6 +214,12 @@ class AppReg(unittest.TestCase):
         self.assertIn("ConflictingApps = bin 320: all 00", log)
         self.assertRegex(log, r"(?i)\[Application_Manifests\\UConnectApp\\APP_MANIFEST\]")
 
+    def test_read_brings_the_apps_own_log(self):
+        self.run_reg("install", self.payload)
+        (self.apps / "VP2Media" / "PROG" / "MediaTrace.txt").write_text("start VP2Media")
+        _, _, out = self.run_reg("read")
+        self.assertEqual((out / "MediaTrace.txt").read_text(), "start VP2Media")
+
     def test_a_booting_unit_is_left_alone(self):
         rc, log, _ = self.run_reg("install", self.payload, FAKE_UPTIME_MS="20000")
         self.assertEqual(rc, 3)

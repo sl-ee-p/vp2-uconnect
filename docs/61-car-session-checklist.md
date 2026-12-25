@@ -122,7 +122,7 @@ python3 tools/vp2shot.py media 60 --music --steps wait:8000 shot touch:200,213 w
   then look for `hard key <number> <name> on Track: … (not sent: controls off)`. **Did the track change as well?** Then the factory
   acts on the same key, and our key mapping (docs/59 §10) must stay off for good.
 
-## 4. A3 — VP2Media in the APPS menu (rule 5 lifted by the owner on 2026-12-25; first install without effect, then extended the same day, §4.1)
+## 4. A3 — VP2Media in the APPS menu (rule 5 lifted by the owner on 2026-12-25; **A3 and A4 passed the same day**, second install)
 
 Tool: `tools/vp2app.py` with `src/AppReg/AppReg.cs`; rehearsed in `tools/tests/test_app_reg.py` on a registry filled with the A1 values.
 `install`, `update` and `remove` refuse to run without the owner's lift in docs/01 rule 5 (there since 2026-12-25).
@@ -162,8 +162,8 @@ The registry keys are next to the ones Uconnect LIVE and the APPS screen live on
 - *Interrupted half-way:* AppManager **counts** the entries of `Applications` and **reads** that many from `Application_Manifests`. The rehearsal
   kills the tool at every stage, then simulates an orderly restart and a power cut, with the keys enumerated either way: LIVE is always there.
 - *Repair:* `vp2app.py remove` over the stick, which does not depend on AppManager.
-- *Unknown until tried:* that the move at boot works as read in the code; whether AppManager starts an unsigned EXE; our app's own
-  registration with AppManager (that code has never run on the unit).
+- *Tried on 2026-12-25, all three work:* the move at boot, AppManager starting an unsigned EXE, our app's own registration.
+- *Still never run on the unit:* `remove` after AppManager has saved our section (5), and `update`.
 
 ### 4.3 Values
 
@@ -189,7 +189,7 @@ As in `AppReg.cs` `Values()`: names and types are UConnectApp's. Slot 2, `AutoSt
 |---|---|---|---|
 | **A3a** | `python3 tools/vp2app.py read` | nothing | `end rc=0`; live `UConnectApp` has the 28 values of A1; no `VP2Media` anywhere |
 | **A3b** | `python3 tools/vp2app.py install`; first `remove` for what the first install left | ours only | `checks passed`, `files copied and compared`, `manifest written and read back: 28 values`, `end rc=0`. `REFUSED` = nothing was changed |
-| **A3c** | the restart of §0.3, disclaimer, then `drive wait:6000 key:0A wait:3500 shot` | nothing | the APPS screen shows our shortcut **and** Uconnect LIVE; LIVE opens (touch 330,140) |
+| **A3c** | the restart of §0.3, disclaimer, then `drive wait:6000 key:0A wait:3500 shot` | nothing | the APPS screen shows our shortcut **and** Uconnect LIVE; LIVE opens (touch 130,185; ours is at 265,185) |
 | **A4** | touch our shortcut, screenshots, then keys 06 and 05 | the app's own `MediaTrace.txt` | our screen, live; the factory keys leave it; it opens again |
 | Undo | `python3 tools/vp2app.py remove`, then the restart | ours only | `removed`, `end rc=0`; APPS as before |
 

@@ -7,6 +7,9 @@ True pixels of the display's frame buffer, 400 × 240. Start with [overview.png]
 | `ours-usb-0m06` … `0m40` | VP2Media 0.11.9, day theme, USB track without a title, at four positions |
 | `ours-no-files`, `ours-radio-active` | VP2Media status screens |
 | `factory-media-no-files`, `factory-radio`, `factory-apps`, `factory-settings` | factory screens, for comparison |
+| `factory-apps-with-ours` | the factory APPS menu with our tile |
+| `ours-from-apps-usb`, `ours-from-apps-radio-active` | VP2Media 0.11.10 opened from that menu |
+| `factory-closing-app` | what the unit shows while it closes LIVE for our app, or the other way round |
 
 Not captured on the unit yet: our night theme, titles, covers, Bluetooth, Radio. As mock-ups:
 [Italian day](../../../media/mockup/out/sheet_it_day.png), [Italian night](../../../media/mockup/out/sheet_it_night.png); all of it in motion:

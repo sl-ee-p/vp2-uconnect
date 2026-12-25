@@ -35,7 +35,10 @@ Commands, pass and abort criteria, and the draft rule 5 lift for A3: [docs/61](6
 | **A4** first open | Open from APPS; screenshots, BACK/MEDIA/RADIO keys, the trace | `RegisterToAppManager`, watchdog, `WM_APPMGR_STOP_APP` | our screen live; factory keys leave it; reopens | A3 removal |
 | A5+ | Features as they are proven (docs/57): metadata (R1b), events (R1c), then play/pause/next (R2, owner go per command kind) | one new call per run | — | app update = file replace |
 
-**Open questions A2/A4 must answer:** does a standalone `Continental.GUI` screen draw over the HMI (the plugins'
+**A3 and A4 passed on 2026-12-25** (docs/03): yes to all but the hard keys (RADIO and MEDIA leave the app). Only one of LIVE and our app
+runs at a time.
+
+**Open questions A2/A4 had to answer:** does a standalone `Continental.GUI` screen draw over the HMI (the plugins'
 screens do, inside UConnectApp); which hard keys reach it (`HardKeyDown` is logged); does the unit start an unsigned EXE
 through AppManager (docs/25 §6: UNKNOWN; stick EXEs through the AutoLauncher do run).
 

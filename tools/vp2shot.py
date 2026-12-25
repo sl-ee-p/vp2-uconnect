@@ -134,10 +134,13 @@ def erg(args):
     return out
 
 
-def drive(steps, wait):
+def drive(steps, wait, music=False):
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-drive", 0, 0, "Drive.exe", DRIVE_SRCS, "@STEPS.TXT")
     (t / "AutoLaunch" / "S" / "STEPS.TXT").write_text("\r\n".join(steps) + "\r\n")
+    if music:
+        import make_test_music
+        make_test_music.make(t / "MUSIC")
     stick("cycle", str(t))
     time.sleep(wait)
     out = RESEARCH / "readback" / f"{stamp}-drive"
@@ -310,6 +313,7 @@ def main():
     p = sp.add_parser("drive")
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=60)
+    p.add_argument("--music", action="store_true", help="add the test tracks (the unit may start playing them)")
     a = ap.parse_args()
     if a.cmd == "regs":
         regs(a.wait)
@@ -322,7 +326,7 @@ def main():
     elif a.cmd == "net":
         net(a.steps, a.wait)
     elif a.cmd == "drive":
-        drive(a.steps, a.wait)
+        drive(a.steps, a.wait, a.music)
     elif a.cmd == "erg":
         erg(a.args)
     elif a.cmd == "fb":

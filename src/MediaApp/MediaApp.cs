@@ -1,6 +1,6 @@
 // MediaApp: our own full-screen Media screen as a standalone AppManager app (docs/59; owner's choice 2026-12-25: a
 // 1-tap shortcut in the factory APPS menu, not a Uconnect LIVE plugin; the factory Media screen stays on the MEDIA key).
-// Windows CE 6.0, .NET CF 3.5, C# 2.0. NOT RUN ON THE UNIT YET.
+// Windows CE 6.0, .NET CF 3.5, C# 2.0. Installed on the unit since 2026-12-25.
 //
 //   VP2Media.exe AUTO|MANUAL              started by AppManager (registered app, docs/25): handshake, screen, worker
 //   VP2Media.exe OUT_DIR probe SECONDS [drive]

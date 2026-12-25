@@ -63,6 +63,9 @@ def run(mode):
     vp2shot.stick("pull", str(out))
     log = out / "AutoLaunch" / "S" / "APPREG_LOG.TXT"
     print(log.read_text(encoding="utf-8-sig", errors="replace") if log.exists() else "APPREG_LOG.TXT MISSING")
+    trace = log.with_name("MediaTrace.txt")
+    if trace.exists():
+        print("== MediaTrace.txt:\n" + trace.read_text(encoding="utf-8-sig", errors="replace"))
 
 
 def main():
