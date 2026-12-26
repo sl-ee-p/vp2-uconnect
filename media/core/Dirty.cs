@@ -47,7 +47,7 @@ namespace Media.Core
         public static Area Of(DrawOp o)
         {
             if (o.Kind == DrawKind.Line)
-                return new Area(Math.Min(o.X, o.W), Math.Min(o.Y, o.H), Math.Abs(o.W - o.X) + 1, Math.Abs(o.H - o.Y) + 1);
+                return new Area(Math.Min(o.X, o.W) - o.LineW, Math.Min(o.Y, o.H) - o.LineW, Math.Abs(o.W - o.X) + 1 + 2 * o.LineW, Math.Abs(o.H - o.Y) + 1 + 2 * o.LineW);
             if (o.Kind == DrawKind.Text)
                 return o.Text.Length == 0 ? new Area() : new Area(o.X, o.Y, o.W + TextSlack, Math.Max(o.H, o.FontPx * 3 / 2));
             return new Area(o.X, o.Y, o.W, o.H);
@@ -75,7 +75,7 @@ namespace Media.Core
 
         static bool Same(DrawOp a, DrawOp b)
         {
-            return a.Kind == b.Kind && a.X == b.X && a.Y == b.Y && a.W == b.W && a.H == b.H && a.Color == b.Color && a.FontPx == b.FontPx
+            return a.Kind == b.Kind && a.X == b.X && a.Y == b.Y && a.W == b.W && a.H == b.H && a.Color == b.Color && a.LineW == b.LineW && a.FontPx == b.FontPx
                 && a.Align == b.Align && a.Image == b.Image && a.Text == b.Text && a.Font == b.Font;
         }
     }

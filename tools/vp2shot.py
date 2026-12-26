@@ -27,7 +27,7 @@
   vp2shot.py bench                                  docs/59 §12: the app from the stick, timing images, texts, rectangles and repaints
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
-  vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
+  vp2shot.py proc list|restart-live|stop-drive [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
                                                     the guarded Uconnect LIVE restart (only UConnectApp.exe)
 
 Shot.exe and `proc list` are read-only on the unit: they write only to \\Hard Disk\\AutoLaunch\\S (the stick).
@@ -388,8 +388,8 @@ def tap_selftest():
 
 
 def proc(cmd, watch):
-    args = "list" if cmd == "list" else f"restart-live {int(watch)}"
-    wait = 25 if cmd == "list" else int(watch) + 60
+    args = f"restart-live {int(watch)}" if cmd == "restart-live" else cmd
+    wait = int(watch) + 60 if cmd == "restart-live" else 45 if cmd == "stop-drive" else 25
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-proc-{cmd}", 0, 0, "Proc.exe", PROC_SRC, args)
     stick("cycle", str(t))
@@ -415,7 +415,7 @@ def main():
         if c == "take":
             p.add_argument("--wait", type=int, default=25)
     p = sp.add_parser("proc")
-    p.add_argument("what", choices=["list", "restart-live"])
+    p.add_argument("what", choices=["list", "restart-live", "stop-drive"])
     p.add_argument("--watch", type=int, default=150)
     sp.add_parser("tap").add_argument("what", choices=["selftest"])
     sp.add_parser("fb")

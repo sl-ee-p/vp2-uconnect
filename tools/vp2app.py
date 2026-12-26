@@ -66,6 +66,11 @@ def tree(mode, out, drive=False):
 def run(mode, drive=False):
     if mode != "read" and not lifted(mode, drive):
         sys.exit("docs/01 rule 5 has no complete owner's lift for this: nothing done (texts: docs/61 §4.1 and §5)")
+    if drive and mode in ("update", "remove"):      # its files are locked while it runs, and starting LIVE does not close it (category 2)
+        out = vp2shot.proc("stop-drive", 0)
+        log = out / "AutoLaunch" / "S" / "PROC_LOG.TXT"
+        if not log.exists() or "end rc=0" not in log.read_text(errors="replace"):
+            sys.exit("VP2Drive did not close: nothing done")
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(mode, vp2shot.RESEARCH / "sticks" / f"{stamp}-app-{mode}", drive)
     vp2shot.stick("cycle", str(t))

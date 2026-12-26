@@ -74,19 +74,18 @@ public static class DriveTests
         unknown.BoostFactor = 0;
         DriveEngine e = Engine(car, unknown);
         e.Step(0, Noon);
-        Assert.Equal("Accelerazione", e.Model.Label, "scaling unknown");
-        Assert.Equal(2, car.Reads, "and the signal is not even read");
+        Assert.Equal("Accelerazione g", e.Model.Label, "scaling unknown");
+        Assert.Equal(4, car.Reads, "and the signal is not even read");
         e = Engine(car, CarScale.Car);
         e.Step(0, Noon);
         Assert.Equal("Turbo", e.Model.Label, "sent");
-        Assert.Equal("0,8", e.Model.Value, "value");
-        Assert.Equal(3, e.Model.SmallValues.Length, "acceleration moves down");
+        Assert.Equal("0.8", e.Model.Value, "value, with a point (owner)");
         car.Raw.Remove(CarScale.BoostSignal);
-        e.Step(400, Noon);
+        e.Step(450, Noon);
         Assert.Equal("--", e.Model.Value, "gone for a moment: no value, but the screen keeps its shape");
         Assert.Equal("Turbo", e.Model.Label, "shape");
         car.Raw[CarScale.BoostSignal] = 0x7F;
-        e.Step(800, Noon);
+        e.Step(900, Noon);
         Assert.Equal("--", e.Model.Value, "all bits set is no 1.9 bar");
     }
 
@@ -98,11 +97,11 @@ public static class DriveTests
         Assert.Equal("-- -- --", e.Model.Value + " " + string.Join(" ", e.Model.SmallValues), "nothing sent");
         car.Raw[CarScale.SpeedSignal] = 0x1FFF;
         car.Raw[CarScale.RevsSignal] = 0xFF;
-        e.Step(400, Noon);
+        e.Step(450, Noon);
         Assert.Equal("-- --", string.Join(" ", e.Model.SmallValues), "all bits set");
         car.Speed(0);
         car.Raw[CarScale.RevsSignal] = 27;
-        e.Step(800, Noon);
+        e.Step(900, Noon);
         Assert.Equal("0 850", string.Join(" ", e.Model.SmallValues), "standing with the engine running");
     }
 
@@ -113,16 +112,16 @@ public static class DriveTests
         int t = 0;
         double v = 20;
         for (; t < 2000; t += 100) { car.Speed(v); v += 1; e.Step(t, Noon); }          // 10 km/h a second: 0.28 g
-        Assert.Equal("max 0,28", e.Model.Peak, "peak");
+        Assert.Equal("max 0.28", e.Model.Peak, "peak");
         Assert.False(e.Model.Braking, "forwards");
         for (; t < 4000; t += 100) { car.Speed(v); v -= 1; e.Step(t, Noon); }
         Assert.True(e.Model.Braking, "braking");
-        Assert.True(e.Model.Value.StartsWith("-0,28") || e.Model.Value.StartsWith("-0,29"), e.Model.Value);
-        Assert.Equal("max 0,28", e.Model.Peak, "still there");
+        Assert.True(e.Model.Value.StartsWith("-0.28") || e.Model.Value.StartsWith("-0.29"), e.Model.Value);
+        Assert.Equal("max 0.28", e.Model.Peak, "still there");
         e.ResetPeaks();
         car.Speed(v);
         Assert.True(e.Step(t, Noon), "the tap shows at once");
-        Assert.Equal("max 0,00", e.Model.Peak, "started again");
+        Assert.Equal("max 0.00", e.Model.Peak, "started again");
         Assert.Equal(-1, e.Model.PeakBlock, "no block");
     }
 
@@ -160,7 +159,7 @@ public static class DriveTests
         DriveEngine e = Engine(car, CarScale.Car);
         int pictures = 0, texts = 0;
         string last = "";
-        for (int t = 0; t < 10000; t += 100)
+        for (int t = 0; t < 9000; t += DriveEngine.SampleMs)
         {
             car.Now = t;
             if (!e.Step(t, Noon)) continue;
@@ -169,11 +168,15 @@ public static class DriveTests
             if (s != last) texts++;
             last = s;
         }
-        Assert.Equal(50, pictures, "pictures in 10 s");
-        Assert.True(texts <= 25, "texts changed " + texts + " times");
+        Assert.Equal(60, pictures, "pictures in 9 s");
+        Assert.True(texts <= 20, "texts changed " + texts + " times");
     }
 
-    static bool Inside(DrawOp o) { return o.X >= 0 && o.Y >= 0 && o.X + o.W <= 400 && o.Y + o.H <= 240; }
+    static bool Inside(DrawOp o)
+    {
+        if (o.Kind == DrawKind.Line) return Math.Abs(o.X - 200) < 40 && Math.Abs(o.W - 200) < 40 && Math.Abs(o.Y - 194) < 40 && Math.Abs(o.H - 194) < 40;
+        return o.X >= 0 && o.Y >= 0 && o.X + o.W <= 400 && o.Y + o.H <= 240;
+    }
 
     [Test] public static void Every_moment_of_the_drive_fits_the_screen()
     {
@@ -200,11 +203,92 @@ public static class DriveTests
     {
         UnitFont meas = new UnitFont();
         DriveModel a = DriveEngine.Empty(Noon, Lang.It), b = DriveEngine.Empty(Noon, Lang.It);
-        a.Value = "0,21"; b.Value = "-0,34";
+        a.Value = "0.21"; b.Value = "-0.34";
         int xa = -1, xb = -2;
-        foreach (DrawOp o in DriveLayout.Render(a, meas)) if (o.Text == "0,21") xa = o.X;
-        foreach (DrawOp o in DriveLayout.Render(b, meas)) if (o.Text == "0,34") xb = o.X;
+        foreach (DrawOp o in DriveLayout.Render(a, meas)) if (o.Text == "0.21") xa = o.X;
+        foreach (DrawOp o in DriveLayout.Render(b, meas)) if (o.Text == "0.34") xb = o.X;
         Assert.Equal(xa, xb, "x of the digits");
+    }
+
+    /// <summary>The picture after a second of the same push, in m/s².</summary>
+    static DriveModel Pushed(double along, double aside)
+    {
+        Car car = new Car();
+        car.Speed(50);
+        car.Raw[CarScale.AlongSignal] = (ulong)(2048 + along * 100);
+        car.Raw[CarScale.AsideSignal] = (ulong)(2048 + aside * 100);
+        DriveEngine e = Engine(car, CarScale.Car);
+        for (int t = 0; t < 1000; t += DriveEngine.SampleMs) e.Step(t, Noon);
+        return e.Model;
+    }
+
+    static void Dot(DriveModel m, out int x, out int y)
+    {
+        x = y = -1;
+        foreach (DrawOp o in DriveLayout.Render(m, new UnitFont())) if (o.Kind == DrawKind.Rect && o.W == 6 && o.H == 6) { x = o.X + 3; y = o.Y + 3; }
+    }
+
+    [Test] public static void The_dot_moves_like_a_marble_in_a_bowl()
+    {
+        int x, y;
+        Dot(Pushed(0, 0), out x, out y);
+        Assert.Equal("200,194", x + "," + y, "at rest in the middle");
+        Dot(Pushed(3.92, 0), out x, out y);
+        Assert.Equal("200,212", x + "," + y, "0.4 g forwards: down, half way");
+        Dot(Pushed(-3.92, 0), out x, out y);
+        Assert.Equal("200,176", x + "," + y, "braking: up");
+        Dot(Pushed(0, 3.92), out x, out y);
+        Assert.Equal("218,194", x + "," + y, "left turn: to the right");
+        Dot(Pushed(-12, 9), out x, out y);
+        double r = Math.Sqrt((x - 200) * (x - 200) + (y - 194) * (y - 194));
+        Assert.True(r > 35 && r < 39, "beyond the rim it stays inside: " + r);
+    }
+
+    [Test] public static void The_dot_stays_away_without_sensors()
+    {
+        Assert.Equal(0, Pushed(20.47, 0).Trail.Length, "all bits set");
+        Assert.Equal(0, Pushed(-20.48, 0).Trail.Length, "0");
+        Car car = new Car();
+        car.Speed(50);
+        DriveEngine e = Engine(car, CarScale.Car);
+        e.Step(0, Noon);
+        Assert.Equal(0, e.Model.Trail.Length, "not sent");
+    }
+
+    [Test] public static void The_trail_fades_and_ends()
+    {
+        SimulatedCar sim = new SimulatedCar();
+        DriveEngine e = Engine(sim, CarScale.Car);
+        int most = 0;
+        for (int t = 0; t < 40000; t += DriveEngine.SampleMs)
+        {
+            sim.Now = t;
+            if (!e.Step(t, Noon)) continue;
+            Assert.True(e.Model.Trail.Length <= 22, "points " + e.Model.Trail.Length);
+            int lines = 0;
+            uint last = 0;
+            foreach (DrawOp o in DriveLayout.Render(e.Model, new UnitFont()))
+            {
+                if (o.Kind != DrawKind.Line) continue;
+                lines++;
+                Assert.Equal(2, o.LineW, "thickness");
+                uint red = (o.Color >> 16) & 0xFF;
+                Assert.True(last == 0 || red <= last, "by day the red grows stronger towards the dot: less light");
+                last = red;
+            }
+            most = Math.Max(most, lines);
+        }
+        Assert.True(most >= 8 && most <= 10, "lines " + most);
+        e.Resume();
+        e.Step(41000, Noon);
+        Assert.Equal(2, e.Model.Trail.Length, "nothing left of before after coming back");
+    }
+
+    [Test] public static void Number_circle_and_labels_are_centred()
+    {
+        UnitFont meas = new UnitFont();
+        foreach (DrawOp o in DriveLayout.Render(Pushed(0, 0), meas))
+            if (o.Kind == DrawKind.Text && o.FontPx == 62) Assert.Equal(400, 2 * o.X + o.W, "the number is in the middle, no unit beside it");
     }
 
     [Test] public static void Only_changed_parts_are_repainted_and_the_only_image_is_the_background()
@@ -217,7 +301,7 @@ public static class DriveTests
         DriveEngine e = Engine(car, CarScale.Car);
         for (int t = 0; t <= 2000; t += 100) if (e.Step(t, Noon)) canvas.Show(DriveLayout.Render(e.Model, meas), t);
         canvas.Paint(Area.Whole);
-        e.Step(2200, Noon);
+        e.Step(2175, Noon);
         Assert.True(canvas.Show(DriveLayout.Render(e.Model, meas), 2200).Empty, "same values: no repaint");
         car.Raw[CarScale.RevsSignal] = 80;
         for (int t = 2300; t <= 2600; t += 100) e.Step(t, Noon);
@@ -242,7 +326,7 @@ public static class DriveTests
             w.Seen();
             Thread.Sleep(1000);
             Assert.Equal("50", w.Model.SmallValues[0], "speed");
-            Assert.True(pictures >= 3 && pictures <= 6, "pictures " + pictures);
+            Assert.True(pictures >= 4 && pictures <= 8, "pictures " + pictures);
             Assert.False(w.Check(Environment.TickCount, Noon), "all is well");
             w.Pause();
             Thread.Sleep(300);

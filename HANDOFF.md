@@ -35,7 +35,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - **Rule 1 is lifted** (docs/01). **D1 (probe, off-car) and D2a (network type, on the unit) done:** `NetIdFgaClassB`, no reset. Probe `src/CarProbe`, `vp2shot.py car`, `tools/car_signals.py`, `test_car_probe.py`.
 - **Radio at switch-on: settled, leave it alone** (owner). FM stands on the empty 87.90; no change to the app, no mute, "Auto-On Radio" untouched (docs/65 §3.3).
 - **Done on the unit 2026-12-26:** D2b, D3 (engine off and running), D6b. Turbo pressure and acceleration sensors are sent (docs/65 §2.7).
-- **VP2Drive 0.2.0 is installed and opens** (D6c, 2026-12-26; APPS slot 3). **Next: D4**, a recorded normal drive (`vp2shot.py car net rec:1200:100:$(tools/car_signals.py list)`, attached just before leaving; key off only after it has ended, else crash lock;
+- **VP2Drive 0.2.0 is installed and opens** (D6c, 2026-12-26; APPS slot 3). **Next: D4**, a recorded normal drive (`vp2shot.py car net rec:600:100:$(tools/car_signals.py list)`, attached just before leaving; key off only after it has ended, else crash lock;
   OK given, the owner says when). From it: turbo scale plausible? speed and acceleration right? step of the acceleration sensors, ends of the bars. Then D7. Updates: `vp2app.py --drive update`.
 - **The app: VP2Drive** (draft A; `src/DriveApp`, `media/drive`, `tools/build_drive_app.py`; docs/65 §2.4). Turbo scale 0.015 bar from another project, to be checked in D4.
 - Redmi: `adb connect 192.168.0.13:42109` (changes). Its Bluetooth is switched off.

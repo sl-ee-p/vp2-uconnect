@@ -27,7 +27,7 @@ READER_MAIN = """
 using System; using Drive.Core; using Media.Core; using NavLink.Core; using Vp2DriveApp;
 static class M { static void Main() {
     DriveEngine e = new DriveEngine(new CarReader(new LogLine(Console.WriteLine)), CarScale.Car, Lang.It, new LogLine(Console.WriteLine));
-    e.Step(0, DateTime.Now); e.Step(400, DateTime.Now);
+    e.Step(0, DateTime.Now); e.Step(450, DateTime.Now);
     Console.WriteLine("shows " + e.Model.Message + "|" + string.Join("|", e.Model.SmallValues)); } }
 """
 
@@ -50,9 +50,9 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             return r.stdout, (t / "calls").read_text().splitlines()
 
-    def test_the_reader_asks_for_three_signals_and_nothing_else(self):
+    def test_the_reader_asks_for_five_signals_and_nothing_else(self):
         out, calls = self.reader()
-        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214"] * 2)
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 338", "Read 339"] * 2)
         self.assertRegex(out, r"shows \|213\|--", "3410 x 0.0625; the stand-in's revs and turbo pressure are impossible")
 
     def test_the_reader_reads_nothing_on_another_network(self):
@@ -94,6 +94,17 @@ class Built(unittest.TestCase):
         self.assertEqual(set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.VehicleBus\][\w./]+::([\w.']+)\(", il)), READS)
         self.assertNotRegex(il, r"\[Continental\.(Media|Audio|Broadcast)\]")
         self.assertEqual(set(re.findall(r'pinvokeimpl \("([^"]+)"', il)), {"coredll.dll"}, "the watchdog's TerminateProcess")
+
+    def test_the_circle_in_the_image_is_where_the_dot_moves(self):
+        cs = (ROOT / "media" / "drive" / "core" / "DriveLayout.cs").read_text()
+        cx, cy, r = map(int, re.search(r"CircleX = (\d+), CircleY = (\d+), CircleR = (\d+)", cs).groups())
+        grounds = re.search(r"uint Ground.*0xFF(\w{6}) : 0xFF(\w{6})", cs).groups()
+        for theme, ground in zip("nd", grounds):
+            w, h, raw = media.rgb((self.prog / "ICONS" / f"dr_background_{theme}.png").read_bytes())
+            at = lambda x, y: raw[(y * w + x) * 3:(y * w + x) * 3 + 3].hex()
+            for dx, dy in ((8, 8), (-20, 20), (24, -24), (-24, -24)):
+                self.assertEqual(at(cx + dx, cy + dy), ground.lower(), f"{theme} {dx},{dy}: the trail fades into this colour")
+            self.assertNotEqual(at(cx + r + 2, cy + 3), ground.lower())
 
     def test_simulated_values_only_in_the_stick_test(self):
         src = (app.SRC / "DriveApp.cs").read_text()

@@ -24,6 +24,14 @@ namespace Vp2DriveApp
         {
             double speed, revs, boost;
             At(Now, out speed, out revs, out boost);
+            if (signal == CarScale.AlongSignal || signal == CarScale.AsideSignal)
+            {
+                double before, x;
+                At(Math.Max(0, Now - 100), out before, out x, out x);
+                double along = (speed - before) / 3.6 * 10, aside = speed < 20 ? 0 : 4.5 * Math.Sin(Now / 900.0);      // m/s²: bends
+                raw = (ulong)(CarScale.Rest + (signal == CarScale.AlongSignal ? along : aside) / CarScale.AlongFactor);
+                return true;
+            }
             raw = signal == CarScale.SpeedSignal ? (ulong)(speed / CarScale.SpeedFactor) : signal == CarScale.RevsSignal ? (ulong)(revs / CarScale.RevsFactor) : (ulong)Math.Round(boost / CarScale.Car.BoostFactor);
             return signal != CarScale.BoostSignal || SendsBoost;
         }

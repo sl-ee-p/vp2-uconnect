@@ -112,8 +112,8 @@ D2a  tools/vp2shot.py car wait:3000 net                 network type only; can r
 D2b  tools/vp2shot.py car net read:341                  speed; afterwards put "read" into CAR_PROVEN (tools/vp2shot.py)
 D3   tools/vp2shot.py car net read:$(tools/car_signals.py list) rec:60:100:$(tools/car_signals.py list)
      key on; then again with the engine running: DNA to DYNAMIC, press the pedal lightly, compare with the turbo display
-D4   tools/vp2shot.py car net rec:1200:100:$(tools/car_signals.py list)      start before leaving, 20 min; ends by itself
-     away from home the phone cannot be reached: after the drive `tools/vp2stick.py pull DIR`. Key off only after the 20 min,
+D4   tools/vp2shot.py car net rec:600:100:$(tools/car_signals.py list)       start before leaving, 10 min (owner); ends by itself
+     away from home the phone cannot be reached: after the drive `tools/vp2stick.py pull DIR`. Key off only after the 10 min,
      or the missing end line sets the crash lock although nothing happened.
 ```
 
@@ -133,6 +133,17 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - **Recording gap:** one of 1158 rows came 1.2 s late; cause unknown. The app then shows "--" for the acceleration for about half a second.
 - **Installed (0.2.0):** opens 6.3 s after the first touch, at once after that; stays open beside Media and LIVE (`CategoryID` 2 works, DEVICE); all values 0 with the key out.
 - **The app from the stick:** right picture; first paint 0.6 s, a repaint 77 ms (mean), 8.6 % of the processor.
+
+### 2.8 The G circle, and points instead of commas (owner, 2026-12-26; 0.3.0)
+
+- **Asked for:** decimals with a point; no "bar" beside the large number, which is now exactly in the middle; a circle with a dot whose path fades.
+- **Where:** in the middle under the bonnet, where Media has its round button; speed left, revs right. The acceleration number of 0.2.0 is gone from the lower row, the circle says it.
+- **How it moves:** like a marble in a bowl: up when braking, down when accelerating, right in a left turn. Car displays differ in this; turning it round is one sign each. **Rim = 0.8 g**, inner ring about 0.4 g. The trail lasts 3 s: ten lines two pixels thick, the
+  colour fading into the circle's ground.
+- **Scale 0.01 m/s² a step around 2048:** `LONG_ACCEL` and `LATERAL_ACCEL` of Alfa's next platform in opendbc (`fca_giorgio.dbc`: 12 bits, 0.01, −20.48), marked "scale TBD" there; this car's resting value (2046–2049) fits. INFERRED until D4. Which side the
+  sensor counts as positive is assumed (`CarScale.LeftSign`).
+- **Cost (DEVICE, simulated drive):** about 6 pictures a second instead of 2, 69 ms a repaint, 19.7 % of the processor (0.1.0: 8.6 %). `DrawLine` with a pen of 2 works.
+- **Updating:** DRIVE is not closed when LIVE opens (category 2), so `vp2app.py --drive update` first asks it to close (`Proc.exe stop-drive`).
 
 ## 3. The radio at switch-on
 

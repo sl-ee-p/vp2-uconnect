@@ -2,12 +2,16 @@
 //
 //   Proc.exe OUT_DIR list
 //   Proc.exe OUT_DIR restart-live [WATCH_S=150]
+//   Proc.exe OUT_DIR stop-drive
 //
 // list:         processes (Toolhelp) and top-level windows (class, visible, owner pid) to OUT_DIR\PROC_LOG.TXT.
 // restart-live: acts on exactly one process named UConnectApp.exe and nothing else. Posts WM_CLOSE to its visible
 //               main form, waits up to 20 s, and only then calls TerminateProcess. Then watches WATCH_S seconds for
 //               UConnectApp.exe to come back, and finally copies \Applications\UConnectApp\DATA\*Trace.txt* to
 //               OUT_DIR (read from the unit, written to the stick). The only change on the unit is the stopped process.
+//
+// stop-drive:   asks our own VP2Drive.exe to close (WM_CLOSE), as its files are locked while it runs and no other app's start closes it
+//               (docs/65). Never ends it by force. rc 0: it is not running (any more).
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -143,6 +147,7 @@ namespace Vp2Proc
             {
                 if (args[1] == "list") { Dump("now"); rc = 0; }
                 else if (args[1] == "restart-live") rc = RestartLive(args[0], watch);
+                else if (args[1] == "stop-drive") rc = StopDrive();
                 else { Log("unknown command"); rc = 2; }
             }
             catch (Exception e)
@@ -152,6 +157,27 @@ namespace Vp2Proc
             }
             Log("end rc=" + rc);
             return rc;
+        }
+
+        static int StopDrive()
+        {
+            uint[] pids = Find("VP2Drive.exe");
+            if (pids.Length == 0) { Log("VP2Drive.exe is not running"); return 0; }
+            bool gone = true;
+            foreach (uint pid in pids)
+            {
+                int posted = 0;
+                foreach (IntPtr h in TopWindows())
+                {
+                    uint wp;
+                    GetWindowThreadProcessId(h, out wp);
+                    if (wp == pid && ClassOf(h) == "#NETCF_AGL_BASE_" && PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero)) posted++;
+                }
+                Log(string.Format("WM_CLOSE posted to {0} window(s) of pid {1:X8}", posted, pid));
+                if (!WaitGone(pid, 10)) gone = false;
+            }
+            Log(gone ? "VP2Drive.exe closed" : "VP2Drive.exe STILL RUNNING; nothing forced");
+            return gone ? 0 : 3;
         }
 
         static int RestartLive(string outDir, int watch)

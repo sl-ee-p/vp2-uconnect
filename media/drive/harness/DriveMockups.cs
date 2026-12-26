@@ -41,7 +41,7 @@ namespace Drive.Harness
             l.Add(new KeyValuePair<string, DriveModel>("c_launch", After(5200, true, lang, local)));
             l.Add(new KeyValuePair<string, DriveModel>("d_motorway", After(20000, true, lang, local)));
             l.Add(new KeyValuePair<string, DriveModel>("e_noturbo_launch", After(5200, false, lang, local)));
-            l.Add(new KeyValuePair<string, DriveModel>("f_noturbo_brake", After(34400, false, lang, local)));
+            l.Add(new KeyValuePair<string, DriveModel>("f_noturbo_brake", After(31400, false, lang, local)));
             DriveEngine none = new DriveEngine(new NoCar(), CarScale.Car, lang, new LogLine(Quiet));
             none.Step(0, local);
             l.Add(new KeyValuePair<string, DriveModel>("g_nodata", none.Model));

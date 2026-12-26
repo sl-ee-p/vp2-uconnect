@@ -20,7 +20,7 @@ namespace Drive.Core
     /// <summary>Signal numbers and scaling (docs/65 §2.1; the same in tools/car_signals.py, compared in tools/tests/test_drive_app.py).</summary>
     public sealed class CarScale
     {
-        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214;
+        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214, AlongSignal = 338, AsideSignal = 339;
         public const double SpeedFactor = 0.0625, RevsFactor = 32;
         /// <summary>From here up it is "no value" (all bits set) and not a speed or revs of this car (INFERRED, to be seen in D3).</summary>
         public const double SpeedMax = 300, RevsMax = 8000;
@@ -29,6 +29,11 @@ namespace Drive.Core
         public double BoostFactor = 0.015;
         /// <summary>All seven bits set.</summary>
         public const double BoostMax = 1.9;
+        /// <summary>The acceleration sensors, m/s² a step around Rest: 2048 is what this car sends when parked, the step that of the same sensors in Alfa's
+        /// next platform (docs/65 §2.8), to be checked on a drive.</summary>
+        public const double AlongFactor = 0.01, AsideFactor = 0.01, Rest = 2048;
+        /// <summary>1: the sensor counts a left turn as positive (assumed); -1: a right turn.</summary>
+        public int LeftSign = 1;
         /// <summary>Where the bars end.</summary>
         public double BoostFull = 1.5, AccelFull = 0.5;
 
@@ -43,7 +48,7 @@ namespace Drive.Core
         public const int WindowMs = 600, SpanMs = 400, GapMs = 350;
         /// <summary>More than tyres can do: a jump in the signal, not a movement.</summary>
         public const double Impossible = 1.5;
-        const double G = 9.80665;
+        public const double G = 9.80665;
 
         private readonly List<long> at = new List<long>();
         private readonly List<double> speed = new List<double>();
@@ -83,19 +88,24 @@ namespace Drive.Core
         /// <summary>Instead of values, if not empty.</summary>
         public string Message = "", MessageSub = "";
         /// <summary>The large value on the bonnet: turbo pressure, or acceleration while there is no turbo pressure.</summary>
-        public string Label = "", Value = "", Unit = "", Peak = "";
+        public string Label = "", Value = "", Peak = "";
         /// <summary>Lit blocks of the bar, and the block of the peak (-1: none).</summary>
         public int Lit, PeakBlock = -1;
         /// <summary>The bar shows braking.</summary>
         public bool Braking;
         public string[] SmallLabels = new string[0], SmallValues = new string[0];
+        /// <summary>The G circle: x (right), y (down) in g of the last moments, the oldest first, the last one is the dot. Empty: no sensors. It moves like a marble in a bowl:
+        /// up when braking, down when accelerating, to the right in a left turn.</summary>
+        public float[] Trail = new float[0];
     }
 
     public sealed class DriveEngine
     {
-        /// <summary>The car is asked every SampleMs, the bar moves every FrameMs, the numbers change every TextMs (faster cannot be read). One repaint keeps
-        /// the unit busy for up to 100 ms (docs/64 E5), so FrameMs leaves it half of its time.</summary>
-        public const int SampleMs = 100, FrameMs = 200, TextMs = 400, Blocks = 18;
+        /// <summary>The car is asked every SampleMs, the bar and the dot move every FrameMs, the numbers change every TextMs (faster cannot be read). One repaint keeps
+        /// the unit busy for up to 100 ms (docs/64 E5), so FrameMs leaves it some time.</summary>
+        public const int SampleMs = 75, FrameMs = 150, TextMs = 450, Blocks = 18;
+        /// <summary>The G circle's trail: how long it lasts, and how far its corners are apart. Every piece costs the unit about 1 ms a picture.</summary>
+        public const int TrailMs = 3000, PointMs = 2 * FrameMs;
         public const string None = "--";
 
         private readonly ICarSource car;
@@ -103,6 +113,9 @@ namespace Drive.Core
         private readonly LogLine log;
         private readonly Lang lang;
         private readonly Acceleration motion = new Acceleration();
+        private readonly List<float> trail = new List<float>();
+        private double marbleX, marbleY;
+        private bool corner;
         private bool opened, known, boostSeen;
         private double speed = double.NaN, revs = double.NaN, boost = double.NaN, accel = double.NaN;
         private double boostPeak = double.NaN, accelPeak = double.NaN;
@@ -125,6 +138,7 @@ namespace Drive.Core
         public void Resume()
         {
             motion.Clear();
+            trail.Clear();
             if (!known) opened = false;
             frameAt = textAt = long.MinValue;
         }
@@ -149,6 +163,7 @@ namespace Drive.Core
                 textAt = now;
                 speedText = speed; revsText = revs; boostText = boost; accelText = accel;
             }
+            if (known) Marble();
             Model = known ? Build(local) : NoCar(local, lang);
             return true;
         }
@@ -163,10 +178,34 @@ namespace Drive.Core
                 if (!double.IsNaN(boost)) boostSeen = true;
                 boostPeak = Higher(boostPeak, boost);
             }
+            Sensors();
             if (double.IsNaN(speed)) { motion.Clear(); accel = double.NaN; return; }
             motion.Add(now, speed);
             accel = motion.Value;
             accelPeak = Higher(accelPeak, accel);
+        }
+
+        private bool sensed;
+
+        /// <summary>Half of the new value, half of the old: the road shakes the sensors.</summary>
+        private void Sensors()
+        {
+            double along = (Get(CarScale.AlongSignal, 1, 4095) - CarScale.Rest) * CarScale.AlongFactor / Acceleration.G;
+            double aside = (Get(CarScale.AsideSignal, 1, 4095) - CarScale.Rest) * CarScale.AsideFactor / Acceleration.G * scale.LeftSign;
+            bool ok = Math.Abs(along) <= Acceleration.Impossible && Math.Abs(aside) <= Acceleration.Impossible;        // false for NaN too
+            if (ok) { marbleX = sensed ? (marbleX + aside) / 2 : aside; marbleY = sensed ? (marbleY + along) / 2 : along; }
+            sensed = ok;
+        }
+
+        /// <summary>The trail's last point is always where the dot is now; every second one stays as a corner.</summary>
+        private void Marble()
+        {
+            if (!sensed) { trail.Clear(); return; }
+            if (corner && trail.Count > 2) trail.RemoveRange(trail.Count - 2, 2);
+            corner = !corner;
+            trail.Add((float)marbleX);
+            trail.Add((float)marbleY);
+            while (trail.Count > 2 * (TrailMs / PointMs + 1)) trail.RemoveRange(0, 2);
         }
 
         private double Get(int signal, double factor, double max)
@@ -188,25 +227,16 @@ namespace Drive.Core
         private DriveModel Build(DateTime local)
         {
             DriveModel m = Empty(local, lang);
-            string g = Text(accelText, 2);
-            if (boostSeen)
-            {
-                Large(m, "Turbo", Text(boostText, 1), "bar", boost, boostPeak, 1, scale.BoostFull);
-                m.SmallLabels = new string[] { Words.Speed(lang), Words.AccelShort(lang), Words.Revs(lang) };
-                m.SmallValues = new string[] { Text(speedText, 0), g, Revs(revsText) };
-            }
-            else
-            {
-                Large(m, Words.Accel(lang), g, "g", accel, accelPeak, 2, scale.AccelFull);
-                m.SmallLabels = new string[] { Words.Speed(lang), Words.Revs(lang) };
-                m.SmallValues = new string[] { Text(speedText, 0), Revs(revsText) };
-            }
+            if (boostSeen) Large(m, "Turbo", Text(boostText, 1), boost, boostPeak, 1, scale.BoostFull);
+            else Large(m, Words.Accel(lang), Text(accelText, 2), accel, accelPeak, 2, scale.AccelFull);
+            m.SmallValues = new string[] { Text(speedText, 0), Revs(revsText) };
+            m.Trail = trail.ToArray();
             return m;
         }
 
-        private void Large(DriveModel m, string label, string value, string unit, double now, double peak, int decimals, double full)
+        private void Large(DriveModel m, string label, string value, double now, double peak, int decimals, double full)
         {
-            m.Label = label; m.Value = value; m.Unit = unit;
+            m.Label = label; m.Value = value;
             m.Lit = Block(Math.Abs(now), full);
             m.Braking = now < 0;
             m.PeakBlock = Block(peak, full) - 1;
@@ -219,12 +249,13 @@ namespace Drive.Core
             return double.IsNaN(v) || v <= 0 ? 0 : Math.Min(Blocks, (int)Math.Round(v / full * Blocks));
         }
 
-        private string Text(double v, int decimals)
+        /// <summary>With a point in both languages (owner, 2026-12-26).</summary>
+        private static string Text(double v, int decimals)
         {
             if (double.IsNaN(v)) return None;
             string s = v.ToString("F" + decimals.ToString(), CultureInfo.InvariantCulture);
             if (s.StartsWith("-") && s.Trim('-', '0', '.').Length == 0) s = s.Substring(1);        // "-0.00"
-            return lang == Lang.It ? s.Replace('.', ',') : s;
+            return s;
         }
 
         /// <summary>In steps of 50: the last digits would only flicker.</summary>
@@ -236,7 +267,7 @@ namespace Drive.Core
             DriveModel m = new DriveModel();
             m.Night = SunClock.IsNight(local);
             m.Clock = local.ToString("HH:mm");
-            m.Label = Words.Accel(lang); m.Value = None; m.Unit = "g";
+            m.Label = Words.Accel(lang); m.Value = None;
             m.SmallLabels = new string[] { Words.Speed(lang), Words.Revs(lang) };
             m.SmallValues = new string[] { None, None };
             return m;
@@ -254,8 +285,7 @@ namespace Drive.Core
     internal static class Words
     {
         static string Of(Lang l, string en, string it) { return l == Lang.It ? it : en; }
-        public static string Accel(Lang l) { return Of(l, "Acceleration", "Accelerazione"); }
-        public static string AccelShort(Lang l) { return Of(l, "Accel. g", "Acceler. g"); }
+        public static string Accel(Lang l) { return Of(l, "Acceleration g", "Accelerazione g"); }
         public static string Speed(Lang l) { return Of(l, "Speed km/h", "Velocità km/h"); }
         public static string Revs(Lang l) { return Of(l, "Revs /min", "Giri /min"); }
         public static string NoData(Lang l) { return Of(l, "No data from the car", "Nessun dato dall'auto"); }

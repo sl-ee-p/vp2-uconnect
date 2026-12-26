@@ -46,8 +46,10 @@ async function main() {
     let body = '';
     dl.ops.forEach((o, i) => {
       if (o.k === 'rect') body += `<div style="position:absolute;left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;background:${o.c}"></div>`;
-      else if (o.k === 'line') {
-        const w = Math.max(1, Math.abs(o.w - o.x) + 1), h = Math.max(1, Math.abs(o.h - o.y) + 1);
+      else if (o.k === 'line' && o.x !== o.w && o.y !== o.h) {
+        body += `<svg style="position:absolute;left:0;top:0" width="400" height="240"><line x1="${o.x + .5}" y1="${o.y + .5}" x2="${o.w + .5}" y2="${o.h + .5}" stroke="${o.c}" stroke-width="${o.lw || 1}"/></svg>`;
+      } else if (o.k === 'line') {
+        const w = Math.max(1, Math.abs(o.w - o.x) + 1, o.lw || 1), h = Math.max(1, Math.abs(o.h - o.y) + 1, o.lw || 1);
         body += `<div style="position:absolute;left:${Math.min(o.x, o.w)}px;top:${Math.min(o.y, o.h)}px;width:${w}px;height:${h}px;background:${o.c}"></div>`;
       } else if (o.k === 'image') {
         const png = path.join(iconOut, o.src + '.png');

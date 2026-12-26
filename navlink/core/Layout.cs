@@ -15,6 +15,7 @@ namespace NavLink.Core
         public DrawKind Kind;
         public int X, Y, W, H;       // Line: (X,Y)-(W,H) are the two end points
         public uint Color;           // 0xAARRGGBB (alpha always FF)
+        public int LineW;            // Line: thickness in pixels, 0 = 1
         public string Font = "";     // Text: FONT_xxR name from the 12.x GUI enum
         public int FontPx;           // Text: assumed pixel size (INFERRED from the name)
         public string Text = "";

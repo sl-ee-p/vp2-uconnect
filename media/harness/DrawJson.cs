@@ -22,6 +22,7 @@ namespace Media.Harness
                 b.Append("{\"k\":").Append(Q(o.Kind.ToString().ToLowerInvariant()));
                 b.Append(",\"x\":").Append(o.X).Append(",\"y\":").Append(o.Y).Append(",\"w\":").Append(o.W).Append(",\"h\":").Append(o.H);
                 if (o.Kind != DrawKind.Image) b.Append(",\"c\":\"#").Append((o.Color & 0xFFFFFF).ToString("x6")).Append('"');
+                if (o.LineW > 1) b.Append(",\"lw\":").Append(o.LineW);
                 if (o.Kind == DrawKind.Image) b.Append(",\"src\":").Append(Q(o.Image));
                 if (o.Kind == DrawKind.Text)
                     b.Append(",\"font\":").Append(Q(o.Font)).Append(",\"px\":").Append(o.FontPx)

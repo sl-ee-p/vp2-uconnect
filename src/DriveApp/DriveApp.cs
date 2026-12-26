@@ -29,7 +29,7 @@ namespace Vp2DriveApp
     internal static class Program
     {
         public const string AppName = "VP2Drive";
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -218,13 +218,14 @@ namespace Vp2DriveApp
     internal sealed class DriveWidget : Widget
     {
         /// <summary>After a repaint the unit gets this much time for everything else, however fast the values change.</summary>
-        private const int RestMs = 60, TickMs = 250;
+        private const int RestMs = 50, TickMs = 250;
 
         private readonly CarWorker worker;
         private readonly WFTimer timer;
         private readonly UnitFont measurer = new UnitFont();
         private readonly Dictionary<string, ImageResource> images = new Dictionary<string, ImageResource>();
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
+        private readonly Dictionary<int, Pen> pens = new Dictionary<int, Pen>();
         private readonly EventHandler refresh, finished;
         private readonly Canvas canvas = new Canvas();
         private readonly Meter own = new Meter(), whole = new Meter(), pixels = new Meter();
@@ -276,7 +277,7 @@ namespace Vp2DriveApp
 
         private void OnChanged(object sender, EventArgs e)
         {
-            // A picture that comes too early is not lost: the next one is 200 ms away, and the timer looks too.
+            // A picture that comes too early is not lost: the next one is 150 ms away, and the timer looks too.
             try { if (here && !painting && unchecked(Environment.TickCount - restedAt) >= RestMs && worker.Model != shown) Refresh(); }
             catch (Exception ex) { AppTrace.Fail("refresh", ex); }
         }
@@ -348,6 +349,7 @@ namespace Vp2DriveApp
         {
             Color c = Color.FromArgb(unchecked((int)op.Color));
             if (op.Kind == DrawKind.Rect) gfx.FillRectangle(c, op.X, op.Y, op.W, op.H);
+            else if (op.Kind == DrawKind.Line) gfx.DrawLine(PenFor(c, op.LineW), op.X, op.Y, op.W, op.H);
             else if (op.Kind == DrawKind.Image)
             {
                 ImageResource img = Uploaded(op.Image);
@@ -360,6 +362,14 @@ namespace Vp2DriveApp
                 int x = op.Align == NavLink.Core.Align.Center ? op.X + (op.W - tw) / 2 : op.Align == NavLink.Core.Align.Right ? op.X + op.W - tw : op.X;
                 gfx.DrawString(op.Text, FontFor(op.Font), c, new RectangleF(x, op.Y, op.X + op.W - x + 4, Math.Max(op.H, op.FontPx * 3 / 2)));
             }
+        }
+
+        /// <summary>The trail's colours are few (DriveLayout): each native pen is made once.</summary>
+        private Pen PenFor(Color c, int width)
+        {
+            Pen p;
+            if (!pens.TryGetValue(c.ToArgb(), out p)) { p = new Pen(c, width); pens[c.ToArgb()] = p; }
+            return p;
         }
 
         private ContiFontTypes.Fonts FontFor(string name)

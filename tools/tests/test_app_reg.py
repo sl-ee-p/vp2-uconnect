@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -378,6 +379,24 @@ class Tool(unittest.TestCase):
         self.assertIsNotNone(vp2app.DRIVE_LIFT.search("*Lifted by the owner on 2026-12-26 for the app **VP2Drive** too"))
         self.assertFalse(vp2app.lifted("live-manual", drive=True))
         self.assertFalse(vp2app.lifted("live-auto", drive=True))
+
+    def test_an_update_of_vp2drive_closes_it_first_and_gives_up_if_it_stays(self):
+        with tempfile.TemporaryDirectory() as t:
+            s = Path(t) / "AutoLaunch" / "S"
+            s.mkdir(parents=True)
+            for end, goes_on in (("end rc=0", True), ("end rc=3", False)):
+                (s / "PROC_LOG.TXT").write_text(end)
+                with mock.patch.object(vp2shot, "proc", return_value=Path(t)) as proc, mock.patch.object(vp2app, "lifted", return_value=True), \
+                        mock.patch.object(vp2app, "tree", side_effect=KeyError("built")):
+                    with self.assertRaises(KeyError if goes_on else SystemExit):
+                        vp2app.run("update", drive=True)
+                    proc.assert_called_once_with("stop-drive", 0)
+
+    def test_only_our_own_app_is_asked_to_close_and_never_forced(self):
+        src = (ROOT / "src" / "ProcTool" / "Proc.cs").read_text()
+        body = src[src.index("static int StopDrive()"):src.index("static int RestartLive(")]
+        self.assertEqual(re.findall(r'Find\((.*?)\)', body), ['"VP2Drive.exe"'])
+        self.assertNotIn("TerminateProcess", body)
 
     @unittest.skipUnless(shutil.which("mcs") and vp2shot.MSCORLIB.exists() and vp2shot.CMD_EXE.exists(), "references missing")
     def test_the_drive_stick_carries_the_drive_app(self):
