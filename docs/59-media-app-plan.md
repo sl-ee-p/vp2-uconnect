@@ -394,13 +394,14 @@ cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
 - **Images:** a small file costs about 38 ms (8 read, 17 decode, 13 upload), so all but the backgrounds lie in one sheet per theme
   (`tools/build_media_app.py`). PNG is as good as BMP. **The unit ignores the source position when it draws part of a cached image**, so the app cuts
   the sheet up in memory (`src/MediaApp/Pictures.cs`) and draws whole images only (test).
-- **0.18.0: ready before it is opened (off-car only; the gain is not measured yet).** Started by the unit, the app waits unseen. Now it uses that time (`MediaWidget.Warm`,
+- **0.18.0: ready before it is opened (on the unit since 2026-12-26: first paint 602 ms, 698 before).** Started by the unit, the app waits unseen. Now it uses that time (`MediaWidget.Warm`,
   5 s after its start, once per theme): the first picture is laid out, its fonts are looked up, its images are decoded, and our drawing code is compiled.
   - *Corrected with it:* the waiting picture was made at switch-on, when the unit's clock says 1 January 2014, 0:00. The first picture therefore had a wrong time, and at day
     the images of the night theme had been decoded, so the day ones were loaded while the driver waited. Clock and theme are now followed every minute
     (`MediaWorker.Prepare`), and the images of a new theme are decoded two minutes before sunrise and sunset (`Pictures.Ahead`).
   - *What stays in the first paint:* sending the images to the HMI. The unit refuses every drawing call without the focus, uploads included (docs/40). With the code compiled
-    already, a paint that uploads 6 images took 330 ms (0.17.0) against 566–698 ms for a first one, so **about 0.3 s less is expected, not 0.7**; more at day.
+    already, a paint that uploads 6 images took 330 ms (0.17.0), so 0.3 s less was expected. **Measured: 0.1 s less**; sending the 6 images took 472 of the 602 ms. By day more is
+    expected, not measured. What to do about it: [64](64-performance-plan.md) O2.
   - **Never touch the image cache while unseen (STATIC, `Continental.GUI` IL):** `ImageResourceCache` asks for its size once, in its static constructor, and turns caching off for
     the whole process (then crashes on a null array) if the answer is wrong; and `ImageResource.Draw` files a refused upload under number 0, so that image would later show as another.
     A test keeps `Warm` away from both.

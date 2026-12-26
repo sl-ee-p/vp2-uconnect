@@ -30,17 +30,15 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 and A4 (APPS menu): done 2026-12-25.** New versions of the app: `vp2app.py update` (works, open LIVE first).
 
-### VP2Media (our Media and Radio app) — **0.17.2 on the unit; 0.18.0 built and rehearsed, NOT installed** (2026-12-26)
+### Performance (the owner's focus since 2026-12-26) — plan: **[docs/64](docs/64-performance-plan.md)**
 
-- **0.18.0, next step, needs a go** (docs/59 §4 and §12): opens with the last song instead of "Lettura in corso…" (`LastSong.txt` in our folder), and gets its first
-  picture ready while it waits unseen; the first picture now has the right clock and theme. On the unit, radio on:
-  1. `drive` to LIVE (our app must not run), `vp2app.py update`, open our app, play a song for more than 10 s, then RADIO. *Look:* the song as before.
-  2. Restart the unit with our app running, leave it alone for 2 min, open it. *Look:* a picture at the first moment (last song, grey buttons, right time and theme), then
-     the song live; the radio must not have been left before the opening.
-  3. `vp2app.py read`: `ready to open (…) in … ms` before `on the screen`; `paint #1 … ms (… images …)` against 698 ms in 0.17.2. Expected about 0.3 s less; if the images are
-     most of what is left, that is the floor (docs/59 §12).
-  4. Images right on every button and the badge (look at the picture, not only at the times: 0.16.0).
-- **Done on the unit (docs/03):** 0.17.2; Hello test app removed (NavLink stays); **Uconnect LIVE no longer starts by itself** (undo: `vp2app.py live-auto`, restart); our app
+- Offline study done: baseline, confirmed findings, hypotheses, refuted ideas, optimisations with benchmark and undo. Nothing changed on the unit.
+- **Next:** docs/64 §7 step 1 (off-car: tool steps for E1, E2, E4, E5; ring as one image), then one session on the unit, a go for each step. E3 needs no new code.
+
+### VP2Media (our Media and Radio app) — **0.18.0 on the unit and tested** (2026-12-26)
+
+- 0.18.0 opens with the last song and has its first picture ready while it waits unseen (docs/59 §4, §12; docs/03). Not seen: day theme, the owner's own phone.
+- **Done on the unit (docs/03):** Hello test app removed (NavLink stays); **Uconnect LIVE no longer starts by itself** (undo: `vp2app.py live-auto`, restart); our app
   starts with the unit instead, waits unseen, and opens in about 1.6 s. Processor checks done: the unit is mostly idle, only starting an app is limited by the processor.
 - **Limits:** whichever of the two apps was running at switch-off starts at the next switch-on. Only one of the two runs at a time.
 - **Not seen on the unit:** a real switch-off and -on with the key (only remote restarts); the volume popup (no key code for the knob); the owner's own phone with 0.17.
