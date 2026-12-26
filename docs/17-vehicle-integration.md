@@ -4,7 +4,7 @@
 > "CONFIRMED" and "STRONG" here as **STATIC** (found in the code), not as behaviour seen on the unit. "SAFE" and "PROVEN" are not
 > hardware test results either. Current truth: [24 §0](24-evidence-and-unknowns.md).
 
-> **Project Hard Rule #1 (Binding):** No CAN manipulation, no vehicle-data access, no UDS/PROXI coding, and no Diagnostic Server use on the owner's vehicle. This chapter documents the vehicle-integration architecture **strictly from offline static inspection** to establish clear technical boundaries between infotainment and vehicle-critical systems.
+> **Project Hard Rule #1 (Binding):** No CAN manipulation, no vehicle-data access, no UDS/PROXI coding, and no Diagnostic Server use on the owner's vehicle. This chapter documents the vehicle-integration architecture **strictly from offline static inspection** to establish clear technical boundaries between infotainment and vehicle-critical systems. **Since 2026-12-26 reading is allowed (docs/01 rule 1, docs/65).**
 
 ---
 

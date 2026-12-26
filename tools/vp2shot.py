@@ -17,6 +17,8 @@
                                                     test MP3s; rehearse new calls first (test_svc_probe.py)
   vp2shot.py act STEP... --first DRIVE_STEPS        src/ActProbe/Act.exe: COMMANDS (state | watch:S | wait:MS | pause | play |
                                                     next | previous | bluetooth), docs/57 R2; one new command per run
+  vp2shot.py car STEP... [--wait S] [--first ...]   src/CarProbe/Car.exe: READ-ONLY car signals (net | read:N,N | rec:S:MS:N,N |
+                                                    wait:MS), docs/65; numbers and meaning: tools/car_signals.py
   vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
   vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
@@ -32,6 +34,7 @@ Needs the unit on and the phone set up as in tools/vp2stick.py (ANDROID_SERIAL).
 """
 import argparse
 import datetime
+import re
 import shutil
 import subprocess
 import sys
@@ -54,6 +57,9 @@ MAINS = {"Drive.exe": "Vp2Drive.Drive", "NavProbe.exe": "Vp2Nav.NavProbe"}
 ACT_SRC = ROOT / "src" / "ActProbe" / "Act.cs"
 ACT_COMMANDS = ("pause", "play", "next", "previous", "bluetooth")
 ACT_PROVEN = set(ACT_COMMANDS)      # commands that have run on the unit (docs/03); every other one: one per run, after all others (docs/01 rule 9)
+CAR_SRC = ROOT / "src" / "CarProbe" / "Car.cs"
+CAR_REFS = [RESEARCH / "phaseZ" / "refs" / "GAC_CONTINENTAL.VEHICLEBUS_V1_0_0_0_CNEUTRAL_1.DLL"]
+CAR_PROVEN = set()      # kinds of car step that have run on the unit (docs/03); a new one: alone of its kind and last in the list (docs/01 rule 9)
 SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
 PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
@@ -151,6 +157,8 @@ def least_wait(steps, wait):
             ms += int(last)
         elif last.isdigit() and head in ("watch", "listen", "evmeta"):
             ms += int(last) * 1000
+        elif head == "rec":
+            ms += int(s.split(":")[1]) * 1000
         elif head == "react":
             ms += 9000
     return max(wait, ms // 1000 + 2 * len(steps) + 30)
@@ -225,10 +233,31 @@ def act(steps, wait, music=False, first=None):
     return service_stick("Act", ACT_SRC, steps, wait, music, first)
 
 
-def service_stick(name, src, steps, wait, music, first):
+def check_car(steps):
+    """docs/01 rule 9 for the car's signals: known steps, `net` before any read, one new kind of call per run and that one last."""
+    bad = [s for s in steps if not re.fullmatch(r"net|wait:\d+|read:\d+(,\d+)*|rec:\d+:\d+:\d+(,\d+)*", s)]
+    if bad:
+        sys.exit(f"unknown car steps: {bad}")
+    calls = [s for s in steps if not s.startswith("wait")]
+    if not calls or calls[0] != "net":
+        sys.exit("the first car step must be net")
+    new = [s for s in calls if ("net" if s == "net" else "read") not in CAR_PROVEN]
+    if len(new) > 1 or (new and (calls[-1] != new[0] or "," in new[0] or new[0].startswith("rec"))):
+        sys.exit(f"one new call per run, last in the list, and the first read of one signal only: {new}")
+
+
+def car(steps, wait, first=None):
+    import car_signals
+    check_car(steps)
+    out = service_stick("Car", CAR_SRC, steps, wait, False, first, CAR_REFS)
+    print("== signals:\n" + "\n".join(car_signals.report(out)))
+    return out
+
+
+def service_stick(name, src, steps, wait, music, first, refs=SVC_REFS):
     low, up = name.lower(), name.upper()
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
-    t = tree(RESEARCH / "sticks" / f"{stamp}-{low}", 0, 0, f"{name}.exe", src, f"@{up}.TXT", refs=SVC_REFS)
+    t = tree(RESEARCH / "sticks" / f"{stamp}-{low}", 0, 0, f"{name}.exe", src, f"@{up}.TXT", refs=refs)
     if music:  # R1b: a real USB track to read (the unit may start playing it on attach; owner's go 2026-12-25)
         import make_test_music
         make_test_music.make(t / "MUSIC")
@@ -371,6 +400,10 @@ def main():
     p.add_argument("--wait", type=int, default=90)
     p.add_argument("--music", action="store_true", help="add the tools/make_test_music.py tracks under MUSIC\\")
     p.add_argument("--first", nargs="+", help="Drive.exe steps to run before Svc.exe, in the same stick session")
+    p = sp.add_parser("car")
+    p.add_argument("steps", nargs="+")
+    p.add_argument("--wait", type=int, default=60)
+    p.add_argument("--first", nargs="+", help="as for svc")
     p = sp.add_parser("nav")
     p.add_argument("seconds", type=int)
     p.add_argument("--it", action="store_true")
@@ -397,6 +430,8 @@ def main():
         act(a.steps, a.wait, a.music, a.first)
     elif a.cmd == "svc":
         svc(a.steps, a.wait, a.music, a.first)
+    elif a.cmd == "car":
+        car(a.steps, a.wait, a.first)
     elif a.cmd == "nav":
         nav(a.seconds, a.it, a.wait)
     elif a.cmd == "net":

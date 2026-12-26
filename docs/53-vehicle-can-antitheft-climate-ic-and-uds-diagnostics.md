@@ -1,6 +1,6 @@
 # 53 — Vehicle CAN, Anti-Theft, Climate, Instrument Cluster, EcoDrive & UDS Diagnostics (Static Reference)
 
-> **HARD RULE #1 NOTICE:** This chapter is **100% STATIC OFFLINE DOCUMENTATION** derived solely from `VP2_CO_12.00.24.01` binaries and XML files. **We do NOT read or write CAN signals, PROXI coding, Anti-Theft, or UDS/Diagnostic Server on the owner's vehicle.** Any future read-only use of `Continental.VehicleFunctions` (`CarInMotionState`), `ECO1:`, `Proxi`, or `VIN` requires an explicit owner ruling under Hard Rule #1. Current truth: [24 §0](24-evidence-and-unknowns.md).
+> **HARD RULE #1 NOTICE:** This chapter is **100% STATIC OFFLINE DOCUMENTATION** derived solely from `VP2_CO_12.00.24.01` binaries and XML files. **We do NOT read or write CAN signals, PROXI coding, Anti-Theft, or UDS/Diagnostic Server on the owner's vehicle.** Any future read-only use of `Continental.VehicleFunctions` (`CarInMotionState`), `ECO1:`, `Proxi`, or `VIN` requires an explicit owner ruling under Hard Rule #1. Current truth: [24 §0](24-evidence-and-unknowns.md). **Since 2026-12-26 reading is allowed (docs/01 rule 1, docs/65).**
 
 ---
 

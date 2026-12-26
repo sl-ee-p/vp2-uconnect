@@ -32,8 +32,10 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 
 ### Now (owner, 2026-12-26 evening): live driving data screen — plan **[docs/65](docs/65-drive-screen-plan.md)**
 
-- **Next, all waiting for the owner:** (1) rule 1 lifted for reading (docs/65 §2.5), then build the read-only probe (D1, effort high); (2) the radio at switch-on: "Auto-On Radio" in the factory's Audio menu
-  (docs/65 §3; look at the menu remotely with a go, the effect only with the owner and the key); else our app changes to Bluetooth by itself (way C).
+- **Rule 1 is lifted** (docs/01). **D1 done, off-car:** read-only probe `src/CarProbe`, `vp2shot.py car`, `tools/car_signals.py`, `test_car_probe.py`. Not run on the unit.
+- **Next:** (1) switch "Auto-On Radio" off in Settings → Audio (**go given** for finding and changing it; screenshots before and after; docs/65 §3); (2) D2a `vp2shot.py car wait:3000 net`, then D2b, D3
+  (commands in docs/65 §2.6; a go each; from D2b on the key must be on, so the owner is in the car). If the radio still comes at switch-on: way C, our app changes to Bluetooth by itself.
+- **Blocked on 2026-12-26, 17:40 CET:** the Redmi (192.168.0.13) refuses every adb port: wireless debugging is off. The owner switches it on again and gives the port.
 - **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
 - **Written down, not started:** a smoother animation when the song changes in VP2Media (limits: docs/64, about 10 repaints a second, 14 ms per new image).
 

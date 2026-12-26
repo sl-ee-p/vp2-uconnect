@@ -20,6 +20,7 @@ LOCK = Path(os.environ.get("VP2_STICK_LOCK", str(Path.home() / "research" / "vp2
 END_MARKERS = {
     "SVC_LOG.TXT": " end fails=",
     "ACT_LOG.TXT": " end fails=",
+    "CAR_LOG.TXT": " end fails=",
     "DRIVE_LOG.TXT": " end rc=",
     "NET_LOG.TXT": " end fails=",
     "SHOT_LOG.TXT": " end rc=",

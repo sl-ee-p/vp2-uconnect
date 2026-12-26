@@ -2,7 +2,7 @@
 
 *Three questions of the owner (2026-12-26): a screen with live driving data (acceleration, turbo pressure and so on) as its own entry in the APPS menu; how to keep the
 radio from playing at switch-on; whether a start-up animation of our own is possible (only checked, no work started). All of it was done off-car, in the
-firmware of 12.00.24.01. **Nothing here has been read from the car.***
+firmware of 12.00.24.01. **Nothing here has been read from the car.** Owner's answers the same evening: rule 1 lifted, "Auto-On Radio" to be switched off, turbo pressure is shown in the instrument cluster.*
 
 **Labels:** DEVICE = seen on this unit. STATIC = read in the firmware. INFERRED = follows from it, not shown. UNKNOWN = to be measured.
 
@@ -10,8 +10,8 @@ firmware of 12.00.24.01. **Nothing here has been read from the car.***
 
 - **The screen is feasible.** The factory has a library that hands apps the last value of each car signal, and its own My Car app uses the same library. Speed, revs, fuel use, outside
   temperature and DNA mode are listed for the Giulietta. Turbo pressure, torque and sideways acceleration have a number in the list, but whether this car sends them is **UNKNOWN**.
-- **It needs hard rule 1 lifted for reading** (docs/01). Text proposed in §2.5.
-- **First step: a short reading test, not a screen.** What the car really sends decides the design.
+- **Rule 1 is lifted** (docs/01, §2.5) and **the reading test is built and rehearsed** (D1). Next: run it in the car.
+- **First a short reading test, not a screen.** What the car really sends decides the design.
 - **Radio:** the factory's Audio menu has **"Auto-On Radio"** (§3). Try that first.
 - **Start-up animation:** not possible without changing firmware (§4).
 
@@ -30,16 +30,17 @@ table for car type `A940` in the factory's `ecoDriveDataMap.xml`, which also giv
 | Outside temperature | `ExternalTemperature` (99) | listed | 0.5 °C, offset −40 |
 | DNA mode | `DriveStyleSts` (130) | listed | values to be read |
 | Fuel level, range | `FuelLevel` (202), `AutonomyDistance` (312) | listed | 1 |
-| **Turbo pressure** | `BoostPressureIndication` (214) | **UNKNOWN**, good sign below | UNKNOWN |
+| **Turbo pressure** | `BoostPressureIndication` (214) | the cluster shows it (OWNER); whether the unit gets it is UNKNOWN | UNKNOWN |
 | Acceleration along, sideways | `LongAcceleration` (338), `LatAcceleration` (339) | UNKNOWN | UNKNOWN |
 | Turning rate, steering angle | `YawRate` (340), `LwsAngle` (337) | UNKNOWN | UNKNOWN |
 | Torque, throttle, pedal | `EngineTorque` (280), `ThrottlePosition` (143), `GasPedalPosition` (207) | UNKNOWN | UNKNOWN |
 | Coolant temperature | `EngineWaterTemp` (270) | UNKNOWN | UNKNOWN |
 | Gear, battery, air pressure, wheel speeds | 233; 100; 105; 346–349 | UNKNOWN | UNKNOWN |
 
-- **Turbo pressure, for and against:** the owner's handbook says the Giulietta's own instrument cluster shows it on some versions in DYNAMIC, so the car can have the value. In the signal list it stands
+- **Turbo pressure, for and against:** this car shows it in the instrument cluster, between revs and speed (OWNER, 2026-12-26), so the value exists in the car; the cluster may get it over
+  another network than the unit. In the signal list it stands
   next to `AlternativeFuelFillingTank`, which the A940 table places in the engine message `STATUS_B_ECM2`; that both come in the same message is INFERRED. "Indication" may mean a bar
-  in steps instead of a pressure in bar. **Quick hint without any tool: does the cluster show turbo pressure in DYNAMIC?**
+  in steps instead of a pressure in bar. The cluster's own display is the reference for the scaling (D3).
 - **Acceleration does not depend on the car sending it:** it can be calculated from the speed. At 10 readings a second one step of speed is 0.018 g, enough with light smoothing.
   Sideways acceleration cannot be had that way.
 - **Not in the list:** oil temperature (only oil pressure warnings).
@@ -48,7 +49,7 @@ table for car type `A940` in the factory's `ecoDriveDataMap.xml`, which also giv
 
 - `GetDirectCanSigValueBySigId` asks the driver `VAC1:` for a value (command `0x14`, `ReadDirectCanSignal`); the driver reads it from the CAN driver. Sending is a separate command
   (`SendSignal`). So a read sends nothing to the car (STATIC).
-- **The same library can send** (`SetSignalValue`, `ConfirmSignalGroup`, `NativeSendSignal`). These must not appear in our programs; the IL test that already guards VP2Media gets a list for this.
+- **The same library can send** (`SetSignalValue`, `ConfirmSignalGroup`, `NativeSendSignal`). These must not appear in our programs: `tools/tests/test_car_probe.py` checks the compiled probe (a tampered copy that sends was caught).
 - Reading on demand is preferred to `RegisterSignal`: no thread in the factory driver works for us, and nothing stays registered if our app dies.
 - Open: how fast the values change, what a missing signal answers (error, 0 or a full-scale value), and what is read with the key out, when the car's network sleeps.
 
@@ -70,25 +71,36 @@ It reuses the drawing code, themes, build and install tools of VP2Media. Music g
 
 **First version:** one screen with speed, revs, turbo pressure (if sent) and acceleration with its peak; a tap resets the peak. Everything else is chosen after the reading test.
 
-### 2.5 Rules to lift (owner, in writing)
+### 2.5 Rules
 
-> *Rule 1 is lifted for **reading only**: our programs may read car signals through `Continental.VehicleBus` (`InitCanNetwork`, `GetActualCANNetworkID`, `GetDirectCanSigValueBySigId`). Sending signals, coding,
-> diagnostics and everything else in rule 1 stay forbidden.*
-
-Before D6 also rule 5, for the folder and registry keys of the new app, in the same words as for VP2Media.
+Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three reading calls: `InitCanNetwork`, `GetActualCANNetworkID`, `GetDirectCanSigValueBySigId`. Before D6 also rule 5 has to be lifted, for the folder and registry keys of the new app, in the same words as for VP2Media.
 
 ### 2.6 Steps
 
 | # | Step | Where | Passed when |
 |---|---|---|---|
-| D0 | Rule 1 lifted (§2.5) | owner | written down in docs/01 |
-| D1 | Read-only probe for the stick, stand-in for the library, test that no sending call is in it | off-car | suites green, rehearsal clean |
+| ~~D0~~ | Rule 1 lifted (§2.5) | owner | done 2026-12-26 |
+| ~~D1~~ | Read-only probe `src/CarProbe/Car.cs` (`vp2shot.py car`), stand-in for the library, test that no sending call is in it | off-car | done 2026-12-26, 13 tests |
 | D2 | First contact: network type, then in a second run one value (speed). One new call per run (rule 9) | unit | answer `NetIdFgaClassB`, no reset |
 | D3 | All signals of §2.1 once, key on, engine off, then engine running | unit, **owner in the car** | table of which signals live |
 | D4 | Ten readings a second to a file during a normal drive | unit, owner drives | ranges, update rates, scaling of turbo pressure and acceleration |
 | D5 | Mock-ups from the recorded drive, day and night; owner chooses | off-car | design chosen |
 | D6 | App built, rehearsed with the recorded drive, installed | off-car, then unit | tile in the menu, Media and LIVE unharmed |
 | D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
+
+**Commands** (numbers: `tools/car_signals.py list`; each run prints the values with their names, `car_signals.py show DIR` again later):
+
+```
+D2a  tools/vp2shot.py car wait:3000 net                 network type only; can run with the key out
+D2b  tools/vp2shot.py car net read:341                  speed; first put "net" into CAR_PROVEN (tools/vp2shot.py)
+D3   tools/vp2shot.py car net read:$(tools/car_signals.py list) rec:60:100:$(tools/car_signals.py list)
+     key on; then again with the engine running: DNA to DYNAMIC, press the pedal lightly, compare with the turbo display
+D4   tools/vp2shot.py car net rec:1200:100:$(tools/car_signals.py list)      start before leaving, 20 min; ends by itself
+     away from home the phone cannot be reached: after the drive `tools/vp2stick.py pull DIR`. Key off only after the 20 min,
+     or the missing end line sets the crash lock although nothing happened.
+```
+
+The probe reads nothing unless the network is the Giulietta's, takes only receive signals (0–369), refuses a unit that has just started, and registers nothing.
 
 D2 to D7 need a go each. The stick (phone) must stay attached for D4. If D3 shows no turbo pressure, the screen is built without it; another source for it (an OBD adapter) was dropped by the owner on 25 Dec.
 
@@ -113,7 +125,7 @@ D2 to D7 need a go each. The stick (phone) must stay attached for D4. If D3 show
 **"Off" means the whole unit, not only the sound:** screen and music come only after pressing the knob. UNKNOWN: whether the phone connects meanwhile (then Bluetooth would be there when the knob is pressed, and the
 radio would not come at all), and whether the radio comes for a moment after pressing. The reversing camera has a path of its own in the lifecycle (`RVC_VirtFullOp`, STATIC); **try it before relying on it.**
 
-**Order:** A first (no software, undone in the same menu), with the owner in the car. If the radio still comes after pressing the knob, or pressing it is a nuisance, C.
+**Order:** A first (no software, undone in the same menu). **The owner agreed on 2026-12-26 to switch it off; not done yet** (the test phone could not be reached). Its effect shows only with the key. If the radio still comes after pressing the knob, or pressing it is a nuisance, C.
 The setting is stored under EmbReg `0x0500814E` (0 on, 1 off, 2 last state). It is changed in the menu only, not by us (rule 1).
 
 ## 4. A start-up animation of our own (checked only)
