@@ -97,6 +97,10 @@ namespace Drive.Core
         /// <summary>The G circle: x (right), y (down) in g of the last moments, the oldest first, the last one is the dot. Empty: no sensors. It moves like a marble in a bowl:
         /// up when braking, down when accelerating, to the right in a left turn.</summary>
         public float[] Trail = new float[0];
+        /// <summary>The numbers where the cross meets the circle: up (braking), right, down (accelerating), left, in g. While the force points there it is the force
+        /// of now, else the most it has been, marked in RimMax. Empty: no sensors.</summary>
+        public string[] Rim = new string[0];
+        public bool[] RimMax = new bool[0];
     }
 
     public sealed class DriveEngine
@@ -116,6 +120,11 @@ namespace Drive.Core
         private readonly List<float> trail = new List<float>();
         private double marbleX, marbleY;
         private bool corner;
+        /// <summary>Up, right, down, left: the most so far; below Still the force points nowhere.</summary>
+        private readonly double[] rimPeak = new double[4];
+        private string[] rim = new string[0];
+        private bool[] rimMax = new bool[0];
+        private const double Still = 0.02;
         private bool opened, known, boostSeen;
         private double speed = double.NaN, revs = double.NaN, boost = double.NaN, accel = double.NaN;
         private double boostPeak = double.NaN, accelPeak = double.NaN;
@@ -154,7 +163,7 @@ namespace Drive.Core
                 catch (Exception ex) { log("open: " + ex.GetType().Name + ": " + ex.Message); }
                 if (!known) log("no car data: nothing is read");
             }
-            if (resetAsked) { resetAsked = false; boostPeak = accelPeak = double.NaN; frameAt = long.MinValue; }
+            if (resetAsked) { resetAsked = false; boostPeak = accelPeak = double.NaN; Array.Clear(rimPeak, 0, 4); frameAt = textAt = long.MinValue; }
             if (known) Sample(now);
             if (frameAt != long.MinValue && now - frameAt < FrameMs) return false;
             frameAt = now;
@@ -162,6 +171,7 @@ namespace Drive.Core
             {
                 textAt = now;
                 speedText = speed; revsText = revs; boostText = boost; accelText = accel;
+                RimText();
             }
             if (known) Marble();
             Model = known ? Build(local) : NoCar(local, lang);
@@ -195,6 +205,21 @@ namespace Drive.Core
             bool ok = Math.Abs(along) <= Acceleration.Impossible && Math.Abs(aside) <= Acceleration.Impossible;        // false for NaN too
             if (ok) { marbleX = sensed ? (marbleX + aside) / 2 : aside; marbleY = sensed ? (marbleY + along) / 2 : along; }
             sensed = ok;
+            for (int i = 0; ok && i < 4; i++) rimPeak[i] = Math.Max(rimPeak[i], Towards(i));
+        }
+
+        /// <summary>How much of the force points up, right, down or left; negative: the other way.</summary>
+        private double Towards(int i) { return i == 0 ? -marbleY : i == 1 ? marbleX : i == 2 ? marbleY : -marbleX; }
+
+        private void RimText()
+        {
+            rim = new string[sensed ? 4 : 0];
+            rimMax = new bool[rim.Length];
+            for (int i = 0; i < rim.Length; i++)
+            {
+                rimMax[i] = Towards(i) < Still;
+                rim[i] = Text(rimMax[i] ? rimPeak[i] : Towards(i), 2);
+            }
         }
 
         /// <summary>The trail's last point is always where the dot is now; every second one stays as a corner.</summary>
@@ -231,6 +256,8 @@ namespace Drive.Core
             else Large(m, Words.Accel(lang), Text(accelText, 2), accel, accelPeak, 2, scale.AccelFull);
             m.SmallValues = new string[] { Text(speedText, 0), Revs(revsText) };
             m.Trail = trail.ToArray();
+            m.Rim = rim;
+            m.RimMax = rimMax;
             return m;
         }
 

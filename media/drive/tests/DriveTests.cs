@@ -174,7 +174,7 @@ public static class DriveTests
 
     static bool Inside(DrawOp o)
     {
-        if (o.Kind == DrawKind.Line) return Math.Abs(o.X - 200) < 40 && Math.Abs(o.W - 200) < 40 && Math.Abs(o.Y - 194) < 40 && Math.Abs(o.H - 194) < 40;
+        if (o.Kind == DrawKind.Line) return Math.Abs(o.X - 200) < 33 && Math.Abs(o.W - 200) < 33 && Math.Abs(o.Y - 188) < 33 && Math.Abs(o.H - 188) < 33;
         return o.X >= 0 && o.Y >= 0 && o.X + o.W <= 400 && o.Y + o.H <= 240;
     }
 
@@ -232,16 +232,48 @@ public static class DriveTests
     {
         int x, y;
         Dot(Pushed(0, 0), out x, out y);
-        Assert.Equal("200,194", x + "," + y, "at rest in the middle");
+        Assert.Equal("200,188", x + "," + y, "at rest in the middle");
         Dot(Pushed(3.92, 0), out x, out y);
-        Assert.Equal("200,212", x + "," + y, "0.4 g forwards: down, half way");
+        Assert.Equal("200,203", x + "," + y, "0.4 g forwards: down, half way");
         Dot(Pushed(-3.92, 0), out x, out y);
-        Assert.Equal("200,176", x + "," + y, "braking: up");
+        Assert.Equal("200,173", x + "," + y, "braking: up");
         Dot(Pushed(0, 3.92), out x, out y);
-        Assert.Equal("218,194", x + "," + y, "left turn: to the right");
+        Assert.Equal("215,188", x + "," + y, "left turn: to the right");
         Dot(Pushed(-12, 9), out x, out y);
-        double r = Math.Sqrt((x - 200) * (x - 200) + (y - 194) * (y - 194));
-        Assert.True(r > 35 && r < 39, "beyond the rim it stays inside: " + r);
+        double r = Math.Sqrt((x - 200) * (x - 200) + (y - 188) * (y - 188));
+        Assert.True(r > 28 && r < 32, "beyond the rim it stays inside: " + r);
+    }
+
+    static string RimOf(DriveModel m)
+    {
+        string s = "";
+        for (int i = 0; i < m.Rim.Length; i++) s += (i > 0 ? " " : "") + m.Rim[i] + (m.RimMax[i] ? "max" : "");
+        return s;
+    }
+
+    [Test] public static void Rim_numbers_are_the_force_of_now_and_its_maximum_once_it_swings_away()
+    {
+        Assert.Equal("0.40 0.00max 0.00max 0.00max", RimOf(Pushed(-3.92, 0)), "braking: up, now");
+        Assert.Equal("0.00max 0.20 0.31 0.00max", RimOf(Pushed(3.04, 1.96)), "accelerating in a left turn");
+        Car car = new Car();
+        car.Speed(50);
+        DriveEngine e = Engine(car, CarScale.Car);
+        int t = 0;
+        double[] pushes = { -3.92, -1.96, 2.94 };                  // braking hard, then lightly, then accelerating
+        string[] want = { "0.40 0.00max 0.00max 0.00max", "0.20 0.00max 0.00max 0.00max", "0.40max 0.00max 0.30 0.00max" };
+        for (int i = 0; i < pushes.Length; i++)
+        {
+            car.Raw[CarScale.AlongSignal] = (ulong)(2048 + pushes[i] * 100);
+            car.Raw[CarScale.AsideSignal] = 2048;
+            for (int k = 0; k < 24; k++, t += DriveEngine.SampleMs) e.Step(t, Noon);
+            Assert.Equal(want[i], RimOf(e.Model), "push " + i);
+        }
+        List<uint> colours = new List<uint>();
+        foreach (DrawOp o in DriveLayout.Render(e.Model, new UnitFont())) if (o.Text == "0.40" || o.Text == "0.30") colours.Add(o.Color);
+        Assert.True(colours.Count == 2 && colours[0] != colours[1], "another colour for the maximum");
+        e.ResetPeaks();
+        e.Step(t, Noon);
+        Assert.True(RimOf(e.Model).StartsWith("0.00max"), "a tap clears them too: " + RimOf(e.Model));
     }
 
     [Test] public static void The_dot_stays_away_without_sensors()
@@ -253,6 +285,7 @@ public static class DriveTests
         DriveEngine e = Engine(car, CarScale.Car);
         e.Step(0, Noon);
         Assert.Equal(0, e.Model.Trail.Length, "not sent");
+        Assert.Equal(0, e.Model.Rim.Length, "and no numbers");
     }
 
     [Test] public static void The_trail_fades_and_ends()

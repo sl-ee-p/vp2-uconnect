@@ -134,10 +134,12 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - **Installed (0.2.0):** opens 6.3 s after the first touch, at once after that; stays open beside Media and LIVE (`CategoryID` 2 works, DEVICE); all values 0 with the key out.
 - **The app from the stick:** right picture; first paint 0.6 s, a repaint 77 ms (mean), 8.6 % of the processor.
 
-### 2.8 The G circle, and points instead of commas (owner, 2026-12-26; 0.3.0)
+### 2.8 The G circle, and points instead of commas (owner, 2026-12-26; 0.3.0 and 0.4.0)
 
 - **Asked for:** decimals with a point; no "bar" beside the large number, which is now exactly in the middle; a circle with a dot whose path fades.
 - **Where:** in the middle under the bonnet, where Media has its round button; speed left, revs right. The acceleration number of 0.2.0 is gone from the lower row, the circle says it.
+- **Four numbers at the ends of the cross (0.4.0):** up braking, down accelerating, left and right the bends. White (dark by day): the force of now, while it points there. Yellow (brown): the maximum on that side, from the moment it swings away. A tap
+  clears the maxima. Below 0.02 g the force points nowhere. For their room the circle is 68 pixels wide instead of 84.
 - **How it moves:** like a marble in a bowl: up when braking, down when accelerating, right in a left turn. Car displays differ in this; turning it round is one sign each. **Rim = 0.8 g**, inner ring about 0.4 g. The trail lasts 3 s: ten lines two pixels thick, the
   colour fading into the circle's ground.
 - **Scale 0.01 m/s² a step around 2048:** `LONG_ACCEL` and `LATERAL_ACCEL` of Alfa's next platform in opendbc (`fca_giorgio.dbc`: 12 bits, 0.01, −20.48), marked "scale TBD" there; this car's resting value (2046–2049) fits. INFERRED until D4. Which side the

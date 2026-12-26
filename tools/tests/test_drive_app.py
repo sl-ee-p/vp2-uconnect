@@ -102,7 +102,7 @@ class Built(unittest.TestCase):
         for theme, ground in zip("nd", grounds):
             w, h, raw = media.rgb((self.prog / "ICONS" / f"dr_background_{theme}.png").read_bytes())
             at = lambda x, y: raw[(y * w + x) * 3:(y * w + x) * 3 + 3].hex()
-            for dx, dy in ((8, 8), (-20, 20), (24, -24), (-24, -24)):
+            for dx, dy in ((6, 6), (-17, 17), (18, -18), (-18, -18)):
                 self.assertEqual(at(cx + dx, cy + dy), ground.lower(), f"{theme} {dx},{dy}: the trail fades into this colour")
             self.assertNotEqual(at(cx + r + 2, cy + 3), ground.lower())
 

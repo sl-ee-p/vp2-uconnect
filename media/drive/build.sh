@@ -21,11 +21,11 @@ bg() { # theme, ground top, ground bottom, crease, bonnet top, bonnet bottom, gl
 <linearGradient id='b' x2='0' y2='1'><stop stop-color='$5'/><stop offset='1' stop-color='$6'/></linearGradient>
 <filter id='g' x='-20%' y='-20%' width='140%' height='140%'><feGaussianBlur stdDeviation='7'/></filter></defs>
 <rect width='400' height='240' fill='url(#a)'/>
-<path d='M64 -4L138 142H262L336 -4' fill='none' stroke='$4' stroke-width='9' opacity='$7' filter='url(#g)'/>
-<path d='M64 0H336L262 142H138Z' fill='url(#b)'/>
-<path d='M64 0L138 142H262L336 0' fill='none' stroke='$4' stroke-width='1.5'/>
-<circle cx='200' cy='194' r='42' fill='$8' stroke='$9' stroke-width='1.5'/>
-<g fill='none' stroke='${10}'><circle cx='200' cy='194' r='18'/><path d='M200.5 154V235M159 194.5H241'/></g></svg>
+<path d='M64 -4L138 135H262L336 -4' fill='none' stroke='$4' stroke-width='9' opacity='$7' filter='url(#g)'/>
+<path d='M64 0H336L262 135H138Z' fill='url(#b)'/>
+<path d='M64 0L138 135H262L336 0' fill='none' stroke='$4' stroke-width='1.5'/>
+<circle cx='200' cy='188' r='34' fill='$8' stroke='$9' stroke-width='1.5'/>
+<g fill='none' stroke='${10}'><circle cx='200' cy='188' r='15'/><path d='M200.5 154V222M166 188.5H234'/></g></svg>
 S
 }
 bg n '#1c0408' '#3a0610' '#c22a3a' '#2a050b' '#5c0c1a' 0.55 '#16060a' '#8a3a45' '#43202a'

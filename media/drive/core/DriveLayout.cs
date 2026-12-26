@@ -12,15 +12,18 @@ namespace Drive.Core
     {
         public const int Width = 400, Height = 240;
         /// <summary>The circle in the background image (media/drive/build.sh), and what its rim stands for.</summary>
-        public const int CircleX = 200, CircleY = 194, CircleR = 42;
+        public const int CircleX = 200, CircleY = 188, CircleR = 34;
         public const double CircleG = 0.8;
-        const int BarX = 129, BarY = 98, BlockW = 6, BlockStep = 8, BlockH = 14;
+        const int BarX = 129, BarY = 94, BlockW = 6, BlockStep = 8, BlockH = 14;
+
+        /// <summary>The numbers outside the rim: up, right, down, left.</summary>
+        static readonly int[] RimX = { CircleX - 20, CircleX + CircleR + 5, CircleX - 20, CircleX - CircleR - 45 }, RimY = { 137, CircleY - 8, 223, CircleY - 8 };
 
         /// <summary>The colour of the circle's ground: the trail fades into it. The same as in media/drive/build.sh (tested).</summary>
         public static uint Ground(bool night) { return night ? 0xFF16060A : 0xFFF4F4F7; }
         static uint Lit(bool night) { return night ? 0xFFFF4B55 : 0xFFC8102E; }
         static uint Off(bool night) { return night ? 0xFF4A1A22 : 0xFFD3D3D9; }
-        static uint Peak(bool night) { return night ? 0xFFFFC857 : 0xFF8A5200; }
+        static uint Peak(bool night) { return night ? 0xFFFFC857 : 0xFF7A4600; }
 
         public static List<DrawOp> Render(DriveModel m, ITextMeasurer meas)
         {
@@ -31,28 +34,30 @@ namespace Drive.Core
             if (m.Message.Length > 0)
             {
                 Lines(ops, m.Message, 24, 24, 180, c.Main, meas);
-                Lines(ops, m.MessageSub, 16, 90, 146, c.Second, meas);
+                Lines(ops, m.MessageSub, 16, 86, 146, c.Second, meas);
                 return ops;
             }
 
-            ops.Add(Draw.Txt(120, 5, 160, 20, "FONT_20R", c.Quiet, m.Label, Align.Center));
+            ops.Add(Draw.Txt(120, 3, 160, 20, "FONT_20R", c.Quiet, m.Label, Align.Center));
             // Centred without the sign, so that the digits stay where they are when the car starts to brake.
             bool minus = m.Value.Length > 1 && m.Value[0] == '-' && m.Value != DriveEngine.None;
             string digits = minus ? m.Value.Substring(1) : m.Value;
             int w = meas.Width(digits, 62), x = (Width - w) / 2;
-            if (minus) ops.Add(Draw.Txt(x - meas.Width("-", 62) - 2, 29, meas.Width("-", 62), 62, "FONT_62R", c.Main, "-", Align.Left));
-            ops.Add(Draw.Txt(x, 29, w, 62, "FONT_62R", c.Main, digits, Align.Left));
+            if (minus) ops.Add(Draw.Txt(x - meas.Width("-", 62) - 2, 26, meas.Width("-", 62), 62, "FONT_62R", c.Main, "-", Align.Left));
+            ops.Add(Draw.Txt(x, 26, w, 62, "FONT_62R", c.Main, digits, Align.Left));
             for (int i = 0; i < DriveEngine.Blocks; i++)
                 ops.Add(Draw.Rect(BarX + i * BlockStep, BarY, BlockW, BlockH, i == m.PeakBlock ? Peak(m.Night) : i >= m.Lit ? Off(m.Night) : m.Braking ? c.Second : Lit(m.Night)));
-            if (m.Peak.Length > 0) ops.Add(Draw.Txt(140, 118, 120, 18, "FONT_18R", Peak(m.Night), m.Peak, Align.Center));
+            if (m.Peak.Length > 0) ops.Add(Draw.Txt(140, 112, 120, 18, "FONT_18R", Peak(m.Night), m.Peak, Align.Center));
 
             for (int i = 0; i < m.SmallValues.Length; i++)
             {
                 int cx = 68 + 264 * i;
-                ops.Add(Draw.Txt(cx - 60, 172, 120, 34, "FONT_34R", c.Main, m.SmallValues[i], Align.Center));
-                ops.Add(Draw.Txt(cx - 64, 210, 128, 16, "FONT_16R", c.Quiet, m.SmallLabels[i], Align.Center));
+                ops.Add(Draw.Txt(cx - 60, 166, 120, 34, "FONT_34R", c.Main, m.SmallValues[i], Align.Center));
+                ops.Add(Draw.Txt(cx - 64, 204, 128, 16, "FONT_16R", c.Quiet, m.SmallLabels[i], Align.Center));
             }
             Marble(ops, m, c);
+            for (int i = 0; i < m.Rim.Length; i++)
+                ops.Add(Draw.Txt(RimX[i], RimY[i], 40, 16, "FONT_16R", m.RimMax[i] ? Peak(m.Night) : c.Main, m.Rim[i], i == 1 ? Align.Left : i == 3 ? Align.Right : Align.Center));
             return ops;
         }
 
@@ -86,7 +91,7 @@ namespace Drive.Core
         /// <summary>Where point i is on the screen. Beyond the rim it runs along the rim.</summary>
         static void At(DriveModel m, int i, out int x, out int y)
         {
-            double gx = m.Trail[2 * i], gy = m.Trail[2 * i + 1], g = Math.Sqrt(gx * gx + gy * gy), room = CircleR - 5;
+            double gx = m.Trail[2 * i], gy = m.Trail[2 * i + 1], g = Math.Sqrt(gx * gx + gy * gy), room = CircleR - 4;
             double k = g > CircleG ? room / g : room / CircleG;
             x = CircleX + (int)Math.Round(gx * k);
             y = CircleY + (int)Math.Round(gy * k);
