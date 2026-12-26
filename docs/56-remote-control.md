@@ -100,7 +100,9 @@ but **not the HMI or LIVE**.
 | Hello 0.3.0 | **Tap** / **Close** | **(105,185)** / **(295,185)** (buttons 150x50 at (30,160) / (220,160)) |
 | Radio | ◄◄ / ►► | ~(45,140) / ~(355,140) |
 | Cold-boot disclaimer | **Accetta** | **(200,150)** |
-| Settings (after key 08) | rows Display / Comandi vocali / Orologio & Data / Luci; ▲ ▼; ✕ | ~(205,66) / (205,112) / (205,158) / (205,204); (355,30) (355,200); (45,200) — read from one screenshot, not touched yet |
+| Settings (after key 08) | rows Display / Comandi vocali / Orologio & Data / Luci; ▲ ▼; ✕ | ~(205,66) / (205,112) / (205,158) / (205,204); (355,30) (355,200); (45,200). Always opens on page 1; ▼ and rows used 2026-12-26 |
+| Settings, page 2 / page 3 | Porte / Opz. spegn. veicolo / **Audio** / Telefono·Bluetooth — page 3: Configurazione radio / Ripristino Impost. / **Canc. dati personali** / Ripristino applicazioni | same rows. **Row 3 of page 3 clears the personal data: never touch (205,158) without knowing the page** |
+| Settings → Audio | page 1: Equalizzatore / Balance·Fader / Volume·Velocità / Loudness — page 2: Volume·Velocità / Loudness / **Auto-On Radio** / Compens. vol. AUX | same rows; Auto-On Radio: On ~(80,118), Off ~(200,118), Ricorda stato Radio ~(325,118) |
 
 LIVE reopens the **last app** (Hello, Efficient Drive or the menu): take a `shot` after opening LIVE before touching.
 Open LIVE needs ~7 s; the LIVE menu ~3 s. **Since 2026-12-25:** LIVE no longer runs from the start (first opening within 20 s), and Hello is removed: the menu is

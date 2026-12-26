@@ -2,7 +2,7 @@
 
 *Three questions of the owner (2026-12-26): a screen with live driving data (acceleration, turbo pressure and so on) as its own entry in the APPS menu; how to keep the
 radio from playing at switch-on; whether a start-up animation of our own is possible (only checked, no work started). All of it was done off-car, in the
-firmware of 12.00.24.01. **Nothing here has been read from the car.** Owner's answers the same evening: rule 1 lifted, "Auto-On Radio" to be switched off, turbo pressure is shown in the instrument cluster.*
+firmware of 12.00.24.01. **No signal has been read from the car yet, only its network type (D2a).** Owner's answers the same evening: rule 1 lifted, turbo pressure is shown in the instrument cluster, radio: an empty FM frequency and nothing else.*
 
 **Labels:** DEVICE = seen on this unit. STATIC = read in the firmware. INFERRED = follows from it, not shown. UNKNOWN = to be measured.
 
@@ -10,9 +10,9 @@ firmware of 12.00.24.01. **Nothing here has been read from the car.** Owner's an
 
 - **The screen is feasible.** The factory has a library that hands apps the last value of each car signal, and its own My Car app uses the same library. Speed, revs, fuel use, outside
   temperature and DNA mode are listed for the Giulietta. Turbo pressure, torque and sideways acceleration have a number in the list, but whether this car sends them is **UNKNOWN**.
-- **Rule 1 is lifted** (docs/01, §2.5) and **the reading test is built and rehearsed** (D1). Next: run it in the car.
+- **Rule 1 is lifted** (docs/01, §2.5) and **the reading test is built** (D1) and the library answers on the unit (D2a). Next: the first value (D2b).
 - **First a short reading test, not a screen.** What the car really sends decides the design.
-- **Radio:** the factory's Audio menu has **"Auto-On Radio"** (§3). Try that first.
+- **Radio:** settled by the owner: FM stands on an empty frequency (§3.3).
 - **Start-up animation:** not possible without changing firmware (§4).
 
 ## 2. The driving data screen
@@ -81,7 +81,8 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 |---|---|---|---|
 | ~~D0~~ | Rule 1 lifted (§2.5) | owner | done 2026-12-26 |
 | ~~D1~~ | Read-only probe `src/CarProbe/Car.cs` (`vp2shot.py car`), stand-in for the library, test that no sending call is in it | off-car | done 2026-12-26, 13 tests |
-| D2 | First contact: network type, then in a second run one value (speed). One new call per run (rule 9) | unit | answer `NetIdFgaClassB`, no reset |
+| ~~D2a~~ | First contact: network type | unit | **done 2026-12-26**: `NetIdFgaClassB`, 32 ms, no reset (docs/03) |
+| D2b | One value (speed), a new call (rule 9) | unit, key on | a value or "none", no reset |
 | D3 | All signals of §2.1 once, key on, engine off, then engine running | unit, **owner in the car** | table of which signals live |
 | D4 | Ten readings a second to a file during a normal drive | unit, owner drives | ranges, update rates, scaling of turbo pressure and acceleration |
 | D5 | Mock-ups from the recorded drive, day and night; owner chooses | off-car | design chosen |
@@ -92,7 +93,7 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 
 ```
 D2a  tools/vp2shot.py car wait:3000 net                 network type only; can run with the key out
-D2b  tools/vp2shot.py car net read:341                  speed; first put "net" into CAR_PROVEN (tools/vp2shot.py)
+D2b  tools/vp2shot.py car net read:341                  speed; afterwards put "read" into CAR_PROVEN (tools/vp2shot.py)
 D3   tools/vp2shot.py car net read:$(tools/car_signals.py list) rec:60:100:$(tools/car_signals.py list)
      key on; then again with the engine running: DNA to DYNAMIC, press the pedal lightly, compare with the turbo display
 D4   tools/vp2shot.py car net rec:1200:100:$(tools/car_signals.py list)      start before leaving, 20 min; ends by itself
@@ -102,7 +103,7 @@ D4   tools/vp2shot.py car net rec:1200:100:$(tools/car_signals.py list)      sta
 
 The probe reads nothing unless the network is the Giulietta's, takes only receive signals (0–369), refuses a unit that has just started, and registers nothing.
 
-D2 to D7 need a go each. The stick (phone) must stay attached for D4. If D3 shows no turbo pressure, the screen is built without it; another source for it (an OBD adapter) was dropped by the owner on 25 Dec.
+D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 shows no turbo pressure, the screen is built without it; another source for it (an OBD adapter) was dropped by the owner on 25 Dec.
 
 ## 3. The radio at switch-on
 
@@ -117,7 +118,7 @@ D2 to D7 need a go each. The stick (phone) must stay attached for D4. If D3 show
 
 | | Way | Effect | State |
 |---|---|---|---|
-| **A** | **Settings → Audio → "Auto-On Radio" → off** (Italian name to be seen on the unit) | Key on: the unit stays as if switched off with its knob, until the knob is pressed | Menu entry: handbook of the same unit in the MiTo, and in this firmware. Effect: STATIC (lifecycle `0x403e248c`: value "off" goes to `bodyOn` instead of `fullOperational`). Not seen on the unit |
+| **A** | **Settings → Audio → "Auto-On Radio" → off** (Italian name to be seen on the unit) | Key on: the unit stays as if switched off with its knob, until the knob is pressed | Menu entry: handbook of the same unit in the MiTo, and in this firmware. DEVICE: Impostazioni → Audio → page 2 → "Auto-On Radio" (On / Off / Ricorda stato Radio). Effect: STATIC (lifecycle `0x403e248c`: value "off" goes to `bodyOn` instead of `fullOperational`). Effect not seen on the unit |
 | B | "Restore last state" in the same menu | As A, but only if the radio was off at the last key-out | STATIC |
 | C | Our app, which the unit starts anyway, changes to Bluetooth as soon as the phone is connected | Radio plays for the first 45 s or so, then music by itself | The command is DEVICE; that it works unasked at the start is DEVICE too (0.17.1 did it by mistake). Small change, new version |
 | D | C, and our app mutes the radio until then | Radio audible until our app runs, about 31 s after the start | `SetMute` has never run on the unit; if our app fails, the unit stays silent until MUTE is pressed |
@@ -125,8 +126,13 @@ D2 to D7 need a go each. The stick (phone) must stay attached for D4. If D3 show
 **"Off" means the whole unit, not only the sound:** screen and music come only after pressing the knob. UNKNOWN: whether the phone connects meanwhile (then Bluetooth would be there when the knob is pressed, and the
 radio would not come at all), and whether the radio comes for a moment after pressing. The reversing camera has a path of its own in the lifecycle (`RVC_VirtFullOp`, STATIC); **try it before relying on it.**
 
-**Order:** A first (no software, undone in the same menu). **The owner agreed on 2026-12-26 to switch it off; not done yet** (the test phone could not be reached). Its effect shows only with the key. If the radio still comes after pressing the knob, or pressing it is a nuisance, C.
-The setting is stored under EmbReg `0x0500814E` (0 on, 1 off, 2 last state). It is changed in the menu only, not by us (rule 1).
+The setting is stored under EmbReg `0x0500814E` (0 on, 1 off, 2 last state). **It already stood on "Off"** (DEVICE, 2026-12-26: screen and stored value) and is about the whole unit, which the car calls
+"radio" (OWNER), so it is not the answer. It stays as it is.
+
+### 3.3 Decision (owner, 2026-12-26)
+
+**Only an empty FM frequency.** FM stands on **87.90** (DEVICE: no station name; docs/03), and the radio is left alone from here on. C and D are not wanted. Not tested: how quiet it is, whether the unit
+comes back to it at switch-on (INFERRED from §3.1), and how it is elsewhere (another station may be received there). Tuning to a station undoes it.
 
 ## 4. A start-up animation of our own (checked only)
 
@@ -140,4 +146,4 @@ The setting is stored under EmbReg `0x0500814E` (0 on, 1 off, 2 last state). It 
 
 ## 5. Not verified
 
-Everything about the car's signals; the "Auto-On Radio" entry and its effect on this unit; the cause in §3.1 for the owner's phone; the behaviour of `CategoryID` 2.
+Everything about the car's signals; the effect of "Auto-On Radio" on this unit; the empty frequency at the next switch-on (§3.3); the cause in §3.1 for the owner's phone; the behaviour of `CategoryID` 2.

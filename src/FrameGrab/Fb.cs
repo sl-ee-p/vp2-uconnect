@@ -244,10 +244,10 @@ namespace Vp2Fb
 
         public static void Close(IntPtr h) { CloseHandle(h); }
 
-        // Surface addresses seen on every boot so far (2026-12-24, 12.00.24.01 + LIVE 5.18.2).
-        static readonly uint[] KNOWN = { 0x004F11C0, 0x00538900, 0x00580040, 0x005C7780, 0x0060EEC0, 0x00656600 };
+        // Surface addresses seen on every boot (12.00.24.01 + LIVE 5.18.2). The sixth, the background, was elsewhere on 2026-12-26.
+        static readonly uint[] KNOWN = { 0x004F11C0, 0x00538900, 0x00580040, 0x005C7780, 0x0060EEC0 };
 
-        /// <summary>Fast path: validate the known surfaces by their 16-byte headers only (no scan). Null if any differs.</summary>
+        /// <summary>Fast path: validate the known surfaces by their 16-byte headers only (no scan). Null if one of the five differs.</summary>
         public static uint[] KnownSurfaces(out IntPtr hproc)
         {
             hproc = IntPtr.Zero;
