@@ -71,6 +71,12 @@ It reuses the drawing code, themes, build and install tools of VP2Media. Music g
 
 **First version:** one screen with speed, revs, turbo pressure (if sent) and acceleration with its peak; a tap resets the peak. Everything else is chosen after the reading test.
 
+**Drafts (2026-12-26, values and scales made up;** source `media/drive`, rendered with the unit's font widths, no text overflow, contrast checked): A "Cofano" (one value large, three small; also without turbo
+pressure), B "Righe" (four rows with bars), C "Grafico" (the last seconds as a graph). C repaints most: every step moves both graphs; its cost on the unit is not measured. The owner has not chosen yet.
+
+![Night](assets/drive-drafts-night.png)
+![Day](assets/drive-drafts-day.png)
+
 ### 2.5 Rules
 
 Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three reading calls: `InitCanNetwork`, `GetActualCANNetworkID`, `GetDirectCanSigValueBySigId`. Before D6 also rule 5 has to be lifted, for the folder and registry keys of the new app, in the same words as for VP2Media.
@@ -85,7 +91,7 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | D2b | One value (speed), a new call (rule 9) | unit, key on | a value or "none", no reset |
 | D3 | All signals of §2.1 once, key on, engine off, then engine running | unit, **owner in the car** | table of which signals live |
 | D4 | Ten readings a second to a file during a normal drive | unit, owner drives | ranges, update rates, scaling of turbo pressure and acceleration |
-| D5 | Mock-ups from the recorded drive, day and night; owner chooses | off-car | design chosen |
+| D5 | Mock-ups, day and night; owner chooses (first drafts done early, §2.4); then checked with the recorded drive | off-car | design chosen |
 | D6 | App built, rehearsed with the recorded drive, installed | off-car, then unit | tile in the menu, Media and LIVE unharmed |
 | D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
 

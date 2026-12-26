@@ -35,6 +35,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - **Rule 1 is lifted** (docs/01). **D1 (probe, off-car) and D2a (network type, on the unit) done:** `NetIdFgaClassB`, no reset. Probe `src/CarProbe`, `vp2shot.py car`, `tools/car_signals.py`, `test_car_probe.py`.
 - **Radio at switch-on: settled, leave it alone** (owner). FM stands on the empty 87.90; no change to the app, no mute, "Auto-On Radio" untouched (docs/65 §3.3).
 - **Next on the unit:** D2b `vp2shot.py car net read:341` (speed), then `"read"` into `CAR_PROVEN`, then D3 (docs/65 §2.6). Key on, owner in the car; the go is asked for, not given.
+- **Drafts of the screen** (made-up values): `media/drive/build.sh`, docs/65 §2.4. The owner chooses A, B or C. They cannot be in the car for now (26 Dec), so D2b and D3 wait.
 - Redmi: `adb connect 192.168.0.13:42109` (changes). Its Bluetooth is switched off.
 - **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
 - **Written down, not started:** a smoother animation when the song changes in VP2Media (limits: docs/64, about 10 repaints a second, 14 ms per new image).
