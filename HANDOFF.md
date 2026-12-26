@@ -35,7 +35,18 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - Offline study done: baseline, confirmed findings, hypotheses, refuted ideas, optimisations with benchmark and undo. Nothing changed on the unit.
 - **Off-car part done (2026-12-26):** tool steps `threads`, `react:`, `files` and the repaint part of `bench` (docs/56 §2); **VP2Media 0.19.0** draws the ring as at most 5 images
   (docs/64 O2), same pixels as before. **None of it has run on the unit.**
-- **Next:** one session on the unit, a go for each step: E3, E1, E2, E4, E5 with the commands in docs/64 §4; then install 0.19.0 (`vp2app.py update`, LIVE open), with O1 if E3 is positive.
+- **Unit session 2026-12-26, 03:28–03:48 (owner's go), stopped by the owner before E3; still to be written into docs/64 and docs/03.** Readbacks `~/research/vp2/readback/20261226-02*`:
+  - **E1: H1 is wrong here.** `cvtoDAM.exe` starts at 23.8 s, `VP2Media.exe` at 27.3 s of the boot: no 20 s wait. O4 falls away.
+  - **E2 (5 times each, median time until the new screen stands):** Settings 0.34 s, APPS 0.35, Phone 0.38, Media 0.47, Radio 0.66 (worst 1.16).
+  - **H4 holds (one run):** while LIVE started, PHONE took 7.2 s; 10 s later 0.35 s. So O3 (low priority while our app starts unseen) is worth doing.
+  - **E4:** our EXE (210 KB) 43 ms, images 17–28 ms, the second time 6–14 ms. Storage is not a limit.
+  - **E5: H3 holds only in part.** Repaints without a pause: 77 ms each (372 x 40), 101 ms (whole screen), all threads together 63–71 %: about a third is waiting, the rest is
+    computing, spread over our app (28–32 %) and the kernel (23–24 %). The 64 x 20 phase (73 ms) does not count: Drive.exe was starting.
+  - **E3: only one run without "play":** paused phone played 1.1 s after the Bluetooth command, not 3.2 s (the song stood at its last second). No run with "play" yet.
+  - 0.19.0 ran from the stick (bench): the ring looks right on the unit. **Not installed; the unit has 0.18.0.** The gain at a new song is not measured (the song was at 6 of 78 s).
+- **State left:** unit switched off with key 03 on the owner's request. Radio on **FM 89.70** instead of AM 576: after an attach the unit can already be on the radio, and key 05 then
+  changes the band, so look with `shot` before pressing it. LIVE was running last, so LIVE and not our app starts at the next switch-on. No crash lock, no stick attached.
+- **Next (a go per step):** E3 (5 runs each way), then install 0.19.0 (`vp2app.py update`, LIVE open), with O1 if E3 is positive.
 - **New (STATIC):** the HMI keeps 50 images and 5 MB per app and drops the longest unused (docs/64 F11); docs/33 and 59 are corrected.
 
 ### VP2Media (our Media and Radio app) — **0.18.0 on the unit and tested** (2026-12-26)
