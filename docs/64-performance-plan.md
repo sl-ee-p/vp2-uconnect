@@ -9,11 +9,12 @@ on the unit on 2026-12-26: results in §4.1.** Each step on the unit still needs
 ## 1. In short
 
 - **The unit is not short of processor time or memory in normal use.** It is 71–89 % idle, with 34–45 MB of 149 MB free. Trimming services would gain nothing you can feel.
-- **What you feel is waiting:** starting an app (7–11 s of processor time), during which other screens can take seconds, sending images to the screen (about 14 ms each, however small),
-  and about 60 ms at the end of every repaint. The 3 s before a paused phone plays are the exception, not the rule (seen twice; 0.8–0.9 s in every run of 26 Dec).
+- **What you feel is waiting, not a busy processor:** the phone link after switch-on (45 s for the test phone, F12), opening our app while Uconnect LIVE runs (15.5 s, behind the factory's
+  "Caricamento" popup), sending images to the screen (about 14 ms each, however small), and about 60 ms at the end of every repaint. The 3 s before a paused phone plays are the exception, not the rule (seen twice; 0.8–0.9 s in every run of 26 Dec).
 - **Done: the progress ring as one image.** VP2Media 0.19.0 is on the unit: the first ring of a song takes 93 ms instead of 353 (median of 5).
-- **Dropped after measuring:** asking the phone to play (O1: the unit already does that itself, at once) and the 20 s of the app manager (O4: they do not happen here).
-- **Left:** let our app step back while it starts unseen (O3).
+- **Dropped after measuring:** asking the phone to play (O1: the unit already does that itself, at once), low priority for our app while it starts (O3: the factory screens answer in time
+  anyway) and the 20 s of the app manager (O4: they do not happen here).
+- **What is worth doing now: §8.**
 - **No factory service, setting or security mechanism should be changed.** Nothing found so far would justify it.
 
 ## 2. Baseline (DEVICE)
@@ -53,6 +54,8 @@ Measured since: the factory's screens, the NAND, the boot (§4.1). Not measured 
 | F10 | Memory | No sign of a leak: free memory goes up and down by 5 MB without a trend, our app's managed memory stays between 0.1 and 1.1 MB | DEVICE, but only 50 min |
 | F11 | Graphics | **The HMI keeps at most 50 images and 5 MB for an app; when that is full, the image not drawn for the longest time makes room** (`GetCacheSize` always answers 50, `0x1012fcb0`; insertion `0x101002a4`, limit `0x500000`; oldest slot `0x100fabec`). A full ring in 0.18.0 needs 46 of the 50 | STATIC |
 
+| F12 | Bluetooth | **After switch-on the unit looks for the phones one after the other: the favourite first, then the list** (`CVTOBTPHONE.DLL`: "Restart reconn from fav dev: Trial 1", "Reconnecting next phone from list: Trial 1", `m_hfpReconnectionAttempts`). Every absent phone in front costs waiting time. The factory menus have a favourite for phone and for media (`MakeFavoriteButton`) | Order STATIC (strings), 45 s DEVICE, the link between them INFERRED |
+
 Threads named by their registry settings (INFERRED from equal priorities): 150 = ring buffer of the sound driver, 105 = link to the sound chip, 70 = memory copy (EDMA), 132 =
 Bluetooth, 253 in the kernel = the two readers of the factory trace (0.6–2.3 %, although its serial output is off).
 
@@ -63,7 +66,7 @@ Bluetooth, 253 in the kernel = the two readers of the factory trace (0.6–2.3 %
 | H1 **wrong** | The 20 s of F8 happen on this unit | Drivers are ready at about 11 s, apps start at 31.4–32.3 s in every boot. Against it: the coding means map storage, which a car without navigation should not have | E1 |
 | H2 **wrong** | A paused phone starts after 3.2 s because the unit first waits for it to start by itself, and only then sends "play" | Without a phone the unit gives up after the same 3.2 s; no fixed sleep of that length exists in the player's code | E3 |
 | H3 **in part** | The 52–86 ms after each repaint are waiting (showing the finished picture), not computing | Our app uses 3 % while repainting once a second | E5 |
-| H4 **holds** (one run) | While an app starts, the factory screens react late | F3 | E2 |
+| H4 **wrong** (corrected, §4.1) | While an app starts, the factory screens react late | F3 | E2 |
 
 ### 3.3 Suspected, and found wrong
 
@@ -120,7 +123,27 @@ trace, some 4 s after the process was made: probably .NET starting, INFERRED.)
 | Media | 465 | 514 |
 | Radio | 658 | 1,156 |
 
-**While Uconnect LIVE was starting** (one run): Settings 3.8 s, APPS 0.4, Phone 7.2; ten seconds later Settings 0.41, APPS 0.36, Phone 0.35. So H4 holds.
+**While an app starts — H4 is wrong; corrected on 2026-12-26, afternoon.** The first reading ("Settings 3.8 s, Phone 7.2 s while LIVE starts") took the `screen` value of `react`, which is the
+*last* large change: there that is the popup or the app itself coming up. The first large change is what counts. Pressed while our app was starting: Settings 0.38–0.47 s (3 of 3), APPS
+0.38–0.44 (3 of 3), Phone 0.42–0.59 (3 of 3), against 0.34–0.38 at rest. Only the one Phone press during LIVE's start was really late (nothing large for 7.2 s; not repeated).
+**What makes you wait is the factory's popup "Caricamento VP2 Media / Attendere"**: it stands in front of every screen until the app is open; Phone was ready behind it (screenshots).
+
+**Opening our app while LIVE runs:** touch → first picture 14.4–16.0 s (median 15.5, 10 openings); about 12 s pass before our first line (LIVE closing, .NET starting), 3.5 s are ours.
+
+**A restart, processor load of all threads** (one run, key out, screen off until 60 s):
+
+| Unit's clock | Busy | Largest |
+|---|---|---|
+| 15–20 s | 86 % | kernel 45, **speech service 30** (`hs_vp2SPCServices.exe`), phone 5 |
+| 25–30 s | 98 % | **our app 45**, kernel 33, app manager 7 |
+| 34–39 s | 47 % | our app 27, kernel 11 |
+| 39–44 s | 18 % | rest, as in normal use from here on |
+
+HMI never above 1.1 %. From 40 s after the start the unit is at rest. In the first minute with the screen on, Phone 0.45, Settings 0.30, APPS 0.60 s; only the first MEDIA took 2.9 s,
+with no phone connected yet.
+
+**Bluetooth after switch-on (F12):** radio on → phone link 45 s → music link 52 s (one run; 78 s on 25 Dec). The unit opens the phone link; Android then waits about 7 s before it opens the
+music link. When the phone's Bluetooth is switched on while the unit is ready, all of it takes 6 s.
 
 **E3 — H2 is wrong, stopped after 6 of 10 runs.** ms from sending "Bluetooth" until the deck reads `PLAY`:
 
@@ -170,10 +193,10 @@ The songs stood at different places, so the 0.18.0 values differ with the length
 | Benchmark | Trace: the `paint` line of the first song (`… ms (45 images …)`), 5 openings before and after |
 | Undo | As O1 |
 
-### O3 — Let our app step back while it starts unseen — **next (E2 shows H4)**
+### O3 — Let our app step back while it starts unseen — **dropped (the factory screens answer in time, §4.1)**
 | | |
 |---|---|
-| Expected benefit | About 6 s of processor time between 31 and 40 s after switch-on no longer compete with the factory screens. E2 shows seconds of delay while *LIVE* starts; for our own app it is not measured yet, so measure the first minute after a restart before building |
+| Expected benefit | About 6 s of processor time between 31 and 40 s after switch-on no longer compete with the factory screens. Measured: at most 0.1–0.2 s for one key press in an 8 s window, with the screen usually still on the disclaimer |
 | Affects | VP2Media only: low thread priority while started by the unit and unseen, normal as soon as it is opened |
 | Possible regressions | Slower if opened in the first 10 s; the app manager's limit of 120 s must be kept with a wide margin (today about 3 s) |
 | Benchmark | E2 during the first minute after a restart, with and without; trace time of `ready to open` |
@@ -208,6 +231,19 @@ The songs stood at different places, so the 0.18.0 values differ with the length
 1. ~~**Off-car:** build and test the tool steps for E1, E2, E4, E5; O2 with its pixel comparison.~~ Done 2026-12-26.
 2. ~~**On the unit:** E3, E1, E2, E4, E5.~~ Done 2026-12-26 (§4.1).
 3. ~~**VP2Media 0.19:** O2.~~ Done 2026-12-26. O1 and O4 dropped.
-4. **O3:** first the baseline (restart, then `react` on the factory screens while our app starts), then the change. E6 runs along whenever the unit is on for some hours.
+4. ~~**O3**~~ dropped after its baseline. Next: §8. E6 runs along whenever the unit is on for some hours.
+
+## 8. General improvements, best first (2026-12-26, for the owner to choose)
+
+| # | What | You notice | Evidence | Cost and risk |
+|---|---|---|---|---|
+| **G1** | **Bluetooth list of the unit:** make your own phone the favourite, for phone and for media, and delete phones you no longer use (in the end also the Redmi) | Music and phone sooner after switch-on; by how much is UNKNOWN (test phone: 45 s, 6 s if nothing stands in front) | F12 | None: a factory menu, no software. Measure before and after with your phone |
+| **G2** | **Our app and Uconnect LIVE open side by side** (`CategoryID` 2, docs/63 §3; parked by the owner) | Changing from LIVE to ours: 15.5 s → about 5–8 s (INFERRED; the 3 s of docs/63 look too good) | DEVICE for the 15.5 s, STATIC for the way | `remove` and `install` of our app and a restart; two apps in memory (34 MB were free while LIVE starts). Of use only if you use LIVE |
+| **G3** | **Our app comes up by itself after switch-on** | Two touches fewer at every drive | `RequestFocus` STATIC; that we can come up over Radio is DEVICE (A2) | Must not take the sound away from the radio unasked (0.17.1 did). Wants a switch to turn it off |
+| **G4** | **Take our NavLink test plugins out of LIVE** (`PLUG_HelloNav_v0_1_0`, `_v0_1_1`; the first is a leftover) | LIVE opens a little sooner; by how much is UNKNOWN | LIVE loads every plugin at its start (10.6 s of processor time in all) | Proven removal tool. NavLink then has to be installed again when wanted |
+| **G5** | **First picture of our app:** logo, buttons and background as one image | 0.57 → about 0.5 s (INFERRED) | §4.1: 6 images cost 0.46 s, the background alone about 0.13 | Small; only together with other work |
+
+Not worth it: everything in §6, and O1, O3, O4. The speech service costs 30 % of the processor for a few seconds of the boot, before the screen is in use: leave it.
+The unit offers phones only the SBC codec, so there is nothing to gain for the sound on the unit's side (seen from the phone).
 
 *Tools used:* census of waits (`~/scratch/vp2perf/census.py`, reads the firmware, so not in this repo), IL of `Continental.GUI`, `tools/vp2_platform_audit.py` hives.

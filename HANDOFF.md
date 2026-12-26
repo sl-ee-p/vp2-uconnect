@@ -32,14 +32,12 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 
 ### Performance (the owner's focus since 2026-12-26) — plan and all results: **[docs/64](docs/64-performance-plan.md)** (§4.1)
 
-- **Measured on the unit (2026-12-26, two sessions):** E1–E5 done. No 20 s wait at boot (O4 dropped); the unit tells the phone to play by itself (O1 dropped); storage is no limit;
-  while LIVE starts, PHONE took 7.2 s instead of 0.35 (one run).
+- **Measured on the unit (2026-12-26, three sessions):** E1–E5 and the baseline of O3 done. Dropped: O1 (the unit tells the phone to play by itself), O3 (the factory screens answer in time
+  while our app starts; the wait is the factory's own popup), O4 (no 20 s wait at boot).
 - **Done: O2.** VP2Media **0.19.0 is on the unit**: first ring of a song 353 → 93 ms (median of 5). Day theme seen for the first time, right.
-- **Next (a go per step): O3**, our app steps back while it starts unseen. First the baseline, not measured yet: remote restart with our app running, then `react:` on the factory
-  screens while it starts (about 24–40 s after the start; `drive` refuses in the first 3 min unless the list holds the `restart` itself). Only if they are slow: build it. Note that the
-  framework's main thread runs at 249, set by something other than our code: find out by what before changing it.
-- **Open:** why a paused phone twice needed 3.2–3.5 s (docs/64 §4.1); E6 (memory over a drive).
-- **State left (2026-12-26, 14:26 CET):** unit on, FM 94.20 on the screen, our app in the background, test phone paused, no stick attached, no crash lock. Redmi: `adb connect 192.168.0.13:<port>`
+- **Next: the owner chooses from docs/64 §8.** Recommended first: G1, own phone as the favourite in the unit's Bluetooth list (needs the owner's phone; no software), then G2 (`CategoryID` 2, a go).
+- **Open:** why a paused phone twice needed 3.2–3.5 s; E6 (memory over a drive); how long the owner's own phone takes to connect.
+- **State left (2026-12-26, about 15:00 CET):** unit on, FM 94.20, our app in the background, test phone connected, no stick attached, no crash lock. Redmi: `adb connect 192.168.0.13:<port>`
   (the port changes; scan 30000–49999).
 - **Keys:** press 06 before 05. RADIO while the radio plays changes the band; after an attach the unit can already be there.
 
