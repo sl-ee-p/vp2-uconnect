@@ -30,7 +30,7 @@ namespace Media.Core
 
     public static class CofanoLayout
     {
-        public const int Width = 400, Height = 240, TextW = 360, Steps = 40;
+        public const int Width = 400, Height = 240, TextW = 360, Steps = 40, Part = 5;
         const int Left = (Width - TextW) / 2;
         const string Dot = " · ";
 
@@ -41,6 +41,14 @@ namespace Media.Core
             215, 226, 9, 7,    209, 228, 10, 7,  204, 231, 9, 6,   198, 232, 8, 5,   191, 232, 9, 5,   186, 230, 8, 7,   180, 228, 9, 7,   175, 225, 8, 8,
             170, 221, 9, 8,    166, 216, 8, 9,   163, 211, 7, 9,   161, 205, 7, 10,  159, 200, 6, 9,   159, 194, 5, 8,   159, 187, 5, 9,   159, 182, 7, 8,
             161, 176, 7, 9,    163, 171, 8, 8,   167, 166, 8, 9,   171, 162, 9, 8,   176, 159, 9, 7,   181, 157, 10, 7,  187, 155, 9, 6,   194, 155, 6, 5 };
+
+        /// <summary>Around the first n steps.</summary>
+        static Area Around(int n)
+        {
+            Area a = new Area();
+            for (int i = 0; i < n; i++) a = a.With(new Area(Ring[4 * i], Ring[4 * i + 1], Ring[4 * i + 2], Ring[4 * i + 3]));
+            return a;
+        }
 
         static readonly int[] OneLine = { 44, 40, 38, 36, 34 }, TwoLines = { 34, 32, 30, 28, 26 };
 
@@ -67,8 +75,11 @@ namespace Media.Core
             List<DrawOp> ops = new List<DrawOp>();
             CofanoColors c = CofanoColors.For(m.Night);
             ops.Add(Pic("background", c, 0, 0, Width, Height));
-            int steps = RingSteps(m.ProgressPermille);
-            for (int i = 0; i < steps; i++) ops.Add(Pic("progress_" + (i + 1).ToString("00"), c, Ring[4 * i], Ring[4 * i + 1], Ring[4 * i + 2], Ring[4 * i + 3]));
+            // Every image costs 14 ms the first time, however small, and the HMI keeps 50: so the ring is one image for each full Part (the background and
+            // those steps, made by tools/build_media_app.py) and at most four single steps on it, not up to 40 (docs/64 O2).
+            int steps = RingSteps(m.ProgressPermille), ready = steps - steps % Part;
+            if (ready > 0) { Area a = Around(ready); ops.Add(Pic("ring_" + ready.ToString("00"), c, a.X, a.Y, a.W, a.H)); }
+            for (int i = ready; i < steps; i++) ops.Add(Pic("progress_" + (i + 1).ToString("00"), c, Ring[4 * i], Ring[4 * i + 1], Ring[4 * i + 2], Ring[4 * i + 3]));
 
             bool skip = (m.Allowed & CommandKind.Skip) != 0 && m.ControlsShown, play = (m.Allowed & CommandKind.PlayPause) != 0 && m.ControlsShown;
             ops.Add(Pic("btn_prev" + State(skip, pressed == MediaButton.Previous), c, 80, 170, 52, 52));

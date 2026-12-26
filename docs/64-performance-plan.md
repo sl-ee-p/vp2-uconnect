@@ -11,7 +11,8 @@ changed or run on the unit for it. Each step on the unit still needs its own go 
 - **The unit is not short of processor time or memory in normal use.** It is 71–89 % idle, with 34–45 MB of 149 MB free. Trimming services would gain nothing you can feel.
 - **What you feel are four kinds of waiting:** starting an app (7–11 s of processor time), sending images to the screen (about 14 ms each, however small), a wait of
   about 3 s before a paused phone starts to play, and about 60 ms at the end of every repaint.
-- **The best next steps are in our own app:** ask the phone to play at once (up to 2.7 s sooner, to be tested), and draw the progress ring as one image (about 0.55 s sooner).
+- **The best next steps are in our own app:** ask the phone to play at once (up to 2.7 s sooner, to be tested), and draw the progress ring as one image (about 0.55 s sooner;
+  **built off-car in 0.19.0**, not on the unit yet).
 - **One factory delay is worth checking:** the app manager can wait 20 s for a map that this car does not have. Whether it does so here takes one read-only run.
 - **No factory service, setting or security mechanism should be changed.** Nothing found so far would justify it.
 
@@ -50,6 +51,7 @@ Not measured yet: how long the factory's own screens take to change, NAND readin
 | F8 | Boot | Before it starts any app the app manager waits up to **20,000 ms** for the event `TT/LoadMapDone` (TomTom) if the unit is coded with `PROD_COMPONENT_EMMC` | STATIC (`dam_initThread` `0x1002831c`, timeout at `0x10028394`) |
 | F9 | Storage | NAND is TFAT (every change of the file table is written twice, for safety), 4 KB clusters, automatic cache size, extra checks on (`EnableTexfatChecks`) | STATIC (hive) |
 | F10 | Memory | No sign of a leak: free memory goes up and down by 5 MB without a trend, our app's managed memory stays between 0.1 and 1.1 MB | DEVICE, but only 50 min |
+| F11 | Graphics | **The HMI keeps at most 50 images and 5 MB for an app; when that is full, the image not drawn for the longest time makes room** (`GetCacheSize` always answers 50, `0x1012fcb0`; insertion `0x101002a4`, limit `0x500000`; oldest slot `0x100fabec`). A full ring in 0.18.0 needs 46 of the 50 | STATIC |
 
 Threads named by their registry settings (INFERRED from equal priorities): 150 = ring buffer of the sound driver, 105 = link to the sound chip, 70 = memory copy (EDMA), 132 =
 Bluetooth, 253 in the kernel = the two readers of the factory trace (0.6–2.3 %, although its serial output is off).
@@ -74,16 +76,29 @@ Bluetooth, 253 in the kernel = the two readers of the factory trace (0.6–2.3 %
 
 ## 4. Measure first
 
-All read-only. E1, E2, E4 and E5 need small additions to our tools, tested off-car first; together about 20 minutes with the unit on, nobody in the car.
+All read-only, except for the keys pressed and the "play" of E3. The tool steps for E1, E2, E4 and E5 are **built and tested off-car since 2026-12-26** (docs/56 §2); together about
+25 minutes with the unit on, nobody in the car.
 
 | # | Question | How | New on the unit |
 |---|---|---|---|
-| **E1** | Where do 11–31 s of a boot go? (H1) | New `drive` step: list every thread's creation time and processor time since the start. A gap of 20.0 s between `cvtoDAM.exe` and `VP2Media.exe` proves H1 | nothing: `GetThreadTimes` already runs in `load:`; we only print two more of its values |
-| **E2** | How fast are the factory's screens, alone and while an app starts? (H4) | New `drive` step: press a key, then read the screen surfaces until they change. Radio, Media, Phone, Settings, APPS, 5 times each | nothing: same reads as `shot` |
+| **E1** | Where do 11–31 s of a boot go? (H1) | `drive threads`: when every thread was made and the processor time it has used since. A gap of 20.0 s between the threads of `cvtoDAM.exe` and `VP2Media.exe` proves H1. No restart needed: the times stay as long as the threads live | nothing: `GetThreadTimes` already runs in `load:`; we only print one more of its values |
+| **E2** | How fast are the factory's screens, alone and while an app starts? (H4) | `drive` with `react:KC`: presses the key and looks at the screen surfaces until they are quiet. Radio, Phone, Settings, APPS, Media, 5 times each | nothing: same key message and same reads as `key:` and `shot` |
 | **E3** | Does an immediate "play" help? (H2) | `vp2shot.py act wait:45000 bluetooth wait:300 play watch:10`, phone paused, 5 runs; the same without `play` | nothing: both commands have run |
-| **E4** | How fast is the NAND? | Read our own 210 KB EXE and the images, first and second time | reading our own files |
-| **E5** | What are the 52–86 ms? (H3) | `load:` during 20 repaints of the bench build; compare processor time with elapsed time | nothing |
+| **E4** | How fast is the NAND? | `drive files`: reads our own EXE and images, first and second time. Best at night: the day images have then not been read since the start | reading our own files |
+| **E5** | What are the 52–86 ms? (H3) | `vp2shot.py bench`: after the image tests it repaints without a pause, 8 s for each of three sizes, with `load:` running. If all threads together stay far below 100 %, a repaint is mostly waiting | nothing |
 | **E6** | Does memory leak over a drive? | Read F7's values, or `load:1000`, every 30 min over 3 h | one registry read |
+
+**Commands** (from the repo; each needs its own go; the unit on, no app open):
+
+```
+python3 tools/vp2shot.py drive threads files
+python3 tools/vp2shot.py drive wait:6000 $(for i in 1 2 3 4 5; do echo react:05 wait:1500 react:09 wait:1500 react:08 wait:1500 react:0A wait:1500 react:06 wait:1500; done)
+python3 tools/vp2shot.py drive wait:6000 key:0A wait:2500 touch:130,185 wait:1500 react:05 wait:20000 shot
+python3 tools/vp2shot.py bench
+```
+
+The third presses RADIO while LIVE starts; LIVE must be closed before. The order in E2 matters: after the attach the unit is in Media, and RADIO always follows MEDIA; pressed while the radio plays it would change the band (docs/56 §3). Put the
+radio back to where it was at the end. `react` refuses ON/OFF. Its resolution is the time of one look at the screen, which it reports (`every … ms`).
 
 **Rule for every comparison:** at least 5 runs before and after, same phone, same song, same screen; report median and worst; a change counts only if the medians differ by more
 than the spread. Save the logs in `~/research/vp2/readback/`.
@@ -99,12 +114,13 @@ than the spread. Save the logs in `~/research/vp2/readback/`.
 | Benchmark | Trace: `command Bluetooth sent` → `reads as Track`, 5 openings with the phone paused, 5 with it playing; on the test phone and on the owner's |
 | Undo | `vp2app.py update` with the version before (0.18.0 = commit `70f7dc3`) |
 
-### O2 — The progress ring as one image
+### O2 — The progress ring as one image (built in 0.19.0, not on the unit yet)
 | | |
 |---|---|
-| Expected benefit | The hitch when a song appears: **about 700 → 150 ms** (INFERRED from F1: one image instead of up to 40). Buttons react sooner, titles and Bluetooth get the processor sooner |
-| Affects | VP2Media only (`Pictures.cs`, `CofanoLayout.cs`): put the lit part of the ring together in memory, send it once; the following steps as now, one small image every few seconds |
-| Possible regressions | A visible seam or a wrong pixel in the ring; more pictures kept by the HMI. Compare pixel by pixel with today's ring off-car, look at screenshots on the unit |
+| Expected benefit | The hitch when a song appears: **about 700 → 150 ms** (INFERRED from F1: at most 5 images instead of up to 40). Buttons react sooner, titles and Bluetooth get the processor sooner |
+| How | `tools/build_media_app.py` puts the first 5, 10 … 40 steps together as eight ready-made images; the app draws the largest that fits and at most four single steps on it. A song still needs one new image per step while it plays |
+| Affects | VP2Media only (`CofanoLayout.cs`; the image sheet has 16 more parts in all) |
+| Possible regressions | A visible seam or a wrong pixel in the ring. **Checked off-car: at all 40 steps, day and night, every pixel of the screen is the same as before.** The fullest picture now needs 11 of the HMI's 50 places instead of 46 (F11). Still to do: screenshots on the unit |
 | Benchmark | Trace: the `paint` line of the first song (`… ms (45 images …)`), 5 openings before and after |
 | Undo | As O1 |
 
@@ -128,6 +144,7 @@ than the spread. Save the logs in `~/research/vp2/readback/`.
 
 ### O5 — Later, if wanted
 - **Several screens in one app** (media, radio, navigation): changing between them costs one repaint (about 0.1–0.25 s) instead of an app start (7–11 s). Large; already on the owner's list.
+- **Logo and buttons as part of the background:** the first picture after opening sends 6 images; one ready-made background would save about 4 of them (some 60 ms, INFERRED). Small, so only together with other work.
 - **Animations:** plan for at most 5 pictures a second in small areas, because of the 52–86 ms (§3.3). A smooth moving ring is not realistic.
 
 ## 6. Not recommended
@@ -142,9 +159,9 @@ than the spread. Save the logs in `~/research/vp2/readback/`.
 
 ## 7. Order
 
-1. **Off-car:** build and test the tool steps for E1, E2, E4, E5; O2 with its pixel comparison.
+1. ~~**Off-car:** build and test the tool steps for E1, E2, E4, E5; O2 with its pixel comparison.~~ Done 2026-12-26.
 2. **One session on the unit (a go for each):** E3, E1, E2, E4, E5.
-3. **VP2Media 0.19:** O2, and O1 if E3 is positive. Measure as above. O3 only if E2 asks for it.
+3. **VP2Media 0.19:** O2 (done), and O1 if E3 is positive. Measure as above. O3 only if E2 asks for it.
 4. **Decide O4** with the result of E1. E6 runs along whenever the unit is on for some hours.
 
 *Tools used:* census of waits (`~/scratch/vp2perf/census.py`, reads the firmware, so not in this repo), IL of `Continental.GUI`, `tools/vp2_platform_audit.py` hives.

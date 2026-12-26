@@ -1,5 +1,6 @@
 // Load: who uses the unit's processor and memory (Windows CE 6.0, .NET CF 3.5). Drive step "load:MS": CPU time of every thread now
-// and MS later, the difference per process and for the busiest threads, idle time and free memory, to the drive log.
+// and MS later, the difference per process and for the busiest threads, idle time and free memory, to the drive log. Drive step "threads":
+// when every thread was made, and the processor time it has used since (docs/64 E1).
 // Read-only: Toolhelp, OpenThread (query only), GetThreadTimes, GetIdleTime, GlobalMemoryStatus. The factory's own
 // ssw_PerformanceMonitor.exe measures the same way (OpenThread | 0x40 at 0x13b80, GetThreadTimes at 0x13b98, STATIC); that tool is not
 // used because it writes to \Windows and the registry and opens a port.
@@ -16,6 +17,7 @@ namespace Vp2Load
         public uint Id, Owner;
         public int Priority;
         public long Ticks;              // kernel + user, 100 ns; -1: not readable
+        public long Created;            // FILETIME by the unit's clock, which says 1 January until it is set; 0: not readable
     }
 
     public delegate void Say(string s);
@@ -79,6 +81,37 @@ namespace Vp2Load
             }
         }
 
+        /// <summary>One line per process, in the order of their first threads, and to `list` one per thread. A thread that has ended is missing.</summary>
+        public static void Starts(Sample[] all, Hashtable names, DateTime now, int upMs, Say say, Say list)
+        {
+            say("threads: now " + When(now.ToFileTimeUtc()) + ", on for " + upMs.ToString() + " ms, " + all.Length.ToString() + " threads");
+            Sample[] l = (Sample[])all.Clone();
+            Array.Sort(l, new Eldest());
+            ArrayList order = new ArrayList();
+            Hashtable ticks = new Hashtable(), count = new Hashtable(), latest = new Hashtable(), first = new Hashtable();
+            foreach (Sample s in l)
+            {
+                if (first[s.Owner] == null) { first[s.Owner] = s.Created; order.Add(s.Owner); ticks[s.Owner] = 0L; count[s.Owner] = 0; }
+                ticks[s.Owner] = (long)ticks[s.Owner] + Math.Max(0, s.Ticks);
+                count[s.Owner] = (int)count[s.Owner] + 1;
+                latest[s.Owner] = s.Created;
+                list(When(s.Created) + " " + s.Id.ToString("X8") + " prio " + s.Priority.ToString().PadLeft(3) + " used " + (s.Ticks < 0 ? "?" : (s.Ticks / 10000).ToString()) + " ms " + Name(names, s.Owner));
+            }
+            foreach (uint o in order)
+                say("threads: " + When((long)first[o]) + " " + Name(names, o) + ": " + count[o].ToString() + " threads, the last " + When((long)latest[o]) + ", used " + ((long)ticks[o] / 10000).ToString() + " ms");
+        }
+
+        static string When(long fileTime) { return fileTime <= 0 ? "?" : DateTime.FromFileTimeUtc(fileTime).ToString("yyMMdd HH:mm:ss.fff"); }
+
+        sealed class Eldest : IComparer
+        {
+            public int Compare(object a, object b)
+            {
+                int c = ((Sample)a).Created.CompareTo(((Sample)b).Created);
+                return c != 0 ? c : ((Sample)a).Id.CompareTo(((Sample)b).Id);
+            }
+        }
+
         static string Name(Hashtable names, uint owner)
         {
             object n = names[owner];
@@ -138,7 +171,7 @@ namespace Vp2Load
                 try
                 {
                     long c, e, k, u;
-                    if (GetThreadTimes(h, out c, out e, out k, out u)) s.Ticks = k + u;
+                    if (GetThreadTimes(h, out c, out e, out k, out u)) { s.Ticks = k + u; s.Created = c; }
                 }
                 finally { CloseHandle(h); }
             }
@@ -172,6 +205,8 @@ namespace Vp2Load
             GlobalMemoryStatus(m);
             say("load: memory free " + (BitConverter.ToUInt32(m, 12) / 1024).ToString() + " KB of " + (BitConverter.ToUInt32(m, 8) / 1024).ToString() + " KB");
         }
+
+        public static void Starts(Say say, Say list) { Report.Starts(Threads(), Names(), DateTime.UtcNow, GetTickCount(), say, list); }
 
         public static void Run(int ms, Say say)
         {

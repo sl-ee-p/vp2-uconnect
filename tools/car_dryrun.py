@@ -140,6 +140,7 @@ class Unit:
             import build_media_app
             have = set(build_media_app.shipped_images(self.path(exe).with_name("ICONS"))) - {"cf_sheet_n", "cf_sheet_d"}
             want = {f"cf_{p.stem}_{t[0]}" for t in ("night", "day") for p in (ROOT / "media" / "cofano" / t).glob("*.png")}
+            want |= {f"cf_ring_{i:02d}_{t}" for t in "nd" for i in range(5, 41, 5)}
             assert have == want, "images missing on the stick"
             (out / "MEDIA_LOG.TXT").write_text("261225 00:00:00.000 end rc=0\n")
             (out / "DRIVE_LOG.TXT").write_text("261225 00:00:00.000 end rc=0\n")

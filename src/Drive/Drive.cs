@@ -12,6 +12,9 @@
 //     tap:X,Y      GWES mouse_event tap (reaches ordinary windows only, src/TapTool)
 //     wait:MS      sleep
 //     load:MS      processor time per process and thread over MS milliseconds, free memory (read-only, Load.cs)
+//     threads      when every thread was made and what it has used since, to the log and THREADS.TXT (read-only, Load.cs)
+//     react:HH, react:X,Y   a key (never 03) or a touch, and how long until the screen changes and is quiet again (React.cs)
+//     files        how long reading the files of our own app takes, twice (read-only, React.cs)
 //     restart      controlled system restart exactly as the diagnostic ECU reset requests it:
 //                  SLS0: IOCTL 0x2D {mode 0, reason 5} (sls_RequestSystemRestart2; PIC code 3, not the watchdog code).
 //                  Only when uptime >= 3 min, so the boot re-run of the stick can never restart again.
@@ -87,6 +90,29 @@ namespace Vp2Drive
             BitConverter.GetBytes((ushort)(x & 0xfff)).CopyTo(m, 2);
             BitConverter.GetBytes((ushort)(y & 0xfff)).CopyTo(m, 4);
             return m;
+        }
+
+        /// <summary>Half a key press or touch, for "react".</summary>
+        static void Send(byte[] msg, string what)
+        {
+            IntPtr h = CreateFileW("IDS1:", 0xC0000000, 3, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
+            if (h == new IntPtr(-1)) throw new IOException("CreateFile IDS1: failed, err " + Marshal.GetLastWin32Error());
+            try
+            {
+                int ret;
+                if (!DeviceIoControl(h, IOCTL_IDS_INJECT, msg, 12, null, 0, out ret, IntPtr.Zero)) throw new IOException(what + " failed, err " + Marshal.GetLastWin32Error());
+            }
+            finally { CloseHandle(h); }
+        }
+
+        /// <summary>The message pair of "react:HH" or "react:X,Y". ON/OFF is refused: with the key out the unit shuts down (docs/56 §3).</summary>
+        public static byte[][] Pair(string arg)
+        {
+            string[] xy = arg.Split(',');
+            if (xy.Length == 2) return new byte[][] { TouchMsg(true, int.Parse(xy[0]), int.Parse(xy[1])), TouchMsg(false, int.Parse(xy[0]), int.Parse(xy[1])) };
+            int id = Convert.ToInt32(arg, 16);
+            if (id == 0x03 || id > 0x0A) throw new ArgumentException("key " + arg + " is not for react");
+            return new byte[][] { ButtonMsg(id, true), ButtonMsg(id, false) };
         }
 
         static bool Inject(byte[] down, byte[] up, string what)
@@ -203,6 +229,20 @@ namespace Vp2Drive
                     }
                     else if (st.StartsWith("wait:")) Thread.Sleep(int.Parse(st.Substring(5)));
                     else if (st.StartsWith("load:")) Vp2Load.Probe.Run(int.Parse(st.Substring(5)), new Vp2Load.Say(Log));
+                    else if (st == "threads")
+                    {
+                        using (StreamWriter w = new StreamWriter(Path.Combine(dir, "THREADS.TXT"), false))
+                            Vp2Load.Probe.Starts(new Vp2Load.Say(Log), new Vp2Load.Say(w.WriteLine));
+                    }
+                    else if (st == "files") Vp2React.Files.Run(@"\Applications\VP2Media\PROG", new Vp2React.Say(Log));
+                    else if (st.StartsWith("react:"))
+                    {
+                        if (surfaces == null) surfaces = Vp2Fb.Fb.KnownSurfaces(out hp);
+                        if (surfaces == null) { Log("react: the HMI's surfaces are not where they were; use shot first"); rc = 1; continue; }
+                        string what = st.Substring(6);
+                        byte[][] m = Pair(what);
+                        Vp2React.Screen.Run(what, hp, surfaces, delegate { Send(m[0], "press"); }, delegate { Send(m[1], "release"); }, new Vp2React.Say(Log));
+                    }
                     else if (st == "restart")
                     {
                         if (GetTickCount() < MIN_UPTIME_MS) { Log("restart skipped: uptime < 3 min"); continue; }

@@ -45,7 +45,8 @@ namespace NavLink.Tests
             Assert.Equal("18@40", At(ops, "3 di 12"), "track number");
             Assert.Equal("20@187", At(ops, "1:42"), "elapsed");
             Assert.Equal("20@187", At(ops, "-2:26"), "remaining");
-            Assert.Equal(16, Images(ops, "progress_"), "ring: 40 x 102 / 248");
+            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "cf_ring_15_n"; }), "ring: 40 x 102 / 248 = 16 steps");
+            Assert.Equal(1, Images(ops, "progress_16"), "15 at once and one more");
             DrawOp a = ops.Find(delegate(DrawOp o) { return o.Text == "Officina"; }), b = ops.Find(delegate(DrawOp o) { return o.Text == " · Strade"; });
             Assert.True(a.X + a.W == b.X && Math.Abs(a.X - (400 - b.X - b.W)) <= 1, "one line, centred as a whole");
         }
@@ -79,7 +80,7 @@ namespace NavLink.Tests
             MediaReading r = new MediaReading(); r.Source = MediaSource.Bluetooth; r.Deck = Deck.Play;
             ops = Draw(r);
             Assert.Equal("36@84", At(ops, "Musica dal telefono"), "Bluetooth without any data");
-            Assert.Equal(0, Images(ops, "progress_"), "no time, no ring");
+            Assert.Equal(0, Images(ops, "progress_") + Images(ops, "ring_"), "no time, no ring");
         }
 
         [Test]
@@ -134,6 +135,24 @@ namespace NavLink.Tests
             Assert.Equal(1, Images(CofanoLayout.Render(on, Meas, MediaButton.PlayPause), "btn_pause_pressed"), "pressed");
             Assert.Equal(1, Images(CofanoLayout.Render(on, Meas, MediaButton.PlayPause), "btn_next_normal"), "the others not");
             Assert.Equal(1, Images(CofanoLayout.Render(off, Meas, MediaButton.PlayPause), "btn_pause_off"), "off stays off");
+        }
+
+        /// <summary>docs/64 O2: each image that is new to the HMI blocks the screen for 14 ms.</summary>
+        [Test]
+        public static void TheRingNeverNeedsMoreThanFiveImages()
+        {
+            for (int s = 0; s <= 40; s++)
+            {
+                MediaModel m = new MediaModel();
+                m.ProgressPermille = s * 25;
+                List<DrawOp> ops = CofanoLayout.Render(m, new Half());
+                int ready = s / 5 * 5;
+                string want = "", got = "";
+                if (ready > 0) want += "cf_ring_" + ready.ToString("00") + " ";
+                for (int i = ready + 1; i <= s; i++) want += "cf_progress_" + i.ToString("00") + " ";
+                foreach (DrawOp o in ops) if (o.Image.StartsWith("cf_ring_") || o.Image.StartsWith("cf_progress_")) got += o.Image.Substring(0, o.Image.Length - 2) + " ";
+                Assert.Equal(want, got, s + " steps");
+            }
         }
 
         [Test]

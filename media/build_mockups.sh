@@ -15,6 +15,7 @@ DRAW="out/draw$MODE" SCREENS=mockup/out
 rm -rf out/icons_svg "$DRAW" "$SCREENS"
 mkdir -p "$SCREENS/icons"
 for t in night day; do for f in cofano/$t/*.png; do cp "$f" "$SCREENS/icons/cf_$(basename "$f" .png)_$(echo $t | cut -c1).png"; done; done
+python3 -c 'import sys; sys.path.insert(0, "../tools"); import build_media_app; build_media_app.ring_files(sys.argv[1])' "$SCREENS/icons"
 case "$MODE" in flat) python3 mockup/design.py out/icons_svg flat ;; plain) python3 mockup/design.py out/icons_svg normal ;; *) python3 mockup/design.py out/icons_svg ;; esac
 mono out/Media.Harness.exe "$DRAW" $MODE
 SHEET_SCALE=1 node ../navlink/mockup/render.js out/icons_svg "$DRAW" "$SCREENS" "VP2Media mock-ups${MODE:+ ($MODE)}"

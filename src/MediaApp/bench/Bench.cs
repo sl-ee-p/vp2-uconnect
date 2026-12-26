@@ -1,9 +1,11 @@
 // Bench (docs/59 §12): how long images, texts and rectangles take on the unit. Only in the stick probe `vp2shot.py bench`
 // (compiled with VP2_BENCH), never in the app. Runs inside one paint, so that drawing goes the same way as in the app. No factory
-// media or audio call.
+// media or audio call. After that it repaints without a pause, 8 s for each of three sizes, while src/Drive/Load.cs measures who works for 5 of
+// them: if the threads together stay far below 100 %, a repaint is mostly waiting (docs/64 E5).
 using System;
 using System.Drawing;
 using System.IO;
+using System.Threading;
 using Continental.GUI;
 using Continental.GUI.Resources;
 
@@ -51,6 +53,34 @@ namespace Vp2Media
             Many("Enum.Parse font", 20, delegate { Enum.Parse(typeof(ContiFontTypes.Fonts), "FONT_44R", false); });
             Many("DateTime.Now", 200, delegate { DateTime d = DateTime.Now; });
             Many("GetTotalMemory", 20, delegate { GC.GetTotalMemory(false); });
+        }
+
+        private const int PhaseMs = 8000, LoadMs = 5000;
+        private static readonly Rectangle[] sizes = { new Rectangle(14, 187, 64, 20), new Rectangle(14, 180, 372, 40), new Rectangle(0, 0, 400, 240) };
+        private static int phase = -1, count, began;
+
+        /// <summary>GUI thread, when a repaint is finished: the area of the next one; empty when all is measured.</summary>
+        public static Rectangle Next(int tick)
+        {
+            if (!done) return new Rectangle(0, 0, 400, 240);          // on to the paint that runs Run
+            if (phase >= sizes.Length) return Rectangle.Empty;
+            count++;
+            if (phase >= 0 && unchecked(tick - began) < PhaseMs) return sizes[phase];
+            if (phase >= 0)
+                AppTrace.Write("bench repaint " + sizes[phase].Width.ToString() + "x" + sizes[phase].Height.ToString() + ": " + count.ToString() + " in " + unchecked(tick - began).ToString() + " ms");
+            if (++phase >= sizes.Length) return Rectangle.Empty;
+            count = 0;
+            began = tick;
+            Thread t = new Thread(new ThreadStart(Load));
+            t.IsBackground = true;
+            t.Start();
+            return sizes[phase];
+        }
+
+        private static void Load()
+        {
+            try { Vp2Load.Probe.Run(LoadMs, new Vp2Load.Say(AppTrace.Write)); }
+            catch (Exception ex) { AppTrace.Write("bench load " + ex.GetType().Name + ": " + ex.Message); }
         }
 
         private delegate void Act();

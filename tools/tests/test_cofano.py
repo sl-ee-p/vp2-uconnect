@@ -37,12 +37,38 @@ class Cofano(unittest.TestCase):
                 for op in ops:
                     if op["k"] == "image" and op["src"].startswith("cf_"):
                         stem = op["src"][3:-2]
-                        self.assertEqual([op["x"], op["y"], op["w"], op["h"]], PLACES[stem], f"{name}: {stem}")
+                        place = build_media_app.ring_place(PLACES, int(stem[-2:])) if stem.startswith("ring_") else PLACES[stem]
+                        self.assertEqual([op["x"], op["y"], op["w"], op["h"]], list(place), f"{name}: {stem}")
                         seen.add(stem)
+                        if stem.startswith("ring_"):
+                            ring += range(1, int(stem[-2:]) + 1)
                         if stem.startswith("progress_"):
                             ring.append(int(stem[-2:]))
                 self.assertEqual(ring, list(range(1, len(ring) + 1)), f"{name}: each step is cut on top of the one before")
-        self.assertGreater(len(seen), 40)
+        self.assertGreater(len(seen), 18)
+
+    def test_a_ready_made_ring_looks_like_its_single_steps(self):
+        """docs/64 O2: at every step, both themes, all 96,000 pixels as when each step was an image of its own (0.18.0)."""
+        def draw(screen, place, image):
+            x, y, w, h = place
+            for r in range(h):
+                at = ((y + r) * 400 + x) * 3
+                screen[at:at + w * 3] = image[2][r * w * 3:(r + 1) * w * 3]
+
+        for theme in ("night", "day"):
+            images = {name: build_media_app.rgb(data) for name, data in build_media_app.theme_images(theme).items()}
+            ready = build_media_app.rings(images)
+            self.assertEqual(sorted(ready), [f"ring_{i:02d}" for i in range(5, 41, 5)])
+            before = bytearray(images["background"][2])
+            for step in range(1, 41):
+                draw(before, PLACES[f"progress_{step:02d}"], images[f"progress_{step:02d}"])
+                now, full = bytearray(images["background"][2]), step // 5 * 5
+                if full:
+                    self.assertEqual(ready[f"ring_{full:02d}"][:2], build_media_app.ring_place(PLACES, full)[2:])
+                    draw(now, build_media_app.ring_place(PLACES, full), ready[f"ring_{full:02d}"])
+                for i in range(full + 1, step + 1):
+                    draw(now, PLACES[f"progress_{i:02d}"], images[f"progress_{i:02d}"])
+                self.assertEqual(now, before, f"{theme}, step {step}")
 
     def test_the_ring_table_is_the_designs(self):
         src = (ROOT / "media" / "core" / "CofanoLayout.cs").read_text()
@@ -53,6 +79,7 @@ class Cofano(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             build_media_app.screen_icons(Path(tmp))
             shipped = build_media_app.shipped_images(Path(tmp) / "ICONS")
+            self.assertEqual({n[3:-2] for n in shipped} - {"sheet"}, (set(PLACES) - {"logo_empty"}) | {f"ring_{i:02d}" for i in range(5, 41, 5)})
             for theme in ("night", "day"):
                 sheet_w, sheet_h, sheet = build_media_app.rgb((Path(tmp) / "ICONS" / f"cf_sheet_{theme[0]}.png").read_bytes())
                 self.assertLessEqual((sheet_w, sheet_h), (400, 240), "no larger than the background, which the unit is known to take")
@@ -80,6 +107,8 @@ namespace Vp2Media
             foreach (string f in Directory.GetFiles(a[1], "*.png"))
             {
                 string stem = Path.GetFileNameWithoutExtension(f);
+                if (stem.StartsWith("cf_")) stem = stem.Substring(3, stem.Length - 5);           // a ready-made ring
+                if (!f.EndsWith("_" + a[2] + ".png") && Path.GetFileName(f).StartsWith("cf_")) continue;
                 if (stem == "logo") continue;                                   // the badge, if it is there
                 Bitmap want = new Bitmap(f), got = (Bitmap)Pictures.Get("cf_" + stem + "_" + a[2]);
                 if (got == null || got.Size != want.Size) { Console.WriteLine("size " + stem); return 1; }
@@ -102,13 +131,16 @@ namespace Vp2Media
             (Path(tmp) / "cut.cs").write_text(self.CUT)
             subprocess.run(["mcs", f"-out:{tmp}/cut.exe", "-r:System.Drawing", f"{tmp}/cut.cs", str(ROOT / "src" / "MediaApp" / "Pictures.cs"),
                             str(ROOT / "media" / "core" / "SunClock.cs")], check=True, capture_output=True)
+            (Path(tmp) / "rings").mkdir()
+            build_media_app.ring_files(Path(tmp) / "rings")
             for theme in ("night", "day"):
-                r = subprocess.run(["mono", f"{tmp}/cut.exe", f"{tmp}/ICONS", str(COFANO / theme), theme[0]], capture_output=True, text=True)
-                self.assertEqual((r.returncode, r.stdout.strip()), (0, str(len(PLACES) - 2)), theme)
+                for folder, n in ((COFANO / theme, len(PLACES) - 2), (f"{tmp}/rings", 8)):
+                    r = subprocess.run(["mono", f"{tmp}/cut.exe", f"{tmp}/ICONS", str(folder), theme[0]], capture_output=True, text=True)
+                    self.assertEqual((r.returncode, r.stdout.strip()), (0, str(n)), f"{theme} {folder}")
 
     def test_the_badge_stays_out_of_the_repo_and_gets_into_the_app(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(build_media_app.screen_icons(Path(tmp)), 2 * (len(PLACES) - 1))
+            self.assertEqual(build_media_app.screen_icons(Path(tmp)), 2 * (len(PLACES) - 1 + 8))
             for theme in ("night", "day"):
                 badge = build_media_app.BADGE / f"logo_{theme}.png"
                 want = badge if badge.exists() else COFANO / theme / "logo.png"

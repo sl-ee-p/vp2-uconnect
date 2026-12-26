@@ -41,7 +41,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.18.0";
+        public const string Version = "0.19.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -440,7 +440,14 @@ namespace Vp2Media
             if (paints % 500 == 0) Summary();
         }
 
-        private void OnPainted(object sender, EventArgs e) { whole.Add(unchecked(Environment.TickCount - asked)); }
+        private void OnPainted(object sender, EventArgs e)
+        {
+            whole.Add(unchecked(Environment.TickCount - asked));
+#if VP2_BENCH
+            Rectangle again = Bench.Next(Environment.TickCount);
+            if (here && !again.IsEmpty) InvalidateWidget(again);
+#endif
+        }
 
         private void Summary()
         {

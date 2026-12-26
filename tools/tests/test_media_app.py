@@ -162,7 +162,7 @@ class Build(unittest.TestCase):
         shipped = set(build_media_app.shipped_images(self.prog / "ICONS")) - {"cf_sheet_n", "cf_sheet_d"}
         night = {s[:-2] for s in shipped if s.endswith("_n")}
         self.assertEqual(night, {s[:-2] for s in shipped if s.endswith("_d")})
-        self.assertEqual(len(night), 58)
+        self.assertEqual(len(night), 58 + 8, "the design's, and eight ready-made parts of the ring")
 
     def test_il_calls_only_proven_factory_members(self):
         il, called = build_media_app.factory_calls(self.prog / f"{build_media_app.APP}.exe")

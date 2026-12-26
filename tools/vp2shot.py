@@ -5,7 +5,8 @@
   vp2shot.py take [--count N] [--interval MS] [--wait S]
                                                     tree → phone image → attach → wait → pull → PNGs
   vp2shot.py erg read KEYS [LEN] | write KEY HEX OLD   src/ErgTool/Erg.exe: Embedded Registry via ERG1:
-  vp2shot.py drive STEP...                          src/Drive/Drive.exe: shot | key:HH | tap:X,Y | wait:MS | load:MS in one launch
+  vp2shot.py drive STEP...                          src/Drive/Drive.exe: shot | key:HH | tap:X,Y | wait:MS | load:MS |
+                                                    react:HH or X,Y | threads | files in one launch (docs/56)
   vp2shot.py net STEP... [--wait S]                src/NetProbe/Net.exe: ips | get:PATH | bench:N | wait:MS, HTTP to
                                                     192.168.1.1:80 over PCF (needs the phone's guarded answering)
   vp2shot.py nav SECONDS [--it] [--wait S]         src/NavProbe/NavProbe.exe: NavLink v1 client (navlink/core) polling the
@@ -19,7 +20,7 @@
   vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
   vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
-  vp2shot.py bench                                  docs/59 §12: the app from the stick, timing images, texts and rectangles
+  vp2shot.py bench                                  docs/59 §12: the app from the stick, timing images, texts, rectangles and repaints
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
   vp2shot.py proc list|restart-live [--watch S]     src/ProcTool/Proc.exe the same way: process/window list, or
@@ -58,7 +59,7 @@ PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
 FB_SRC = ROOT / "src" / "FrameGrab" / "Fb.cs"
 ERG_SRC = ROOT / "src" / "ErgTool" / "Erg.cs"
-DRIVE_SRCS = [ROOT / "src" / "Drive" / "Drive.cs", ROOT / "src" / "Drive" / "Load.cs", FB_SRC, TAP_SRC]
+DRIVE_SRCS = [ROOT / "src" / "Drive" / "Drive.cs", ROOT / "src" / "Drive" / "Load.cs", ROOT / "src" / "Drive" / "React.cs", FB_SRC, TAP_SRC]
 WATCHDOG = ROOT / "src" / "Common" / "Watchdog.cs"
 S = "\\Hard Disk\\AutoLaunch\\S"
 
@@ -150,6 +151,8 @@ def least_wait(steps, wait):
             ms += int(last)
         elif last.isdigit() and head in ("watch", "listen", "evmeta"):
             ms += int(last) * 1000
+        elif head == "react":
+            ms += 9000
     return max(wait, ms // 1000 + 2 * len(steps) + 30)
 
 
@@ -258,7 +261,7 @@ def bench(wait):
                            ("d_565.bmp", ["-pix_fmt", "rgb565le"]), ("e_32.bmp", ["-pix_fmt", "bgra"])):
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(src), *args, str(tree / "ICONS" / f"bench_{name}")], check=True)
         shutil.copy(build_media_app.COFANO / "night" / "btn_play_normal.png", tree / "ICONS" / "bench_f_button.png")
-    return media_probe(35, wait, ["wait:28000", "shot"], prepare=prepare)
+    return media_probe(70, wait, ["wait:40000", "shot"], prepare=prepare)
 
 
 def media_probe(seconds, wait, steps, music=False, prepare=None):
@@ -373,7 +376,7 @@ def main():
     p.add_argument("--it", action="store_true")
     p.add_argument("--wait", type=int, default=0)
     sp.add_parser("regs").add_argument("--wait", type=int, default=60)
-    sp.add_parser("bench").add_argument("--wait", type=int, default=110)
+    sp.add_parser("bench").add_argument("--wait", type=int, default=150)
     p = sp.add_parser("media")
     p.add_argument("seconds", type=int)
     p.add_argument("--wait", type=int, default=150)

@@ -1,5 +1,5 @@
 // Memory budget (docs/59 §8): which images each screen can draw in every colour, control state and theme, and the worst case
-// between two focus losses. CAFE keeps each drawn image until focus is lost (docs/33). The numbers in the docs come from
+// between two focus losses. The HMI keeps 50 images; what is not drawn for long goes first (ImageBudget.HmiSlots). The numbers in the docs come from
 // Media.Harness.exe --budget; these tests fail when a new image or screen pushes past them.
 using System;
 using System.Collections.Generic;
@@ -47,7 +47,7 @@ namespace NavLink.Tests
                     foreach (Deck d in new Deck[] { Deck.Play, Deck.Pause, Deck.Stop, Deck.Loading, Deck.Unloaded, Deck.Seeking, Deck.Unknown })
                         foreach (int tracks in new int[] { 0, 9 })
                             foreach (bool titled in new bool[] { false, true })
-                                foreach (int at in new int[] { 0, 99 })
+                                foreach (int at in new int[] { 0, 5, 15, 24, 37, 49, 60, 74, 85, 97, 99 })      // the ring, with 0 to 4 steps after its ready-made part
                                 {
                                     MediaReading r = new MediaReading();
                                     r.Source = s; r.Deck = d; r.TrackCount = tracks; r.TrackNo = tracks > 0 ? 3 : 0; r.PositionS = at; r.DurationS = 99;
@@ -101,6 +101,12 @@ namespace NavLink.Tests
                 foreach (Row r in Screens(night))
                     Assert.True(r.AtOnce <= ImageBudget.MaxImagesAtOnce && r.AtOnceBytes <= ImageBudget.MaxBytesAtOnce,
                                 r.Screen + ": " + r.AtOnce + " images, " + r.AtOnceBytes + " bytes at once");
+        }
+
+        [Test]
+        public static void OnePictureLeavesMostOfTheHmisCacheFree()
+        {
+            Assert.True(ImageBudget.MaxImagesAtOnce * 4 < ImageBudget.HmiSlots && ImageBudget.MaxBytesAtOnce * 4 < ImageBudget.HmiBytes, "a quarter at most");
         }
 
         [Test]

@@ -258,8 +258,9 @@ threads into the SDK; reopening showed the song from before; the process could e
 3 s, docs/58); a failing paint retried and wrote to flash five times a second (`LogGate`); a dead service is asked every 2 s;
 a failed unregistration was forgotten and later doubled.
 
-**Image budget.** CAFE keeps every drawn image until focus loss and cannot drop one (docs/33), so what counts is the number of
-**different** images drawn between two focus losses. Counted at 4 bytes a pixel, the worst CAFE format; with RGB565 everything is half.
+**Image budget.** *Corrected 2026-12-26 (docs/64 F11, STATIC): the HMI keeps 50 images and 5 MB and then drops the one not drawn for the longest time. So one picture must stay
+far below 50 images (at most 11 since 0.19.0); the totals below are an upper limit that is never reached.* What was assumed before: CAFE keeps every drawn image until focus loss
+and cannot drop one, so what counts is the number of **different** images drawn between two focus losses. Counted at 4 bytes a pixel, the worst CAFE format; with RGB565 everything is half.
 Table: `mono media/out/Media.Harness.exe --budget`; limits in `ImageBudget`; `media/tests/BudgetTests.cs` fails when the design outgrows them.
 
 | Screen | images at once | KB at once | different images, one theme | KB |
@@ -394,6 +395,8 @@ cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
 - **Images:** a small file costs about 38 ms (8 read, 17 decode, 13 upload), so all but the backgrounds lie in one sheet per theme
   (`tools/build_media_app.py`). PNG is as good as BMP. **The unit ignores the source position when it draws part of a cached image**, so the app cuts
   the sheet up in memory (`src/MediaApp/Pictures.cs`) and draws whole images only (test).
+- **0.19.0: the ring as one image (built 2026-12-26, not on the unit yet; docs/64 O2).** The first ring of a song sent up to 40 small images, 14 ms each. Now the build puts the
+  first 5, 10 … 40 steps together (`rings` in `tools/build_media_app.py`), and the screen draws one of these and at most four single steps. Every pixel is the same as before (test).
 - **0.18.0: ready before it is opened (on the unit since 2026-12-26: first paint 602 ms, 698 before).** Started by the unit, the app waits unseen. Now it uses that time (`MediaWidget.Warm`,
   5 s after its start, once per theme): the first picture is laid out, its fonts are looked up, its images are decoded, and our drawing code is compiled.
   - *Corrected with it:* the waiting picture was made at switch-on, when the unit's clock says 1 January 2014, 0:00. The first picture therefore had a wrong time, and at day
@@ -406,7 +409,7 @@ cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
     the whole process (then crashes on a null array) if the answer is wrong; and `ImageResource.Draw` files a refused upload under number 0, so that image would later show as another.
     A test keeps `Warm` away from both.
   - The trace now says how long the images of each of the first 12 paints took: `paint #1 0,0 400x240 ops=7 312 ms (5 images 240)`.
-  - *Seen in the old traces, not changed:* the first ring of a song costs 330–520 ms once, for up to 40 small images.
+  - *Seen in the old traces:* the first ring of a song costs 330–520 ms once, for up to 40 small images. Changed in 0.19.0.
 - **0.17.0 (measured: coming back paints in 173 ms, 480 before):** the image objects are kept over a focus change; `ImageResource.Draw` uploads again only if the framework cleared its
   cache (`ImageResourceCache`, STATIC: when another *app* takes the focus). Nothing is painted while another screen has the focus.
 - Once a minute, with the clock, the whole screen is repainted, whatever may have happened to it.

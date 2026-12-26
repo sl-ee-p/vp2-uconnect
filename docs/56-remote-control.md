@@ -40,6 +40,10 @@ after about a minute without input, so a navigation sequence cannot be split ove
 | `touch:X,Y` | HMI touch (down + up) at screen pixel X,Y, §4 |
 | `tap:X,Y` | GWES `mouse_event` tap. **Does not reach the HMI**; only ordinary windows |
 | `wait:MS` | Sleep |
+| `load:MS` | Processor time per process and thread over MS milliseconds, free memory (read-only) |
+| `threads` | When every thread was made and the processor time it has used since: per process in the log, all of them in `THREADS.TXT` (read-only). *Not run on the unit yet* |
+| `react:KC`, `react:X,Y` | Press a key (never 03) or touch, then look at every 8th line of the GUI surfaces until nothing changes for 1 s (8 s at most): time to the first change, to the last large one ("screen") and to the last. *Not run on the unit yet* |
+| `files` | Read the EXE and images of our own app twice, with times (read-only). *Not run on the unit yet* |
 | `restart` | Controlled system restart as the diagnostic ECU reset requests it: `SLS0:` IOCTL **0x2D** `{mode 0, reason 5}` (`sls_RequestSystemRestart2`; reason 5 → PIC code 3; reason 2 is NOH's watchdog restart → PIC code 9, not used). Only with uptime ≥ 3 min |
 | `poweron` | If GUI surfaces 0/1/2/4 are all black (standby after a restart with the key out), press ON/OFF (key 03) once; else nothing |
 

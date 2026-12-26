@@ -8,9 +8,11 @@ Writes OUT_DIR/VP2Media/PROG/ in the layout AppManager expects (docs/25 §2.1):
   VP2Media.png                32x32 RGBA list icon
   VP2Media_SC.png, _SCD.png   100x30 RGBA APPS-menu shortcut (enabled / disabled)
   ICONS/cf_background_*.png   the Media screen's background, night _n and day _d (media/cofano)
-  ICONS/cf_sheet_*.png, .txt  all its other images in one, and where each lies (docs/59 §12)
+  ICONS/cf_sheet_*.png, .txt  all its other images in one, and where each lies (docs/59 §12); also the progress ring's first
+                              5, 10 .. 40 steps as one image each (rings), put together here from the design's images
 Nothing here touches the unit; installing is a separate, owner-approved step (docs/59 A3).
 """
+import json
 import re
 import shutil
 import struct
@@ -49,14 +51,14 @@ BROADCAST = ["GAC_CONTINENTAL.BROADCAST_V1_0_0_0_CNEUTRAL_1.DLL"]            # a
 PENDING_REFS = {"VP2_RADIO": BROADCAST, "VP2_RADIO_COMMANDS": BROADCAST}
 
 
-BENCH = "VP2_BENCH"          # the stick probe that measures drawing (vp2shot.py bench): src/MediaApp/bench/, no factory media call
+BENCH = "VP2_BENCH"          # the stick probe that measures drawing (vp2shot.py bench): src/MediaApp/bench/ and src/Drive/Load.cs, no factory media call
 
 
 def sources(switches=()):
     files = sorted((ROOT / "navlink" / "core").glob("*.cs")) + sorted((ROOT / "media" / "core").glob("*.cs"))
     files += sorted((ROOT / "src" / "MediaApp").glob("*.cs")) + [ROOT / "src" / "Common" / "Watchdog.cs"]
     files += [ROOT / "src" / "MediaApp" / "pending" / f for s in switches for f in PENDING.get(s, [])]
-    files += sorted((ROOT / "src" / "MediaApp" / "bench").glob("*.cs")) if BENCH in switches else []
+    files += sorted((ROOT / "src" / "MediaApp" / "bench").glob("*.cs")) + [ROOT / "src" / "Drive" / "Load.cs"] if BENCH in switches else []
     return [str(f) for f in files]
 
 
@@ -112,6 +114,41 @@ def theme_images(theme):
     return {p.stem: (badge if p.stem == "logo" and badge.exists() else p).read_bytes() for p in sorted((COFANO / theme).glob("*.png"))}
 
 
+RING = 5                     # a ready-made part of the ring every so many steps, as CofanoLayout.Part
+
+
+def ring_place(places, steps):
+    """The rectangle around the first `steps` steps of the progress ring."""
+    r = [places[f"progress_{i:02d}"] for i in range(1, steps + 1)]
+    x, y = min(p[0] for p in r), min(p[1] for p in r)
+    return x, y, max(p[0] + p[2] for p in r) - x, max(p[1] + p[3] for p in r) - y
+
+
+def rings(images):
+    """ring_05 .. ring_40 of one theme, name -> (w, h, RGB): the background with the first steps on it, in their order, as the unit draws them.
+    One upload instead of up to 40 (docs/64 O2). images: name -> (w, h, RGB)."""
+    places = json.loads((COFANO / "positions.json").read_text())
+    width, _, ground = images["background"]
+    ground, out = bytearray(ground), {}
+    for i in range(1, 41):
+        x, y, w, h = places[f"progress_{i:02d}"]
+        raw = images[f"progress_{i:02d}"][2]
+        for row in range(h):
+            at = ((y + row) * width + x) * 3
+            ground[at:at + w * 3] = raw[row * w * 3:(row + 1) * w * 3]
+        if i % RING == 0:
+            x, y, w, h = ring_place(places, i)
+            out[f"ring_{i:02d}"] = w, h, b"".join(bytes(ground[((y + r) * width + x) * 3:((y + r) * width + x + w) * 3]) for r in range(h))
+    return out
+
+
+def ring_files(directory):
+    """The same as cf_ring_*.png files, for the mock-ups (media/build_mockups.sh)."""
+    for theme in ("night", "day"):
+        for name, image in rings({name: rgb(data) for name, data in theme_images(theme).items()}).items():
+            (Path(directory) / f"cf_{name}_{theme[0]}.png").write_bytes(_png(*image))
+
+
 def shipped_images(icons):
     """Image names the app finds in an ICONS folder, as Pictures.cs resolves them: name -> (file, x, y, w, h), w 0 for a whole file."""
     images = {p.stem: (p, 0, 0, 0, 0) for p in Path(icons).glob("*.png")}
@@ -131,6 +168,7 @@ def screen_icons(prog):
     n, text = 0, None
     for theme in ("night", "day"):
         images = {name: rgb(data) for name, data in theme_images(theme).items()}
+        images.update(rings(images))
         w, h, raw = images.pop("background")
         (icons / f"cf_background_{theme[0]}.png").write_bytes(_png(w, h, raw))
         places, height = sheet_places({name: i[:2] for name, i in images.items()})

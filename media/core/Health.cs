@@ -90,13 +90,17 @@ namespace Media.Core
 
     public sealed class ImageBudget
     {
+        /// <summary>The HMI keeps 50 images and 5 MB for the app; a new one then replaces the ones not drawn for the longest time (GetCacheSize and
+        /// the cache in HS_VP2HMI.DLL 0x1012fcb0, 0x101002a4, STATIC). So one picture must stay far below it, or every repaint sends images again.</summary>
+        public const int HmiSlots = 50, HmiBytes = 0x500000;
+
         /// <summary>For images beyond the neutral set, at 4 bytes a pixel (the worst CAFE format, docs/33): about five album
         /// colours. To be set again from the unit's memory readings (docs/59 A2/A4).</summary>
         public const int MaxOptionalBytes = 2500000;
 
         /// <summary>What the design itself may grow to (media/tests/BudgetTests.cs): the fullest single picture, and all neutral
         /// images of both themes, which are always drawable.</summary>
-        public const int MaxImagesAtOnce = 46, MaxBytesAtOnce = 520000, MaxNeutralBytes = 3900000;
+        public const int MaxImagesAtOnce = 11, MaxBytesAtOnce = 520000, MaxNeutralBytes = 3900000;
 
         public const int MaxTotalBytes = MaxNeutralBytes + MaxOptionalBytes;
 

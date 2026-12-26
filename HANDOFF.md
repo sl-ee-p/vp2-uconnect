@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect (2026-12-25)
+# HANDOFF — VP2 Uconnect (2026-12-26)
 
 **Read first:** [docs/01-status.md](docs/01-status.md) (state, hard rules), [docs/24 §0](docs/24-evidence-and-unknowns.md) (what is
 seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-guide.md) (recipe).
@@ -33,7 +33,10 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 ### Performance (the owner's focus since 2026-12-26) — plan: **[docs/64](docs/64-performance-plan.md)**
 
 - Offline study done: baseline, confirmed findings, hypotheses, refuted ideas, optimisations with benchmark and undo. Nothing changed on the unit.
-- **Next:** docs/64 §7 step 1 (off-car: tool steps for E1, E2, E4, E5; ring as one image), then one session on the unit, a go for each step. E3 needs no new code.
+- **Off-car part done (2026-12-26):** tool steps `threads`, `react:`, `files` and the repaint part of `bench` (docs/56 §2); **VP2Media 0.19.0** draws the ring as at most 5 images
+  (docs/64 O2), same pixels as before. **None of it has run on the unit.**
+- **Next:** one session on the unit, a go for each step: E3, E1, E2, E4, E5 with the commands in docs/64 §4; then install 0.19.0 (`vp2app.py update`, LIVE open), with O1 if E3 is positive.
+- **New (STATIC):** the HMI keeps 50 images and 5 MB per app and drops the longest unused (docs/64 F11); docs/33 and 59 are corrected.
 
 ### VP2Media (our Media and Radio app) — **0.18.0 on the unit and tested** (2026-12-26)
 
@@ -132,7 +135,7 @@ item 4), not started. HelloNav 0.1.1 is active on the unit (tile "NavLink"); com
 | Limits | No Home replacement, no overlay on Radio/Media, no reskin; no API for EQ, settings, brightness, climate or answering calls | STATIC | [37](docs/37-ui-revamp-feasibility.md), [38](docs/38-factory-service-integration.md) |
 | Leaving our UI | Bezel keys RADIO, MEDIA, SETTINGS, PHONE, APPS. **No TRIP key** | Keys DEVICE (photo), focus switch STATIC | [40](docs/40-ui-input-focus-and-lifecycle.md) |
 | Radio, media, audio, phone, TTS | Real-looking backends. Radio/media have no shipped callers, and reads may have side effects | STATIC | [34](docs/34-factory-api-and-hidden-capabilities.md), [38](docs/38-factory-service-integration.md) |
-| Graphics | Draw in one persistent widget; never cache changing images (no single-image eviction); cache is flushed on focus loss | STATIC | [33](docs/33-graphics-and-multimedia-performance.md), [41](docs/41-ui-performance-and-rendering-constraints.md) |
+| Graphics | Draw in one persistent widget; avoid caching changing images (the HMI keeps 50, longest unused goes first); cache is flushed on focus loss | STATIC | [33](docs/33-graphics-and-multimedia-performance.md), [41](docs/41-ui-performance-and-rendering-constraints.md) |
 | PCF | LIVE should poll `192.168.1.1:80` from boot; polling only, no push | STATIC; unseen on the car | [28](docs/28-phone-integration-findings.md), [32](docs/32-pcf-protocol-deep-analysis.md) |
 | APPS shortcut (standalone EXE) | Credible later route. Needs a live `.reg` readback, unsigned-EXE proof, two-layer rollback (live HKLM + `.reg`) and a Rule #5 change | STATIC | [06](docs/06-appmanager-reverse-engineering.md), [25](docs/25-standalone-app-implementation-spec.md), [30](docs/30-appmanager-complete-reference.md) |
 | Recovery | Bootloader fallback (`BL_FallbackEval` 6×5 table) and `DeleteFolder.exe` scope decoded in code only. **Do not rely on it** | STATIC, behaviour UNKNOWN | [35](docs/35-failure-isolation-and-recovery.md), [44](docs/44-bootloaders-swl-recovery-and-autolauncher.md) |
