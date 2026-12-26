@@ -1,5 +1,5 @@
 // A made-up drive of 40 seconds, over and over: for the rehearsal, the mock-ups and the stick probe's "demo" (docs/65 D6). The installed app never
-// uses it (tools/tests/test_drive_app.py). Raw values are cut into the same steps as the car's; the turbo's 0.1 bar steps are invented.
+// uses it (tools/tests/test_drive_app.py). Raw values are cut into the same steps as the car's.
 using System;
 using Drive.Core;
 
@@ -13,13 +13,6 @@ namespace Vp2DriveApp
             9, 110, 30, 0.3,   3, 88, 30, 0,        3, 90, 41, 0.4,     3, 40, 60, 0,       3.5, 0, 60, 0,    4, 0, 0, 0 };
         const int Idle = 850;
 
-        public static CarScale Scale()
-        {
-            CarScale s = new CarScale();
-            s.BoostFactor = 0.1;
-            return s;
-        }
-
         /// <summary>What the car is asked for at this moment; the caller moves it on.</summary>
         public long Now;
         /// <summary>False: a car that does not send its turbo pressure.</summary>
@@ -31,7 +24,7 @@ namespace Vp2DriveApp
         {
             double speed, revs, boost;
             At(Now, out speed, out revs, out boost);
-            raw = signal == CarScale.SpeedSignal ? (ulong)(speed / CarScale.SpeedFactor) : signal == CarScale.RevsSignal ? (ulong)(revs / CarScale.RevsFactor) : (ulong)Math.Round(boost * 10);
+            raw = signal == CarScale.SpeedSignal ? (ulong)(speed / CarScale.SpeedFactor) : signal == CarScale.RevsSignal ? (ulong)(revs / CarScale.RevsFactor) : (ulong)Math.Round(boost / CarScale.Car.BoostFactor);
             return signal != CarScale.BoostSignal || SendsBoost;
         }
 

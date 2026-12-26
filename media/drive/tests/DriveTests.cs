@@ -65,17 +65,18 @@ public static class DriveTests
         Assert.True(double.IsNaN(a.Value), "a jump from 90 to 0 is no braking");
     }
 
-    [Test] public static void Turbo_is_left_out_until_its_scaling_is_known_and_the_car_sends_it()
+    [Test] public static void Turbo_is_left_out_without_a_scaling_or_when_the_car_does_not_send_it()
     {
-        Assert.Equal(0.0, CarScale.Car.BoostFactor, "not measured yet (docs/65 D3)");
         Car car = new Car();
         car.Speed(50);
-        car.Raw[CarScale.BoostSignal] = 8;
-        DriveEngine e = Engine(car, CarScale.Car);
+        car.Raw[CarScale.BoostSignal] = 53;
+        CarScale unknown = new CarScale();
+        unknown.BoostFactor = 0;
+        DriveEngine e = Engine(car, unknown);
         e.Step(0, Noon);
         Assert.Equal("Accelerazione", e.Model.Label, "scaling unknown");
         Assert.Equal(2, car.Reads, "and the signal is not even read");
-        e = Engine(car, SimulatedCar.Scale());
+        e = Engine(car, CarScale.Car);
         e.Step(0, Noon);
         Assert.Equal("Turbo", e.Model.Label, "sent");
         Assert.Equal("0,8", e.Model.Value, "value");
@@ -84,6 +85,9 @@ public static class DriveTests
         e.Step(400, Noon);
         Assert.Equal("--", e.Model.Value, "gone for a moment: no value, but the screen keeps its shape");
         Assert.Equal("Turbo", e.Model.Label, "shape");
+        car.Raw[CarScale.BoostSignal] = 0x7F;
+        e.Step(800, Noon);
+        Assert.Equal("--", e.Model.Value, "all bits set is no 1.9 bar");
     }
 
     [Test] public static void Missing_and_impossible_values_are_dashes_never_zero()
@@ -153,7 +157,7 @@ public static class DriveTests
     [Test] public static void Numbers_change_slower_than_the_bar()
     {
         SimulatedCar car = new SimulatedCar();
-        DriveEngine e = Engine(car, SimulatedCar.Scale());
+        DriveEngine e = Engine(car, CarScale.Car);
         int pictures = 0, texts = 0;
         string last = "";
         for (int t = 0; t < 10000; t += 100)
@@ -178,7 +182,7 @@ public static class DriveTests
         {
             SimulatedCar car = new SimulatedCar();
             car.SendsBoost = boost;
-            DriveEngine e = Engine(car, SimulatedCar.Scale());
+            DriveEngine e = Engine(car, CarScale.Car);
             for (int t = 0; t < 45000; t += 100)
             {
                 car.Now = t;

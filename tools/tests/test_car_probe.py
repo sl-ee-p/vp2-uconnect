@@ -111,7 +111,7 @@ class Tools(unittest.TestCase):
         self.assertEqual(car_signals.shown(341, 1600), "1600 = 100 km/h")
         self.assertEqual(car_signals.shown(271, 25), "25 = 800 rpm")
         self.assertEqual(car_signals.shown(99, 94), "94 = 7 °C")
-        self.assertEqual(car_signals.shown(214, 7), "7")
+        self.assertEqual(car_signals.shown(280, 7), "7")
 
     def test_one_new_call_per_run(self):
         def refused(proven, *steps):

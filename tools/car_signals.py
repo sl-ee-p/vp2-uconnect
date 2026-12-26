@@ -17,7 +17,7 @@ SIGNALS = {
     341: ("VehicleSpeed", 0.0625, 0, "km/h"),
     271: ("EngineSpeed", 32, 0, "rpm"),
     274: ("EngineSpeedValidData", 1, 0, ""),
-    214: ("BoostPressureIndication", None, 0, ""),
+    214: ("BoostPressureIndication", 0.015, 0, "bar"),
     280: ("EngineTorque", None, 0, ""),
     143: ("ThrottlePosition", None, 0, ""),
     207: ("GasPedalPosition", None, 0, ""),

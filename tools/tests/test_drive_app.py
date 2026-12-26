@@ -50,10 +50,10 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             return r.stdout, (t / "calls").read_text().splitlines()
 
-    def test_the_reader_asks_for_speed_and_revs_and_nothing_else(self):
+    def test_the_reader_asks_for_three_signals_and_nothing_else(self):
         out, calls = self.reader()
-        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271"] * 2)
-        self.assertRegex(out, r"shows \|213\|--", "3410 x 0.0625; 2712 x 32 is no possible engine speed")
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214"] * 2)
+        self.assertRegex(out, r"shows \|213\|--", "3410 x 0.0625; the stand-in's revs and turbo pressure are impossible")
 
     def test_the_reader_reads_nothing_on_another_network(self):
         out, calls = self.reader(FAKE_NETWORK="4")
@@ -97,8 +97,8 @@ class Built(unittest.TestCase):
 
     def test_simulated_values_only_in_the_stick_test(self):
         src = (app.SRC / "DriveApp.cs").read_text()
-        self.assertEqual(re.findall(r"worker = (.+);", src)[0], "probe ? new CarWorker(new SimulatedCar(), SimulatedCar.Scale(), Lang.It, log) : RealCar(log)")
-        self.assertEqual(src.count("SimulatedCar"), 2)
+        self.assertEqual(re.findall(r"worker = (.+);", src)[0], "probe ? new CarWorker(new SimulatedCar(), CarScale.Car, Lang.It, log) : RealCar(log)")
+        self.assertEqual(src.count("SimulatedCar"), 1)
         self.assertNotIn("gfx.DrawImage", src, "copies every pixel at every paint (docs/59 §12)")
 
     def test_the_demo_stick(self):

@@ -24,13 +24,15 @@ namespace Drive.Core
         public const double SpeedFactor = 0.0625, RevsFactor = 32;
         /// <summary>From here up it is "no value" (all bits set) and not a speed or revs of this car (INFERRED, to be seen in D3).</summary>
         public const double SpeedMax = 300, RevsMax = 8000;
-        /// <summary>Bar per step of the turbo signal; 0: not known, and the screen does without turbo pressure.</summary>
-        public double BoostFactor;
-        public double BoostOffset;
+        /// <summary>Bar per step of the turbo signal, from a project for the same unit in a MiTo (docs/65 §2.1), not measured on this car. 0: not known, and the screen
+        /// does without turbo pressure.</summary>
+        public double BoostFactor = 0.015;
+        /// <summary>All seven bits set.</summary>
+        public const double BoostMax = 1.9;
         /// <summary>Where the bars end.</summary>
         public double BoostFull = 1.5, AccelFull = 0.5;
 
-        /// <summary>What the car's app uses. The turbo's scaling is measured in D3 and D4; until then it is left out.</summary>
+        /// <summary>What the car's app uses.</summary>
         public static readonly CarScale Car = new CarScale();
     }
 
@@ -153,11 +155,11 @@ namespace Drive.Core
 
         private void Sample(long now)
         {
-            speed = Get(CarScale.SpeedSignal, CarScale.SpeedFactor, 0, CarScale.SpeedMax);
-            revs = Get(CarScale.RevsSignal, CarScale.RevsFactor, 0, CarScale.RevsMax);
+            speed = Get(CarScale.SpeedSignal, CarScale.SpeedFactor, CarScale.SpeedMax);
+            revs = Get(CarScale.RevsSignal, CarScale.RevsFactor, CarScale.RevsMax);
             if (scale.BoostFactor > 0)
             {
-                boost = Get(CarScale.BoostSignal, scale.BoostFactor, scale.BoostOffset, 2 * scale.BoostFull);
+                boost = Get(CarScale.BoostSignal, scale.BoostFactor, CarScale.BoostMax);
                 if (!double.IsNaN(boost)) boostSeen = true;
                 boostPeak = Higher(boostPeak, boost);
             }
@@ -167,12 +169,12 @@ namespace Drive.Core
             accelPeak = Higher(accelPeak, accel);
         }
 
-        private double Get(int signal, double factor, double offset, double max)
+        private double Get(int signal, double factor, double max)
         {
             ulong raw;
             try { if (!car.Read(signal, out raw)) return double.NaN; }
             catch (Exception ex) { log("read " + signal.ToString() + ": " + ex.GetType().Name + ": " + ex.Message); return double.NaN; }
-            double v = raw * factor + offset;
+            double v = raw * factor;
             return v >= max ? double.NaN : v;
         }
 

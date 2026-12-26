@@ -183,7 +183,7 @@ def session():
                         text.write(f"[exit {e.code}]\n")
             return text.getvalue()
 
-        with mock.patch.object(vp2shot, "stick", unit), mock.patch.object(vp2app, "lifted", lambda mode: True), mock.patch.object(vp2shot.time, "sleep"), \
+        with mock.patch.object(vp2shot, "stick", unit), mock.patch.object(vp2app, "lifted", lambda mode, drive=False: True), mock.patch.object(vp2shot.time, "sleep"), \
                 mock.patch.object(vp2shot, "RESEARCH", t / "research"), mock.patch.object(vp2lock, "LOCK", lock), \
                 mock.patch.object(make_test_music, "make", functools.partial(make_test_music.make, seconds=1)), \
                 mock.patch.object(vp2stick, "adb", adb), mock.patch.object(vp2stick, "usb_powered", lambda s: True), \

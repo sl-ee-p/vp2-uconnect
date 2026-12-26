@@ -2,7 +2,7 @@
 
 *Three questions of the owner (2026-12-26): a screen with live driving data (acceleration, turbo pressure and so on) as its own entry in the APPS menu; how to keep the
 radio from playing at switch-on; whether a start-up animation of our own is possible (only checked, no work started). All of it was done off-car, in the
-firmware of 12.00.24.01. **No signal has been read from the car yet, only its network type (D2a).** Owner's answers the same evening: rule 1 lifted, turbo pressure is shown in the instrument cluster, radio: an empty FM frequency and nothing else.*
+firmware of 12.00.24.01. **Signals read on 2026-12-26: §2.7.** Owner's answers the same evening: rule 1 lifted, turbo pressure is shown in the instrument cluster, radio: an empty FM frequency and nothing else.*
 
 **Labels:** DEVICE = seen on this unit. STATIC = read in the firmware. INFERRED = follows from it, not shown. UNKNOWN = to be measured.
 
@@ -30,8 +30,8 @@ table for car type `A940` in the factory's `ecoDriveDataMap.xml`, which also giv
 | Outside temperature | `ExternalTemperature` (99) | listed | 0.5 °C, offset −40 |
 | DNA mode | `DriveStyleSts` (130) | listed | values to be read |
 | Fuel level, range | `FuelLevel` (202), `AutonomyDistance` (312) | listed | 1 |
-| **Turbo pressure** | `BoostPressureIndication` (214) | the cluster shows it (OWNER); whether the unit gets it is UNKNOWN | UNKNOWN |
-| Acceleration along, sideways | `LongAcceleration` (338), `LatAcceleration` (339) | UNKNOWN | UNKNOWN |
+| **Turbo pressure** | `BoostPressureIndication` (214) | **sent** (DEVICE, §2.7) | 0.015 bar (another project, §2.7) |
+| Acceleration along, sideways | `LongAcceleration` (338), `LatAcceleration` (339) | **sent** (DEVICE) | about 2048 at rest; step UNKNOWN |
 | Turning rate, steering angle | `YawRate` (340), `LwsAngle` (337) | UNKNOWN | UNKNOWN |
 | Torque, throttle, pedal | `EngineTorque` (280), `ThrottlePosition` (143), `GasPedalPosition` (207) | UNKNOWN | UNKNOWN |
 | Coolant temperature | `EngineWaterTemp` (270) | UNKNOWN | UNKNOWN |
@@ -73,7 +73,7 @@ It reuses the drawing code, themes, build and install tools of VP2Media. Music g
 
 **Drafts (2026-12-26):** three, with made-up values ([night](assets/drive-drafts-night.png), [day](assets/drive-drafts-day.png)). **The owner chose A, "Cofano"**: one value large with bar and peak, the others below.
 
-**Built, off-car: VP2Drive 0.1.0** (not installed, never run on the unit). Screens from the app's own code on a simulated drive:
+**Built: VP2Drive** (0.1.0 shown on the unit from the stick, §2.7; 0.2.0 has the turbo scale). Screens from the app's own code on a simulated drive:
 
 ![Night](assets/vp2drive-night.png)
 ![Day](assets/vp2drive-day.png)
@@ -83,7 +83,7 @@ It reuses the drawing code, themes, build and install tools of VP2Media. Music g
 - The car is asked 10 times a second, only while the screen is seen; the bar moves 5 times a second, the numbers change 2.5 times. A repaint keeps the unit busy for up to 100 ms (docs/64 E5), so this leaves it about half of its time; to be measured
   (`vp2shot.py demo`).
 - A tap anywhere starts the peak again. Missing values are "--", never 0; no answer for 1.5 s clears the values; another car network says "Nessun dato dall'auto" and reads nothing.
-- **Turbo pressure is left out until its scaling is known** (`CarScale.BoostFactor` = 0): then acceleration is the large value. After D3/D4 one number brings the turbo layout. The bars end at 0.5 g and 1.5 bar (guesses).
+- **Turbo pressure** is the large value; acceleration takes its place if the signal is missing. Scale 0.015 bar a step (§2.7). The bars end at 1.5 bar and 0.5 g (guesses, to be set after D4).
 
 ### 2.5 Rules
 
@@ -96,13 +96,13 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D0~~ | Rule 1 lifted (§2.5) | owner | done 2026-12-26 |
 | ~~D1~~ | Read-only probe `src/CarProbe/Car.cs` (`vp2shot.py car`), stand-in for the library, test that no sending call is in it | off-car | done 2026-12-26, 13 tests |
 | ~~D2a~~ | First contact: network type | unit | **done 2026-12-26**: `NetIdFgaClassB`, 32 ms, no reset (docs/03) |
-| D2b | One value (speed), a new call (rule 9) | unit, key on | a value or "none", no reset |
-| D3 | All signals of §2.1 once, key on, engine off, then engine running | unit, **owner in the car** | table of which signals live |
+| ~~D2b~~ | One value (speed), a new call (rule 9) | unit, key on | **done 2026-12-26** |
+| ~~D3~~ | All signals of §2.1 once, key on, engine off, then engine running | unit, owner in the car | **done 2026-12-26** (§2.7) |
 | D4 | Ten readings a second to a file during a normal drive | unit, owner drives | ranges, update rates, scaling of turbo pressure and acceleration |
 | ~~D5~~ | Mock-ups, day and night; owner chooses | off-car | **done 2026-12-26: A** (§2.4); still to be checked with the recorded drive |
 | ~~D6a~~ | App built and rehearsed on a simulated drive | off-car | **done 2026-12-26**, 0.1.0 |
-| D6b | `vp2shot.py demo 50`: the app from the stick, simulated values, nothing installed, the car not asked | unit, key may be out | right picture, repaint times, load |
-| D6c | Installer for VP2Drive (`AppReg`, now VP2Media only), rule 5 lifted, installed; not before D2b has passed | off-car, then unit | tile in the menu, Media and LIVE unharmed |
+| ~~D6b~~ | `vp2shot.py demo 50`: the app from the stick, simulated values, nothing installed | unit | **done 2026-12-26** (§2.7) |
+| D6c | `vp2app.py --drive install`, restart, first opening (rule 5 lifted 2026-12-26) | unit | tile in the menu, Media and LIVE unharmed |
 | D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
 
 **Commands** (numbers: `tools/car_signals.py list`; each run prints the values with their names, `car_signals.py show DIR` again later):
@@ -120,6 +120,18 @@ D4   tools/vp2shot.py car net rec:1200:100:$(tools/car_signals.py list)      sta
 The probe reads nothing unless the network is the Giulietta's, takes only receive signals (0–369), refuses a unit that has just started, and registers nothing.
 
 D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 shows no turbo pressure, the screen is built without it; another source for it (an OBD adapter) was dropped by the owner on 25 Dec.
+
+### 2.7 Results (2026-12-26, DEVICE)
+
+- **All 30 signals answer**, 28 ms at most for all of them, so three signals ten times a second are no load. A signal the car does not send cannot be told from one that is 0: every read says "ok".
+- **Turbo pressure:** 0 at idle, up to 13 with light presses of the pedal in neutral (2048 rpm), a new value every 0.1 s. The cluster shows it as filling columns without a number (OWNER), so it
+  cannot give the scale. **0.015 bar a step** comes from another project for this unit in a MiTo (`raw * 15 mbar`, message `STATUS_B_ECM2`); 13 would be 0.2 bar. Plausible, not proven on this car; D4 will show whether full load gives
+  a possible pressure.
+- **Acceleration sensors:** along and sideways, 12 bits around 2048, changing about 5 times a second. Their step is to be had from D4 by comparing with the speed. Sideways acceleration could then be shown too (proposal, not asked for).
+- Outside temperature reads 32 °C in December; the car's sensor has been wrong for a year (OWNER), so this says nothing about the scaling.
+- `DriveStyleSts` stayed 0 in both runs. `KeySts` 4 with the key on; `EngineSts` 0 off, 2 running.
+- **Recording gap:** one of 1158 rows came 1.2 s late; cause unknown. The app then shows "--" for the acceleration for about half a second.
+- **The app from the stick:** right picture; first paint 0.6 s, a repaint 77 ms (mean), 8.6 % of the processor.
 
 ## 3. The radio at switch-on
 
@@ -162,4 +174,4 @@ comes back to it at switch-on (INFERRED from §3.1), and how it is elsewhere (an
 
 ## 5. Not verified
 
-Everything about the car's signals; the effect of "Auto-On Radio" on this unit; the empty frequency at the next switch-on (§3.3); the cause in §3.1 for the owner's phone; the behaviour of `CategoryID` 2.
+The turbo scale on this car, speed and acceleration while driving; the effect of "Auto-On Radio" on this unit; the empty frequency at the next switch-on (§3.3); the cause in §3.1 for the owner's phone; the behaviour of `CategoryID` 2.

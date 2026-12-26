@@ -1,4 +1,5 @@
-// AppReg: put VP2Media into the factory APPS menu, or take it out again (docs/59 A3, docs/61 §4). Only our own places are written:
+// AppReg: put VP2Media, or with -define:VP2DRIVE our second app VP2Drive (docs/65), into the factory APPS menu, or take it out again (docs/59 A3,
+// docs/61 §4). One build knows one app and writes only that one's places, here VP2Media's:
 //   \Applications\VP2Media\                                     the app's folder
 //   HKLM\Applications\VP2Media                                  two empty subkeys, as UConnectApp has them, and APP_MANIFEST: 28 values
 //   \Applications\AppsRegSave_2.reg                            on removal: our own section is taken out
@@ -28,8 +29,14 @@ namespace Vp2AppReg
 {
     public static class AppReg
     {
-        const string App = "VP2Media", Live = "UConnectApp", Apps = "Applications", Manifests = "Application_Manifests", Manifest = "APP_MANIFEST";
+#if VP2DRIVE
+        const string App = "VP2Drive", Other = "VP2Media", Swi = "v2d", MenuName = "VP2 Drive", Trace = "DriveTrace.txt";
+        const int Slot = 3;
+#else
+        const string App = "VP2Media", Other = "VP2Drive", Swi = "v2m", MenuName = "VP2 Media", Trace = "MediaTrace.txt";
         const int Slot = 2;
+#endif
+        const string Live = "UConnectApp", Apps = "Applications", Manifests = "Application_Manifests", Manifest = "APP_MANIFEST";
         const string Saved = "AppsRegSave_2.reg", Work = "AppsRegSave_2.v2m", Trailer = "end ssw_RegistryAccessLib exported\n";
         static readonly string[] Subkeys = { "APP_PROG_ENTRIES", "APP_USER_ENTRIES" };
 
@@ -91,7 +98,7 @@ namespace Vp2AppReg
             Dump(Apps); Dump(Manifests); Dump("LUM"); Dump("SETTINGS");
             Log("folder " + AppDir + ": " + (Directory.Exists(AppDir) ? "exists" : "none"));
             if (Directory.Exists(Prog)) foreach (string f in Directory.GetFiles(Prog)) Log("  " + Path.GetFileName(f) + " " + new FileInfo(f).Length.ToString());
-            foreach (string name in new string[] { "MediaTrace.txt", "MediaTrace.txt.prev" })   // our app's own log and the half before it, for the stick; the app may have it open
+            foreach (string name in new string[] { Trace, Trace + ".prev" })   // our app's own log and the half before it, for the stick; the app may have it open
             {
                 string trace = Path.Combine(Prog, name);
                 if (!File.Exists(trace)) continue;
@@ -131,7 +138,7 @@ namespace Vp2AppReg
         {
             List<KeyValuePair<string, object>> v = new List<KeyValuePair<string, object>>();
             Add(v, "AppID", 1);                              // AppManager numbers its list itself at boot
-            Add(v, "AppSWI", Encoding.ASCII.GetBytes("v2m"));
+            Add(v, "AppSWI", Encoding.ASCII.GetBytes(Swi));
             byte[] bip = new byte[18];
             Encoding.ASCII.GetBytes(App).CopyTo(bip, 0);
             Add(v, "AppBIPID", bip);
@@ -153,7 +160,7 @@ namespace Vp2AppReg
             Add(v, "RequiredFlash", 1);
             Add(v, "RequiredMIPS", 1);
             Add(v, "ConflictingApps", new byte[320]);
-            Add(v, "AppLabel", Label("VP2 Media"));
+            Add(v, "AppLabel", Label(MenuName));
             // Not UConnectApp's 1: starting an app of category 1 stops the running one of category 1, and only that (CVTOAPPMANAGERDRV.DLL
             // 0x100427c0, STATIC). With another number both can run. 0, 254 and 255 mean something else to AppManager.
             Add(v, "CategoryID", 2);
@@ -183,7 +190,7 @@ namespace Vp2AppReg
         static string[] CheckFactory()
         {
             string[] a = Names(Apps), m = Names(Manifests);
-            foreach (string n in a) Need(Has(m, n) || Ours(n), n + " has no manifest");
+            foreach (string n in a) Need(Has(m, n) || Ours(n) || string.Compare(n, Other, true) == 0, n + " has no manifest");     // ours: until the restart after installing
             foreach (string n in m) Need(Has(a, n), n + " has a manifest but is no application");
             Need(Has(a, Live), Live + " is not registered");
             using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Manifests + "\\" + Live + "\\" + Manifest))
@@ -223,7 +230,7 @@ namespace Vp2AppReg
             foreach (string n in CheckFactory())
             {
                 Need(!Ours(n), App + " is already registered");
-                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(Manifests + "\\" + n + "\\" + Manifest))
+                using (RegistryKey k = Registry.LocalMachine.OpenSubKey((Has(Names(Manifests), n) ? Manifests : Apps) + "\\" + n + "\\" + Manifest))
                 {
                     Need(k != null, n + " has no " + Manifest);
                     Need(!Equals(k.GetValue("AppSCPosition"), Slot), "slot " + Slot.ToString() + " is taken by " + n);

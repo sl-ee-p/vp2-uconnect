@@ -48,6 +48,11 @@ and tested off-car, aiming at phone navigation on the VP2 display.
    *Lifted by the owner on 2026-12-25 for the **start of Uconnect LIVE** only: the value `AutoStart` of `UConnectApp` may be set to 0, and back to 1, in
    `HKLM\Application_Manifests\UConnectApp\APP_MANIFEST` and in the file `\Applications\AppsRegSave_2.reg`. No other value and no other character
    of that file.* (docs/61 §5)
+   *Lifted by the owner on 2026-12-26 for the app **VP2Drive** too ("I give the ok for everything", asked for the OK to add the app to the unit), for the same kinds of places as
+   VP2Media's: (1) the folder `\Applications\VP2Drive\` with everything in it; (2) the registry key `HKLM\Applications\VP2Drive` with its two empty subkeys and the app's
+   28 settings; (3) the registry key `HKLM\Application_Manifests\VP2Drive` with its subkey `APP_MANIFEST`; (4) on removal only, our own section in the file
+   `\Applications\AppsRegSave_2.reg`. Installing, replacing the app's files and removing exactly these again is included. The app does not start by itself. The lift ends when the
+   app is removed.* (docs/65 D6)
 6. **PCF: never answer 192.168.1.100 / port 50001** (SWL software-load / trace server).
 7. Firmware and extracted proprietary files stay **outside the repo** (`~/research/vp2/`) and are never redistributed. No
    further firmware downloads without approval.

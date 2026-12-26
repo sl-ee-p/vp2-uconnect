@@ -62,7 +62,7 @@ ACT_COMMANDS = ("pause", "play", "next", "previous", "bluetooth")
 ACT_PROVEN = set(ACT_COMMANDS)      # commands that have run on the unit (docs/03); every other one: one per run, after all others (docs/01 rule 9)
 CAR_SRC = ROOT / "src" / "CarProbe" / "Car.cs"
 CAR_REFS = [RESEARCH / "phaseZ" / "refs" / "GAC_CONTINENTAL.VEHICLEBUS_V1_0_0_0_CNEUTRAL_1.DLL"]
-CAR_PROVEN = {"net"}    # kinds of car step that have run on the unit (docs/03); a new one: alone of its kind and last in the list (docs/01 rule 9)
+CAR_PROVEN = {"net", "read"}    # kinds of car step that have run on the unit (docs/03); a new one: alone of its kind and last in the list (docs/01 rule 9)
 SRC = ROOT / "src" / "ScreenShot" / "Shot.cs"
 PROC_SRC = ROOT / "src" / "ProcTool" / "Proc.cs"
 TAP_SRC = ROOT / "src" / "TapTool" / "Tap.cs"
@@ -82,10 +82,10 @@ def run_cmd(exe, args):
         f'ECHO S_DONE > "{S}\\S9_DONE.TXT"']) + "\r\n"
 
 
-def build_exe(out, src=SRC, refs=()):
+def build_exe(out, src=SRC, refs=(), defines=()):
     srcs = [str(x) for x in (src if isinstance(src, list) else [src])]
     main = [f"-main:{MAINS[Path(out).name]}"] if isinstance(src, list) else []
-    r = subprocess.run(["mcs", "-noconfig", "-nostdlib+", "-target:exe", "-optimize+", f"-out:{out}",
+    r = subprocess.run(["mcs", "-noconfig", "-nostdlib+", "-target:exe", "-optimize+", *[f"-define:{d}" for d in defines], f"-out:{out}",
                         f"-reference:{MSCORLIB}"] + [f"-reference:{r}" for r in refs] + main + srcs + [str(WATCHDOG)], capture_output=True, text=True)
     if r.returncode:
         sys.exit("mcs failed:\n" + r.stdout + r.stderr)

@@ -17,8 +17,8 @@ LIVE = {"ExtendedInit": 255, "StartTimeout": 120, "AutoStartPriority": 50, "AppS
 MANIFEST = "Application_Manifests/UConnectApp/APP_MANIFEST"
 
 
-def compile_exe(out):
-    r = subprocess.run(["mcs", "-define:REHEARSAL", f"-out:{out}", str(ROOT / "src" / "AppReg" / "AppReg.cs")], capture_output=True, text=True)
+def compile_exe(out, *defines):
+    r = subprocess.run(["mcs", "-define:" + ";".join(("REHEARSAL", *defines)), f"-out:{out}", str(ROOT / "src" / "AppReg" / "AppReg.cs")], capture_output=True, text=True)
     if r.returncode:
         raise RuntimeError(r.stdout + r.stderr)
     return out
@@ -26,7 +26,7 @@ def compile_exe(out):
 
 def proper(path):
     """Mono stores key names in lower case; the unit's files have them as they were made."""
-    known = {k.lower(): k for k in ("Applications", "Application_Manifests", "UConnectApp", "VP2Media", "APP_PROG_ENTRIES", "APP_USER_ENTRIES", "APP_MANIFEST")}
+    known = {k.lower(): k for k in ("Applications", "Application_Manifests", "UConnectApp", "VP2Media", "VP2Drive", "APP_PROG_ENTRIES", "APP_USER_ENTRIES", "APP_MANIFEST")}
     return "\\".join(known.get(k.lower(), k) for k in path.split("/"))
 
 

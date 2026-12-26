@@ -277,7 +277,117 @@ class AppReg(unittest.TestCase):
         self.nothing_of_ours("boot")
 
 
+@unittest.skipUnless(shutil.which("mcs") and shutil.which("mono"), "mono/mcs not installed")
+class DriveBesideMedia(unittest.TestCase):
+    """VP2Drive (docs/65 D6c) goes in and out of a unit that has VP2Media, as the owner's has: neither Media nor LIVE may notice."""
+    @classmethod
+    def setUpClass(cls):
+        cls.bin = Path(tempfile.mkdtemp(prefix="appreg2-"))
+        fake_registry.compile_exe(cls.bin / "Media.exe")
+        fake_registry.compile_exe(cls.bin / "Drive.exe", "VP2DRIVE")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.bin, ignore_errors=True)
+
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp(dir=self.bin))
+        self.unit = fake_registry.FakeUnit(self.t)
+        for app in ("Media", "Drive"):
+            (self.t / app / "ICONS").mkdir(parents=True)
+            for f in (f"VP2{app}.exe", f"VP2{app}.png", "ICONS/a_n.png"):
+                (self.t / app / f).write_bytes((app + f).encode() * 20)
+        self.assertEqual(self.reg("Media", "install", self.t / "Media")[0], 0)
+        self.media = self.unit.restart()["vp2media"]
+        self.before = self.files()
+
+    def reg(self, app, *args, **env):
+        out = Path(tempfile.mkdtemp(dir=self.t))
+        rc = self.unit.run(self.bin / f"{app}.exe", out, *args, **env)
+        return rc, (out / "APPREG_LOG.TXT").read_text(encoding="utf-8-sig"), out
+
+    def files(self):
+        return {str(p.relative_to(self.unit.apps)): p.read_bytes() for p in self.unit.apps.rglob("*") if p.is_file() and p.name != "AppsRegSave_1.reg"}
+
+    def others_are_safe(self, where, *also):
+        """Now, and after a restart from exactly here, in either order of enumeration."""
+        self.assertEqual(self.unit.values("Application_Manifests/VP2Media/APP_MANIFEST"), self.media, where)
+        self.assertLessEqual(len(self.unit.subkeys("Application_Manifests")), len(self.unit.subkeys("Applications")), where)
+        for backwards in (False, True):
+            for step in ("restart", "boot"):
+                copy = Path(tempfile.mkdtemp(dir=self.bin))
+                shutil.copytree(self.t / "reg", copy / "reg")
+                shutil.copytree(self.unit.apps, copy / "Applications")
+                twin = object.__new__(fake_registry.FakeUnit)
+                twin.home, twin.hklm, twin.apps = copy, copy / "reg" / "LocalMachine", copy / "Applications"
+                apps = getattr(twin, step)(backwards)
+                self.assertEqual((apps.get("uconnectapp"), apps.get("vp2media")), (LIVE, self.media), f"{where}: {step}, backwards={backwards}")
+
+    def test_in_and_out_leaves_media_and_live_byte_for_byte(self):
+        rc, log, out = self.reg("Drive", "install", self.t / "Drive")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(vp2lock.problems(out), [])
+        m = self.unit.values("Applications/VP2Drive/APP_MANIFEST")
+        self.assertEqual({k: type(v) for k, v in m.items()}, {k: type(v) for k, v in LIVE.items()})
+        self.assertEqual((m["AppSCPosition"], m["AppSWI"], m["CategoryID"], m["AutoStart"]), (3, b"v2d", 2, 0))
+        self.assertEqual(m["AppLabel"], b"\x01\x63" + "VP2 Drive\0".encode("utf-16-le"))
+        self.assertEqual({k: v for k, v in self.files().items() if not k.startswith("VP2Drive")}, self.before)
+        self.others_are_safe("installed")
+        self.assertEqual(self.reg("Media", "update", self.t / "Media")[0], 0, "Media can be updated before the restart too")
+        self.assertEqual(self.unit.restart(), {"uconnectapp": LIVE, "vp2media": self.media, "vp2drive": m})
+        self.others_are_safe("restarted")
+        (self.t / "Drive" / "VP2Drive.exe").write_bytes(b"new")
+        self.assertEqual(self.reg("Drive", "update", self.t / "Drive")[0], 0)
+        (self.unit.apps / "VP2Drive" / "PROG" / "DriveTrace.txt").write_text("start VP2Drive")
+        self.assertEqual((self.reg("Drive", "read")[2] / "DriveTrace.txt").read_text(), "start VP2Drive")
+        for die in ("file", "undo", None):
+            rc, log, _ = self.reg("Drive", "remove", **({"FAKE_DIE": die} if die else {}))
+            self.others_are_safe(f"removing, died at {die}")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(self.unit.restart(), {"uconnectapp": LIVE, "vp2media": self.media})
+        self.assertEqual(self.files(), self.before)
+
+    def test_a_fault_or_a_death_while_installing_harms_nobody(self):
+        for where in ("copy", "between", "values"):
+            rc, log, _ = self.reg("Drive", "install", self.t / "Drive", FAKE_FAULT=where)
+            self.assertEqual(rc, 1, log)
+            self.others_are_safe(where)
+            self.assertEqual(self.files(), self.before, where)
+            self.assertEqual(self.reg("Drive", "install", self.t / "Drive", FAKE_DIE=where)[0], 9)
+            self.others_are_safe("died at " + where)
+            self.assertEqual(self.reg("Drive", "remove")[0], 0)
+            self.assertEqual(self.files(), self.before, "cleaned after " + where)
+
+    def test_media_can_leave_first(self):
+        self.reg("Drive", "install", self.t / "Drive")
+        drive = self.unit.restart()["vp2drive"]
+        rc, log, _ = self.reg("Media", "remove")
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(self.unit.restart(), {"uconnectapp": LIVE, "vp2drive": drive})
+
+    def test_a_taken_slot_is_refused(self):
+        self.unit.key(MANIFEST, dict(LIVE, AppSCPosition=3))
+        rc, log, _ = self.reg("Drive", "install", self.t / "Drive")
+        self.assertEqual(rc, 2)
+        self.assertIn("slot 3 is taken", log)
+
+
 class Tool(unittest.TestCase):
+    def test_vp2drive_needs_its_own_lift_and_has_no_say_over_live(self):
+        self.assertIsNone(vp2app.DRIVE_LIFT.search("*Lifted by the owner on 2026-12-26 for the app **VP2Media** only"))
+        self.assertIsNotNone(vp2app.DRIVE_LIFT.search("*Lifted by the owner on 2026-12-26 for the app **VP2Drive** too"))
+        self.assertFalse(vp2app.lifted("live-manual", drive=True))
+        self.assertFalse(vp2app.lifted("live-auto", drive=True))
+
+    @unittest.skipUnless(shutil.which("mcs") and vp2shot.MSCORLIB.exists() and vp2shot.CMD_EXE.exists(), "references missing")
+    def test_the_drive_stick_carries_the_drive_app(self):
+        with tempfile.TemporaryDirectory() as t:
+            a = vp2app.tree("install", Path(t) / "stick", drive=True) / "AutoLaunch"
+            self.assertTrue((a / "PAYLOAD" / "VP2Drive.exe").exists())
+            exe = (a / "AppReg.exe").read_bytes()
+            self.assertIn("DriveTrace.txt".encode("utf-16-le"), exe)
+            self.assertNotIn("MediaTrace.txt".encode("utf-16-le"), exe)
+
     def test_writing_needs_the_owners_lift_in_docs_01(self):
         text = vp2app.RULES.read_text()
         self.assertIsNone(vp2app.LIFT.search("Lifted by the owner on [date] for the app **VP2Media**"))

@@ -29,7 +29,7 @@ namespace Vp2DriveApp
     internal static class Program
     {
         public const string AppName = "VP2Drive";
-        public const string Version = "0.1.0";
+        public const string Version = "0.2.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -58,7 +58,7 @@ namespace Vp2DriveApp
             int rc = 0;
             IntPtr hwnd = IntPtr.Zero;
             LogLine log = new LogLine(AppTrace.Write);
-            worker = probe ? new CarWorker(new SimulatedCar(), SimulatedCar.Scale(), Lang.It, log) : RealCar(log);
+            worker = probe ? new CarWorker(new SimulatedCar(), CarScale.Car, Lang.It, log) : RealCar(log);
             try
             {
                 if (probe)

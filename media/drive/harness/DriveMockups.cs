@@ -26,7 +26,7 @@ namespace Drive.Harness
         {
             SimulatedCar car = new SimulatedCar();
             car.SendsBoost = boost;
-            DriveEngine e = new DriveEngine(car, SimulatedCar.Scale(), lang, new LogLine(Quiet));
+            DriveEngine e = new DriveEngine(car, CarScale.Car, lang, new LogLine(Quiet));
             for (int t = 0; t <= ms; t += DriveEngine.SampleMs) { car.Now = t; e.Step(t, local); }
             return e.Model;
         }
