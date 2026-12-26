@@ -53,7 +53,6 @@ Measured since: the factory's screens, the NAND, the boot (§4.1). Not measured 
 | F9 | Storage | NAND is TFAT (every change of the file table is written twice, for safety), 4 KB clusters, automatic cache size, extra checks on (`EnableTexfatChecks`) | STATIC (hive) |
 | F10 | Memory | No sign of a leak: free memory goes up and down by 5 MB without a trend, our app's managed memory stays between 0.1 and 1.1 MB | DEVICE, but only 50 min |
 | F11 | Graphics | **The HMI keeps at most 50 images and 5 MB for an app; when that is full, the image not drawn for the longest time makes room** (`GetCacheSize` always answers 50, `0x1012fcb0`; insertion `0x101002a4`, limit `0x500000`; oldest slot `0x100fabec`). A full ring in 0.18.0 needs 46 of the 50 | STATIC |
-
 | F12 | Bluetooth | **After switch-on the unit looks for the phones one after the other: the favourite first, then the list** (`CVTOBTPHONE.DLL`: "Restart reconn from fav dev: Trial 1", "Reconnecting next phone from list: Trial 1", `m_hfpReconnectionAttempts`). Every absent phone in front costs waiting time. The factory menus have a favourite for phone and for media (`MakeFavoriteButton`) | Order STATIC (strings), 45 s DEVICE, the link between them INFERRED |
 
 Threads named by their registry settings (INFERRED from equal priorities): 150 = ring buffer of the sound driver, 105 = link to the sound chip, 70 = memory copy (EDMA), 132 =
