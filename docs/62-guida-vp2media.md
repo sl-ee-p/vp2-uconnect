@@ -23,8 +23,11 @@ sono già costruite, e si accendono una alla volta dopo le prove in auto. Per ve
 
 Se il titolo non c'è, al suo posto sta il numero del brano, in grande.
 
-**Quando cambia la canzone** il vecchio titolo sparisce subito: l'app non mostra mai il titolo di prima al posto di quello nuovo. Per un momento
-si vedono tre quadratini, poi arriva il titolo giusto. Se si saltano più brani di fila ci vogliono circa quattro secondi.
+**Quando cambia la canzone** il titolo di prima resta finché non arriva quello nuovo, di solito meno di un secondo; i minuti sono già quelli della
+canzone nuova.
+
+**Appena si apre l'app** si vede l'ultima canzone ascoltata via Bluetooth, anche dopo aver spento l'autoradio, con i pulsanti in grigio e senza minuti.
+Quando la musica riparte si accendono i pulsanti e tornano i minuti; se il telefono è passato a un'altra canzone, il titolo si corregge da solo.
 
 ## Bluetooth
 
@@ -52,7 +55,7 @@ Oggi, con la radio accesa, l'app dice soltanto «È attiva la radio». *Più ava
 
 | Messaggio | Che cosa significa | Che cosa fare |
 |---|---|---|
-| «Lettura in corso…» | L'app è appena partita, o la chiavetta viene letta; con molti brani ci vuole un po' | Aspettare |
+| «Lettura in corso…» | L'app è appena partita e non conosce ancora nessuna canzone, o la chiavetta viene letta; con molti brani ci vuole un po' | Aspettare |
 | «Nessuna musica da USB» | Dopo mezzo minuto di lettura non è arrivato nessun brano | Toccare lo schermo per passare al Bluetooth |
 | «Nessun file multimediale trovato» | Sulla chiavetta non c'è musica che l'autoradio sappia leggere | Copiarci dei brani |
 | «Dispositivo USB rimosso» | La chiavetta è stata tolta o non risponde più | Inserirla di nuovo |
@@ -74,5 +77,6 @@ chiaro.
 
 ## Che cosa l'app non fa
 
-Non cambia volume o suono, la sorgente solo per passare al Bluetooth, non tocca niente dell'auto e non parte da sola. I tasti MEDIA e RADIO
+Non cambia volume o suono, la sorgente solo per passare al Bluetooth, non tocca niente dell'auto. All'accensione l'autoradio può
+prepararla dietro le quinte, ma finché non la si apre non fa niente. I tasti MEDIA e RADIO
 dell'autoradio riportano sempre alle schermate di serie.

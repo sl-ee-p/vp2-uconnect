@@ -78,12 +78,15 @@ namespace Rehearsal
 
         public Rig() : this(1000) { }
 
-        public Rig(int startTick)
+        public Rig(int startTick) : this(startTick, null) { }
+
+        /// <summary>songs: what the app remembers from the time before (LastSong).</summary>
+        public Rig(int startTick, ISongStore songs)
         {
             FakeClock.Reset(startTick);
             lastTick = startTick;
             Wiring = new Wiring(Window, new LogLine(Write), new FakeDecoder());
-            Session = new MediaSession(Wiring, new LogLine(Write));
+            Session = new MediaSession(Wiring, new LogLine(Write), songs);
             Session.BluetoothFirst = false;
             Session.Open();
         }
@@ -177,6 +180,8 @@ namespace Rehearsal
             int t0 = FakeClock.Now;
             if (during != null) during();
             FakeClock.Advance(Math.Max(0, ms - unchecked(FakeClock.Now - t0)));
+            Session.Left(t0);
+            Session.Frame = Session.Opening(Session.Frame, ms >= MediaEngine.OpenedAgainMs, Local) ?? Session.Frame;
             foreach (Played p in played) if (p.S.Title == Model.Title && p.Ended != 0) p.Ended = FakeClock.Now;    // the time counts from now
             Session.Resume(unchecked(FakeClock.Now - t0), FakeClock.Now);
         }
@@ -206,7 +211,10 @@ namespace Rehearsal
         public void NoStaleTitle()
         {
             MediaModel m = Model;
-            if (m.Kind != MediaScreen.Track || m.TitleIsFallback || m.Title.Length == 0) return;
+            if (m.Kind != MediaScreen.Track || m.TitleIsFallback || m.Title.Length == 0) { recalledAt = -1; return; }
+            if (m.Recalled) { Recalled(m); return; }
+            recalledAt = -1;
+            if (m.Source == MediaSource.Bluetooth) lastBt = m.Title + "|" + m.Artist + "|" + m.Album;
             Played next = null, latest = null;
             foreach (Played p in played)
             {
@@ -223,6 +231,21 @@ namespace Rehearsal
             if (lost) LongestOverLost = Math.Max(LongestOverLost, over); else LongestOver = Math.Max(LongestOver, over);
             if (over > (lost ? OverLostMs : OverMs)) throw new Exception("over for " + over + " ms: " + what);
         }
+
+        /// <summary>The song of last time, while nothing is known yet: the newest one shown over Bluetooth, whole, without times or buttons, and not for long.</summary>
+        private void Recalled(MediaModel m)
+        {
+            Recalls++;
+            if (recalledAt < 0) recalledAt = FakeClock.Now;
+            string what = "recalled '" + m.Title + "' at " + FakeClock.Now + "\n  " + string.Join("\n  ", History.ToArray());
+            if (lastBt != null && m.Title + "|" + m.Artist + "|" + m.Album != lastBt) throw new Exception("not the last song, '" + lastBt + "': " + what);
+            if (m.ControlsShown || m.Elapsed.Length + m.Remaining.Length > 0 || m.ProgressPermille >= 0) throw new Exception("looks live: " + what);
+            if (unchecked(FakeClock.Now - recalledAt) > Steady.RecallMs + 2500) throw new Exception("for " + unchecked(FakeClock.Now - recalledAt) + " ms: " + what);
+        }
+
+        public int Recalls;                // turns with it on the screen
+        private int recalledAt = -1;
+        private string lastBt;
 
         public static List<Song> Album(int n)
         {

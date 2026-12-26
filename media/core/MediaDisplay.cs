@@ -114,6 +114,7 @@ namespace Media.Core
         public string CountNote = "";                      // "di 12", under the track number that stands in for a title
         public string Title = "", Artist = "", Album = "";
         public bool TitleIsFallback;                       // "Brano 3": no metadata
+        public bool Recalled;                              // the song of last time, while nothing is known yet (LastSong)
         public string DialNumber = "";                     // "3": no title is known, the number stands in for it
         public string Elapsed = "", Remaining = "";        // "1:23", "-2:37"
         public int ProgressPermille = -1;                  // 0..1000; -1: no bar

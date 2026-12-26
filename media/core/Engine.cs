@@ -87,7 +87,7 @@ namespace Media.Core
         private readonly Stabilizer stable = new Stabilizer();
         private readonly TrackTracker tracker = new TrackTracker();
         private readonly PlaybackClock clock = new PlaybackClock();
-        private readonly Steady steady = new Steady();
+        private readonly Steady steady;
         private readonly TrackMotion motion = new TrackMotion();
         private readonly MediaContext ctx = new MediaContext();
 
@@ -108,8 +108,12 @@ namespace Media.Core
         private bool beat, moving = true;          // moving: something on the screen changes between polls
         private long animation;                    // moves one step per regular poll, so that squares and clock share a repaint
 
-        public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, IRadioFeed radio, MediaEvents events, LogLine log)
+        public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, IRadioFeed radio, MediaEvents events, LogLine log) : this(feed, metadata, radio, events, log, null) { }
+
+        /// <summary>last: the song to show while nothing is known yet; null: "reading" then.</summary>
+        public MediaEngine(IMediaFeed feed, IMetadataFeed metadata, IRadioFeed radio, MediaEvents events, LogLine log, LastSong last)
         {
+            steady = new Steady(last);
             this.feed = feed;
             this.metadata = metadata;
             this.radio = radio;

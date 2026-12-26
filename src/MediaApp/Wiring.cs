@@ -79,13 +79,13 @@ namespace Vp2Media
         public MediaEvents Events { get { return events; } }
         public FactoryReader Reader { get { return reader; } }
 
-        /// <summary>The worker starts (worker thread): a fresh engine, so nothing of the last session is shown again.</summary>
-        public MediaEngine Open()
+        /// <summary>The worker starts (worker thread): a fresh engine, so nothing of the last session is shown again but the song it may recall.</summary>
+        public MediaEngine Open(LastSong last)
         {
             events.Take();
             client.Open();
             metadata.Reset();
-            MediaEngine e = new MediaEngine(reader, metadata, Radio(), events, log);
+            MediaEngine e = new MediaEngine(reader, metadata, Radio(), events, log, last);
 #if VP2_ART
             e.UseArt(art, decoder, covers);
 #endif

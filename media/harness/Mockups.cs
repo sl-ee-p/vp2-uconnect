@@ -36,6 +36,10 @@ namespace Media.Harness
                             if (ctl && !m.ControlsShown) continue;
                             Write(outDir, m.Kind.ToString().ToLowerInvariant() + (ctl ? "_ctl" : ""), L, night, m.Kind.ToString(), CofanoLayout.Render(m, meas));
                         }
+                    // Opening the app: the song of last time, until something plays (LastSong)
+                    MediaContext oc = MediaTests.Context(L, true);
+                    oc.Night = night;
+                    foreach (MediaModel m in LastSongTests.Openings(oc)) Write(outDir, "opening", L, night, m.Kind.ToString(), CofanoLayout.Render(m, meas));
                     // A track change in the same album, frame by frame (MotionTests.Skip)
                     MediaContext mc = MediaTests.Context(L, true);
                     mc.Night = night;

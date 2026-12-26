@@ -86,6 +86,17 @@ class Build(unittest.TestCase):
         self.assertEqual(re.findall(r"\.Draw\(gfx, [^;]*;", src), [".Draw(gfx, op.X, op.Y);"],
                          "whole images only: the unit ignores the source position of a cached one (0.16.0 on the unit, 2026-12-25)")
 
+    def test_getting_ready_unseen_leaves_the_image_cache_alone(self):
+        """ImageResourceCache reads its size once, on first use, and files a refused upload under number 0: without the focus either would
+        spoil every picture of the process (docs/59 §12, STATIC)."""
+        src = (ROOT / "src" / "MediaApp" / "MediaApp.cs").read_text()
+        body = src[src.index("private void Warm("):src.index("/// <summary>Worker thread: show the new picture now")]
+        self.assertEqual(re.findall(r"\w*\.?Draw\([^;]*;", body), ["Draw(null, nothing);"], "an empty text: returns before it draws")
+        self.assertIn('nothing.Text = "";', body)
+        self.assertNotRegex(body, r"GraphicsContext|InvalidateWidget|ImageResourceCache|\bgfx\b")
+        self.assertIn("if (op.Text.Length == 0) break;", src)
+        self.assertIn("if (worker.Unseen && ", src, "only while the app waits")
+
     def test_composited_images_are_drawn_where_they_were_composited(self):
         """The unit ignores PNG alpha: an image cut from the background must sit exactly on its patch (design.py PLACED)."""
         manifest = json.loads((ROOT / "media" / "mockup" / "out" / "design_manifest.json").read_text())["placed"]

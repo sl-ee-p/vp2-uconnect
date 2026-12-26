@@ -17,6 +17,7 @@
 // One app, two screens (docs/60): Radio while AM/FM plays, else Media; without the tuner reads (VP2_RADIO, not in this
 // build) the Media screen says that the radio is playing.
 // Drawing: Media.Core draw lists, budgeted by ScreenPainter, replayed in one widget (as HelloNav, VERIFIED on the unit).
+// Started by the unit, the app waits unseen and gets ready what needs no focus (MediaWidget.Warm, docs/59 §12); it opens with the last song (LastSong).
 // Buttons end in the worker's command queue (docs/59 §10); hard keys are only logged; opening goes to Bluetooth (BluetoothFirst). No CAN, no vehicle
 // data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
 using System;
@@ -40,7 +41,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.17.2";
+        public const string Version = "0.18.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -68,7 +69,7 @@ namespace Vp2Media
             IntPtr hwnd = IntPtr.Zero;
             Pictures.LoadAhead(Path.Combine(AppDir(), "ICONS"));
             // Before anything of the window: registering with AppManager takes 0.8 s, and the music does not need to wait for it.
-            worker = new MediaWorker(IntPtr.Zero, new LogLine(AppTrace.Write), new ArtImages());
+            worker = new MediaWorker(IntPtr.Zero, new LogLine(AppTrace.Write), new ArtImages(), new SongFile(Path.Combine(AppDir(), "LastSong.txt")));
             if (!probe && args.Length > 0 && args[0] == "AUTO") worker.WaitUntilSeen();
             worker.Start();
             try
@@ -226,6 +227,7 @@ namespace Vp2Media
         {
             base.OnActivated(e);
             AppTrace.Write("activated");
+            worker.Prepare(Environment.TickCount, DateTime.Now, true);
             worker.Start();
             widget.Back();
         }
@@ -260,9 +262,11 @@ namespace Vp2Media
         private readonly Dictionary<string, ImageResource> uploaded = new Dictionary<string, ImageResource>();
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
         private readonly Dictionary<int, Pen> pens = new Dictionary<int, Pen>();
-        private const int IdleMs = 500;
+        private const int IdleMs = 500, WarmMs = 5000;
         private readonly EventHandler refresh, painted1;
         private int painted = -1, paints, asked;
+        private int warmed = -1;               // theme that is ready: 0 day, 1 night
+        private readonly int born = Environment.TickCount;
         private bool here = true;              // this app has the focus: only then can it draw (docs/33)
         private readonly Canvas canvas = new Canvas();
         private readonly Meter own = new Meter(), whole = new Meter(), pixels = new Meter();
@@ -322,10 +326,40 @@ namespace Vp2Media
         private void OnTick(object sender, EventArgs e)
         {
             int now = Environment.TickCount;
+            DateTime local = DateTime.Now;
             worker.Check(now);
+            worker.Prepare(now, local, false);
+            Pictures.Ahead(SunClock.IsNight(local.AddMinutes(2)));       // before the theme changes, not while it does
+            if (worker.Unseen && unchecked(now - born) >= WarmMs) Warm(worker.Frame);
             if (here && worker.Version != painted) Refresh();
             else if (here) Ask(canvas.Again(now));
             AppTrace.Idle(now);
+        }
+
+        /// <summary>Once per theme, while the app waits unseen: everything of its first picture that needs no focus, so that this code is
+        /// compiled, the fonts are looked up and the images decoded when the driver opens it. Never ImageResource.Draw or anything else that
+        /// touches the framework's image cache: it reads the size of that cache once, on first use, and would keep a wrong one for good; and
+        /// an upload that is refused, as all are without the focus, leaves the image under a wrong number (ImageResourceCache, STATIC).</summary>
+        private void Warm(ScreenFrame f)
+        {
+            int theme = f.Media.Night ? 1 : 0;
+            if (theme == warmed) return;
+            warmed = theme;
+            int t0 = Environment.TickCount;
+            Canvas trial = new Canvas();
+            trial.Show(painter.Ops(f), t0);
+            List<DrawOp> ops = trial.Paint(Area.Whole);
+            for (int i = 0; i < ops.Count; i++)
+            {
+                if (ops[i].Kind == DrawKind.Text) { FontFor(ops[i].Font); measurer.Width(ops[i].Text, ops[i].FontPx); }
+                else if (ops[i].Kind == DrawKind.Image) Uploaded(ops[i].Image);      // the object only; its first Draw uploads it
+            }
+            DrawOp nothing = new DrawOp();
+            nothing.Kind = DrawKind.Text;
+            nothing.Text = "";
+            Draw(null, nothing);
+            using (Bitmap b = new Bitmap(8, 8)) using (Bitmap copy = new Bitmap(b)) ArtImages.Read(copy, new Rectangle(0, 0, 8, 8));     // as every upload does
+            AppTrace.Write("ready to open (" + (theme == 1 ? "night" : "day") + ") in " + unchecked(Environment.TickCount - t0).ToString() + " ms");
         }
 
         /// <summary>Worker thread: show the new picture now, not at the next tick (which is only a net).</summary>
@@ -379,8 +413,14 @@ namespace Vp2Media
             RectangleF c = gfx.ClipBounds;
             Area clip = Area.Whole.Cut(new Area((int)Math.Max(0, c.X), (int)Math.Max(0, c.Y), (int)Math.Min(4000, Math.Ceiling(c.Width)), (int)Math.Min(4000, Math.Ceiling(c.Height))));
             List<DrawOp> ops = canvas.Paint(clip);
-            for (int i = 0; i < ops.Count; i++) Draw(gfx, ops[i]);
-            Timed(clip, ops.Count, t0);
+            int images = 0, imageMs = 0;
+            for (int i = 0; i < ops.Count; i++)
+            {
+                int t = Environment.TickCount;
+                Draw(gfx, ops[i]);
+                if (ops[i].Kind == DrawKind.Image) { images++; imageMs += unchecked(Environment.TickCount - t); }
+            }
+            Timed(clip, ops.Count, t0, images, imageMs);
 #if VP2_BENCH
             if (paints == 5) Bench.Run(gfx, Path.Combine(Program.AppDir(), "ICONS"));
 #endif
@@ -388,14 +428,14 @@ namespace Vp2Media
 
         /// <summary>The first paints one by one, then a summary every 500. The framework finishes the picture after this handler returns
         /// (Screen.RedrawContent), on this thread: a message posted now arrives when that is done.</summary>
-        private void Timed(Area clip, int ops, int t0)
+        private void Timed(Area clip, int ops, int t0, int images, int imageMs)
         {
             int ms = unchecked(Environment.TickCount - t0);
             paints++;
             own.Add(ms);
             pixels.Add(clip.W * clip.H);
             asked = t0;
-            if (paints <= 12) AppTrace.Write("paint #" + paints.ToString() + " " + clip.ToString() + " ops=" + ops.ToString() + " " + ms.ToString() + " ms");
+            if (paints <= 12) AppTrace.Write("paint #" + paints.ToString() + " " + clip.ToString() + " ops=" + ops.ToString() + " " + ms.ToString() + " ms (" + images.ToString() + " images " + imageMs.ToString() + ")");
             BeginInvoke(painted1);
             if (paints % 500 == 0) Summary();
         }

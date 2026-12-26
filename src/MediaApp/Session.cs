@@ -15,8 +15,20 @@ namespace Vp2Media
         private readonly MonoClock clock = new MonoClock();
         private MediaEngine engine;
         private int failures;
+        private bool back;                   // the screen may show Opening's picture: the next turn's replaces it, changed or not
 
-        public MediaSession(Wiring wiring, LogLine log) { this.wiring = wiring; this.log = log; }
+        public MediaSession(Wiring wiring, LogLine log) : this(wiring, log, null) { }
+
+        /// <summary>songs: where the last song is kept; null: only while the app runs.</summary>
+        public MediaSession(Wiring wiring, LogLine log, ISongStore songs)
+        {
+            this.wiring = wiring;
+            this.log = log;
+            last = new LastSong(songs, log);
+        }
+
+        private readonly LastSong last;
+        public LastSong Last { get { return last; } }
 
         private readonly CommandQueue commands = new CommandQueue();
         public CommandQueue Commands { get { return commands; } }
@@ -31,7 +43,8 @@ namespace Vp2Media
 
         public void Open()
         {
-            engine = wiring.Open();
+            last.Load();
+            engine = wiring.Open(last);
             engine.Context.Language = Lang.It;
             engine.Context.ControlsEnabled = Wiring.ControlsEnabled;
             engine.Context.CommandKinds = Wiring.CommandKinds;
@@ -45,7 +58,27 @@ namespace Vp2Media
         public void Resume(int awayMs, int tick)
         {
             commands.Clear();
+            back = true;
             if (engine != null) engine.Resume(awayMs, clock.Read(tick));
+        }
+
+        /// <summary>Another screen has the focus; the unit may be switched off before ours comes back.</summary>
+        public void Left(int tick) { last.Save(clock.Read(tick), true); }
+
+        /// <summary>GUI thread, while nothing is read: the picture to open with. f, the last one, with the clock and theme of now; when the app
+        /// is opened anew, the last song instead of a message from back then, as it goes to Bluetooth. null: f is right as it is.</summary>
+        public ScreenFrame Opening(ScreenFrame f, bool anew, DateTime local)
+        {
+            MediaModel w = Waiting(local).Media, m = null;
+            if (anew && (f.Media.Kind != Media.Core.MediaScreen.Track || f.Media.Recalled)) m = last.Picture(w, Lang.It);
+            if (m == null)
+            {
+                if (f.Radio != null) return null;
+                m = f.Media.Copy();
+                m.Clock = w.Clock;
+                m.Night = w.Night;
+            }
+            return f.Radio == null && MediaDisplay.Key(m) == MediaDisplay.Key(f.Media) ? null : new ScreenFrame(m, null);
         }
 
         /// <summary>One turn; returns how long to sleep. changed: Frame is new.</summary>
@@ -58,8 +91,10 @@ namespace Vp2Media
                 if (engine == null) Open();
                 Send(tick, now);
                 changed = engine.Step(now, local);
-                if (changed || failures > 0) { Frame = engine.Frame; changed = true; }
+                if (changed || failures > 0 || back) { Frame = engine.Frame; changed = true; }
                 failures = 0;
+                back = false;
+                last.Save(now, false);
                 return engine.SleepMs(now);
             }
             catch (Exception ex)
@@ -104,6 +139,7 @@ namespace Vp2Media
         {
             engine = null;
             failures = 0;
+            last.Save(turnAt, true);
             try { wiring.Close(); }
             catch (Exception ex) { try { log("close: " + ex.GetType().Name + ": " + ex.Message); } catch (Exception) { } }
         }

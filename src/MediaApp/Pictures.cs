@@ -22,14 +22,26 @@ namespace Vp2Media
         {
             dir = iconDir;
             ReadParts(Path.Combine(dir, "cf_sheet.txt"));
-            Thread t = new Thread(new ThreadStart(Ahead));
+            Ahead(SunClock.IsNight(DateTime.Now));
+        }
+
+        private static string ahead = "";      // the theme that was asked for last
+
+        /// <summary>GUI thread. Decodes a theme on its own thread, once. Asked on every timer tick: at switch-on the unit's clock says 1 January, 0:00, so
+        /// the theme of the start is often the wrong one.</summary>
+        public static void Ahead(bool night)
+        {
+            string theme = night ? "_n" : "_d";
+            if (theme == ahead) return;
+            ahead = theme;
+            Thread t = new Thread(new ThreadStart(Decode));
             t.IsBackground = true;
             t.Start();
         }
 
-        private static void Ahead()
+        private static void Decode()
         {
-            string theme = SunClock.IsNight(DateTime.Now) ? "_n" : "_d";
+            string theme = ahead;
             Get("cf_background" + theme);
             string[] names;
             lock (gate) { names = new string[parts.Count]; parts.Keys.CopyTo(names, 0); }

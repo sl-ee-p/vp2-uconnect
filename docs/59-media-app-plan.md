@@ -53,6 +53,12 @@ look for a volume change, a skip or a visit to the Phone screen; "it should just
   disconnected. Radio, no files, a removed stick and a dead service show at once.
 - **"Musica dal telefono"** is only for a phone that sends no titles: after 3 s without one (until then "Lettura in corso…", which now appears only
   when the app starts).
+- **The last song while opening (0.18.0; `Media.Core.LastSong`).** Wherever "Lettura in corso…" would stand, the last song over Bluetooth stands instead
+  (title, artist, album), until the real one is there: no times and grey buttons, as nobody knows them yet. For at most 12 s (`Steady.RecallMs`), then it
+  says that it is reading; the radio, a missing phone or a dead service show at once. If the same song goes on, only clock, ring and buttons come; another
+  one fades in. Without a phone the last song shows until the first read (about 0.3–0.5 s), then "È attiva la radio".
+  Kept in `\Applications\VP2Media\PROG\LastSong.txt` (five lines; a file that was cut off is ignored). Written once per song, 10 s after its title came,
+  and when the app is left or ends. An update leaves the file, `vp2app.py remove` deletes it, `read` does not copy it, and the trace names no songs.
 - **`Media.Core.TrackTracker`** decides which title is the current one: each reading gets a track identity (source | track number | count |
   duration); an identity change, or the position jumping back to the start on the same identity, starts a new generation; a duration that only
   becomes known (BT reports 0 first) is not a change. Metadata counts only for the generation it was requested in. A title equal to
@@ -317,8 +323,8 @@ the worker sends it, so factory calls stay on one thread. After a command the un
   the source, as the MEDIA key does on the factory screen: `IAudio.SetEntertainmentSource(ENTERTAINMENT_BT)`, the call that the factory's
   LIVE app uses for its own streaming source. Once per opening, once more if nothing has happened after 3 s, and not while a USB track is
   there. It waits up to two minutes for a phone: without one the unit would only interrupt the radio for 3 s, and the app may be opened before
-  the phone has connected. The unit then starts the phone's music itself, so no play command is sent; until it does (up to 8 s) the screen says "Lettura in
-  corso…". On the screens "È attiva la radio", "La musica non è in riproduzione" and "Nessuna musica da USB" a tap anywhere asks again.
+  the phone has connected. The unit then starts the phone's music itself, so no play command is sent; until it does (up to 8 s) the screen shows the last song (§4), or "Lettura in
+  corso…" if none is known. On the screens "È attiva la radio", "La musica non è in riproduzione" and "Nessuna musica da USB" a tap anywhere asks again.
 - **Is a phone there?** `GetEntertainmentSourceAvailability(BT)` read `AVAILABLE` in every run and says nothing. But while another source
   plays, the Bluetooth player's deck reads `LOAD_CONNECT` with a phone connected and `UNLOAD_DISCONNECT` without (`MediaReading.NoPhone`).
   Without one the screen says "Collega il telefono per il Bluetooth" and a tap does nothing.
@@ -388,6 +394,18 @@ cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
 - **Images:** a small file costs about 38 ms (8 read, 17 decode, 13 upload), so all but the backgrounds lie in one sheet per theme
   (`tools/build_media_app.py`). PNG is as good as BMP. **The unit ignores the source position when it draws part of a cached image**, so the app cuts
   the sheet up in memory (`src/MediaApp/Pictures.cs`) and draws whole images only (test).
+- **0.18.0: ready before it is opened (off-car only; the gain is not measured yet).** Started by the unit, the app waits unseen. Now it uses that time (`MediaWidget.Warm`,
+  5 s after its start, once per theme): the first picture is laid out, its fonts are looked up, its images are decoded, and our drawing code is compiled.
+  - *Corrected with it:* the waiting picture was made at switch-on, when the unit's clock says 1 January 2014, 0:00. The first picture therefore had a wrong time, and at day
+    the images of the night theme had been decoded, so the day ones were loaded while the driver waited. Clock and theme are now followed every minute
+    (`MediaWorker.Prepare`), and the images of a new theme are decoded two minutes before sunrise and sunset (`Pictures.Ahead`).
+  - *What stays in the first paint:* sending the images to the HMI. The unit refuses every drawing call without the focus, uploads included (docs/40). With the code compiled
+    already, a paint that uploads 6 images took 330 ms (0.17.0) against 566–698 ms for a first one, so **about 0.3 s less is expected, not 0.7**; more at day.
+  - **Never touch the image cache while unseen (STATIC, `Continental.GUI` IL):** `ImageResourceCache` asks for its size once, in its static constructor, and turns caching off for
+    the whole process (then crashes on a null array) if the answer is wrong; and `ImageResource.Draw` files a refused upload under number 0, so that image would later show as another.
+    A test keeps `Warm` away from both.
+  - The trace now says how long the images of each of the first 12 paints took: `paint #1 0,0 400x240 ops=7 312 ms (5 images 240)`.
+  - *Seen in the old traces, not changed:* the first ring of a song costs 330–520 ms once, for up to 40 small images.
 - **0.17.0 (measured: coming back paints in 173 ms, 480 before):** the image objects are kept over a focus change; `ImageResource.Draw` uploads again only if the framework cleared its
   cache (`ImageResourceCache`, STATIC: when another *app* takes the focus). Nothing is painted while another screen has the focus.
 - Once a minute, with the clock, the whole screen is repainted, whatever may have happened to it.

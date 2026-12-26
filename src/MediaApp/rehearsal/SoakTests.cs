@@ -222,7 +222,7 @@ namespace Rehearsal
             long grown = Memory() - before;
             string what = "seed " + seed + ": ";
             Console.WriteLine(what + hours + " h, " + d.R.Steps + " turns, " + d.R.Repaints + " repaints, " + d.Skips + " skips, " + d.Titled + " titled frames, " + d.Switches + " switches, " + d.Stations + " stations, " + d.Named + " named, "
-                + d.DistinctImages + " images, max " + d.MaxImages + " at once, optional " + d.MaxOptional + " B, a song over for at most " + d.R.LongestOver + " ms (with lost messages " + d.R.LongestOverLost + "), memory " + grown + " B, screens "
+                + d.DistinctImages + " images, max " + d.MaxImages + " at once, optional " + d.MaxOptional + " B, a song over for at most " + d.R.LongestOver + " ms (with lost messages " + d.R.LongestOverLost + "), memory " + grown + " B, " + d.R.Recalls + " turns with the last song, screens "
                 + string.Join(",", new List<string>(d.Screens.Keys).ToArray()));
             Assert.Equal(0, World.NativeFaults, what + "native faults");
             Assert.True(World.MaxOpenHandles <= 2, what + "browse handles (one per player): " + World.MaxOpenHandles);
@@ -234,6 +234,7 @@ namespace Rehearsal
                 Assert.True(d.Screens.ContainsKey(s), what + "never saw the screen " + s);
             Assert.True(d.Named == 0 || (d.Screens.ContainsKey("RadioStation") && d.Screens.ContainsKey("RadioTuning")), what + "radio screens");
             Assert.True(d.Switches > 0 || d.OnRadio < 10, what + "never went to Bluetooth by itself");
+            Assert.True(d.R.Recalls > 0, what + "never showed the last song");
             Assert.True(d.Skips > 100 * hours / 4 && d.Throws > 0 && d.Opens > 0 && d.Aways > 0, what + "a real workout");
         }
 

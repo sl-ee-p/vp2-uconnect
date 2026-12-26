@@ -30,13 +30,22 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 and A4 (APPS menu): done 2026-12-25.** New versions of the app: `vp2app.py update` (works, open LIVE first).
 
-### VP2Media (our Media and Radio app) — **0.17.2 on the unit and tested** (2026-12-26)
+### VP2Media (our Media and Radio app) — **0.17.2 on the unit; 0.18.0 built and rehearsed, NOT installed** (2026-12-26)
 
+- **0.18.0, next step, needs a go** (docs/59 §4 and §12): opens with the last song instead of "Lettura in corso…" (`LastSong.txt` in our folder), and gets its first
+  picture ready while it waits unseen; the first picture now has the right clock and theme. On the unit, radio on:
+  1. `drive` to LIVE (our app must not run), `vp2app.py update`, open our app, play a song for more than 10 s, then RADIO. *Look:* the song as before.
+  2. Restart the unit with our app running, leave it alone for 2 min, open it. *Look:* a picture at the first moment (last song, grey buttons, right time and theme), then
+     the song live; the radio must not have been left before the opening.
+  3. `vp2app.py read`: `ready to open (…) in … ms` before `on the screen`; `paint #1 … ms (… images …)` against 698 ms in 0.17.2. Expected about 0.3 s less; if the images are
+     most of what is left, that is the floor (docs/59 §12).
+  4. Images right on every button and the badge (look at the picture, not only at the times: 0.16.0).
 - **Done on the unit (docs/03):** 0.17.2; Hello test app removed (NavLink stays); **Uconnect LIVE no longer starts by itself** (undo: `vp2app.py live-auto`, restart); our app
   starts with the unit instead, waits unseen, and opens in about 1.6 s. Processor checks done: the unit is mostly idle, only starting an app is limited by the processor.
 - **Limits:** whichever of the two apps was running at switch-off starts at the next switch-on. Only one of the two runs at a time.
 - **Not seen on the unit:** a real switch-off and -on with the key (only remote restarts); the volume popup (no key code for the knob); the owner's own phone with 0.17.
-- **Next, if wanted:** the first paint (~0.7 s) could be prepared while the app waits unseen; the song appears after ~5.5 s because the unit needs up to 3 s to start Bluetooth.
+- **After 0.18 (owner's list, not started):** smoother movement (progress ring); one app with several screens; album covers from the phone. For covers: measure the link while music
+  plays, and ask which phone the owner uses in the car (the companion runs on Android only).
 - **Parked by the owner:** keeping LIVE open next to ours (`CategoryID` 2), the car stats screen. **Dropped:** Android Auto, OBD.
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,

@@ -26,12 +26,16 @@ namespace Vp2Media
         private volatile bool unseen;  // started by the unit, not opened yet: the thread is ready and waits
         private bool leaving;          // GUI thread only
         private int leftAt;
+        private string prepared = "";  // GUI thread: the minute of the picture that waits
 
-        public MediaWorker(IntPtr window, LogLine log, IImageDecoder decoder)
+        public MediaWorker(IntPtr window, LogLine log, IImageDecoder decoder) : this(window, log, decoder, null) { }
+
+        /// <summary>songs: where the last song is kept over a switch-off.</summary>
+        public MediaWorker(IntPtr window, LogLine log, IImageDecoder decoder, ISongStore songs)
         {
             this.log = log;
             wiring = new Wiring(window, log, decoder);
-            session = new MediaSession(wiring, log);
+            session = new MediaSession(wiring, log, songs);
         }
 
         /// <summary>The app's window, as soon as it exists.</summary>
@@ -48,6 +52,21 @@ namespace Vp2Media
             unseen = false;
             log("on the screen");
             Start();
+        }
+
+        /// <summary>Started by the unit and not opened yet.</summary>
+        public bool Unseen { get { return unseen; } }
+
+        /// <summary>GUI thread, before Start when the screen comes back, and on every timer tick (then once a minute is enough): while the
+        /// thread waits, keeps the picture ready that the app will open with. At switch-on the unit's clock says 1 January, 0:00, and the
+        /// first picture was that old: wrong time, and at day the night theme (0.17.2).</summary>
+        public void Prepare(int tick, DateTime local, bool opening)
+        {
+            string minute = local.ToString("HH:mm");
+            if (!running || !away || (!opening && minute == prepared)) return;
+            prepared = minute;
+            ScreenFrame f = session.Opening(Frame, unseen || unchecked(tick - leftAt) >= MediaEngine.OpenedAgainMs, local);
+            if (f != null) Publish(generation, f);
         }
 
         /// <summary>A new picture is ready. Raised on the worker's thread, now and then on the GUI thread.</summary>
@@ -157,6 +176,7 @@ namespace Vp2Media
         private void Pause(int gen)
         {
             int since = Environment.TickCount;
+            session.Left(since);
             while (away && Mine(gen)) wake.WaitOne(Timeout.Infinite, false);
             if (!Mine(gen)) return;
             int now = Environment.TickCount, ms = unchecked(now - since);
@@ -176,6 +196,8 @@ namespace Vp2Media
                     try
                     {
                         if (Mine(gen)) session.Open();
+                        ScreenFrame f = session.Opening(Frame, true, DateTime.Now);
+                        if (f != null) Publish(gen, f);
                         while (Mine(gen))
                         {
                             if (away) { Pause(gen); continue; }
