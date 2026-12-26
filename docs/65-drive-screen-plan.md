@@ -102,7 +102,7 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D5~~ | Mock-ups, day and night; owner chooses | off-car | **done 2026-12-26: A** (§2.4); still to be checked with the recorded drive |
 | ~~D6a~~ | App built and rehearsed on a simulated drive | off-car | **done 2026-12-26**, 0.1.0 |
 | ~~D6b~~ | `vp2shot.py demo 50`: the app from the stick, simulated values, nothing installed | unit | **done 2026-12-26** (§2.7) |
-| D6c | `vp2app.py --drive install`, restart, first opening (rule 5 lifted 2026-12-26) | unit | tile in the menu, Media and LIVE unharmed |
+| ~~D6c~~ | `vp2app.py --drive install`, restart, first opening (rule 5 lifted 2026-12-26) | unit, **done 2026-12-26** | tile in the menu, Media and LIVE unharmed |
 | D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
 
 **Commands** (numbers: `tools/car_signals.py list`; each run prints the values with their names, `car_signals.py show DIR` again later):
@@ -131,6 +131,7 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - Outside temperature reads 32 °C in December; the car's sensor has been wrong for a year (OWNER), so this says nothing about the scaling.
 - `DriveStyleSts` stayed 0 in both runs. `KeySts` 4 with the key on; `EngineSts` 0 off, 2 running.
 - **Recording gap:** one of 1158 rows came 1.2 s late; cause unknown. The app then shows "--" for the acceleration for about half a second.
+- **Installed (0.2.0):** opens 6.3 s after the first touch, at once after that; stays open beside Media and LIVE (`CategoryID` 2 works, DEVICE); all values 0 with the key out.
 - **The app from the stick:** right picture; first paint 0.6 s, a repaint 77 ms (mean), 8.6 % of the processor.
 
 ## 3. The radio at switch-on
@@ -159,7 +160,7 @@ The setting is stored under EmbReg `0x0500814E` (0 on, 1 off, 2 last state). **I
 
 ### 3.3 Decision (owner, 2026-12-26)
 
-**Only an empty FM frequency.** FM stands on **87.90** (DEVICE: no station name; docs/03), and the radio is left alone from here on. C and D are not wanted. Not tested: how quiet it is, whether the unit
+**Only an empty FM frequency.** FM was set to **87.90** (DEVICE: no station name; docs/03; after the restart in the evening the unit was on AM 576, set by whom is not known), and the radio is left alone from here on. C and D are not wanted. Not tested: how quiet it is, whether the unit
 comes back to it at switch-on (INFERRED from §3.1), and how it is elsewhere (another station may be received there). Tuning to a station undoes it.
 
 ## 4. A start-up animation of our own (checked only)
@@ -174,4 +175,4 @@ comes back to it at switch-on (INFERRED from §3.1), and how it is elsewhere (an
 
 ## 5. Not verified
 
-The turbo scale on this car, speed and acceleration while driving; the effect of "Auto-On Radio" on this unit; the empty frequency at the next switch-on (§3.3); the cause in §3.1 for the owner's phone; the behaviour of `CategoryID` 2.
+The turbo scale on this car, speed and acceleration while driving; the effect of "Auto-On Radio" on this unit; the empty frequency at the next switch-on (§3.3); the cause in §3.1 for the owner's phone.
