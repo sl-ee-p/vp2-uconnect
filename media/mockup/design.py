@@ -251,7 +251,7 @@ def message(t, kind):
 # ---- control bar (on the bar gradient, composited at fixed positions)
 # ---- APPS menu icons (docs/25 §2.2): drawn by the factory HMI, which keeps PNG alpha (its own icons are white
 # artwork on transparency, the button draws the plate). Monochrome like UConnectApp_SC.png: white, disabled grey,
-# with the app's red only on the ring's arc. Shipped as VP2Media.png / _SC.png / _SCD.png by tools/build_media_app.py.
+# with the app's red only on the ring's arc. Shipped as VP2Media.png / _SC.png / _SCD.png by tools/build_media_app.py, VP2Drive's by tools/build_drive_app.py.
 APP_ON, APP_OFF, APP_OFF_ARC = "#ffffff", "#6a6a6a", "#7a4045"
 
 
@@ -267,12 +267,23 @@ def app_badge(cx, cy, r, col, arc):
     return ring + g(cx - gp / 2 - r * 0.02, cy - gp / 2 + r * 0.04, gp, note(col))
 
 
+def gauge_badge(cx, cy, r, col, arc):
+    """VP2Drive: a gauge, open at the bottom, its last part in the accent, and the needle."""
+    sw = max(1.6, r * 0.13)
+    p = lambda d, k=1.0: f"{cx + k * r * math.cos(math.radians(d)):.2f} {cy + k * r * math.sin(math.radians(d)):.2f}"
+    part = lambda a, b, c: (f'<path d="M{p(a)} A{r} {r} 0 {int(b - a > 180)} 1 {p(b)}" fill="none" stroke="{c}" stroke-width="{sw:.2f}" stroke-linecap="round"/>')
+    return (part(140, 400, col) + part(325, 400, arc)
+            + f'<path d="M{cx} {cy} L{p(300, 0.68)}" stroke="{col}" stroke-width="{sw:.2f}" stroke-linecap="round"/><circle cx="{cx}" cy="{cy}" r="{sw * 1.1:.2f}" fill="{col}"/>')
+
+
 def app_icon_svgs():
-    files = {"app_VP2Media": svg(app_badge(16, 16, 13.5, APP_ON, Night.accents[0]), 32, 32)}
-    for name, col, arc in (("app_VP2Media_SC", APP_ON, Night.accents[0]), ("app_VP2Media_SCD", APP_OFF, APP_OFF_ARC)):
-        files[name] = svg(app_badge(15, 15, 12, col, arc)
-                          + f'<text x="33" y="21" font-family="DejaVu Sans" font-weight="bold" font-size="16" letter-spacing="0.6" '
-                          f'fill="{col}">MEDIA</text>', 100, 30)
+    files = {}
+    for app, badge, word in (("app_VP2Media", app_badge, "MEDIA"), ("app_VP2Drive", gauge_badge, "DRIVE")):
+        files[app] = svg(badge(16, 16, 13.5, APP_ON, Night.accents[0]), 32, 32)
+        for name, col, arc in ((app + "_SC", APP_ON, Night.accents[0]), (app + "_SCD", APP_OFF, APP_OFF_ARC)):
+            files[name] = svg(badge(15, 15, 12, col, arc)
+                              + f'<text x="33" y="21" font-family="DejaVu Sans" font-weight="bold" font-size="16" letter-spacing="0.6" '
+                              f'fill="{col}">{word}</text>', 100, 30)
     return files
 
 

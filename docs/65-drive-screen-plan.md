@@ -71,11 +71,19 @@ It reuses the drawing code, themes, build and install tools of VP2Media. Music g
 
 **First version:** one screen with speed, revs, turbo pressure (if sent) and acceleration with its peak; a tap resets the peak. Everything else is chosen after the reading test.
 
-**Drafts (2026-12-26, values and scales made up;** source `media/drive`, rendered with the unit's font widths, no text overflow, contrast checked): A "Cofano" (one value large, three small; also without turbo
-pressure), B "Righe" (four rows with bars), C "Grafico" (the last seconds as a graph). C repaints most: every step moves both graphs; its cost on the unit is not measured. The owner has not chosen yet.
+**Drafts (2026-12-26):** three, with made-up values ([night](assets/drive-drafts-night.png), [day](assets/drive-drafts-day.png)). **The owner chose A, "Cofano"**: one value large with bar and peak, the others below.
 
-![Night](assets/drive-drafts-night.png)
-![Day](assets/drive-drafts-day.png)
+**Built, off-car: VP2Drive 0.1.0** (not installed, never run on the unit). Screens from the app's own code on a simulated drive:
+
+![Night](assets/vp2drive-night.png)
+![Day](assets/vp2drive-day.png)
+
+- `media/drive/core`: values, acceleration (slope of the speed over 0.6 s, right to 0.02 g in the tests), peaks, layout. `src/DriveApp`: window, reading thread, reader (three reading calls, checked in the compiled app).
+  `tools/build_drive_app.py` builds it, `media/drive/build.sh --mockups` draws the screens, tests in `media/drive/tests` and `tools/tests/test_drive_app.py`.
+- The car is asked 10 times a second, only while the screen is seen; the bar moves 5 times a second, the numbers change 2.5 times. A repaint keeps the unit busy for up to 100 ms (docs/64 E5), so this leaves it about half of its time; to be measured
+  (`vp2shot.py demo`).
+- A tap anywhere starts the peak again. Missing values are "--", never 0; no answer for 1.5 s clears the values; another car network says "Nessun dato dall'auto" and reads nothing.
+- **Turbo pressure is left out until its scaling is known** (`CarScale.BoostFactor` = 0): then acceleration is the large value. After D3/D4 one number brings the turbo layout. The bars end at 0.5 g and 1.5 bar (guesses).
 
 ### 2.5 Rules
 
@@ -91,8 +99,10 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | D2b | One value (speed), a new call (rule 9) | unit, key on | a value or "none", no reset |
 | D3 | All signals of §2.1 once, key on, engine off, then engine running | unit, **owner in the car** | table of which signals live |
 | D4 | Ten readings a second to a file during a normal drive | unit, owner drives | ranges, update rates, scaling of turbo pressure and acceleration |
-| D5 | Mock-ups, day and night; owner chooses (first drafts done early, §2.4); then checked with the recorded drive | off-car | design chosen |
-| D6 | App built, rehearsed with the recorded drive, installed | off-car, then unit | tile in the menu, Media and LIVE unharmed |
+| ~~D5~~ | Mock-ups, day and night; owner chooses | off-car | **done 2026-12-26: A** (§2.4); still to be checked with the recorded drive |
+| ~~D6a~~ | App built and rehearsed on a simulated drive | off-car | **done 2026-12-26**, 0.1.0 |
+| D6b | `vp2shot.py demo 50`: the app from the stick, simulated values, nothing installed, the car not asked | unit, key may be out | right picture, repaint times, load |
+| D6c | Installer for VP2Drive (`AppReg`, now VP2Media only), rule 5 lifted, installed; not before D2b has passed | off-car, then unit | tile in the menu, Media and LIVE unharmed |
 | D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
 
 **Commands** (numbers: `tools/car_signals.py list`; each run prints the values with their names, `car_signals.py show DIR` again later):

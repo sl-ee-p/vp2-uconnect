@@ -1,0 +1,121 @@
+"""VP2Drive, the live driving data screen (docs/65 D6), off-car: its own tests, the compiled app against the unit's assemblies, the reader
+against the stand-in for Continental.VehicleBus, and the stick of the demo."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "tests"))
+import build_drive_app as app  # noqa: E402
+import build_media_app as media  # noqa: E402
+import car_signals  # noqa: E402
+import vp2lock  # noqa: E402
+import vp2shot  # noqa: E402
+from test_car_probe import FAKE, READS  # noqa: E402
+from test_media_app import png_size  # noqa: E402
+
+HAVE_MONO = shutil.which("mono") and shutil.which("mcs")
+HAVE_REFS = all((media.REFS / f).exists() for f in app.REF_FILES)
+
+READER_MAIN = """
+using System; using Drive.Core; using Media.Core; using NavLink.Core; using Vp2DriveApp;
+static class M { static void Main() {
+    DriveEngine e = new DriveEngine(new CarReader(new LogLine(Console.WriteLine)), CarScale.Car, Lang.It, new LogLine(Console.WriteLine));
+    e.Step(0, DateTime.Now); e.Step(400, DateTime.Now);
+    Console.WriteLine("shows " + e.Model.Message + "|" + string.Join("|", e.Model.SmallValues)); } }
+"""
+
+
+@unittest.skipUnless(HAVE_MONO, "mono/mcs not installed")
+class OffCar(unittest.TestCase):
+    def test_values_layout_and_worker(self):
+        r = subprocess.run([str(ROOT / "media" / "drive" / "build.sh")], capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"C# tests: \d+ passed, 0 failed")
+
+    def reader(self, **env):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "Main.cs").write_text(READER_MAIN)
+            subprocess.run(["mcs", "-unsafe", "-target:library", f"-out:{t / 'Continental.VehicleBus.dll'}", str(FAKE)], check=True, capture_output=True)
+            subprocess.run(["mcs", f"-out:{t / 'm.exe'}", f"-r:{t / 'Continental.VehicleBus.dll'}", *app.core(), str(app.SRC / "CarReader.cs"), str(t / "Main.cs")],
+                           check=True, capture_output=True)
+            r = subprocess.run(["mono", str(t / "m.exe")], env=dict(os.environ, FAKE_CALLS=str(t / "calls"), **env), capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return r.stdout, (t / "calls").read_text().splitlines()
+
+    def test_the_reader_asks_for_speed_and_revs_and_nothing_else(self):
+        out, calls = self.reader()
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271"] * 2)
+        self.assertRegex(out, r"shows \|213\|--", "3410 x 0.0625; 2712 x 32 is no possible engine speed")
+
+    def test_the_reader_reads_nothing_on_another_network(self):
+        out, calls = self.reader(FAKE_NETWORK="4")
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"])
+        self.assertIn("shows Nessun dato dall'auto|", out)
+
+    def test_signals_are_scaled_as_in_the_table(self):
+        cs = (ROOT / "media" / "drive" / "core" / "DriveEngine.cs").read_text()
+        for name, number in re.findall(r"(\w+)Signal = (\d+)", cs):
+            factor = re.search(rf"{name}Factor = ([\d.]+)", cs)
+            self.assertEqual(car_signals.SIGNALS[int(number)][1], float(factor.group(1)) if factor else None, name)
+
+
+@unittest.skipUnless(HAVE_MONO and HAVE_REFS and shutil.which("monodis"), "reference assemblies, mcs or monodis missing")
+class Built(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="vp2drive-"))
+        cls.prog = app.build(cls.tmp)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_files_and_menu_icons(self):
+        self.assertEqual(sorted(str(p.relative_to(self.prog)) for p in self.prog.rglob("*") if p.is_file()),
+                         ["ICONS/dr_background_d.png", "ICONS/dr_background_n.png", "VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
+        for name, size, kind in (("VP2Drive.png", (32, 32), 6), ("VP2Drive_SC.png", (100, 30), 6), ("VP2Drive_SCD.png", (100, 30), 6),
+                                 ("ICONS/dr_background_n.png", (400, 240), 2), ("ICONS/dr_background_d.png", (400, 240), 2)):
+            data = (self.prog / name).read_bytes()
+            self.assertEqual((png_size(data), data[24], data[25]), (size, 8, kind), name)
+
+    def test_the_app_can_only_read_and_touches_no_music(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(self.prog / "VP2Drive.exe", tmp)
+            media.stage_refs(tmp)
+            il = media.disassemble(Path(tmp) / "VP2Drive.exe")
+        self.assertEqual(set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.VehicleBus\][\w./]+::([\w.']+)\(", il)), READS)
+        self.assertNotRegex(il, r"\[Continental\.(Media|Audio|Broadcast)\]")
+        self.assertEqual(set(re.findall(r'pinvokeimpl \("([^"]+)"', il)), {"coredll.dll"}, "the watchdog's TerminateProcess")
+
+    def test_simulated_values_only_in_the_stick_test(self):
+        src = (app.SRC / "DriveApp.cs").read_text()
+        self.assertEqual(re.findall(r"worker = (.+);", src)[0], "probe ? new CarWorker(new SimulatedCar(), SimulatedCar.Scale(), Lang.It, log) : RealCar(log)")
+        self.assertEqual(src.count("SimulatedCar"), 2)
+        self.assertNotIn("gfx.DrawImage", src, "copies every pixel at every paint (docs/59 §12)")
+
+    def test_the_demo_stick(self):
+        steps = ["wait:4000", "shot"]
+        a = vp2shot.demo_tree(self.tmp / "stick", 40, steps) / "AutoLaunch"
+        for f in ("VP2Drive.exe", "Drive.exe", "ICONS/dr_background_n.png", "S/STEPS.TXT"):
+            self.assertTrue((a / f).exists(), f)
+        self.assertIn('probe 40 demo drive', "".join(p.read_text(errors="replace") for p in a.glob("*.cmd")))
+
+    def test_a_demo_that_dies_sets_the_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "VP2DRIVE_LOG.TXT"
+            log.write_text("261226 20:00:00.000 run\n")
+            self.assertTrue(vp2lock.problems(tmp))
+            log.write_text("261226 20:00:00.000 end rc=0\n")
+            self.assertFalse(vp2lock.problems(tmp))
+
+
+if __name__ == "__main__":
+    unittest.main()

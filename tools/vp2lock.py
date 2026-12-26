@@ -29,6 +29,7 @@ END_MARKERS = {
     "PROC_LOG.TXT": " end rc=",
     "TAP_LOG.TXT": " end rc=",
     "MEDIA_LOG.TXT": " end rc=",
+    "VP2DRIVE_LOG.TXT": " end rc=",
     "APPREG_LOG.TXT": " end rc=",
 }
 
