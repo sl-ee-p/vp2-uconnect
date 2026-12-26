@@ -395,7 +395,7 @@ cache: **101 ms** (median, 0.11.9). HelloNav still uses the slow call.
 - **Images:** a small file costs about 38 ms (8 read, 17 decode, 13 upload), so all but the backgrounds lie in one sheet per theme
   (`tools/build_media_app.py`). PNG is as good as BMP. **The unit ignores the source position when it draws part of a cached image**, so the app cuts
   the sheet up in memory (`src/MediaApp/Pictures.cs`) and draws whole images only (test).
-- **0.19.0: the ring as one image (built 2026-12-26, not on the unit yet; docs/64 O2).** The first ring of a song sent up to 40 small images, 14 ms each. Now the build puts the
+- **0.19.0: the ring as one image (on the unit since 2026-12-26: first ring 93 ms, 353 before; docs/64 §4.1).** The first ring of a song sent up to 40 small images, 14 ms each. Now the build puts the
   first 5, 10 … 40 steps together (`rings` in `tools/build_media_app.py`), and the screen draws one of these and at most four single steps. Every pixel is the same as before (test).
 - **0.18.0: ready before it is opened (on the unit since 2026-12-26: first paint 602 ms, 698 before).** Started by the unit, the app waits unseen. Now it uses that time (`MediaWidget.Warm`,
   5 s after its start, once per theme): the first picture is laid out, its fonts are looked up, its images are decoded, and our drawing code is compiled.

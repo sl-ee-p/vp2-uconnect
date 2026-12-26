@@ -1,19 +1,19 @@
 # 64 — Performance: what limits the unit, and what to do about it (2026-12-26)
 
 *Owner's goal (2026-12-26): better real responsiveness of the VP2 on 12.00.24.01, measured first, with every factory function kept. This is the
-result of the offline study: firmware binaries, registry hives, the GUI framework's IL, and all measurements taken on the unit so far. Nothing was
-changed or run on the unit for it. Each step on the unit still needs its own go (docs/01 rules 4, 5, 9).*
+result of the offline study: firmware binaries, registry hives, the GUI framework's IL, and all measurements taken on the unit so far. **E1–E5 were run
+on the unit on 2026-12-26: results in §4.1.** Each step on the unit still needs its own go (docs/01 rules 4, 5, 9).*
 
 **Labels:** DEVICE = measured on this unit. STATIC = read in the firmware. INFERRED = follows from both, not shown. UNKNOWN = to be measured.
 
 ## 1. In short
 
 - **The unit is not short of processor time or memory in normal use.** It is 71–89 % idle, with 34–45 MB of 149 MB free. Trimming services would gain nothing you can feel.
-- **What you feel are four kinds of waiting:** starting an app (7–11 s of processor time), sending images to the screen (about 14 ms each, however small), a wait of
-  about 3 s before a paused phone starts to play, and about 60 ms at the end of every repaint.
-- **The best next steps are in our own app:** ask the phone to play at once (up to 2.7 s sooner, to be tested), and draw the progress ring as one image (about 0.55 s sooner;
-  **built off-car in 0.19.0**, not on the unit yet).
-- **One factory delay is worth checking:** the app manager can wait 20 s for a map that this car does not have. Whether it does so here takes one read-only run.
+- **What you feel is waiting:** starting an app (7–11 s of processor time), during which other screens can take seconds, sending images to the screen (about 14 ms each, however small),
+  and about 60 ms at the end of every repaint. The 3 s before a paused phone plays are the exception, not the rule (seen twice; 0.8–0.9 s in every run of 26 Dec).
+- **Done: the progress ring as one image.** VP2Media 0.19.0 is on the unit: the first ring of a song takes 93 ms instead of 353 (median of 5).
+- **Dropped after measuring:** asking the phone to play (O1: the unit already does that itself, at once) and the 20 s of the app manager (O4: they do not happen here).
+- **Left:** let our app step back while it starts unseen (O3).
 - **No factory service, setting or security mechanism should be changed.** Nothing found so far would justify it.
 
 ## 2. Baseline (DEVICE)
@@ -33,7 +33,7 @@ changed or run on the unit for it. Each step on the unit still needs its own go 
 | Bluetooth after our request | playing phone: 0.13–0.67 s; paused phone: **3.2–3.5 s**; title after 1.4–2.5 s (median 1.9) | app trace, `act` runs |
 | One line written to the flash | about 35 ms (open, append, close) | docs/59 §12 |
 
-Not measured yet: how long the factory's own screens take to change, NAND reading speed, memory over a whole drive, what happens between 11 and 31 s of a boot.
+Measured since: the factory's screens, the NAND, the boot (§4.1). Not measured yet: memory over a whole drive.
 
 ## 3. Findings
 
@@ -60,10 +60,10 @@ Bluetooth, 253 in the kernel = the two readers of the factory trace (0.6–2.3 %
 
 | # | Hypothesis | Why | Test |
 |---|---|---|---|
-| H1 | The 20 s of F8 happen on this unit | Drivers are ready at about 11 s, apps start at 31.4–32.3 s in every boot. Against it: the coding means map storage, which a car without navigation should not have | E1 |
-| H2 | A paused phone starts after 3.2 s because the unit first waits for it to start by itself, and only then sends "play" | Without a phone the unit gives up after the same 3.2 s; no fixed sleep of that length exists in the player's code | E3 |
-| H3 | The 52–86 ms after each repaint are waiting (showing the finished picture), not computing | Our app uses 3 % while repainting once a second | E5 |
-| H4 | While an app starts, the factory screens react late | F3 | E2 |
+| H1 **wrong** | The 20 s of F8 happen on this unit | Drivers are ready at about 11 s, apps start at 31.4–32.3 s in every boot. Against it: the coding means map storage, which a car without navigation should not have | E1 |
+| H2 **wrong** | A paused phone starts after 3.2 s because the unit first waits for it to start by itself, and only then sends "play" | Without a phone the unit gives up after the same 3.2 s; no fixed sleep of that length exists in the player's code | E3 |
+| H3 **in part** | The 52–86 ms after each repaint are waiting (showing the finished picture), not computing | Our app uses 3 % while repainting once a second | E5 |
+| H4 **holds** (one run) | While an app starts, the factory screens react late | F3 | E2 |
 
 ### 3.3 Suspected, and found wrong
 
@@ -103,9 +103,55 @@ radio back to where it was at the end. `react` refuses ON/OFF. Its resolution is
 **Rule for every comparison:** at least 5 runs before and after, same phone, same song, same screen; report median and worst; a change counts only if the medians differ by more
 than the spread. Save the logs in `~/research/vp2/readback/`.
 
+### 4.1 Results (DEVICE, 2026-12-26)
+
+Readbacks `20261226-02*` (night) and `20261226-12*`, `-13*` (day) in `~/research/vp2/readback/`.
+
+**E1 — H1 is wrong here.** `cvtoDAM.exe` starts at 23.8 s, `VP2Media.exe` at 27.3 s after the start of the unit's clock: no wait of 20 s. (The 31–32 s of §2 are the first line of our own
+trace, some 4 s after the process was made: probably .NET starting, INFERRED.)
+
+**E2 — the factory's screens**, ms from the key until the new screen stands, 5 times each:
+
+| Screen | Median | Worst |
+|---|---|---|
+| Settings | 342 | 469 |
+| APPS | 351 | 410 |
+| Phone | 384 | 986 |
+| Media | 465 | 514 |
+| Radio | 658 | 1,156 |
+
+**While Uconnect LIVE was starting** (one run): Settings 3.8 s, APPS 0.4, Phone 7.2; ten seconds later Settings 0.41, APPS 0.36, Phone 0.35. So H4 holds.
+
+**E3 — H2 is wrong, stopped after 6 of 10 runs.** ms from sending "Bluetooth" until the deck reads `PLAY`:
+
+| Phone before the command | without "play" | with "play" after 300 ms |
+|---|---|---|
+| paused; MEDIA, then RADIO pressed before | 929 | ≤ 837 |
+| paused on the phone itself | 796 | ≤ 791 |
+| just connected again, paused | 799 | 838 |
+
+The unit sends the phone "play" by itself: in the last run the phone's log shows a single `KEYCODE_MEDIA_PLAY`, although we had sent one too. The slow start (3.2–3.5 s) was seen twice
+before, both times with a paused phone that the unit had not used since it connected (`LOAD_CONNECT`), once after a restart; connecting again was not enough to bring it back.
+**Cause UNKNOWN**; our app's trace shows every case (`command Bluetooth sent` → `reads as Track`).
+
+**E4 — the NAND is no limit.** Our EXE (210 KB) 43 ms, images (29–41 KB) 17–28 ms, the second time 6–14 ms; opening a file is a large part of it.
+
+**E5 — repaints without a pause:** 372 × 40 77 ms each, 400 × 240 101 ms; all threads together 71 and 63 % busy. So about a third is waiting, the rest is computing: our app 32 %, the kernel
+23–24 %. (The 64 × 20 phase, 73 ms, does not count: Drive.exe was starting.) About 10–13 repaints a second is the ceiling.
+
+**O2 — before and after**, first ring after opening, 5 openings each, by day:
+
+| | 0.18.0 | 0.19.0 |
+|---|---|---|
+| ms (images) | 353 (20), 129 (9), 356 (28), 170 (11), 451 (35) | 114 (6), 110 (8), 80 (5), 93 (6), 89 (6) |
+| Median, worst | 353, 451 | **93, 114** |
+| First paint after opening | 662, 547, 538, 577, 617 | 627, 571, 550, 545, 566 (not touched by O2) |
+
+The songs stood at different places, so the 0.18.0 values differ with the length of the ring; those of 0.19.0 do not.
+
 ## 5. Optimisations, in order
 
-### O1 — Ask the phone to play at once (first, if E3 confirms H2)
+### O1 — Ask the phone to play at once — **dropped (E3: the unit already does it)**
 | | |
 |---|---|
 | Expected benefit | Music and live screen **up to 2.7 s sooner** when the phone is paused (3.2–3.5 s → about 0.7 s). None if it is already playing. HYPOTHESIS until E3 |
@@ -114,26 +160,26 @@ than the spread. Save the logs in `~/research/vp2/readback/`.
 | Benchmark | Trace: `command Bluetooth sent` → `reads as Track`, 5 openings with the phone paused, 5 with it playing; on the test phone and on the owner's |
 | Undo | `vp2app.py update` with the version before (0.18.0 = commit `70f7dc3`) |
 
-### O2 — The progress ring as one image (built in 0.19.0, not on the unit yet)
+### O2 — The progress ring as one image — **done: 0.19.0, on the unit since 2026-12-26 (353 → 93 ms)**
 | | |
 |---|---|
 | Expected benefit | The hitch when a song appears: **about 700 → 150 ms** (INFERRED from F1: at most 5 images instead of up to 40). Buttons react sooner, titles and Bluetooth get the processor sooner |
 | How | `tools/build_media_app.py` puts the first 5, 10 … 40 steps together as eight ready-made images; the app draws the largest that fits and at most four single steps on it. A song still needs one new image per step while it plays |
 | Affects | VP2Media only (`CofanoLayout.cs`; the image sheet has 16 more parts in all) |
-| Possible regressions | A visible seam or a wrong pixel in the ring. **Checked off-car: at all 40 steps, day and night, every pixel of the screen is the same as before.** The fullest picture now needs 11 of the HMI's 50 places instead of 46 (F11). Still to do: screenshots on the unit |
+| Possible regressions | A visible seam or a wrong pixel in the ring. **Checked off-car: at all 40 steps, day and night, every pixel of the screen is the same as before.** The fullest picture now needs 11 of the HMI's 50 places instead of 46 (F11). Screenshots on the unit, day and night: right |
 | Benchmark | Trace: the `paint` line of the first song (`… ms (45 images …)`), 5 openings before and after |
 | Undo | As O1 |
 
-### O3 — Let our app step back while it starts unseen
+### O3 — Let our app step back while it starts unseen — **next (E2 shows H4)**
 | | |
 |---|---|
-| Expected benefit | About 6 s of processor time between 31 and 40 s after switch-on no longer compete with the factory screens. Size UNKNOWN: only worth doing if E2 shows H4 |
+| Expected benefit | About 6 s of processor time between 31 and 40 s after switch-on no longer compete with the factory screens. E2 shows seconds of delay while *LIVE* starts; for our own app it is not measured yet, so measure the first minute after a restart before building |
 | Affects | VP2Media only: low thread priority while started by the unit and unseen, normal as soon as it is opened |
 | Possible regressions | Slower if opened in the first 10 s; the app manager's limit of 120 s must be kept with a wide margin (today about 3 s) |
 | Benchmark | E2 during the first minute after a restart, with and without; trace time of `ready to open` |
 | Undo | As O1 |
 
-### O4 — The 20 s at boot (only if E1 proves H1)
+### O4 — The 20 s at boot — **dropped (E1: they do not happen)**
 | | |
 |---|---|
 | Expected benefit | Apps available at about 12 s instead of 32 s after switch-on. Matters only if you open an app in the first half minute |
@@ -160,8 +206,8 @@ than the spread. Save the logs in `~/research/vp2/readback/`.
 ## 7. Order
 
 1. ~~**Off-car:** build and test the tool steps for E1, E2, E4, E5; O2 with its pixel comparison.~~ Done 2026-12-26.
-2. **One session on the unit (a go for each):** E3, E1, E2, E4, E5.
-3. **VP2Media 0.19:** O2 (done), and O1 if E3 is positive. Measure as above. O3 only if E2 asks for it.
-4. **Decide O4** with the result of E1. E6 runs along whenever the unit is on for some hours.
+2. ~~**On the unit:** E3, E1, E2, E4, E5.~~ Done 2026-12-26 (§4.1).
+3. ~~**VP2Media 0.19:** O2.~~ Done 2026-12-26. O1 and O4 dropped.
+4. **O3:** first the baseline (restart, then `react` on the factory screens while our app starts), then the change. E6 runs along whenever the unit is on for some hours.
 
 *Tools used:* census of waits (`~/scratch/vp2perf/census.py`, reads the firmware, so not in this repo), IL of `Continental.GUI`, `tools/vp2_platform_audit.py` hives.
