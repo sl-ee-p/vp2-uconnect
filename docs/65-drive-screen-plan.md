@@ -1,0 +1,131 @@
+# 65 — Live driving data screen: analysis and plan; radio at switch-on; start-up picture (2026-12-26)
+
+*Three questions of the owner (2026-12-26): a screen with live driving data (acceleration, turbo pressure and so on) as its own entry in the APPS menu; how to keep the
+radio from playing at switch-on; whether a start-up animation of our own is possible (only checked, no work started). All of it was done off-car, in the
+firmware of 12.00.24.01. **Nothing here has been read from the car.***
+
+**Labels:** DEVICE = seen on this unit. STATIC = read in the firmware. INFERRED = follows from it, not shown. UNKNOWN = to be measured.
+
+## 1. In short
+
+- **The screen is feasible.** The factory has a library that hands apps the last value of each car signal, and its own My Car app uses the same library. Speed, revs, fuel use, outside
+  temperature and DNA mode are listed for the Giulietta. Turbo pressure, torque and sideways acceleration have a number in the list, but whether this car sends them is **UNKNOWN**.
+- **It needs hard rule 1 lifted for reading** (docs/01). Text proposed in §2.5.
+- **First step: a short reading test, not a screen.** What the car really sends decides the design.
+- **Radio:** the factory's Audio menu has **"Auto-On Radio"** (§3). Try that first.
+- **Start-up animation:** not possible without changing firmware (§4).
+
+## 2. The driving data screen
+
+### 2.1 Signals (STATIC)
+
+Numbers from `VecAccRxNetClassBSignalId` in `Continental.VehicleBus` (359 names; Class B is the network type of the Giulietta). "Listed" = marked `Present` in the
+table for car type `A940` in the factory's `ecoDriveDataMap.xml`, which also gives the scaling.
+
+| What | Signal (number) | For this car | Scaling |
+|---|---|---|---|
+| Speed | `VehicleSpeed` (341) | listed | 0.0625 km/h |
+| Engine revs | `EngineSpeed` (271) | listed | steps of 32 rpm |
+| Fuel use | `FuelConsumption` (345) | listed | 0.0022, unit to be checked |
+| Outside temperature | `ExternalTemperature` (99) | listed | 0.5 °C, offset −40 |
+| DNA mode | `DriveStyleSts` (130) | listed | values to be read |
+| Fuel level, range | `FuelLevel` (202), `AutonomyDistance` (312) | listed | 1 |
+| **Turbo pressure** | `BoostPressureIndication` (214) | **UNKNOWN**, good sign below | UNKNOWN |
+| Acceleration along, sideways | `LongAcceleration` (338), `LatAcceleration` (339) | UNKNOWN | UNKNOWN |
+| Turning rate, steering angle | `YawRate` (340), `LwsAngle` (337) | UNKNOWN | UNKNOWN |
+| Torque, throttle, pedal | `EngineTorque` (280), `ThrottlePosition` (143), `GasPedalPosition` (207) | UNKNOWN | UNKNOWN |
+| Coolant temperature | `EngineWaterTemp` (270) | UNKNOWN | UNKNOWN |
+| Gear, battery, air pressure, wheel speeds | 233; 100; 105; 346–349 | UNKNOWN | UNKNOWN |
+
+- **Turbo pressure, for and against:** the owner's handbook says the Giulietta's own instrument cluster shows it on some versions in DYNAMIC, so the car can have the value. In the signal list it stands
+  next to `AlternativeFuelFillingTank`, which the A940 table places in the engine message `STATUS_B_ECM2`; that both come in the same message is INFERRED. "Indication" may mean a bar
+  in steps instead of a pressure in bar. **Quick hint without any tool: does the cluster show turbo pressure in DYNAMIC?**
+- **Acceleration does not depend on the car sending it:** it can be calculated from the speed. At 10 readings a second one step of speed is 0.018 g, enough with light smoothing.
+  Sideways acceleration cannot be had that way.
+- **Not in the list:** oil temperature (only oil pressure warnings).
+
+### 2.2 Is reading safe?
+
+- `GetDirectCanSigValueBySigId` asks the driver `VAC1:` for a value (command `0x14`, `ReadDirectCanSignal`); the driver reads it from the CAN driver. Sending is a separate command
+  (`SendSignal`). So a read sends nothing to the car (STATIC).
+- **The same library can send** (`SetSignalValue`, `ConfirmSignalGroup`, `NativeSendSignal`). These must not appear in our programs; the IL test that already guards VP2Media gets a list for this.
+- Reading on demand is preferred to `RegisterSignal`: no thread in the factory driver works for us, and nothing stays registered if our app dies.
+- Open: how fast the values change, what a missing signal answers (error, 0 or a full-scale value), and what is read with the key out, when the car's network sleeps.
+
+### 2.3 What the unit can draw (DEVICE, docs/64)
+
+A repaint takes 77–101 ms, so **at most about 10 pictures a second**, and each new image costs about 14 ms. Therefore: large numbers and bars drawn as rectangles, few images, only changed areas
+repainted. A needle moving as smoothly as in the cluster is not possible.
+
+### 2.4 Form: an app of its own
+
+| | Own app (recommended) | Page inside VP2Media |
+|---|---|---|
+| APPS menu | own tile, as asked; slots 3–5 looked free on 25 Dec (docs/61) | no own tile |
+| If it crashes | Media is not affected | takes Media along |
+| Opening | from the menu; with `CategoryID` 2 nothing else is closed (STATIC, docs/63 §3) | at once |
+| Cost | second program in memory (34–45 MB free, DEVICE) | none |
+
+It reuses the drawing code, themes, build and install tools of VP2Media. Music goes on in the background; the app touches no audio. Working name **VP2Drive**.
+
+**First version:** one screen with speed, revs, turbo pressure (if sent) and acceleration with its peak; a tap resets the peak. Everything else is chosen after the reading test.
+
+### 2.5 Rules to lift (owner, in writing)
+
+> *Rule 1 is lifted for **reading only**: our programs may read car signals through `Continental.VehicleBus` (`InitCanNetwork`, `GetActualCANNetworkID`, `GetDirectCanSigValueBySigId`). Sending signals, coding,
+> diagnostics and everything else in rule 1 stay forbidden.*
+
+Before D6 also rule 5, for the folder and registry keys of the new app, in the same words as for VP2Media.
+
+### 2.6 Steps
+
+| # | Step | Where | Passed when |
+|---|---|---|---|
+| D0 | Rule 1 lifted (§2.5) | owner | written down in docs/01 |
+| D1 | Read-only probe for the stick, stand-in for the library, test that no sending call is in it | off-car | suites green, rehearsal clean |
+| D2 | First contact: network type, then in a second run one value (speed). One new call per run (rule 9) | unit | answer `NetIdFgaClassB`, no reset |
+| D3 | All signals of §2.1 once, key on, engine off, then engine running | unit, **owner in the car** | table of which signals live |
+| D4 | Ten readings a second to a file during a normal drive | unit, owner drives | ranges, update rates, scaling of turbo pressure and acceleration |
+| D5 | Mock-ups from the recorded drive, day and night; owner chooses | off-car | design chosen |
+| D6 | App built, rehearsed with the recorded drive, installed | off-car, then unit | tile in the menu, Media and LIVE unharmed |
+| D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
+
+D2 to D7 need a go each. The stick (phone) must stay attached for D4. If D3 shows no turbo pressure, the screen is built without it; another source for it (an OBD adapter) was dropped by the owner on 25 Dec.
+
+## 3. The radio at switch-on
+
+### 3.1 Why it plays
+
+- The unit stores the last source and starts it again. **If that source is not available at that moment, it takes FM**: `entAVconnectionMaster.dll`, `NA->Fallback2FM` (`0x40d692f8`, source `0x0c` fixed in the code)
+  (STATIC).
+- The phone connects only about 45 s after switch-on (DEVICE, one run, test phone). So Bluetooth is missing at the start and the radio takes its place (INFERRED).
+- No setting for "no source" or for another fallback was found.
+
+### 3.2 Ways
+
+| | Way | Effect | State |
+|---|---|---|---|
+| **A** | **Settings → Audio → "Auto-On Radio" → off** (Italian name to be seen on the unit) | Key on: the unit stays as if switched off with its knob, until the knob is pressed | Menu entry: handbook of the same unit in the MiTo, and in this firmware. Effect: STATIC (lifecycle `0x403e248c`: value "off" goes to `bodyOn` instead of `fullOperational`). Not seen on the unit |
+| B | "Restore last state" in the same menu | As A, but only if the radio was off at the last key-out | STATIC |
+| C | Our app, which the unit starts anyway, changes to Bluetooth as soon as the phone is connected | Radio plays for the first 45 s or so, then music by itself | The command is DEVICE; that it works unasked at the start is DEVICE too (0.17.1 did it by mistake). Small change, new version |
+| D | C, and our app mutes the radio until then | Radio audible until our app runs, about 31 s after the start | `SetMute` has never run on the unit; if our app fails, the unit stays silent until MUTE is pressed |
+
+**"Off" means the whole unit, not only the sound:** screen and music come only after pressing the knob. UNKNOWN: whether the phone connects meanwhile (then Bluetooth would be there when the knob is pressed, and the
+radio would not come at all), and whether the radio comes for a moment after pressing. The reversing camera has a path of its own in the lifecycle (`RVC_VirtFullOp`, STATIC); **try it before relying on it.**
+
+**Order:** A first (no software, undone in the same menu), with the owner in the car. If the radio still comes after pressing the knob, or pressing it is a nuisance, C.
+The setting is stored under EmbReg `0x0500814E` (0 on, 1 off, 2 last state). It is changed in the menu only, not by us (rule 1).
+
+## 4. A start-up animation of our own (checked only)
+
+- **The logo is one still picture.** `hs_EarlySplashApp.dll` reads exactly 400 × 240 × 2 bytes plus a header from the boot flash, checks the size and copies it to the screen once
+  (`0xc0a93a80`). There is no code for several frames (STATIC).
+- The factory HMI makes that picture from its resource file according to the brand and writes it to the boot flash (`EarlyStageResHandler:updateSplashContainer`, STATIC).
+- **Animation in place of the logo: no.** It would need a changed boot program, so firmware (rule 2). **Another still picture:** thinkable, but only by changing the factory's resource file or the boot flash (rules 2 and 5), and there is
+  no proven way back if the unit then does not start (docs/35). Not recommended on the only unit.
+- **What is possible:** a short animation in our own app when it comes up by itself after switch-on (docs/64 G3). The unit starts our app after about 31 s and it is ready at about 40 s (DEVICE), so it comes long after the logo
+  and cannot hide the wait; about 10 pictures a second.
+
+## 5. Not verified
+
+Everything about the car's signals; the "Auto-On Radio" entry and its effect on this unit; the cause in §3.1 for the owner's phone; the behaviour of `CategoryID` 2.

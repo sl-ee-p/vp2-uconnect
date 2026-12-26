@@ -30,7 +30,14 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
    split because the old single command made two new calls (rule 9). After a clean run still wait 3 min watching `USB powered`.
 3. **A3 and A4 (APPS menu): done 2026-12-25.** New versions of the app: `vp2app.py update` (works, open LIVE first).
 
-### Performance (the owner's focus since 2026-12-26) — plan and all results: **[docs/64](docs/64-performance-plan.md)** (§4.1)
+### Now (owner, 2026-12-26 evening): live driving data screen — plan **[docs/65](docs/65-drive-screen-plan.md)**
+
+- **Next, all waiting for the owner:** (1) rule 1 lifted for reading (docs/65 §2.5), then build the read-only probe (D1, effort high); (2) the radio at switch-on: "Auto-On Radio" in the factory's Audio menu
+  (docs/65 §3; look at the menu remotely with a go, the effect only with the owner and the key); else our app changes to Bluetooth by itself (way C).
+- **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
+- **Written down, not started:** a smoother animation when the song changes in VP2Media (limits: docs/64, about 10 repaints a second, 14 ms per new image).
+
+### Performance (the owner's focus on 2026-12-26 until the evening) — plan and all results: **[docs/64](docs/64-performance-plan.md)** (§4.1)
 
 - **Measured on the unit (2026-12-26, three sessions):** E1–E5 and the baseline of O3 done. Dropped: O1 (the unit tells the phone to play by itself), O3 (the factory screens answer in time
   while our app starts; the wait is the factory's own popup), O4 (no 20 s wait at boot).
@@ -48,9 +55,9 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
   starts with the unit instead, waits unseen, and opens in about 1.6 s. Processor checks done: the unit is mostly idle, only starting an app is limited by the processor.
 - **Limits:** whichever of the two apps was running at switch-off starts at the next switch-on. Only one of the two runs at a time.
 - **Not seen on the unit:** a real switch-off and -on with the key (only remote restarts); the volume popup (no key code for the knob); the owner's own phone with 0.17.
-- **After 0.18 (owner's list, not started):** smoother movement (progress ring); one app with several screens; album covers from the phone. For covers: measure the link while music
+- **After 0.18 (owner's list, not started):** smoother movement (progress ring; **the change from one song to the next**, asked for again on 2026-12-26); one app with several screens; album covers from the phone. For covers: measure the link while music
   plays, and ask which phone the owner uses in the car (the companion runs on Android only).
-- **Parked by the owner:** keeping LIVE open next to ours (`CategoryID` 2), the car stats screen. **Dropped:** Android Auto, OBD.
+- **Parked by the owner:** keeping LIVE open next to ours (`CategoryID` 2). The car stats screen is no longer parked (docs/65). **Dropped:** Android Auto, OBD.
 
 Standalone app, not a LIVE plugin (owner, 2026-12-25). Everything about it: [docs/59](docs/59-media-app-plan.md) (§1 what exists,
 §7 build switches, §8 robustness), Radio [docs/60](docs/60-radio-screen-plan.md), car steps [docs/61](docs/61-car-session-checklist.md).

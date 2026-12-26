@@ -99,6 +99,7 @@ Start with **01** for operational status and hard rules, **02** for the proven p
 | [61-car-session-checklist.md](61-car-session-checklist.md) | **Checklist for the next car sessions:** A1, R1c runs 1–4b, A2, A2b: exact commands, pass criteria, how to abort, checks afterwards; **draft** of the rule 5 lift for A3 (not approved) |
 | [62-guida-vp2media.md](62-guida-vp2media.md) | **Guida per chi usa VP2Media** (in Italian): what each screen shows, every message and what to do |
 | [64-performance-plan.md](64-performance-plan.md) | **Performance (2026-12-26):** what limits the unit (measured), confirmed and refuted causes, and the prioritised plan: experiments, optimisations with benchmark, risks and undo |
+| [65-drive-screen-plan.md](65-drive-screen-plan.md) | **Live driving data screen (plan, 2026-12-26):** signals of the Giulietta, read-only access, steps D0–D7; why the radio plays at switch-on and how to stop it; start-up picture |
 
 ## Historical Evidence
 
