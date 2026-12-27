@@ -19,6 +19,8 @@
                                                     next | previous | bluetooth), docs/57 R2; one new command per run
   vp2shot.py car STEP... [--wait S] [--first ...]   src/CarProbe/Car.exe: READ-ONLY car signals (net | read:N,N | rec:S:MS:N,N |
                                                     wait:MS), docs/65; numbers and meaning: tools/car_signals.py
+  vp2shot.py car STEP... --leave [--first ...]      for a drive: ends as soon as the stick is attached, the unit records on its own
+  vp2shot.py car-fetch                              afterwards, phone in the Wi-Fi again: pulls that recording; refuses before its time is over
   vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
   vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
@@ -36,6 +38,7 @@ Needs the unit on and the phone set up as in tools/vp2stick.py (ANDROID_SERIAL).
 """
 import argparse
 import datetime
+import json
 import re
 import shutil
 import subprocess
@@ -49,6 +52,7 @@ sys.path.insert(0, str(ROOT / "tools" / "s2"))
 import autolaunch as al  # noqa: E402
 
 RESEARCH = Path.home() / "research" / "vp2"
+PENDING = RESEARCH / "PENDING_RECORDING.json"     # `car --leave`: recorded, still on the phone
 CMD_EXE = RESEARCH / "stick-probe" / "AutoLaunch" / "CMD.EXE"
 MSCORLIB = RESEARCH / "phaseZ" / "refs" / "GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL"
 CF_SYSTEM = RESEARCH / "phaseZ" / "refs" / "GAC_SYSTEM_V3_5_0_0_CNEUTRAL_1.DLL"
@@ -101,6 +105,8 @@ def tree(out, count, interval, exe="Shot.exe", src=SRC, args=None, refs=()):
 
 
 def stick(*args):
+    if args[0] == "cycle" and PENDING.exists():      # a new image would replace the one with the recording
+        sys.exit(f"a recording is still on the phone: vp2shot.py car-fetch first\n{PENDING.read_text()}")
     subprocess.run([sys.executable, str(ROOT / "tools" / "vp2stick.py")] + list(args), check=True)
 
 
@@ -249,15 +255,32 @@ def check_car(steps):
         sys.exit(f"one new call per run, last in the list, and the first read of one signal only: {new}")
 
 
-def car(steps, wait, first=None):
-    import car_signals
+def car(steps, wait, first=None, leave=False):
     check_car(steps)
-    out = service_stick("Car", CAR_SRC, steps, wait, False, first, CAR_REFS)
+    out = service_stick("Car", CAR_SRC, steps, wait, False, first, CAR_REFS, leave)
+    return out if leave else car_report(out)
+
+
+def car_report(out):
+    import car_signals
     print("== signals:\n" + "\n".join(car_signals.report(out)))
     return out
 
 
-def service_stick(name, src, steps, wait, music, first, refs=SVC_REFS):
+def car_fetch(now=None):
+    """The recording of a drive (`car --leave`). Pulled before its end the stick would be taken from a running EXE (docs/58)."""
+    if not PENDING.exists():
+        sys.exit("no recording is waiting")
+    p = json.loads(PENDING.read_text())
+    left = p["not_before"] - (time.time() if now is None else now)
+    if left > 0:
+        sys.exit(f"the recording may still run: {left / 60:.1f} more minutes")
+    out = collect(RESEARCH / "readback" / p["name"], "CAR")
+    PENDING.unlink()
+    return car_report(out)
+
+
+def service_stick(name, src, steps, wait, music, first, refs=SVC_REFS, leave=False):
     low, up = name.lower(), name.upper()
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-{low}", 0, 0, f"{name}.exe", src, f"@{up}.TXT", refs=refs)
@@ -271,9 +294,18 @@ def service_stick(name, src, steps, wait, music, first, refs=SVC_REFS):
         cmd = t / "AutoLaunch" / "run.cmd"
         lines = cmd.read_bytes().decode().split("\r\n")
         cmd.write_bytes("\r\n".join(lines[:2] + [f'"\\Hard Disk\\AutoLaunch\\Drive.exe" "{S}" @STEPS.TXT > "{S}\\S1_DRIVE.TXT"'] + lines[2:]).encode())
-    stick("cycle", str(t))
-    time.sleep(least_wait(steps + (first or []), wait))
     out = RESEARCH / "readback" / f"{stamp}-{low}"
+    stick("cycle", str(t))
+    seconds = least_wait(steps + (first or []), wait)
+    if leave:
+        PENDING.write_text(json.dumps({"name": out.name, "not_before": time.time() + seconds}))
+        print(f"the unit records on its own; car-fetch from {datetime.datetime.now() + datetime.timedelta(seconds=seconds):%H:%M:%S} on")
+        return out
+    time.sleep(seconds)
+    return collect(out, up)
+
+
+def collect(out, up):
     stick("pull", str(out))
     s = out / "AutoLaunch" / "S"
     for f in ("S9_DONE.TXT", f"{up}_LOG.TXT", "S1_OUT.TXT"):
@@ -437,6 +469,8 @@ def main():
     p.add_argument("steps", nargs="+")
     p.add_argument("--wait", type=int, default=60)
     p.add_argument("--first", nargs="+", help="as for svc")
+    p.add_argument("--leave", action="store_true", help="end once the stick is attached (a drive); car-fetch collects it")
+    sp.add_parser("car-fetch")
     p = sp.add_parser("nav")
     p.add_argument("seconds", type=int)
     p.add_argument("--it", action="store_true")
@@ -471,7 +505,9 @@ def main():
     elif a.cmd == "svc":
         svc(a.steps, a.wait, a.music, a.first)
     elif a.cmd == "car":
-        car(a.steps, a.wait, a.first)
+        car(a.steps, a.wait, a.first, a.leave)
+    elif a.cmd == "car-fetch":
+        car_fetch()
     elif a.cmd == "nav":
         nav(a.seconds, a.it, a.wait)
     elif a.cmd == "net":

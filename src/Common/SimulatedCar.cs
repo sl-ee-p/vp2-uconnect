@@ -44,7 +44,7 @@ namespace Vp2Common
                 return true;
             }
             if (signal == CarScale.DnaSignal) { raw = events ? 0 : Switch[Now / 1000 % 80 / 10]; return true; }
-            if (signal == CarScale.GearSignal) { raw = speed > 0 ? 3u : (ulong)CarScale.Parked; return true; }
+            if (signal == CarScale.LeverSignal) { raw = speed > 0 ? 4u : (ulong)CarScale.Parked; return true; }
             if (signal == CarScale.WaterSignal && events) { raw = (ulong)(Math.Min(88, 40 + Now / 500) - CarScale.WaterOffset); return true; }
             if (signal == CarScale.WaterSignal) { raw = (ulong)(Math.Min(90, 24 + Now / 8000.0) - CarScale.WaterOffset); return true; }
             if (signal == CarScale.TorqueSignal) { raw = (ulong)(boost > 0 ? CarScale.FreeCold + boost * 80 : speed > 0 ? 0 : CarScale.FreeCold); return true; }

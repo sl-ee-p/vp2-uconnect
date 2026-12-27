@@ -80,7 +80,7 @@ class OffCar(unittest.TestCase):
         cs = (ROOT / "media" / "core" / "Car.cs").read_text()
         for name, number in re.findall(r"(\w+)Signal = (\d+)", cs):
             factor = re.search(rf"{name}Factor = ([\d.]+)", cs)
-            self.assertEqual(car_signals.SIGNALS[int(number)][1], float(factor.group(1)) if factor else 1 if name in ("Dna", "Gear") else None, name)
+            self.assertEqual(car_signals.SIGNALS[int(number)][1], float(factor.group(1)) if factor else 1 if name in ("Dna", "Lever") else None, name)
 
 
 @unittest.skipUnless(HAVE_MONO and HAVE_REFS and shutil.which("monodis"), "reference assemblies, mcs or monodis missing")

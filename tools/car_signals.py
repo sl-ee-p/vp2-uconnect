@@ -4,6 +4,8 @@
   car_signals.py list                the signals below as the N,N,... list for `vp2shot.py car read:` / `rec:`
   car_signals.py show READBACK_DIR   what a run of Car.exe read: values with their unit, and per recorded signal its range
                                      and how often it changed
+  car_signals.py changes READBACK_DIR   every change of the recorded signals in order of time, to set against what was done in the car; those that change
+                                     all the time are only counted
   car_signals.py list all            every signal the unit knows by name (car_signals_classb.txt), for a full scan
   car_signals.py doc READBACK...     writes the table of docs/66 anew from the recordings in these folders, the later one to the right; a folder may be
                                      given a heading: "drive 26 Dec=DIR"
@@ -41,6 +43,7 @@ SIGNALS = {
     202: ("FuelLevel", 1, 0, "?"),
     312: ("AutonomyDistance", 1, 0, "km"),
     233: ("ActualGearForDisplay", 1, 0, ""),
+    234: ("ShiftLeverPosition", 1, 0, ""),
     150: ("EngineSts", 1, 0, ""),
     199: ("KeySts", 1, 0, ""),
     346: ("RHRWheelSpeed", None, 0, ""),
@@ -191,6 +194,20 @@ def report(readback):
     return lines
 
 
+def changes(readback, most=40):
+    """Lines: the signals with more than `most` changes, then every change of the others by time."""
+    names, busy, events = catalogue(), [], []
+    for rec in sorted(Path(readback).rglob("CAR_REC.TXT")):
+        for n, rows in recording(rec.read_text(errors="replace")).items():
+            have = [r for r in rows if r[1] is not None]
+            moved = [(b[0], n, a[1], b[1]) for a, b in zip(have, have[1:]) if a[1] != b[1]]
+            if len(moved) > most:
+                busy.append(f"{n:4} {names.get(n, '?'):28} {len(moved)} changes, {min(v for _, v in have)} .. {max(v for _, v in have)}")
+            else:
+                events += moved
+    return busy + [f"{ms / 1000:7.1f} s {n:4} {names.get(n, '?'):28} {a} -> {b}" for ms, n, a, b in sorted(events)]
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["list"]:
         print(",".join(map(str, SIGNALS)))
@@ -200,5 +217,7 @@ if __name__ == "__main__":
         write_doc(sys.argv[2:])
     elif len(sys.argv) == 3 and sys.argv[1] == "show":
         print("\n".join(report(sys.argv[2])))
+    elif len(sys.argv) == 3 and sys.argv[1] == "changes":
+        print("\n".join(changes(sys.argv[2])))
     else:
         sys.exit(__doc__)

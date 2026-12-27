@@ -32,7 +32,7 @@ namespace Vp2DriveApp
     internal static class Program
     {
         public const string AppName = "VP2Drive";
-        public const string Version = "0.9.0";
+        public const string Version = "0.9.1";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;

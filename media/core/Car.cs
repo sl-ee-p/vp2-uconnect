@@ -16,9 +16,9 @@ namespace Media.Core
     /// <summary>Signal numbers and scaling (docs/65 §2.1; the same in tools/car_signals.py, compared in tools/tests/test_drive_app.py).</summary>
     public sealed class CarScale
     {
-        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214, AlongSignal = 338, AsideSignal = 339, FuelSignal = 345, TorqueSignal = 280, WaterSignal = 270, DnaSignal = 130, GearSignal = 233;
-        /// <summary>The lever in P (docs/66); 1 to 6 are the gears, 14 is R or N.</summary>
-        public const int Parked = 15;
+        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214, AlongSignal = 338, AsideSignal = 339, FuelSignal = 345, TorqueSignal = 280, WaterSignal = 270, DnaSignal = 130, LeverSignal = 234;
+        /// <summary>The lever (docs/66): 1 P, 2 R, 3 N, 4 D, 0 manual or not known. The gear on display (233) cannot tell P from N.</summary>
+        public const int Parked = 1;
         /// <summary>Fuel in litres an hour: fits the drive of 2026-12-26 (7.2 l/100 km), INFERRED, not compared with the trip computer yet.</summary>
         public const double SpeedFactor = 0.0625, RevsFactor = 32, FuelFactor = 0.0022;
         /// <summary>From here up it is "no value" (all bits set) and not a speed or revs of this car (INFERRED, to be seen in D3).</summary>

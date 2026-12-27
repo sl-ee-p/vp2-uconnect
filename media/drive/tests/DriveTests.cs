@@ -912,27 +912,28 @@ public static class DriveTests
         car.Speed(110);
         car.Raw[CarScale.RevsSignal] = 80;
         car.Raw[CarScale.BoostSignal] = 20;
-        car.Raw[CarScale.GearSignal] = 6;
+        car.Raw[CarScale.LeverSignal] = 4;
         DriveEngine e = Engine(car, CarScale.Car);
         int t = On(e, 0, 120);
         car.Speed(0);
-        car.Raw[CarScale.GearSignal] = CarScale.Parked;
+        car.Raw[CarScale.LeverSignal] = CarScale.Parked;
         t = On(e, t, 1);
         Assert.True(!e.Model.Hot && e.Model.CoolS == -1, "an easy drive");
         car.Speed(130);
-        car.Raw[CarScale.GearSignal] = 6;
+        car.Raw[CarScale.LeverSignal] = 4;
         car.Raw[CarScale.BoostSignal] = 80;
         t = On(e, t, 180);
         Assert.True(e.Model.Hot && e.Model.CoolS == -1, "hot, but it drives");
         car.Raw[CarScale.BoostSignal] = 0;
         car.Speed(0);
-        foreach (int gear in new int[] { 1, 14 })
+        car.Raw[233] = 15;                                                     // the gear on display reads the same in P and N: nothing may rest on it
+        foreach (int lever in new int[] { 4, 0, 2, 3 })
         {
-            car.Raw[CarScale.GearSignal] = (ulong)gear;
+            car.Raw[CarScale.LeverSignal] = (ulong)lever;
             t = On(e, t, 1);
-            Assert.Equal(-1, e.Model.CoolS, "at a red light, or while manoeuvring: " + gear);
+            Assert.Equal(-1, e.Model.CoolS, "at a red light in D, manual or N, or in R: " + lever);
         }
-        car.Raw[CarScale.GearSignal] = CarScale.Parked;
+        car.Raw[CarScale.LeverSignal] = CarScale.Parked;
         t = On(e, t, 1);
         int first = e.Model.CoolS;
         Assert.True(first > 40 && first <= 60, "parked: " + first);
@@ -945,7 +946,7 @@ public static class DriveTests
         car.Raw[CarScale.RevsSignal] = 0;
         t = On(e, t, 1);
         Assert.Equal(-1, e.Model.CoolS, "switched off");
-        car.Raw.Remove(CarScale.GearSignal);
+        car.Raw.Remove(CarScale.LeverSignal);
         car.Raw[CarScale.RevsSignal] = 80;
         car.Raw[CarScale.BoostSignal] = 90;
         t = On(e, t, 180);

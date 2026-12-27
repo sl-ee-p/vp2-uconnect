@@ -19,15 +19,22 @@
 | Run | Command | What the owner does |
 |---|---|---|
 | ~~**S1**~~ parked, key on, **engine off** (the owner does not let it run while parked) | `tools/vp2shot.py car net read:$ALL rec:240:500:$ALL`, three times | **done 2026-12-27.** Round 1: brake, handbrake, lever P R N D manual P, Start&Stop off and on, cruise control, trip button. Round 2: four doors, boot, bonnet. Round 3: seat belt, lights, indicators, hazard lights, wipers. About 2 min of key on each; each action 5 s on, 5 s off, always in the order of the list |
-| **S2** a drive, 10 min | `tools/vp2shot.py car net rec:600:1000:$ALL` | a normal drive; cruise control with a set speed once, if possible |
+| **S2** a drive, 10 min | `tools/record_drive.sh check`, `start`, `finish` (prepared and rehearsed with the key out, 2026-12-27) | the list below |
 | **S3** evaluation | `tools/car_signals.py doc "engine on=DIR" "drive 26 Dec=DIR" "S1=DIR" "S2=DIR"` | off-car: the table below, then the meaning of each signal that moved, by the time of each action |
+
+**S2, step by step** (the owner does not idle the engine, so everything is ready before it starts):
+
+1. Key on, so that the unit is on; the key may go out again. Spare phone plugged in, in the Wi-Fi. `record_drive.sh check` (200 s). Meanwhile: trip computer to zero, DNA as wanted.
+2. Engine on (the unit does not restart from it: both apps ran through the start of 26 December, INFERRED from their logs), then `record_drive.sh start`. The unit jumps to its Media screen, opens MEDIA and DRIVE by itself; about 25 s after the start it records.
+3. Drive with DRIVE on the screen: once in reverse near something until it beeps; cruise control with a set speed; where it is allowed one 0-100 and one full pull in third gear (manual mode); then MEDIA with music for the song change. Not the unit's on/off knob, not the plug of the phone.
+4. Back in the Wi-Fi: trip computer's km and l/100 km. `record_drive.sh finish`; it refuses while the recording may still run.
 
 **What S1 showed (DEVICE):**
 
 - One row of all 358 takes at most 0.33 s; twice a second works, no reset, power steady.
 - Operated and seen: brake, handbrake, lever, reverse, Start&Stop, cruise control, four doors, boot, driver's belt, low and high beam, indicators. The meanings are in the table.
 - **Operated and not seen, so not sent as far as known:** bonnet (196), wipers, trip button.
-- **P and N read the same in 233 (15);** only 234 tells them apart. DRIVE 0.9.0 takes 233 for its turbo pop-up: [70](70-dna-popups.md) §6.
+- **P and N read the same in 233 (15);** only 234 tells them apart. DRIVE 0.9.0 took 233 for its turbo pop-up, 0.9.1 takes 234: [70](70-dna-popups.md) §6.
 - **Messages of the instrument panel come through as numbers** (366, 369). The owner reads two there: service due soon, and "Far controllare candelette". 394 / 519 belongs to the glow plugs (it comes and goes with 260); which of 385 / 518 and 388 / 258 is the service is UNKNOWN.
 - **260 is 1 only for some seconds after key on** (gone 5 and 18 s after the start of the recording) although the fault stays: whoever shows it has to remember it. In round 1 it was missed.
 - Not seen yet: the parking sensors' tones (nothing beeped, box half a metre behind the car, engine off), everything that needs the engine.

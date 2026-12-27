@@ -287,7 +287,7 @@ namespace Drive.Core
             if (coolant.Celsius < ColdStart) coldStart = true;                   // false for NaN
             else if (coldStart && !coolant.Cold && revs > 0) { coldStart = false; warmed++; log("engine warm"); }
             turbo.Add(now, boost);
-            bool parked = speed == 0 && revs > 0 && (turbo.Hot || coolS >= 0) && Get(CarScale.GearSignal, 1, 16) == CarScale.Parked;
+            bool parked = speed == 0 && revs > 0 && (turbo.Hot || coolS >= 0) && Get(CarScale.LeverSignal, 1, 7) == CarScale.Parked;
             int was = coolS;
             coolS = !parked ? -1 : coolS >= 0 || turbo.Hot ? turbo.Seconds : -1;
             if (was < 0 && coolS >= 0) log("turbo hot, " + coolS.ToString() + " s to cool down");

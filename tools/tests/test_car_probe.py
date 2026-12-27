@@ -1,13 +1,16 @@
 """Off-car rehearsal of src/CarProbe/Car.cs, the read-only probe of the car's signals (docs/65 D1), against a stand-in for
 Continental.VehicleBus, and the proof that the compiled program holds no call that sends to the car."""
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -137,6 +140,14 @@ class Tools(unittest.TestCase):
         self.assertIn("| withheld |", row(311))
         self.assertNotIn("8123", "".join(lines))
 
+    def test_changes_come_in_order_of_time_and_busy_signals_are_only_counted(self):
+        with tempfile.TemporaryDirectory() as t:
+            rows = "".join(f"{i * 500} {i} {int(i > 60)} {int(i > 50)}\r\n" for i in range(100))
+            (Path(t) / "CAR_REC.TXT").write_text("ms 341 144 189\r\n" + rows)
+            lines = car_signals.changes(t)
+        self.assertEqual([" ".join(l.split()) for l in lines],
+                         ["341 VehicleSpeed 99 changes, 0 .. 99", "25.5 s 189 HandBrakeSts 0 -> 1", "30.5 s 144 BrakePedalSwitchNOSts 0 -> 1"])
+
     def test_scaling(self):
         self.assertEqual(car_signals.shown(341, 1600), "1600 = 100 km/h")
         self.assertEqual(car_signals.shown(271, 25), "25 = 800 rpm")
@@ -165,6 +176,30 @@ class Tools(unittest.TestCase):
 
     def test_the_stick_stays_as_long_as_a_recording(self):
         self.assertGreaterEqual(vp2shot.least_wait(["net", "rec:600:100:341"], 60), 630)
+
+    def test_a_drive_is_left_alone_until_its_recording_is_over(self):
+        calls = []
+        with tempfile.TemporaryDirectory() as t, mock.patch.multiple(
+                vp2shot, RESEARCH=Path(t), PENDING=Path(t) / "PENDING.json", tree=self.fake_tree,
+                build_exe=lambda *a, **k: None, collect=lambda out, up: calls.append("collect") or out, car_report=lambda out: out), \
+                mock.patch.object(vp2shot.subprocess, "run", lambda cmd, **k: calls.append(cmd[2])):
+            steps = ["net", "rec:600:1000:341"]
+            before = time.time()
+            out = vp2shot.car(steps, 60, ["wait:6000"], leave=True)
+            self.assertEqual(calls, ["cycle"], "attached, not pulled")
+            self.assertGreaterEqual(json.loads(vp2shot.PENDING.read_text())["not_before"], before + 636)
+            for refused in (lambda: vp2shot.car(steps, 60, leave=True), lambda: vp2shot.car(steps, 60), lambda: vp2shot.car_fetch(before + 600)):
+                self.assertRaises(SystemExit, refused)
+            self.assertEqual(calls, ["cycle"], "nothing touched the stick")
+            self.assertEqual(vp2shot.car_fetch(before + 700), out)
+            self.assertEqual(calls, ["cycle", "collect"])
+            self.assertRaises(SystemExit, vp2shot.car_fetch)
+
+    @staticmethod
+    def fake_tree(out, *a, **k):
+        (out / "AutoLaunch" / "S").mkdir(parents=True, exist_ok=True)
+        (out / "AutoLaunch" / "run.cmd").write_bytes(b"@echo off\r\nECHO\r\nrun\r\n")
+        return out
 
 
 @unittest.skipUnless(HAVE_MONO and shutil.which("monodis") and vp2shot.CAR_REFS[0].exists(), "monodis or the reference assembly missing")
