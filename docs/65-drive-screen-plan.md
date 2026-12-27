@@ -105,7 +105,7 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D6c~~ | `vp2app.py --drive install`, restart, first opening (rule 5 lifted 2026-12-26) | unit, **done 2026-12-26** | tile in the menu, Media and LIVE unharmed |
 | D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
 | ~~D9a~~ | Pages trip, last trips, 0-100 (0.6.0) | off-car | **done 2026-12-27** (§2.10) |
-| D9b | Install 0.6.0 (`vp2app.py --drive update`), turn the pages, hold, `--drive read` | unit | pages right, Media unharmed, **the unit still switches off as usual with the key out** |
+| ~~D9b~~ | **done 2026-12-27** (docs/03), the switching off is being watched. Install 0.6.0 (`vp2app.py --drive update`), turn the pages, hold, `--drive read` | unit | pages right, Media unharmed, **the unit still switches off as usual with the key out** |
 | D9c | A drive with Media in front, then one 0-100 where it is allowed | unit, owner drives | km and l/100 km as the car's trip computer says; time plausible |
 | **D8** | **Second page: the car's health** (owner, 2026-12-27: yes, after the next recording) | first the full scan of [66](66-car-signals.md) §2 (S1, S2; together with D7), then drafts, owner chooses, build | only signals that proved real in the scan are shown |
 
@@ -164,7 +164,7 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - Replaying the drive through 0.5.0: see docs/03.
 - **Plugging the phone in again re-runs an attached stick:** when the owner came home the unit started the recording a second time. Harmless (it is appended), but the stick may only be pulled after its end; the data was copied from the image meanwhile.
 
-### 2.10 Pages: trip, last trips, 0-100 (owner, 2026-12-27: "build those screens"; 0.6.0, off-car only)
+### 2.10 Pages: trip, last trips, 0-100 (owner, 2026-12-27: "build those screens"; 0.6.0, on the unit since 2026-12-27)
 
 ![Night](assets/vp2drive-pages-night.png)
 ![Day](assets/vp2drive-pages-day.png)
@@ -180,7 +180,8 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
   within 0.1 s in the tests with a steady push; a real launch is not steady, so **expect about ±0.2 s (INFERRED)**. Slower by more than 4 km/h, a gap of 0.5 s or 40 s without 100 km/h end the run. The time to 50 km/h has a record of its own.
 - **Reading behind other apps (new):** the trip needs it. `CarWorker.KeepWatching`: every 0.3 s; with the engine off for a minute every 2 s, after 10 minutes every 10 s, then only speed and revs. After switch-on the unit is left alone
   for 90 s, unless DRIVE is opened, so **up to the first minute and a half of a trip can be missing**. DRIVE must be running: the unit starts it again only if it ran at the last switch-off.
-- **Not verified:** all of it on the unit: holding a finger, the reading in the background (processor, and that the unit switches off as before), the files, a whole trip, a real 0-100.
+- **On the unit (DEVICE, parked):** all pages, taps both ways, holding; behind MEDIA 0.1 % of the processor, in front 8.2 %. While driving behind another app about 2 % is expected (INFERRED: 3 ms a reading, every 0.3 s).
+- **Not verified:** that the unit switches off as before with the key out, the files over a restart, a whole trip, a real 0-100.
 
 ## 3. The radio at switch-on
 
