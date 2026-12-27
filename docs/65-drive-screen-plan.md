@@ -103,16 +103,16 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D6a~~ | App built and rehearsed on a simulated drive | off-car | **done 2026-12-26**, 0.1.0 |
 | ~~D6b~~ | `vp2shot.py demo 50`: the app from the stick, simulated values, nothing installed | unit | **done 2026-12-26** (§2.7) |
 | ~~D6c~~ | `vp2app.py --drive install`, restart, first opening (rule 5 lifted 2026-12-26) | unit, **done 2026-12-26** | tile in the menu, Media and LIVE unharmed |
-| D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
+| ~~D7~~ | Second drive with the screen open | unit, owner drove | **done 2026-12-27** (§2.13); music not tried |
 | ~~D9a~~ | Pages trip, last trips, 0-100 (0.6.0) | off-car | **done 2026-12-27** (§2.10) |
 | ~~D9b~~ | **done 2026-12-27** (docs/03), the unit switched itself off as before. Install 0.6.0 (`vp2app.py --drive update`), turn the pages, hold, `--drive read` | unit | pages right, Media unharmed, **the unit still switches off as usual with the key out** |
-| D9c | A drive with Media in front, then one 0-100 where it is allowed | unit, owner drives | km and l/100 km as the car's trip computer says; time plausible |
+| D9c | ~~km and l/100 km against the trip computer~~ **done 2026-12-27** (§2.13): fuel right, distance 1.6 % low. Open: a drive with Media in front, one 0-100 where it is allowed | unit, owner drives | km and l/100 km as the car's trip computer says; time plausible |
 | ~~D10a~~ | Engine page (0.7.0) | off-car | **done 2026-12-27** (§2.11) |
 | D10b | ~~Install, look at the page~~ **done 2026-12-27 with 0.8.0**; then one full pull in third gear (gearbox in manual mode, or it changes gear) where it is allowed | owner drives | page right with the key on; maximum near the registration document's power |
 | **D8** | **Second page: the car's health** (owner, 2026-12-27: yes, after the next recording) | first the full scan of [66](66-car-signals.md) §2 (S1, S2; together with D7), then drafts, owner chooses, build | only signals that proved real in the scan are shown |
 
 **D8 after S1 (2026-12-27, docs/66 §2): proved real** are distance and days to the service (333, 334), the glow plug fault (260, only for some seconds after key on: remember it), doors and boot (191-195), and the panel's messages as numbers (366, 369).
-Always 0 so far, so unproven: 272, 276, 361, 259. Oil pressure (264) reads 1 with the engine off; the drive will show whether it goes to 0.
+Proved by the drive: oil pressure and battery lamp (264, 128: 1 engine off, 0 running), coolant, battery voltage, range. Always 0 so far, so unproven: 272, 276, 361, 259, 190, 265.
 
 **D8, candidates (names from the catalogue, written before S1):** `DPFSts` (276, particulate filter; perhaps only a status, neither soot load nor a running regeneration), `OilLifeSts` (272), `OilPressureSts` (264),
 `DistanceToService` / `DaysToService` (333, 334), `BrakePadWearSts` (361), `FuelWaterPresentFailSts` (259), `GlowPlugFailSts` (260); already read: coolant, battery, range. A signal that is not sent also reads 0,
@@ -222,6 +222,18 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - **Tyres:** on straight stretches the four wheel speeds agree to 0.05 %, and each wheel's share repeats between the two halves of the drive to 0.03 %. **It moves with the engine's pull:** from rolling with the fuel cut to pulling hard, the front right goes from -0.12 to +0.03 %, the rear right from +0.08 to -0.11 %,
   so only stretches of equal torque can be compared. A tyre that loses air turns faster; how much for this size is UNKNOWN.
 - **Slope:** acceleration sensor minus the change of speed. One step of the sensor is 0.2 % of slope, and its value at a standstill holds the slope of that place (the four standstills differ by up to 9 steps), so it must not be set to zero at each stop; the yaw rate may.
+
+### 2.13 The second recorded drive against the trip computer (2026-12-27, 0.9.1 on the screen)
+
+The owner had set trip A to zero; its values are signals too (docs/66), so ours can be compared second by second over the 10 minutes. The whole drive by the panel: 16.9 km, 16.6 km/l (6.0 l/100 km), 44 km/h.
+
+- **Distance: ours is 1.6 % low** (speed times time against the 10 m steps of 213, which agree with trip A). DRIVE would show 16.6 km for this drive. Not corrected yet: take 213, or a factor of 1.0165.
+- **Fuel: right.** 0.0022 l/h a step gives 1.4 % less to 1.4 % more than trip A, which itself only counts in 0.1 km/l. No longer INFERRED for l/100 km.
+- **Power: 113 CV at most** (third gear, 3392 rpm, manual mode, coolant about 70 °C), and 274 Nm in fifth at 2500 rpm. To be compared with P.2 of the registration document; still INFERRED.
+- **60-100 in 6.24 s** (the page's first real run); the recording gives 6.4 from readings a second apart.
+- **"Motore in temperatura" came 15.5 min after the start of the recording** (6 °C at the start, 73 °C after 10 min; owner: "after quite a bit in the drive"). 15 pictures, slowest 160 ms, nothing sent meanwhile. It plays on every page.
+- **"Turbo hot" did not come:** the average reached 0.40 bar in the recorded part, the limit is 0.45.
+- DRIVE beside the full scan while driving: 5 ms a reading, 354 at most, 64-76 ms a repaint, no error.
 
 ## 3. The radio at switch-on
 
