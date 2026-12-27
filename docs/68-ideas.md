@@ -1,0 +1,55 @@
+# 68 — All ideas and what became of them
+
+*2026-12-27, put together from every session since 16 December at the owner's request. Look here before proposing something again.*
+
+## Done, on the unit
+
+- **MEDIA** (VP2Media 0.20.0): own media screen in the owner's design "Cofano", day and night; title, artist, album over Bluetooth; play, pause, next, previous; Bluetooth by itself on opening; last song shown at once; song-change animation (not seen yet)
+- **DRIVE** (VP2Drive 0.6.0): turbo, speed, revs, G circle; pages for the trip, the last five trips and 0-100 with records
+- MEDIA and DRIVE open side by side; Uconnect LIVE no longer starts by itself; Hello test app removed; switch-off after 180 instead of 20 minutes
+- Remote control through the Redmi as a USB stick: install, touch, keys, screenshots, restart
+- Phone link tested with the Redmi (154 KB/s) and turn-by-turn directions drawn in LIVE from a simulated route
+- One drive recorded, 30 of 358 car signals read; speed of the unit measured and improved (docs/64)
+
+## Approved, not finished
+
+- DRIVE 0.7.0 with the engine page: built, install when the unit is on (go given 2026-12-27)
+- Read of the hardware flags and coding (docs/67 §7): when the unit is on (go given 2026-12-27)
+- **Custom pop-ups** (owner's idea, 2026-12-27): for the DNA modes; which others, open
+- Full scan of all 358 signals (docs/66), then the car-health page (DPF, oil, service, brakes; docs/65 D8)
+- Check of consumption, distance, turbo and G on the next drive
+
+## Maybe later (owner, 2026-12-27)
+
+- Position without GPS: speed limit, trip map, comparison with the usual commute
+- A car that notices its own wear: tyres, battery, warm-up
+
+## Parked by the owner
+
+- Companion app on the owner's phone: album covers, next songs and playlists, lyrics, next Google Maps turn, message banner, drive logbook, speed limit, diesel prices and weather
+- LIVE and MEDIA open at the same time
+
+## Built or offered, never decided
+
+- Own radio screen: built, never run on the unit ("keep radio as is")
+- Own home screen or launcher (first on the owner's list of 17 December): possible only as an app of its own, not in place of the factory's
+- Own phone as the favourite in the unit's Bluetooth list, old phones deleted: may connect sooner, no software
+- MEDIA opens by itself after switch-on; one app with several screens; steering wheel buttons in our apps (only logged so far)
+- NavLink removed from LIVE; list of the songs of a trip
+- Drive report on the PC; eco page with a hint for shifting up; classic Alfa dials; DRIVE in the browser; write-up for the public repo
+- A used second unit for the bench; changing the firmware (owner's wish of 25 December; advised against: no proven way back)
+
+## Rejected by the owner
+
+- Android Auto, OBD adapter
+- Spoken messages; the Redmi as a permanent car computer; the diesel as a Busso V6
+- DNA switch opens DRIVE (became the pop-ups); the car's own trip values in DRIVE; phone battery and call-back in MEDIA
+- Rear camera: not for now
+- Changing to Bluetooth by itself or muting FM at switch-on; drafts B and C of the DRIVE screen; the Redmi's camera for screenshots
+
+## Not possible, or not worth it
+
+- Own start-up animation, drawing over factory screens, equaliser, MEDIA button opening our app (docs/63, docs/65 §4)
+- Album covers over Bluetooth alone; text on the instrument cluster; Start&Stop, windows, unlocking doors (docs/67)
+- Faster processor or more memory; Android on the unit
+- Dropped after measuring: telling the phone to play sooner, delaying our app's start, skipping a wait at boot (docs/64)
