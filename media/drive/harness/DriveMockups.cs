@@ -150,22 +150,22 @@ namespace Drive.Harness
                 p.Feed(m == DnaMode.Natural ? DnaMode.Dynamic : DnaMode.Natural, 0);
                 List<DrawOp> live = DriveLayout.Render(After(20000, true, Lang.It, new DateTime(2026, 12, 26, 21, 35, 0)), meas), before = null;
                 StringBuilder film = new StringBuilder();
-                int all = 1000 + DnaPopup.Length(m) + 800, began = 0;
+                int all = 1000 + DnaPopup.Length(m) + 800, began = 0;       // painted like the unit does: at most every 100 ms
                 string name = "";
                 for (int t = 0; t <= all; t += 10)
                 {
                     if (t == 1000) p.Feed(m, t);
-                    List<DrawOp> ops = p.Render(t);
-                    if (ops == null) ops = live;
+                    if (t < all && t - began < 90 && t > 1000) continue;
+                    List<DrawOp> ops = p.Over(live, t);
                     if (t < all && before != null && Dirty.Between(before, ops).Empty) continue;
                     if (name.Length > 0) film.Append("file 'screens/" + name + ".png'\noption framerate 100\nduration " + ((t - began) / 1000.0).ToString("0.00") + "\n");
                     if (t >= all) break;
-                    name = DnaPopup.Name(m) + "_film_" + (t / 10).ToString("000");
+                    name = DnaPopup.Film(m).Name + "_film_" + (t / 10).ToString("000");
                     names.Add(name);
                     File.WriteAllText(Path.Combine(dir, name + ".json"), DrawJson.Of(name, "Dna", ops));
                     before = ops; began = t;
                 }
-                File.WriteAllText(Path.Combine(dir, DnaPopup.Name(m) + ".film"), film.ToString());
+                File.WriteAllText(Path.Combine(dir, DnaPopup.Film(m).Name + ".film"), film.ToString());
             }
             File.WriteAllText(Path.Combine(dir, "index.json"), "[\"" + string.Join("\",\"", names.ToArray()) + "\"]");
             return 0;

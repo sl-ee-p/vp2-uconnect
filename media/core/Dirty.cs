@@ -116,11 +116,19 @@ namespace Media.Core
             return due;
         }
 
+        /// <summary>Our images are never transparent: the framework drops that (docs/70 §4).</summary>
+        static bool Covers(DrawOp o, Area clip)
+        {
+            return o.Kind == DrawKind.Image && o.X <= clip.X && o.Y <= clip.Y && o.X + o.W >= clip.X + clip.W && o.Y + o.H >= clip.Y + clip.H;
+        }
+
         /// <summary>The operations to draw inside `clip`, which the framework has set.</summary>
         public List<DrawOp> Paint(Area clip)
         {
             List<DrawOp> l = new List<DrawOp>();
-            for (int i = 0; shown != null && i < shown.Count; i++) if (Dirty.Of(shown[i]).Meets(clip)) l.Add(shown[i]);
+            int first = shown == null ? 0 : shown.Count - 1;
+            while (first > 0 && !Covers(shown[first], clip)) first--;          // what lies under an image that fills all of `clip` cannot be seen
+            for (int i = first; shown != null && i < shown.Count; i++) if (Dirty.Of(shown[i]).Meets(clip)) l.Add(shown[i]);
             if (clip.X <= due.X && clip.Y <= due.Y && clip.X + clip.W >= due.X + due.W && clip.Y + clip.H >= due.Y + due.H) due = new Area();
             return l;
         }

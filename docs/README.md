@@ -100,7 +100,7 @@ Start with **01** for operational status and hard rules, **02** for the proven p
 | [62-guida-vp2media.md](62-guida-vp2media.md) | **Guida per chi usa VP2Media** (in Italian): what each screen shows, every message and what to do |
 | [64-performance-plan.md](64-performance-plan.md) | **Performance (2026-12-26):** what limits the unit (measured), confirmed and refuted causes, and the prioritised plan: experiments, optimisations with benchmark, risks and undo |
 | [68-ideas.md](68-ideas.md) | **All ideas since 16 December and their state:** done, approved, maybe, parked, undecided, rejected, not possible |
-| [70-dna-popups.md](70-dna-popups.md) | **Our own pop-ups for the DNA switch (2026-12-27):** the three scenes with films, how they are made and played, transparency found in the unit's library, next steps |
+| [70-dna-popups.md](70-dna-popups.md) | **Our own pop-ups for the DNA switch (2026-12-27), in DRIVE 0.8.0 on the unit:** the three films, how they are rendered and played, how much memory the unit gives an app, next steps |
 | [67-hidden-functions.md](67-hidden-functions.md) | **Functions not documented before (2026-12-27):** DNA switch signal, the car's own trip values, hardware flags and coding keys with a one-minute read, the 35 signals an app may send, what is ruled out |
 | [66-car-signals.md](66-car-signals.md) | **Every signal the car sends** (owner's wish, 2026-12-27): all 358 names the unit knows, what each has read on this car, its scale, and the full scan that is ready to run |
 | [65-drive-screen-plan.md](65-drive-screen-plan.md) | **Live driving data screen (plan, 2026-12-26):** signals of the Giulietta, read-only access, steps D0–D7; why the radio plays at switch-on and how to stop it; start-up picture |

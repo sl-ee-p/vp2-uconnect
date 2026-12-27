@@ -75,7 +75,7 @@ public static class DriveTests
         DriveEngine e = Engine(car, unknown);
         e.Step(0, Noon);
         Assert.Equal("Accelerazione g", e.Model.Label, "scaling unknown");
-        Assert.Equal(7, car.Reads, "and the signal is not even read");
+        Assert.Equal(8, car.Reads, "and the signal is not even read");
         e = Engine(car, CarScale.Car);
         e.Step(0, Noon);
         Assert.Equal("Turbo", e.Model.Label, "sent");
@@ -734,6 +734,47 @@ public static class DriveTests
         e = Engine(car, CarScale.Car);
         for (t = 0; t < 3600000; ) t += e.Watch(t, Noon);
         Assert.True(car.Opens > 1 && car.Opens <= 6 && car.Reads == 0, "a network that is not there yet: a few more tries, no reads: " + car.Opens);
+    }
+
+    [Test] public static void A_turn_of_the_DNA_switch_is_a_new_model_at_once_on_every_page()
+    {
+        Car car = new Car();
+        car.Speed(50);
+        car.Raw[CarScale.DnaSignal] = 0;
+        DriveEngine e = Engine(car, CarScale.Car);
+        int t = 0;
+        for (int page = 0; page < DriveModel.Pages; page++, e.Turn(false))
+        {
+            e.Step(t += 1000, Noon);
+            Assert.Equal(DnaMode.Natural, e.Model.Dna, e.Page + ": as it stands");
+            car.Raw[CarScale.DnaSignal] = 2;
+            Assert.True(e.Step(t += 10, Noon) && e.Model.Dna == DnaMode.Dynamic && e.Model.Page == e.Page, e.Page + ": turned");
+            car.Raw[CarScale.DnaSignal] = 7;
+            e.Step(t += 1000, Noon);
+            Assert.Equal(DnaMode.Dynamic, e.Model.Dna, "not available: as before");
+            car.Raw[CarScale.DnaSignal] = 0;
+            e.Step(t += 1000, Noon);
+        }
+        car.Raw.Remove(CarScale.DnaSignal);
+        e.Resume();
+        e.Step(t += 1000, Noon);
+        Assert.Equal(DnaMode.None, e.Model.Dna, "after another screen: only what the car says now");
+        Assert.Equal(DnaMode.None, DriveEngine.Empty(Noon, Lang.It).Dna, "no reading, no mode");
+    }
+
+    [Test] public static void The_simulated_drive_turns_the_switch_through_all_modes()
+    {
+        List<string> seen = new List<string>();
+        SimulatedCar car = new SimulatedCar();
+        DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.It, new LogLine(Log));
+        for (int t = 0; t < 160000; t += DriveEngine.SampleMs)
+        {
+            car.Now = t;
+            e.Step(t, Noon);
+            string now = e.Model.Dna.ToString();
+            if (seen.Count == 0 || seen[seen.Count - 1] != now) seen.Add(now);
+        }
+        Assert.Equal("Natural Dynamic Natural AllWeather Natural Dynamic Natural AllWeather Natural", string.Join(" ", seen.ToArray()), "80 s, over and over");
     }
 
     [Test] public static void Files_on_a_disk()

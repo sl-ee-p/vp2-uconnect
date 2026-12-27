@@ -1,4 +1,4 @@
-# HANDOFF — VP2 Uconnect (2026-12-26)
+# HANDOFF — VP2 Uconnect (2026-12-27)
 
 **Read first:** [docs/01-status.md](docs/01-status.md) (state, hard rules), [docs/24 §0](docs/24-evidence-and-unknowns.md) (what is
 seen on the unit and what is not) and [docs/02-plugin-guide.md](docs/02-plugin-guide.md) (recipe).
@@ -39,12 +39,15 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - **VP2Drive 0.5.0 was installed before it** (scales measured on the drive of 26 Dec, docs/65 §2.9) and runs beside VP2Media (DEVICE). **Next: D7**, the owner drives with it: G numbers (twice those of 0.4.0), turbo (0.01 bar a step, INFERRED; the owner said "maybe some small turbo fix", ask what).
   Before pulling a stick after the phone was plugged in again: the unit re-runs it, wait for its end. Updates: `vp2app.py --drive update`. Offer, not decided: VP2Media in category 2, so that LIVE and MEDIA no longer close each other.
 - **The app: VP2Drive** (draft A; `src/DriveApp`, `media/drive`, `tools/build_drive_app.py`; docs/65 §2.4). Scales: docs/65 §2.9.
-- Redmi: `adb connect 192.168.0.13:38331` (changes). Its Bluetooth is switched off.
+- Redmi: `adb connect 192.168.0.13:PORT` (the port changes; 38549 on 27 Dec; when all ports are closed, the owner has to switch Wireless debugging on again). Its Bluetooth is switched off.
 - **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
-- **VP2Drive 0.6.0 is on the unit since 2026-12-27:** pages trip, last trips, 0-100 (docs/65 §2.10). **Next: D9c**, the owner drives (Media in front for a while): compare km and l/100 km with the car's trip computer; one 0-100 where allowed. The unit switched itself off by its timer as before (182 min, 04:14 CET); it is off now.
-- **Goes given by the owner on 2026-12-27, waiting for the unit to be switched on** (it was off at 05:13 CET): (1) the read of docs/67 §7, (2) D10b, `vp2app.py --drive update` to VP2Drive **0.7.0** (engine page, docs/65 §2.11; the unit has 0.6.0).
-- **Owner's wish, 2026-12-27: custom pop-ups, only for the DNA modes for now: [docs/70](docs/70-dna-popups.md).** Drawn, animated, player in `media/core/DnaPopup.cs`, off-car only. Waiting for: the owner's word on the films; the recording P1
-  (**go given 2026-12-27**, owner in the car, key on, turns the switch). Then into DRIVE (P3).
+- **VP2Drive 0.8.0 is on the unit since 2026-12-27:** pages live, engine, trip, last trips, 0-100 (docs/65 §2.10, §2.11), and **the pop-ups for the DNA switch, second version, rendered in 3D ([docs/70](docs/70-dna-popups.md))**. The unit was restarted at 15:47 CET; its
+  timer ends about 18:48.
+- **NEXT, needs the owner in the car with the key on:** (1) DRIVE in front for 15 s, then turn the DNA switch through all modes: do our pop-ups come, and does the factory's stand in front? `vp2app.py --drive read` shows what signal 130 did (`dna Natural -> Dynamic (2)`). It has
+  been 0 in every recording. If nothing comes: record all signals while turning, `vp2shot.py car net rec:90:500:$ALL` (go given 2026-12-27; docs/70 §5 P1). (2) After that, if the owner wants: the pop-ups in MEDIA (P4). (3) D9c: a drive, km and l/100 km against the trip
+  computer, one 0-100 and one full pull in third gear where it is allowed.
+- **Rendering the pop-ups again:** Blender 4.5 LTS in `~/dev/blender`, fonts in `~/research/vp2/design/exo2`: `DNA_FONTS=~/research/vp2/design/exo2 media/dna/build.sh --render` (about an hour).
+- **Hardware flags read (docs/67 §3):** the unit has no video input, so no rear view camera without another unit.
 - **Next step after the next recorded drive (owner, 2026-12-27): another DRIVE page for the car's health** (DPF, oil, service, brakes): docs/65 D8. Order: full scan (docs/66 S1, S2) together with D7, then drafts from the signals that proved real.
 - **VP2Media 0.20.0 is on the unit since 2026-12-27** (song-change animation, docs/59 §5). **Not seen yet:** the animation itself (no phone was connected). After the owner's next drive with music: `vp2app.py read`, compare `whole` with 100 ms, ask how it looks.
 - **Hidden functions looked for (owner, 2026-12-27): [docs/67](docs/67-hidden-functions.md).** The owner wants no camera for now. **All ideas so far and their state: [docs/68](docs/68-ideas.md)**; do not offer rejected ones again.

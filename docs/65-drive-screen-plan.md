@@ -108,7 +108,7 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D9b~~ | **done 2026-12-27** (docs/03), the unit switched itself off as before. Install 0.6.0 (`vp2app.py --drive update`), turn the pages, hold, `--drive read` | unit | pages right, Media unharmed, **the unit still switches off as usual with the key out** |
 | D9c | A drive with Media in front, then one 0-100 where it is allowed | unit, owner drives | km and l/100 km as the car's trip computer says; time plausible |
 | ~~D10a~~ | Engine page (0.7.0) | off-car | **done 2026-12-27** (§2.11) |
-| D10b | Install 0.7.0 (`vp2app.py --drive update`), look at the page; then one full pull in third gear where it is allowed | unit; owner drives | page right with the key on; maximum near the registration document's power |
+| D10b | ~~Install, look at the page~~ **done 2026-12-27 with 0.8.0**; then one full pull in third gear where it is allowed | owner drives | page right with the key on; maximum near the registration document's power |
 | **D8** | **Second page: the car's health** (owner, 2026-12-27: yes, after the next recording) | first the full scan of [66](66-car-signals.md) §2 (S1, S2; together with D7), then drafts, owner chooses, build | only signals that proved real in the scan are shown |
 
 **D8, candidates (names from the catalogue, none read yet):** `DPFSts` (276, particulate filter; perhaps only a status, neither soot load nor a running regeneration), `OilLifeSts` (272), `OilPressureSts` (264),
@@ -186,7 +186,7 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - **The unit still switches itself off** with DRIVE reading in the background: 182 min, as before (docs/03).
 - **Not verified:** the files over a restart, a whole trip, a real 0-100.
 
-### 2.11 The engine page (owner, 2026-12-27; 0.7.0, off-car only)
+### 2.11 The engine page (owner, 2026-12-27; 0.7.0, on the unit since 2026-12-27 as part of 0.8.0, which adds the pop-ups for the DNA switch: [70](70-dna-popups.md))
 
 ![Night](assets/vp2drive-engine-night.png)
 ![Day](assets/vp2drive-engine-day.png)

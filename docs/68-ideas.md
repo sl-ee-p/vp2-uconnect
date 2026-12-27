@@ -5,7 +5,7 @@
 ## Done, on the unit
 
 - **MEDIA** (VP2Media 0.20.0): own media screen in the owner's design "Cofano", day and night; title, artist, album over Bluetooth; play, pause, next, previous; Bluetooth by itself on opening; last song shown at once; song-change animation (not seen yet)
-- **DRIVE** (VP2Drive 0.6.0): turbo, speed, revs, G circle; pages for the trip, the last five trips and 0-100 with records
+- **DRIVE** (VP2Drive 0.8.0): turbo, speed, revs, G circle; pages for the engine (power, torque, coolant), the trip, the last five trips and 0-100 with records; pop-ups for the DNA switch
 - MEDIA and DRIVE open side by side; Uconnect LIVE no longer starts by itself; Hello test app removed; switch-off after 180 instead of 20 minutes
 - Remote control through the Redmi as a USB stick: install, touch, keys, screenshots, restart
 - Phone link tested with the Redmi (154 KB/s) and turn-by-turn directions drawn in LIVE from a simulated route
@@ -13,9 +13,7 @@
 
 ## Approved, not finished
 
-- DRIVE 0.7.0 with the engine page: built, install when the unit is on (go given 2026-12-27)
-- Read of the hardware flags and coding (docs/67 §7): when the unit is on (go given 2026-12-27)
-- **Custom pop-ups** (owner's idea, 2026-12-27): only for the DNA modes for now; drawn and animated ([70](70-dna-popups.md)), not in an app yet
+- **Custom pop-ups** (owner's idea, 2026-12-27): only for the DNA modes for now; second version, rendered in 3D, in DRIVE 0.8.0 ([70](70-dna-popups.md)). Open: does the unit's signal follow the switch? Then into MEDIA, if the owner wants
 - Full scan of all 358 signals (docs/66), then the car-health page (DPF, oil, service, brakes; docs/65 D8)
 - Check of consumption, distance, turbo and G on the next drive
 
@@ -44,7 +42,7 @@
 - Android Auto, OBD adapter
 - Spoken messages; the Redmi as a permanent car computer; the diesel as a Busso V6
 - DNA switch opens DRIVE (became the pop-ups); the car's own trip values in DRIVE; phone battery and call-back in MEDIA
-- Rear camera: not for now
+- Rear camera: not for now (and this unit has no video input, read 2026-12-27, docs/67 §3)
 - Changing to Bluetooth by itself or muting FM at switch-on; drafts B and C of the DRIVE screen; the Redmi's camera for screenshots
 
 ## Not possible, or not worth it

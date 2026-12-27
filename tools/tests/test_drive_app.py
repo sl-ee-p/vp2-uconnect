@@ -52,9 +52,9 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             return r.stdout, (t / "calls").read_text().splitlines()
 
-    def test_the_reader_asks_for_eight_signals_and_nothing_else(self):
+    def test_the_reader_asks_for_nine_signals_and_nothing_else(self):
         out, calls = self.reader()
-        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339", "Read 270", "Read 280"] * 2)
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339", "Read 270", "Read 280", "Read 130"] * 2)
         self.assertRegex(out, r"shows \|213\|--", "3410 x 0.0625; the stand-in's revs and turbo pressure are impossible")
 
     def test_the_reader_reads_nothing_on_another_network(self):
@@ -78,7 +78,7 @@ class OffCar(unittest.TestCase):
         cs = (ROOT / "media" / "drive" / "core" / "DriveEngine.cs").read_text()
         for name, number in re.findall(r"(\w+)Signal = (\d+)", cs):
             factor = re.search(rf"{name}Factor = ([\d.]+)", cs)
-            self.assertEqual(car_signals.SIGNALS[int(number)][1], float(factor.group(1)) if factor else None, name)
+            self.assertEqual(car_signals.SIGNALS[int(number)][1], float(factor.group(1)) if factor else 1 if name == "Dna" else None, name)
 
 
 @unittest.skipUnless(HAVE_MONO and HAVE_REFS and shutil.which("monodis"), "reference assemblies, mcs or monodis missing")
@@ -94,7 +94,7 @@ class Built(unittest.TestCase):
 
     def test_files_and_menu_icons(self):
         self.assertEqual(sorted(str(p.relative_to(self.prog)) for p in self.prog.rglob("*") if p.is_file()),
-                         [f"ICONS/dr_{i}_{t}.png" for i in ("background", "list", "plain") for t in "dn"] + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
+                         [f"ICONS/{p.name}" for p in sorted(app.DNA.glob("*.png"))] + [f"ICONS/dr_{i}_{t}.png" for i in ("background", "list", "plain") for t in "dn"] + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
         for name, size, kind in (("VP2Drive.png", (32, 32), 6), ("VP2Drive_SC.png", (100, 30), 6), ("VP2Drive_SCD.png", (100, 30), 6),
                                  ("ICONS/dr_background_n.png", (400, 240), 2), ("ICONS/dr_background_d.png", (400, 240), 2)):
             data = (self.prog / name).read_bytes()
@@ -108,6 +108,16 @@ class Built(unittest.TestCase):
         self.assertEqual(set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.VehicleBus\][\w./]+::([\w.']+)\(", il)), READS)
         self.assertNotRegex(il, r"\[Continental\.(Media|Audio|Broadcast)\]")
         self.assertEqual(set(re.findall(r'pinvokeimpl \("([^"]+)"', il)), {"coredll.dll"}, "the watchdog's TerminateProcess")
+
+    def test_no_array_that_the_units_framework_cannot_fill(self):
+        """0.8.0 died on the unit on 2026-12-27: RuntimeHelpers.InitializeArray with an array of enums throws there, not in Mono (docs/70 §3)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(self.prog / "VP2Drive.exe", tmp)
+            media.stage_refs(tmp)
+            il = media.disassemble(Path(tmp) / "VP2Drive.exe")
+        filled = re.findall(r"newarr +(\S+)\s*\n\s*IL_\w+: +dup\s*\n\s*IL_\w+: +ldtoken", il)
+        self.assertGreater(len(filled), 5)
+        self.assertLessEqual({f.split("]")[-1] for f in filled}, {"System.Int32", "System.UInt32", "System.Char", "System.Double", "System.UInt64"}, "only kinds that have run there")
 
     def test_the_circle_in_the_image_is_where_the_dot_moves(self):
         cs = (ROOT / "media" / "drive" / "core" / "DriveLayout.cs").read_text()
@@ -130,7 +140,7 @@ class Built(unittest.TestCase):
     def test_the_demo_stick(self):
         steps = ["wait:4000", "shot"]
         a = vp2shot.demo_tree(self.tmp / "stick", 40, steps) / "AutoLaunch"
-        for f in ("VP2Drive.exe", "Drive.exe", "ICONS/dr_background_n.png", "S/STEPS.TXT"):
+        for f in ("VP2Drive.exe", "Drive.exe", "ICONS/dr_background_n.png", "ICONS/dna_dynamic_00.png", "S/STEPS.TXT"):
             self.assertTrue((a / f).exists(), f)
         self.assertIn('probe 40 demo drive', "".join(p.read_text(errors="replace") for p in a.glob("*.cmd")))
 

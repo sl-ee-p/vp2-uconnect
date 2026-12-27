@@ -20,7 +20,7 @@ namespace Drive.Core
     /// <summary>Signal numbers and scaling (docs/65 §2.1; the same in tools/car_signals.py, compared in tools/tests/test_drive_app.py).</summary>
     public sealed class CarScale
     {
-        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214, AlongSignal = 338, AsideSignal = 339, FuelSignal = 345, TorqueSignal = 280, WaterSignal = 270;
+        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214, AlongSignal = 338, AsideSignal = 339, FuelSignal = 345, TorqueSignal = 280, WaterSignal = 270, DnaSignal = 130;
         /// <summary>Fuel in litres an hour: fits the drive of 2026-12-26 (7.2 l/100 km), INFERRED, not compared with the trip computer yet.</summary>
         public const double SpeedFactor = 0.0625, RevsFactor = 32, FuelFactor = 0.0022;
         /// <summary>From here up it is "no value" (all bits set) and not a speed or revs of this car (INFERRED, to be seen in D3).</summary>
@@ -99,6 +99,8 @@ namespace Drive.Core
         public DrivePage Page;
         public bool Night;
         public string Clock = "";
+        /// <summary>Where the DNA switch stands; None: not known.</summary>
+        public DnaMode Dna;
         /// <summary>Instead of values, if not empty.</summary>
         public string Message = "", MessageSub = "";
         /// <summary>The large value on the bonnet: turbo pressure, or acceleration while there is no turbo pressure.</summary>
@@ -156,6 +158,7 @@ namespace Drive.Core
         private double power = double.NaN, torque = double.NaN, water = double.NaN, powerPeak = double.NaN, torquePeak = double.NaN;
         private double powerText = double.NaN, torqueText = double.NaN, waterText = double.NaN;
         private bool cold = true;
+        private DnaMode dna;
         private readonly TripMeter trip;
         private readonly SprintTimer sprint;
 
@@ -228,6 +231,7 @@ namespace Drive.Core
             motion.Clear();
             trail.Clear();
             sprint.Break();
+            dna = DnaMode.None;
             lifeAt = long.MinValue;
             if (!known) opened = false;
             frameAt = textAt = long.MinValue;
@@ -248,7 +252,7 @@ namespace Drive.Core
                 turned = true;
             }
             if (turned) { turned = false; frameAt = textAt = long.MinValue; }
-            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); }
+            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); Switch(); }
             if (frameAt != long.MinValue && now - frameAt < FrameMs) return false;
             frameAt = now;
             if (textAt == long.MinValue || now - textAt >= TextMs)
@@ -263,6 +267,7 @@ namespace Drive.Core
             if (on == DrivePage.Drives) Model = BuildDrives(local);
             else if (!known) Model = NoCar(local, lang, on);
             else Model = on == DrivePage.Engine ? BuildEngine(local) : on == DrivePage.Trip ? BuildTrip(local) : on == DrivePage.Sprint ? BuildSprint(now, local) : Build(local);
+            Model.Dna = dna;
             return true;
         }
 
@@ -285,6 +290,19 @@ namespace Drive.Core
             motion.Add(now, speed);
             accel = motion.Value;
             accelPeak = Higher(accelPeak, accel);
+        }
+
+        /// <summary>The DNA switch, only while our screen is seen. A turn makes a new model at once: its pop-up must not wait for the next picture.</summary>
+        private void Switch()
+        {
+            ulong raw;
+            try { if (!car.Read(CarScale.DnaSignal, out raw)) return; }
+            catch (Exception ex) { log("read " + CarScale.DnaSignal.ToString() + ": " + ex.GetType().Name + ": " + ex.Message); return; }
+            DnaMode now = DnaPopup.Of(raw);
+            if (now == DnaMode.None || now == dna) return;
+            log("dna " + dna.ToString() + " -> " + now.ToString() + " (" + raw.ToString() + ")");
+            dna = now;
+            frameAt = textAt = long.MinValue;
         }
 
         private bool sensed;

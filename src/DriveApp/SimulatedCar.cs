@@ -12,6 +12,8 @@ namespace Vp2DriveApp
             3, 0, 0, 0,        2.6, 42, 105, 1.2,   0.5, 42, 60, 0,     3.4, 78, 60, 1.3,   0.5, 78, 41, 0,   4.5, 108, 41, 1.1,
             9, 110, 30, 0.3,   3, 88, 30, 0,        3, 90, 41, 0.4,     3, 40, 60, 0,       3.5, 0, 60, 0,    4, 0, 0, 0 };
         const int Idle = 850;
+        /// <summary>The DNA switch, 10 s each; as in the car it goes back to Natural between the other two.</summary>
+        static readonly ulong[] Switch = { 0, 0, 2, 0, 0, 3, 0, 0 };
 
         /// <summary>What the car is asked for at this moment; the caller moves it on.</summary>
         public long Now;
@@ -32,6 +34,7 @@ namespace Vp2DriveApp
                 raw = (ulong)(CarScale.Rest + (signal == CarScale.AlongSignal ? along : aside) / CarScale.AlongFactor);
                 return true;
             }
+            if (signal == CarScale.DnaSignal) { raw = Switch[Now / 1000 % 80 / 10]; return true; }
             if (signal == CarScale.WaterSignal) { raw = (ulong)(Math.Min(90, 24 + Now / 8000.0) - CarScale.WaterOffset); return true; }
             if (signal == CarScale.TorqueSignal) { raw = (ulong)(boost > 0 ? CarScale.FreeCold + boost * 80 : speed > 0 ? 0 : CarScale.FreeCold); return true; }
             if (signal == CarScale.FuelSignal) { raw = (ulong)((revs / 1500 + boost * revs / 180) / CarScale.FuelFactor); return true; }

@@ -3,7 +3,8 @@
 
   build_drive_app.py [OUT_DIR]      default ~/research/vp2/apps/VP2Drive-<version>
 
-Writes OUT_DIR/VP2Drive/PROG/ as tools/build_media_app.py does for VP2Media: the EXE, the three APPS menu icons and ICONS/dr_{background,plain,list}_{n,d}.png.
+Writes OUT_DIR/VP2Drive/PROG/ as tools/build_media_app.py does for VP2Media: the EXE, the three APPS menu icons, ICONS/dr_{background,plain,list}_{n,d}.png and
+the pictures of the DNA pop-ups, ICONS/dna_*.png (docs/70).
 Nothing here touches the unit; installing is a separate, owner-approved step (docs/65 D6).
 """
 import re
@@ -19,6 +20,7 @@ APP = "VP2Drive"
 SRC = ROOT / "src" / "DriveApp"
 REF_FILES = [f for f in media.REF_FILES if "CONTINENTAL.AUDIO" not in f and "CONTINENTAL.MEDIA" not in f] + ["GAC_CONTINENTAL.VEHICLEBUS_V1_0_0_0_CNEUTRAL_1.DLL"]
 IMAGES = ROOT / "media" / "drive" / "images"
+DNA = ROOT / "media" / "dna" / "images"
 
 
 def version():
@@ -48,7 +50,7 @@ def build(out=None):
     compile_exe(prog / f"{APP}.exe")
     for stem in ("", "_SC", "_SCD"):
         (prog / f"{APP}{stem}.png").write_bytes((media.ICON_SRC / f"app_{APP}{stem}.png").read_bytes())
-    for image in sorted(IMAGES.glob("dr_*.png")):
+    for image in [*sorted(IMAGES.glob("dr_*.png")), *sorted(DNA.glob("dna_*.png"))]:
         (prog / "ICONS" / image.name).write_bytes(image.read_bytes())
     print(f"built {APP} {version()}: {prog}")
     return prog

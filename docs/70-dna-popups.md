@@ -1,50 +1,62 @@
 # 70 — Our own pop-ups for the DNA switch
 
-*2026-12-27, off-car. Owner: "Start working on cool popups that have animation which make sense with their purpose. Make the animation really cool and Alfa inspired." Only the DNA modes for now. **State: drawn, animated and played off-car by the
-code that will play them on the unit; not in an app yet, nothing has run on the unit.***
+*2026-12-27. Owner: "Start working on cool popups that have animation which make sense with their purpose. Make the animation really cool and Alfa inspired"; after the first films: "I want the animations to look even better, when done upload
+everything to the unit". Only the DNA modes for now. **State: second version, rendered in 3D, in VP2Drive 0.8.0; installed on the unit since 2026-12-27; played there with simulated values. Not yet seen with the real switch.***
 
 ## 1. What they show
 
-Each one shows what the driver sees in that mode, about 2.5 s, the whole screen. The name of the mode as the car writes it, so there is nothing to translate.
+Each one shows what the driver sees in that mode, 2.6–2.9 s, the whole screen. The name of the mode as the car writes it, so there is nothing to translate.
 
 | Mode | Scene | |
 |---|---|---|
-| **Dynamic** | The rev counter ("giri", hooded, chrome ring) in front of the bonnet with its two creases: the needle is thrown into the red, sparks, the picture takes the blow, the name comes in at speed; then the needle falls back | [film](assets/dna-dynamic.gif) |
-| **Natural** | A winding road at blue hour: two tail lights draw their trail along it, its edges light up, it dawns behind the pass, the name settles | [film](assets/dna-natural.gif) |
-| **All Weather** | The windscreen full of snow: one stroke of the wiper lays the road and the name free. Two tracks in the snow, snow poles, the bonnet's creases in cold light; it goes on snowing | [film](assets/dna-weather.gif) |
+| **Dynamic** | The rev counter ("giri", chrome lip, turned metal, carbon around it). The eye starts close to the needle and is thrown back with it; a ring of light fills up behind it; it hits the red, sparks fly, the name shoots in; **then the engine stays on its limiter**: the needle is thrown back again and again | [film](assets/dna-dynamic.gif) |
+| **Natural** | A pass in the mountains at blue hour. A car climbs the hairpins, red lights in front, a golden trail behind; the peaks take the first light; **then the sun comes out over the pass** where the road ends | [film](assets/dna-natural.gif) |
+| **All Weather** | The windscreen full of snow, the headlights shining through it. One stroke of the wiper lays a winter road and the name free: two tracks, snow poles, firs, the red bonnet; **the snow keeps flying at the glass** | [film](assets/dna-weather.gif) |
 
-The films run at real speed, over the DRIVE screen. All 31 pictures: [sheet](assets/dna-pictures.png).
+At the end the picture falls out of the screen and the page behind it is back. A touch ends it at once. The films run at real speed, over the DRIVE screen. [Sheet](assets/dna-pictures.png). The first version (drawn in 2D) is in the history (`45b0463`).
 
-## 2. How it works, and why so
+## 2. How they are made (off-car)
 
-- **Ready-made pictures.** The unit paints at most about ten pictures a second (docs/64) and can draw rectangles, lines, text and images. So every picture is made off-car (`media/dna/scenes.js`, `render.js`, times in `frames.json`) and shipped.
-- **Movement at ten pictures a second** looks smooth because each one is exposed like a photograph: 24–72 moments averaged, the last one brighter, like a flash at the end of a long exposure. Then it is brought to the screen's 65,536 colours
-  with a fine pattern, against bands in the glows.
-- **The player** is `media/core/DnaPopup.cs`, for both apps: it gets the mode as often as it is read, starts a pop-up only when the mode changes (not when the app starts, not after a gap in the readings), follows the clock (a slow paint skips
-  pictures), and ends by itself or at a touch. Tests: `media/tests/DnaTests.cs`.
-- **Images have to be sent ahead.** Sending one whole screen costs 129–148 ms (DEVICE, docs/64), longer than most pictures stand. `Ahead()` names those of the two modes that are not on: at most 21, 4.0 MB at two bytes a pixel. The unit keeps 50 images
-  and 5 MB for an app. Two bytes a pixel is INFERRED: the unit makes 16-bit textures of what an app sends (`HS_VP2HMI.DLL` `0x1012ead8`).
-- **Whole screen,** because it then needs no transparency, and because a pop-up over a factory screen would have to be one anyway (docs/67 §1).
+- **`media/dna/studio/`: three scenes built from code** for Blender 4.5 (Cycles): `dynamic.py`, `natural.py`, `weather.py`, what they share in `studio.py`. No .blend files. `media/dna/build.sh --render` makes everything again, about an hour.
+- **Movement at ten pictures a second** looks smooth because each one is exposed like a photograph: the shutter is open for most of the time a picture stands, and its last moments count for more, like a flash at the end of a long exposure.
+  A fast needle is sharp and has a trail. The wiper's shutter is short, or its blade could not be seen.
+- **A quick look:** `studio/SCENE.py -- OUT --only 3,8 --size 0.5 --samples 24` takes some 15 s a picture; the full quality 1 to 2 minutes.
+- `finish.py` makes the pictures of the rendered light: glow of the lens, the rays of the sun, a film's colours, then the screen's 65,536 colours with a fine pattern against bands.
+- Letters: Exo 2 (SIL Open Font License), only as pictures. No Alfa Romeo badge or lettering in them: the repo is public.
 
-`media/dna/build.sh` makes the films, `--frames` also the pictures. Letters: Exo 2 (SIL Open Font License), only as pictures.
+## 3. How they are played (`media/core/DnaPopup.cs`, tests `media/tests/DnaTests.cs`)
 
-## 3. Found on the way: transparency should be possible (STATIC)
+- **Ready-made pictures,** because the unit paints at most about ten a second (docs/64) and can draw only rectangles, lines, text and images. Which stands when: `media/dna/frames.json`, from it `media/core/DnaFilms.cs`.
+- **Patches:** a picture is a whole screen, or one or two parts that lie on another picture. In All Weather each step of the wiper is such a part (`studio/strips.py` works out their places), in Dynamic the sparks; all three endings (limiter, sunrise,
+  falling snow) are 3 to 5 patches, so the picture never stands still. What a patch covers is not painted again (`Canvas.Paint`).
+- **The unit has room for 1.3 million pixels of an app (DEVICE, 2026-12-27).** It keeps 5 MB and counts **four** bytes a pixel, not two as inferred before: that is 13.6 whole screens. Seen when 24 images were sent ahead and all whole pictures of Dynamic had been thrown
+  out again before it played. Dynamic and All Weather together with the page need 1.26 million, Natural with the page 1.17.
+- It gets the mode as often as it is read, starts a pop-up only when the mode changes (not when the app starts, not after a gap, not for a turn that happened while another app was in front, not in the first seconds before the pictures are read), follows
+  the clock (a slow paint skips pictures), and ends by itself or at a touch.
+- **Images are sent ahead,** because sending a whole screen costs about 0.1 s, as long as its picture stands. They are read from the flash when DRIVE first comes up (8.5 s, on a thread of its own), then sent a few every 0.35 s inside a repaint of a corner that the page
+  then covers. **In Natural those of the other two modes, in these the ones of Natural:** the switch goes back to Natural in between (INFERRED). Straight from one to the other the film plays with fewer pictures.
+- **DRIVE reads signal 130** with the others, only while it is in front; every change goes to its trace (`dna Natural -> Dynamic (2)`), and after each pop-up a line says how many pictures were painted, how long the slowest took and how many
+  images had to be sent meanwhile.
+- **Measured on the unit** (stick test, simulated car, 2026-12-27): Dynamic 24 of 24 pictures, Natural 18 of 18, All Weather 27 of 28; slowest repaint 127–161 ms; nothing sent while they played. Ready about 14 s after DRIVE has come up, 7–9 s after a turn of the switch.
+- **A trap:** the unit's framework cannot fill an array of enum values (`new DnaMode[] { ... }` with three or more: `ArgumentException` in `RuntimeHelpers.InitializeArray`); Mono can. The first stick test died of it. A test now looks for such arrays in the compiled app.
+
+## 4. Found on the way: transparency should be possible (STATIC)
 
 The framework sends images in two ways (`Continental.GUI`, `ImageResource`):
 
 - made from a `Bitmap`, as our apps do: sent as `APP_IMG_BUFFER_BGRX`, **transparency thrown away**. That is why ours are all opaque.
 - made by `ImageLoader.LoadImageFromStream`: sent as `APP_IMG_BUFFER_BGRA`, and the HMI switches blending on for the texture (`0x1012ec00`, `0x1012ed0c`).
 
-Never looked at on the unit: the benchmark of 25 December timed the second way with opaque images only. If it works, a pop-up can float over the live screen with soft edges. Needs one stick run and a go.
+Never looked at on the unit: the benchmark of 25 December timed the second way with opaque images only. Not needed for the pop-ups as they are.
 
-## 4. Next
+## 5. Next
 
 | Step | What | Needs |
 |---|---|---|
-| P1 | **Does an app see the mode?** Key on, engine off or running: `tools/vp2shot.py car net rec:90:500:$ALL` (all 358 signals, docs/66). The owner turns the switch: 15 s as it is, Dynamic 15 s, Natural 15 s, All Weather 15 s, Natural. Signal 130 has been 0 in every recording (docs/67 §1); with all signals recorded, another one that follows the switch shows too | **go given 2026-12-27**, owner in the car |
-| P2 | The owner has seen the films and likes them, or says what to change | owner |
-| P3 | Into DRIVE: read 130, send the images in quiet moments, play. First as a stick test with the simulated car: how many pictures a second does the unit manage? | go |
-| P4 | Into MEDIA: the first time that app reads the car; one new call | go |
+| ~~P2~~ | The owner has seen the first films and wanted them better | done 2026-12-27: second version |
+| P3 | Into DRIVE (0.8.0), stick test with the simulated car, install | **done 2026-12-27**: three stick tests, installed, restarted (docs/03) |
+| P1 | **Does the unit's signal 130 follow the switch?** It has been 0 in every recording (docs/67 §1). With 0.8.0 on the unit: DRIVE in front, key on, turn the switch; `vp2app.py --drive read` shows what it saw. If nothing comes: record all signals while it is turned, `tools/vp2shot.py car net rec:90:500:$ALL` (go given 2026-12-27) | owner in the car |
+| P4 | Into MEDIA: the first time that app reads the car. After P1, so that it is known to work | owner's word |
 | P5 | Switch the factory's pop-up off in the unit's settings, or it probably stands in front of ours (the factory's loading pop-up does, docs/64 §4.1) | owner |
 
-**Not verified:** everything on the unit: speed, colours in daylight, whether the memory suffices, how the factory's pop-up and ours get along. If 130 stays 0: the second way in docs/67 §1.
+**Not verified:** the real switch; colours in daylight and while driving; how the factory's pop-up and ours get along; whether the switch really goes back to Natural between the other two. If 130 stays 0: the second way in docs/67 §1.

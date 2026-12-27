@@ -51,6 +51,10 @@ DRIVE could show the car's own average and correct its fuel scale (docs/65 §2.1
 **Rear view camera:** the firmware has the whole path (docs/50 §4: video input chip, guide lines, reverse gear from the network). It needs the chip (`0x10000` above) and the coding byte. UNKNOWN: both values on this unit, and which pins of the
 connector carry the picture.
 
+**Read on 2026-12-27 (DEVICE, §7):** hardware flags `00 0E 28 0D`, as a little-endian number `0x0D280E00`: USB, Bluetooth, low speed CAN, internal drive, microphone and second tuner are set, which fits this car; **no GPS and no video input**
+(read the other way round, USB and Bluetooth would be missing, so this order is right: INFERRED). Rear view camera coded off (`00`), HMI configuration `00`, interior lighting with dimming off (`00`), car model `0B` = Giulietta.
+**So a rear view camera would need another unit, not only coding.** The steering wheel key (`0x010081A2`) cannot be read (error -501415929). The menu entry for the DNA pop-ups (`0x04008298`) is `01`: shown.
+
 ## 4. What an app may send to the car
 
 `DEVDRIVVEHICLEACCESS.DLL` lets exactly 35 signals through (tables `0x10013e40`, `0x1001b130`) and refuses everything else ("Signal is not allowed to send"):
@@ -70,8 +74,8 @@ connector carry the picture.
 
 `Continental.Communication.SDKcvtoApp` reports the phone's battery (6 steps), signal, operator, roaming, missed calls, call state with name and number, and call lists; it can dial. Never called by us, and side effects are UNKNOWN (docs/01 rule 9).
 
-## 7. One read that would answer the open questions
+## 7. One read that would answer the open questions — done 2026-12-27, results in §3
 
-Parked, unit on, no key needed; the call is proven, the keys are new. **Needs the owner's go.**
+Parked, unit on, no key needed; the call was proven, the keys were new.
 
 `tools/vp2shot.py erg read 02004100 4` and `tools/vp2shot.py erg read 010081B8,010081A2,010081A4,0100819A,0200C122,04008298`

@@ -7,7 +7,7 @@
 //                                               OUT_DIR\VP2DRIVE_LOG.TXT. With "drive": starts Drive.exe on OUT_DIR\STEPS.TXT for screenshots
 //
 // Five pages (docs/65 §2.10, §2.11): live, engine, trip, last trips, 0-100. A tap on the right half turns to the next one, on the left half back; holding for HoldMs starts again
-// what the page adds up. CarWorker reads on its own thread; while another app is on the screen slowly, for the trip. No sound, no keys. Files only in this app's folder.
+// what the page adds up. Turning the DNA switch plays a pop-up over the page (docs/70); a touch ends it. CarWorker reads on its own thread; while another app is on the screen slowly, for the trip. No sound, no keys. Files only in this app's folder.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -30,7 +30,7 @@ namespace Vp2DriveApp
     internal static class Program
     {
         public const string AppName = "VP2Drive";
-        public const string Version = "0.7.0";
+        public const string Version = "0.8.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
@@ -225,6 +225,12 @@ namespace Vp2DriveApp
     {
         /// <summary>After a repaint the unit gets this much time for everything else, however fast the values change.</summary>
         private const int RestMs = 50, TickMs = 250;
+        /// <summary>While a pop-up plays: how often the clock is asked for the next picture.</summary>
+        private const int FilmTickMs = 30;
+        /// <summary>The pop-ups' images are sent a few at a time, so long apart and so long after the screen has come up; each time holds the page up for about 0.2 s.</summary>
+        private const int SendGapMs = 350, SendAfterMs = 1500, SendNowMs = 70;
+        /// <summary>A draw that takes longer has sent the image (about 140 ms), a shorter one found it there (1 to 3 ms).</summary>
+        private const int SentMs = 12;
 
         private readonly CarWorker worker;
         private readonly WFTimer timer;
@@ -234,8 +240,16 @@ namespace Vp2DriveApp
         private readonly Dictionary<int, Pen> pens = new Dictionary<int, Pen>();
         private readonly EventHandler refresh, finished;
         private readonly Canvas canvas = new Canvas();
+        private readonly MonoClock clock = new MonoClock();
+        private readonly DnaPopup popup = new DnaPopup();
+        private readonly DnaImages films = new DnaImages(AppTrace.Write);
+        private List<string> ahead;              // what is still to be sent; null: to be asked for again
+        private bool sending;
+        private int sentAt, sent, sentMs;
+        private DnaMode playing;
+        private int played, slowest, late;       // of the pop-up on the screen: pictures painted, the longest repaint, images that had to be sent while it played
         private readonly Meter own = new Meter(), whole = new Meter(), pixels = new Meter();
-        private DriveModel shown;
+        private DriveModel shown, old;           // old: from before our screen came back, says nothing about the switch now
         private string minute = "";
         private bool here = true, painting;
         private int paints, asked, restedAt = Environment.TickCount;
@@ -270,7 +284,8 @@ namespace Vp2DriveApp
             {
                 int ms = pressed ? unchecked(Environment.TickCount - pressedAt) : 0;
                 pressed = false;
-                if (ms >= HoldMs) worker.StartAgain();
+                if (popup.Shown != DnaMode.None) { popup.Close(); Refresh(); }
+                else if (ms >= HoldMs) worker.StartAgain();
                 else worker.Turn(e.X < DriveLayout.Width / 2);
                 AppTrace.Write((ms >= HoldMs ? "held " : "tap ") + ms.ToString() + " ms at " + e.X.ToString() + "," + e.Y.ToString());
             }
@@ -280,13 +295,15 @@ namespace Vp2DriveApp
         private void OnTick(object sender, EventArgs e)
         {
             int now = Environment.TickCount;
-            if (here)
+            if (here && popup.Shown != DnaMode.None) { if (!painting || unchecked(now - asked) > Canvas.AgainMs) Refresh(); }
+            else if (here)
             {
                 worker.Check(now, DateTime.Now);
                 if (worker.Model != shown) Refresh();
                 else Ask(canvas.Again(now));
+                Send(now);
             }
-            AppTrace.Idle(now);
+            if (popup.Shown == DnaMode.None) AppTrace.Idle(now);
         }
 
         /// <summary>Worker thread.</summary>
@@ -299,7 +316,7 @@ namespace Vp2DriveApp
         private void OnChanged(object sender, EventArgs e)
         {
             // A picture that comes too early is not lost: the next one is 150 ms away, and the timer looks too.
-            try { if (here && !painting && unchecked(Environment.TickCount - restedAt) >= RestMs && worker.Model != shown) Refresh(); }
+            try { if (here && !painting && (worker.Model.Dna != shown.Dna || unchecked(Environment.TickCount - restedAt) >= RestMs) && worker.Model != shown) Refresh(); }
             catch (Exception ex) { AppTrace.Fail("refresh", ex); }
         }
 
@@ -307,17 +324,84 @@ namespace Vp2DriveApp
         {
             shown = worker.Model;
             if (shown.Clock != minute) { minute = shown.Clock; canvas.Lost(); }      // once a minute everything, whatever happened to the screen
-            Ask(canvas.Show(DriveLayout.Render(shown, measurer), Environment.TickCount));
+            Ask(canvas.Show(Picture(), Environment.TickCount));
+        }
+
+        /// <summary>The page, or the pop-up over it. Also notices that one begins or has ended.</summary>
+        private List<DrawOp> Picture()
+        {
+            long now = clock.Read(Environment.TickCount);
+            if (shown != old) popup.Feed(shown.Dna, now);
+            if (popup.Shown != playing && popup.Shown != DnaMode.None && !films.Has(popup.Shown))
+            {
+                AppTrace.Write("dna " + popup.Shown.ToString() + ": pictures not read yet");         // turned in the first seconds: better none than an empty screen
+                popup.Close();
+            }
+            List<DrawOp> ops = popup.Covers(now) ? popup.Over(null, now) : popup.Over(DriveLayout.Render(shown, measurer), now);
+            if (popup.Shown != playing)
+            {
+                if (playing != DnaMode.None)
+                    AppTrace.Write("dna " + playing.ToString() + ": " + played.ToString() + " pictures, slowest " + slowest.ToString() + " ms, " + late.ToString() + " images sent while it played");
+                playing = popup.Shown;
+                played = slowest = late = 0;
+                ahead = null;
+                sentAt = Environment.TickCount;
+                timer.Interval = playing == DnaMode.None ? TickMs : FilmTickMs;
+            }
+            return ops;
+        }
+
+        /// <summary>The unit draws an image quickly only when it has it already. While nothing else happens the next one goes there, with a repaint of a small corner.</summary>
+        private void Send(int now)
+        {
+            films.Load();
+            if (painting || sending || unchecked(now - sentAt) < (ahead == null ? SendAfterMs : SendGapMs)) return;
+            if (ahead == null) { ahead = popup.Ahead(); sent = sentMs = 0; }
+            if (ahead.Count == 0) return;
+            sending = true;
+            sentAt = now;
+            InvalidateWidget(new Rectangle(0, 0, 8, 8));
+        }
+
+        /// <summary>Inside a paint, before the page, which then covers it: images that are there already are only drawn (so the unit keeps them), others are sent until SendNowMs are over:
+        /// one large or some small ones.</summary>
+        private void SendNow(GraphicsContext gfx)
+        {
+            sending = false;
+            int began = Environment.TickCount;
+            while (ahead != null && ahead.Count > 0 && unchecked(Environment.TickCount - began) < SendNowMs)
+            {
+                ImageResource img = films.Get(ahead[0]);
+                if (img == null && !films.Ready) return;                 // still being read from the flash
+                ahead.RemoveAt(0);
+                int t0 = Environment.TickCount;
+                if (img != null) img.Draw(gfx, 0, 0);
+                int ms = unchecked(Environment.TickCount - t0);
+                if (ms > SentMs) { sent++; sentMs += ms; }
+                if (ahead.Count == 0) AppTrace.Write("dna images ready, " + sent.ToString() + " sent in " + sentMs.ToString() + " ms");
+            }
         }
 
         private void Ask(Area a) { if (!a.Empty) InvalidateWidget(new Rectangle(a.X, a.Y, a.W, a.H)); }
 
-        public void Back() { here = true; painting = false; canvas.Lost(); Refresh(); }
+        public void Back()
+        {
+            here = true;
+            painting = sending = false;
+            ahead = null;                          // the framework has cleared its images (docs/40)
+            sentAt = Environment.TickCount;
+            old = worker.Model;
+            canvas.Lost();
+            Refresh();
+        }
 
         public void Forget()
         {
             here = false;
             pressed = false;
+            popup.Forget();
+            playing = DnaMode.None;
+            timer.Interval = TickMs;
             Summary();
             canvas.Lost();
         }
@@ -337,6 +421,7 @@ namespace Vp2DriveApp
             base.OnWidgetPaint(gfx);
             int t0 = Environment.TickCount;
             if (canvas.Ops == null) { shown = worker.Model; canvas.Show(DriveLayout.Render(shown, measurer), t0); }
+            if (sending && here && popup.Shown == DnaMode.None) SendNow(gfx);
             RectangleF c = gfx.ClipBounds;
             Area clip = Area.Whole.Cut(new Area((int)Math.Max(0, c.X), (int)Math.Max(0, c.Y), (int)Math.Min(4000, Math.Ceiling(c.Width)), (int)Math.Min(4000, Math.Ceiling(c.Height))));
             List<DrawOp> ops = canvas.Paint(clip);
@@ -357,6 +442,10 @@ namespace Vp2DriveApp
             painting = false;
             restedAt = Environment.TickCount;
             whole.Add(unchecked(restedAt - asked));
+            if (playing == DnaMode.None || !here) return;
+            played++;
+            slowest = Math.Max(slowest, unchecked(restedAt - asked));
+            Refresh();                             // the next picture may be due already
         }
 
         private void Summary()
@@ -374,8 +463,11 @@ namespace Vp2DriveApp
             else if (op.Kind == DrawKind.Line) gfx.DrawLine(PenFor(c, op.LineW), op.X, op.Y, op.W, op.H);
             else if (op.Kind == DrawKind.Image)
             {
-                ImageResource img = Uploaded(op.Image);
+                bool film = op.Image.StartsWith("dna_");
+                ImageResource img = film ? films.Get(op.Image) : Uploaded(op.Image);
+                int t0 = Environment.TickCount;
                 if (img != null) img.Draw(gfx, op.X, op.Y);          // uploads once, then draws the HMI's copy (docs/59 §12)
+                if (film && unchecked(Environment.TickCount - t0) > SentMs) late++;
             }
             else if (op.Kind == DrawKind.Text && op.Text.Length > 0)
             {
