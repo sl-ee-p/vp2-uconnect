@@ -75,7 +75,7 @@ public static class DriveTests
         DriveEngine e = Engine(car, unknown);
         e.Step(0, Noon);
         Assert.Equal("Accelerazione g", e.Model.Label, "scaling unknown");
-        Assert.Equal(5, car.Reads, "and the signal is not even read");
+        Assert.Equal(7, car.Reads, "and the signal is not even read");
         e = Engine(car, CarScale.Car);
         e.Step(0, Noon);
         Assert.Equal("Turbo", e.Model.Label, "sent");
@@ -578,10 +578,10 @@ public static class DriveTests
         int t = 0;
         for (; t < 40000; t += DriveEngine.SampleMs) { car.Now = t; e.Step(t, Noon); }
         string seen = "";
-        for (int i = 0; i < 4; i++) { e.Turn(false); Assert.True(e.Step(t += 20, Noon), "at once"); seen += e.Model.Page + " "; }
+        for (int i = 0; i < 5; i++) { e.Turn(false); Assert.True(e.Step(t += 20, Noon), "at once"); seen += e.Model.Page + " "; }
         e.Turn(true);
         e.Step(t += 20, Noon);
-        Assert.Equal("Trip Drives Sprint Live Sprint", seen + e.Model.Page, "round and back");
+        Assert.Equal("Engine Trip Drives Sprint Live Sprint", seen + e.Model.Page, "round and back");
         Assert.True(e.Model.Value != "--" && e.Model.Peak.StartsWith("record "), "it ran on its own: " + e.Model.Value + " " + e.Model.Peak);
         e.StartAgain();
         e.Step(t += 20, Noon);
@@ -589,6 +589,12 @@ public static class DriveTests
         e.Turn(false);
         e.Step(t += 20, Noon);
         Assert.True(e.Model.Peak != "max 0.0", "the live page's maximum is still there: " + e.Model.Peak);
+        e.Turn(false);
+        e.Step(t += 20, Noon);
+        Assert.True(e.Model.Peak != "max 0" && e.Model.SmallValues[2] != "0", "the engine's too: " + e.Model.Peak + " " + e.Model.SmallValues[2]);
+        e.StartAgain();
+        e.Step(t += 20, Noon);
+        Assert.Equal("max 0 0", e.Model.Peak + " " + e.Model.SmallValues[2], "both start again");
         e.Turn(false);
         e.Step(t += 20, Noon);
         Assert.True(e.Model.Value != "0.0" && e.Model.Value != "--", "and the trip: " + e.Model.Value);
@@ -601,11 +607,12 @@ public static class DriveTests
     {
         UnitFont meas = new UnitFont();
         foreach (Lang lang in new Lang[] { Lang.It, Lang.En })
-            foreach (DrivePage page in new DrivePage[] { DrivePage.Trip, DrivePage.Drives, DrivePage.Sprint })
+            foreach (DrivePage page in new DrivePage[] { DrivePage.Engine, DrivePage.Trip, DrivePage.Drives, DrivePage.Sprint })
                 foreach (int ms in new int[] { 0, 5000, 16000, 760000 })
                 {
                     DriveModel m = DriveMockups.PageAfter(ms, page, lang, Noon, ms > 9999);
                     if (page == DrivePage.Trip && ms > 100000) { m.Value = "1234.5"; m.Under = "12 h 05 min"; m.Under2 = Words(lang) + " 130 km/h"; m.SmallValues = new string[] { "12.3", "1.4", "0.85", "201" }; }
+                    if (page == DrivePage.Engine && ms > 100000) { m.Value = "188"; m.Peak = "max 188"; m.SmallValues = new string[] { "355", "108", "355" }; m.Under = lang == Lang.It ? "Motore freddo" : "Cold engine"; }
                     foreach (DrawOp o in DriveLayout.Render(m, meas))
                     {
                         Assert.True(o.X >= 0 && o.Y >= 0 && o.X + o.W <= 400 && o.Y + o.H <= 240, page + " " + o.Text + " at " + o.X + "," + o.Y);
@@ -613,6 +620,66 @@ public static class DriveTests
                         if (o.Kind == DrawKind.Text && o.FontPx == 62) Assert.True(Math.Abs(2 * o.X + o.W - 400) <= 1, "centred: " + o.Text);
                     }
                 }
+    }
+
+    // ---- engine (docs/65 §2.11) ----
+
+    /// <summary>The engine page after 3 s of the same signals. torque, water: raw; below 0: not sent.</summary>
+    static DriveModel Turning(double revs, int torque, int water)
+    {
+        Car car = new Car();
+        car.Speed(50);
+        car.Raw[CarScale.RevsSignal] = (ulong)(revs / CarScale.RevsFactor);
+        if (torque >= 0) car.Raw[CarScale.TorqueSignal] = (ulong)torque;
+        if (water >= 0) car.Raw[CarScale.WaterSignal] = (ulong)water;
+        DriveEngine e = Engine(car, CarScale.Car);
+        while (e.Page != DrivePage.Engine) e.Turn(false);
+        for (int t = 0; t <= 3000; t += DriveEngine.SampleMs) e.Step(t, Noon);
+        return e.Model;
+    }
+
+    [Test] public static void Power_is_what_the_engine_gives_beyond_its_own_friction()
+    {
+        // revs, torque raw, water raw -> CV, Nm, °C
+        double[][] cases = { new double[] { 896, 47, 68, 0, 0, 28 }, new double[] { 896, 30, 111, 0, 0, 71 }, new double[] { 2016, 0, 111, 0, 0, 71 }, new double[] { 0, 0, 111, 0, 0, 71 },
+            new double[] { 2016, 130, 130, 46, 160, 90 }, new double[] { 3744, 180, 130, 128, 240, 90 }, new double[] { 2016, 147, 60, 46, 160, 20 } };
+        foreach (double[] c in cases)
+        {
+            DriveModel m = Turning(c[0], (int)c[1], (int)c[2]);
+            Assert.Equal(c[3] + "|" + c[4] + "|" + c[5] + "|" + c[4], m.Value + "|" + string.Join("|", m.SmallValues), "raw " + c[1] + " at " + c[0]);
+            Assert.Equal("max " + c[3], m.Peak, "highest");
+        }
+        Assert.Equal(DriveEngine.Blocks, Turning(3744, 180, 130).Lit, "a full bar at 120 CV and beyond");
+    }
+
+    [Test] public static void Without_torque_or_water_there_are_dashes_and_no_cold_mark()
+    {
+        DriveModel m = Turning(2016, -1, 60);
+        Assert.Equal("--|--|20|--|Motore freddo", m.Value + "|" + string.Join("|", m.SmallValues) + "|" + m.Under, "no torque");
+        Assert.Equal("--", Turning(2016, 255, 60).Value, "all bits set");
+        foreach (int water in new int[] { -1, 0, 255 })
+        {
+            m = Turning(2016, 130, water);
+            Assert.Equal("46|160|--|160|", m.Value + "|" + string.Join("|", m.SmallValues) + "|" + m.Under, "water " + water);
+            Assert.False(m.Cold, "unknown is not cold");
+        }
+    }
+
+    [Test] public static void The_cold_mark_goes_once_the_engine_is_warm_and_does_not_flicker()
+    {
+        Car car = new Car();
+        car.Speed(0);
+        DriveEngine e = Engine(car, CarScale.Car);
+        e.Turn(false);
+        int t = 0;
+        string seen = "";
+        foreach (int c in new int[] { 20, 79, 80, 79, 76, 75, 74, 79, 80 })
+        {
+            car.Raw[CarScale.WaterSignal] = (ulong)(c + 40);
+            for (int i = 0; i < 8; i++) e.Step(t += DriveEngine.SampleMs, Noon);
+            seen += e.Model.Cold && e.Model.Under.Length > 0 ? "c" : e.Model.Under.Length == 0 ? "-" : "?";
+        }
+        Assert.Equal("cc----cc-", seen, "20 79 80 79 76 75 74 79 80 °C");
     }
 
     static string Words(Lang l) { return l == Lang.It ? "media" : "average"; }
@@ -639,7 +706,7 @@ public static class DriveTests
         {
             w.KeepWatching(0);
             Thread.Sleep(3200);
-            Assert.True(car.Opens == 1 && car.Reads >= 48 && car.Reads <= 72, "about three times a second: " + car.Reads);
+            Assert.True(car.Opens == 1 && car.Reads >= 64 && car.Reads <= 96, "about three times a second: " + car.Reads);
             Assert.Equal(0, pictures, "no picture for nobody");
         }
         finally { w.Stop(); }

@@ -1,6 +1,6 @@
 // The driving data screen as draw lists for navlink/mockup/render.js: the app's own engine and layout on the simulated drive (docs/65).
 // Usage: Drive.Harness.exe OUTDIR
-// or:   Drive.Harness.exe --replay CAR_REC.TXT [slow]   a recorded drive through the app's own engine: what the trip page says at its end, and every sprint.
+// or:   Drive.Harness.exe --replay CAR_REC.TXT [slow]   a recorded drive through the app's own engine: what the trip and engine pages say at its end, and every sprint.
 //                                                       slow: as while another app is on the screen
 using System;
 using System.Collections.Generic;
@@ -63,7 +63,7 @@ namespace Drive.Harness
         {
             Recorded car = new Recorded(path);
             DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.En, new LogLine(Console.WriteLine));
-            e.Turn(false);                                             // the trip page
+            while (e.Page != DrivePage.Trip) e.Turn(false);
             DateTime begun = new DateTime(2026, 12, 26, 20, 33, 0);
             long t = 0;
             while (t <= car.End)
@@ -75,6 +75,9 @@ namespace Drive.Harness
             e.Resume();
             e.Step(t, begun.AddMilliseconds(t));
             Console.WriteLine("trip " + e.Model.Value + " km|" + e.Model.Under + "|" + e.Model.Under2 + "|" + string.Join("|", e.Model.SmallValues));
+            while (e.Page != DrivePage.Engine) e.Turn(false);
+            e.Step(t, begun.AddMilliseconds(t));
+            Console.WriteLine("engine " + e.Model.Peak + " hp|" + string.Join("|", e.Model.SmallValues) + "|" + e.Model.Under);
             return 0;
         }
 
@@ -127,6 +130,9 @@ namespace Drive.Harness
             l.Add(new KeyValuePair<string, DriveModel>("l_sprint_ready", PageAfter(2000, DrivePage.Sprint, lang, local, true)));
             l.Add(new KeyValuePair<string, DriveModel>("m_sprint_running", PageAfter(9000, DrivePage.Sprint, lang, local, true)));
             l.Add(new KeyValuePair<string, DriveModel>("n_sprint_done", PageAfter(16000, DrivePage.Sprint, lang, local, true)));
+            l.Add(new KeyValuePair<string, DriveModel>("o_engine_cold", PageAfter(5200, DrivePage.Engine, lang, local, false)));
+            l.Add(new KeyValuePair<string, DriveModel>("p_engine_warm", PageAfter(16 * 40000 + 8800, DrivePage.Engine, lang, local, false)));
+            l.Add(new KeyValuePair<string, DriveModel>("q_engine_waiting", DriveEngine.Empty(local, lang, DrivePage.Engine)));
             return l;
         }
 

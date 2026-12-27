@@ -42,7 +42,8 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - Redmi: `adb connect 192.168.0.13:38331` (changes). Its Bluetooth is switched off.
 - **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
 - **VP2Drive 0.6.0 is on the unit since 2026-12-27:** pages trip, last trips, 0-100 (docs/65 §2.10). **Next: D9c**, the owner drives (Media in front for a while): compare km and l/100 km with the car's trip computer; one 0-100 where allowed. The unit switched itself off by its timer as before (182 min, 04:14 CET); it is off now.
-- **Next step after the next recorded drive (owner, 2026-12-27): a fifth DRIVE page for the car's health** (DPF, oil, service, brakes): docs/65 D8. Order: full scan (docs/66 S1, S2) together with D7, then drafts from the signals that proved real.
+- **VP2Drive 0.7.0 is built and tested off-car, NOT on the unit (which has 0.6.0):** engine page with power, torque and coolant (docs/65 §2.11). Next: D10b, `vp2app.py --drive update` with the owner's go; the unit is off.
+- **Next step after the next recorded drive (owner, 2026-12-27): another DRIVE page for the car's health** (DPF, oil, service, brakes): docs/65 D8. Order: full scan (docs/66 S1, S2) together with D7, then drafts from the signals that proved real.
 - **VP2Media 0.20.0 is on the unit since 2026-12-27** (song-change animation, docs/59 §5). **Not seen yet:** the animation itself (no phone was connected). After the owner's next drive with music: `vp2app.py read`, compare `whole` with 100 ms, ask how it looks.
 - **Phone link (companion): parked by the owner, 2026-12-27** ("doesn't seem worth the hassle unless more stuff could be done with it"). More uses were named to the owner in answer; do not start without their word.
 

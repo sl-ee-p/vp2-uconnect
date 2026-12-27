@@ -303,7 +303,7 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 277 | `CMMActivitySts` |  |  |  |  |  |
 | 278 | `CMMTemporaryFailSts` |  |  |  |  |  |
 | 279 | `CMMFailSts` |  |  |  |  |  |
-| 280 | `EngineTorque` |  | 0 | **0–75** | **0–178** | follows the engine's load; unit unknown (engine: 1.6 JTDm-2, 320 Nm) |
+| 280 | `EngineTorque` |  | 0 | **0–75** | **0–178** | 1.6 Nm a step, INFERRED, about 10 % either way; the engine's own friction is in it: 47 cold, 30 warm without load (docs/65 §2.11) |
 | 281 | `RHRWheelSpeedValidData` |  |  |  |  |  |
 | 282 | `LHRWheelSpeedValidData` |  |  |  |  |  |
 | 283 | `RHFWheelSpeedValidData` |  |  |  |  |  |

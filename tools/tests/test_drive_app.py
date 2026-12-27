@@ -52,9 +52,9 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             return r.stdout, (t / "calls").read_text().splitlines()
 
-    def test_the_reader_asks_for_six_signals_and_nothing_else(self):
+    def test_the_reader_asks_for_eight_signals_and_nothing_else(self):
         out, calls = self.reader()
-        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339"] * 2)
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339", "Read 270", "Read 280"] * 2)
         self.assertRegex(out, r"shows \|213\|--", "3410 x 0.0625; the stand-in's revs and turbo pressure are impossible")
 
     def test_the_reader_reads_nothing_on_another_network(self):
@@ -71,6 +71,8 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertRegex(r.stdout, r"trip (5\.9|6\.0) km\|(9|10) min\|average 3[56] km/h\|7\.[123]\|1\.4\|0\.\d\d\|8[12]", mode)
             self.assertNotIn("0-100", r.stdout, "nothing on that drive was a sprint")
+            hp, nm = map(int, re.search(r"engine max (\d+) hp\|0\|71\|(\d+)\|Cold engine", r.stdout).groups())
+            self.assertTrue(64 <= hp <= 80 and 210 <= nm <= 240, f"{mode}: {hp} hp, {nm} Nm; about 50 kW reached its wheels (docs/65 §2.11)")
 
     def test_signals_are_scaled_as_in_the_table(self):
         cs = (ROOT / "media" / "drive" / "core" / "DriveEngine.cs").read_text()

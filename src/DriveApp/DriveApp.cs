@@ -6,7 +6,7 @@
 //                                               stick test: not registered, a SIMULATED drive for SECONDS (<= 90), the car is not asked anything; log
 //                                               OUT_DIR\VP2DRIVE_LOG.TXT. With "drive": starts Drive.exe on OUT_DIR\STEPS.TXT for screenshots
 //
-// Four pages (docs/65 §2.10): live, trip, last trips, 0-100. A tap on the right half turns to the next one, on the left half back; holding for HoldMs starts again
+// Five pages (docs/65 §2.10, §2.11): live, engine, trip, last trips, 0-100. A tap on the right half turns to the next one, on the left half back; holding for HoldMs starts again
 // what the page adds up. CarWorker reads on its own thread; while another app is on the screen slowly, for the trip. No sound, no keys. Files only in this app's folder.
 using System;
 using System.Collections.Generic;
@@ -30,7 +30,7 @@ namespace Vp2DriveApp
     internal static class Program
     {
         public const string AppName = "VP2Drive";
-        public const string Version = "0.6.0";
+        public const string Version = "0.7.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;

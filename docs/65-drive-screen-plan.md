@@ -107,6 +107,8 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D9a~~ | Pages trip, last trips, 0-100 (0.6.0) | off-car | **done 2026-12-27** (§2.10) |
 | ~~D9b~~ | **done 2026-12-27** (docs/03), the unit switched itself off as before. Install 0.6.0 (`vp2app.py --drive update`), turn the pages, hold, `--drive read` | unit | pages right, Media unharmed, **the unit still switches off as usual with the key out** |
 | D9c | A drive with Media in front, then one 0-100 where it is allowed | unit, owner drives | km and l/100 km as the car's trip computer says; time plausible |
+| ~~D10a~~ | Engine page (0.7.0) | off-car | **done 2026-12-27** (§2.11) |
+| D10b | Install 0.7.0 (`vp2app.py --drive update`), look at the page; then one full pull in third gear where it is allowed | unit; owner drives | page right with the key on; maximum near the registration document's power |
 | **D8** | **Second page: the car's health** (owner, 2026-12-27: yes, after the next recording) | first the full scan of [66](66-car-signals.md) §2 (S1, S2; together with D7), then drafts, owner chooses, build | only signals that proved real in the scan are shown |
 
 **D8, candidates (names from the catalogue, none read yet):** `DPFSts` (276, particulate filter; perhaps only a status, neither soot load nor a running regeneration), `OilLifeSts` (272), `OilPressureSts` (264),
@@ -183,6 +185,28 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - **On the unit (DEVICE, parked):** all pages, taps both ways, holding; behind MEDIA 0.1 % of the processor, in front 8.2 %. While driving behind another app about 2 % is expected (INFERRED: 3 ms a reading, every 0.3 s).
 - **The unit still switches itself off** with DRIVE reading in the background: 182 min, as before (docs/03).
 - **Not verified:** the files over a restart, a whole trip, a real 0-100.
+
+### 2.11 The engine page (owner, 2026-12-27; 0.7.0, off-car only)
+
+![Night](assets/vp2drive-engine-night.png)
+![Day](assets/vp2drive-engine-day.png)
+
+- **Second page, between live and trip:** power in CV with bar and maximum, torque in Nm now and at most, coolant temperature. "Motore freddo" and a blue temperature until the coolant has 80 °C (again below 75). Holding clears both maxima. They count on
+  behind other apps too, which makes eight signals a reading instead of six. The bar ends at 120 CV. The app reads the torque signal, not a power signal: there is none.
+- **Torque signal (280), from the drive of 26 Dec (DEVICE data, INFERRED scale):** with no load (standing, or clutch down) it does not read 0 but 47 with cold coolant (29 °C), 42 at 40–50 °C, 30 above 60 °C; with the fuel cut it reads 0. So it holds the
+  engine's own friction, and what comes out is what lies above that. Between them a straight line from 30 to 60 °C.
+- **1.6 Nm a step:** torque × revs against the force at the wheels, which the acceleration sensor gives with slopes included (mass 1475 kg, drag and rolling assumed). The slope is 1.57–1.62 over all gears; with the no-load line fixed 1.56–1.65 at the wheels,
+  1.66–1.75 at the clutch if 6 % are lost between. **Expect about 10 % either way, rather too low than too high.** Fuel use follows torque × revs with r = 0.996.
+- **That drive on this page:** at most 79 CV (74 at the slow reading) and 225 Nm; the best steady value was about 52 kW (71 CV), and 50 kW reached the wheels. The coolant ended at 71 °C, so the mark would have stood there all the time.
+- **To check in the car:** one full pull in third gear, DNA on Dynamic, engine warm, to about 4000 rpm, where it is allowed. The maximum should come near the power in the registration document (field P.2, kW × 1.36). A single factor corrects it.
+- **Coolant scale** (raw - 40 °C) is INFERRED: another project; it started at 28 °C, 90 minutes after the engine had run, and rose steadily.
+- **Idle fuel looks high:** 1.6–1.7 l/h standing with cold coolant. Another reason to compare the fuel scale with the trip computer (D9c).
+
+**What else the recording shows (checked for ideas on 2026-12-27, nothing built):**
+
+- **Direction without GPS:** the yaw sensor and the rear wheels' difference, two independent sources, agree on the angle turned at 20–35 km/h to 2° in 378°, and drift apart by at most 12° in 8 minutes above 12 km/h. Below that the wheel signals drop out
+  and only the sensor counts; neither knows reverse gear.
+- **Tyres:** on straight stretches the four wheel speeds agree to 0.05 %, and each wheel's share repeats between the two halves of the drive to 0.03 %. A tyre that loses air turns faster; how much for this size is UNKNOWN.
 
 ## 3. The radio at switch-on
 
