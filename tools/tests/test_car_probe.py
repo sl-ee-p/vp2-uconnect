@@ -91,6 +91,15 @@ class CarAgainstFake(unittest.TestCase):
         self.assertIn("changes/s", lines[0])
         self.assertTrue(lines[1].endswith("none"))
 
+    def test_the_full_scan_runs(self):
+        everything = ",".join(map(str, car_signals.catalogue()))
+        rc, log, calls, out = self.car("net", "read:" + everything, "rec:2:500:" + everything)
+        self.assertEqual(rc, 0, log[-300:])
+        self.assertEqual(len(car_signals.values(log)), 358)
+        rec = car_signals.recording((out / "CAR_REC.TXT").read_text())
+        self.assertEqual(len(rec), 358)
+        self.assertGreaterEqual(len(rec[369]), 3)
+
     def test_wrong_recordings_are_refused(self):
         for bad in ("rec:0:100:341", "rec:5401:100:341", "rec:1:10:341", "rec:1:100"):
             rc, log, calls, out = self.car("net", bad)
@@ -106,6 +115,27 @@ class Tools(unittest.TestCase):
     def test_a_line_cut_off_by_a_power_loss_is_left_out(self):
         rec = car_signals.recording("ms 341 271\r\n0 16 25\r\n100 32 -\r\n200 4")
         self.assertEqual(rec, {341: [(0, 16), (100, 32)], 271: [(0, 25), (100, None)]})
+
+    def test_the_full_scan_is_accepted_and_every_signal_is_in_the_document(self):
+        names = car_signals.catalogue()
+        self.assertEqual((len(names), max(names)), (358, 369), "receive signals only, as Car.cs accepts")
+        for n, s in car_signals.SIGNALS.items():
+            self.assertEqual(names[n], s[0])
+        everything = ",".join(map(str, names))
+        vp2shot.check_car(["net", f"read:{everything}", f"rec:300:500:{everything}"])
+        doc = car_signals.DOC.read_text()
+        for n, name in names.items():
+            self.assertIn(f"| {n} | `{name}` |", doc)
+
+    def test_the_document_shows_ranges_and_keeps_mileage_out(self):
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "CAR_REC.TXT").write_text("ms 341 311 130\r\n0 16 81234 0\r\n500 48 81235 0\r\n")
+            lines = car_signals.table([("run", t)]).splitlines()
+        row = lambda n: next(l for l in lines if l.startswith(f"| {n} |"))
+        self.assertIn("| **16–48** |", row(341))
+        self.assertIn("| 0 |", row(130))
+        self.assertIn("| withheld |", row(311))
+        self.assertNotIn("8123", "".join(lines))
 
     def test_scaling(self):
         self.assertEqual(car_signals.shown(341, 1600), "1600 = 100 km/h")

@@ -19,7 +19,7 @@ firmware of 12.00.24.01. **Signals read on 2026-12-26: §2.7.** Owner's answers 
 
 ### 2.1 Signals (STATIC)
 
-Numbers from `VecAccRxNetClassBSignalId` in `Continental.VehicleBus` (359 names; Class B is the network type of the Giulietta). "Listed" = marked `Present` in the
+Numbers from `VecAccRxNetClassBSignalId` in `Continental.VehicleBus` (358 receive names; Class B is the network type of the Giulietta). "Listed" = marked `Present` in the
 table for car type `A940` in the factory's `ecoDriveDataMap.xml`, which also gives the scaling.
 
 | What | Signal (number) | For this car | Scaling |

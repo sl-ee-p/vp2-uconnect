@@ -4,6 +4,9 @@
   car_signals.py list                the signals below as the N,N,... list for `vp2shot.py car read:` / `rec:`
   car_signals.py show READBACK_DIR   what a run of Car.exe read: values with their unit, and per recorded signal its range
                                      and how often it changed
+  car_signals.py list all            every signal the unit knows by name (car_signals_classb.txt), for a full scan
+  car_signals.py doc READBACK...     writes the table of docs/66 anew from the recordings in these folders, the later one to the right; a folder may be
+                                     given a heading: "drive 26 Dec=DIR"
 
 Numbers: VecAccRxNetClassBSignalId (Continental.VehicleBus, 12.00.24.01). Factor and offset: table A940 of ecoDriveDataMap.xml where
 it has the signal; None = unknown, the raw number is shown.
@@ -45,6 +48,70 @@ SIGNALS = {
     348: ("RHFWheelSpeed", None, 0, ""),
     349: ("LHFWheelSpeed", None, 0, ""),
 }
+
+
+CATALOGUE = Path(__file__).with_name("car_signals_classb.txt")
+DOC = Path(__file__).resolve().parents[1] / "docs" / "66-car-signals.md"
+BEGIN, END = "<!-- table: car_signals.py doc -->", "<!-- end of table -->"
+# marked Present for car type A940 in the factory's ecoDriveDataMap.xml
+LISTED = {0, 2, 67, 84, 86, 88, 99, 101, 109, 190, 200, 202, 213, 217, 269, 271, 272, 275, 311, 312, 328, 329, 332, 333, 341, 345}
+# never with their values in the public repo: how far and when the car has been driven
+PRIVATE = {*range(22, 34), 305, 307, 308, 309, 311, 317, 322, 327, 332}
+NOTES = {
+    100: "0.16 V a step (another project; 12.0 V engine off, 14.1 V running fits)",
+    105: "5 mbar a step fits (990 mbar)",
+    130: "0 in every recording",
+    143: "0 in every recording, pedal pressed too",
+    150: "0 off, 2 running",
+    199: "1 key out, 4 key on",
+    207: "follows the pedal; full scale unknown",
+    214: "0.01 bar a step, INFERRED (docs/65 §2.9)",
+    233: "1-6 forward gears; 14 and 15 seen without a gear",
+    270: "raw - 40 °C (another project; rises plausibly while driving)",
+    280: "follows the engine's load; unit unknown (engine: 1.6 JTDm-2, 320 Nm)",
+    99: "0.5 °C, offset -40; this car's sensor is faulty (owner)",
+    312: "km",
+    337: "0 in every recording",
+    338: "0.02 m/s² around 2048, measured (docs/65 §2.9)",
+    339: "0.02 m/s² around 2048, left turn positive, measured",
+    340: "0.00145 rad/s around 2048, left turn positive, measured",
+    341: "0.0625 km/h",
+    271: "32 rpm",
+    345: "0.0022 a step; l/h fits (7.2 l/100 km on the drive)",
+    202: "probably %",
+    **{n: "0.0625 km/h" for n in (346, 347, 348, 349)},
+}
+
+
+def catalogue():
+    """{number: name} of every signal of the Giulietta's network that the unit can receive."""
+    return {int(n): name for n, name in (line.split() for line in CATALOGUE.read_text().splitlines())}
+
+
+def table(folders):
+    """The Markdown table of docs/66. folders: [(heading, readback folder)]."""
+    runs = []
+    for heading, folder in folders:
+        got = {}
+        for rec in sorted(Path(folder).rglob("CAR_REC.TXT")):
+            for n, rows in recording(rec.read_text(errors="replace")).items():
+                got.setdefault(n, []).extend(v for _, v in rows if v is not None)
+        runs.append((heading, got))
+    lines = ["| No. | Signal | Listed | " + " | ".join(h for h, _ in runs) + " | Meaning, scale |", "|---|---|---|" + "---|" * (len(runs) + 1)]
+    for n, name in sorted(catalogue().items()):
+        cells = []
+        for _, got in runs:
+            v = got.get(n)
+            cells.append("" if not v else "withheld" if n in PRIVATE else f"{min(v)}" if min(v) == max(v) else f"**{min(v)}–{max(v)}**")
+        lines.append(f"| {n} | `{name}` | {'yes' if n in LISTED else ''} | " + " | ".join(cells) + f" | {NOTES.get(n, '')} |")
+    return "\n".join(lines)
+
+
+def write_doc(args):
+    folders = [(a.split("=", 1) if "=" in a else [Path(a).name, a]) for a in args]
+    text = DOC.read_text()
+    head, rest = text.split(BEGIN)
+    DOC.write_text(head + BEGIN + "\n" + table(folders) + "\n" + END + rest.split(END)[1])
 
 
 def shown(number, raw):
@@ -93,6 +160,10 @@ def report(readback):
 if __name__ == "__main__":
     if sys.argv[1:] == ["list"]:
         print(",".join(map(str, SIGNALS)))
+    elif sys.argv[1:] == ["list", "all"]:
+        print(",".join(map(str, catalogue())))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "doc":
+        write_doc(sys.argv[2:])
     elif len(sys.argv) == 3 and sys.argv[1] == "show":
         print("\n".join(report(sys.argv[2])))
     else:

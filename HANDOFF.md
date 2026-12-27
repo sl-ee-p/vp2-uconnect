@@ -35,6 +35,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - **Rule 1 is lifted** (docs/01). **D1 (probe, off-car) and D2a (network type, on the unit) done:** `NetIdFgaClassB`, no reset. Probe `src/CarProbe`, `vp2shot.py car`, `tools/car_signals.py`, `test_car_probe.py`.
 - **Radio at switch-on: settled, leave it alone** (owner). FM stands on the empty 87.90; no change to the app, no mute, "Auto-On Radio" untouched (docs/65 §3.3).
 - **Done on the unit 2026-12-26:** D2b, D3 (engine off and running), D6b. Turbo pressure and acceleration sensors are sent (docs/65 §2.7).
+- **Owner, 2026-12-27: ALL data the car sends is to be documented**, used or not: **[docs/66](docs/66-car-signals.md)**. The scan is ready (S1 parked with the engine running, S2 a drive), needs the owner in the car; they cannot run the car now. Engine: 1.6 JTDm-2.
 - **VP2Drive 0.5.0 is installed** (scales measured on the drive of 26 Dec, docs/65 §2.9) and runs beside VP2Media (DEVICE). **Next: D7**, the owner drives with it: G numbers (twice those of 0.4.0), turbo (0.01 bar a step, INFERRED; the owner said "maybe some small turbo fix", ask what).
   Before pulling a stick after the phone was plugged in again: the unit re-runs it, wait for its end. Updates: `vp2app.py --drive update`. Offer, not decided: VP2Media in category 2, so that LIVE and MEDIA no longer close each other.
 - **The app: VP2Drive** (draft A; `src/DriveApp`, `media/drive`, `tools/build_drive_app.py`; docs/65 §2.4). Scales: docs/65 §2.9.
