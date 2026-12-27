@@ -88,7 +88,7 @@ namespace Media.Core
         private readonly TrackTracker tracker = new TrackTracker();
         private readonly PlaybackClock clock = new PlaybackClock();
         private readonly Steady steady;
-        private readonly TrackMotion motion = new TrackMotion();
+        private readonly TrackMotion motion = new TrackMotion(new UnitFont());
         private readonly MediaContext ctx = new MediaContext();
 
         private MediaReading tracked;
@@ -145,6 +145,9 @@ namespace Media.Core
         /// <summary>What plays, as last read.</summary>
         public MediaSource Playing { get { return tracked == null ? MediaSource.Unknown : tracked.Source; } }
 
+        /// <summary>Our own button for the next song or the one before was sent: the side from which the next one comes.</summary>
+        public void Skipped(bool back, long nowMs) { motion.Asked(back, nowMs); }
+
         /// <summary>Something was just changed on purpose: read as after a message.</summary>
         public void Hurry(long nowMs) { hintAt = nowMs; followUps = 3; }
 
@@ -173,7 +176,7 @@ namespace Media.Core
             int hints = events == null ? EventHint.None : events.Take();
             if ((hints & (EventHint.State | EventHint.Radio)) != 0) Hurry(nowMs);
             if ((hints & EventHint.Time) != 0) { beat = true; beatAt = nowMs; }
-            bool regular = nowMs >= nextPoll;
+            bool regular = nowMs >= nextPoll && !motion.Gliding;       // a read can take longer than a picture (docs/59 §5)
             if (regular) animation += MediaDisplay.EqStepMs;
             if (regular || EventDue(nowMs))
             {
@@ -214,6 +217,7 @@ namespace Media.Core
         /// <summary>How long the worker may sleep after a step (a hint wakes it earlier).</summary>
         public int SleepMs(long nowMs)
         {
+            if (motion.Gliding) return (int)Math.Max(10, (followUps == 3 ? Math.Min(EventPollAt(), nowMs + TrackMotion.FrameMs) : nowMs + TrackMotion.FrameMs) - nowMs);
             long until = moving ? Math.Min(nextPoll, nowMs + TickMs) : nextPoll;
             if (beat) until = Math.Min(until, lastPoll + EventGapMs);
             if (followUps > 0) until = Math.Min(until, EventPollAt());
@@ -228,6 +232,7 @@ namespace Media.Core
 
         private bool EventDue(long nowMs)
         {
+            if (motion.Gliding && followUps < 3) return false;          // only news is read while a song is changing on the screen
             if (beat && nowMs >= lastPoll + EventGapMs) return true;
             if (followUps == 0 || nowMs < EventPollAt()) return false;
             followUps--;

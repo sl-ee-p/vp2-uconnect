@@ -226,6 +226,7 @@ namespace Rehearsal
             if (latest == null) throw new Exception("mixed or unknown: " + what);
             if (next == null) throw new Exception("back to an older song: " + what);
             shownNo = next.No;
+            if (m.Source == MediaSource.Bluetooth) lastBtNo = next.No;
             int over = latest.Ended == 0 ? 0 : unchecked(FakeClock.Now - latest.Ended);
             bool lost = unchecked(FakeClock.Now - lostAt) < OverLostMs;
             if (lost) LongestOverLost = Math.Max(LongestOverLost, over); else LongestOver = Math.Max(LongestOver, over);
@@ -238,7 +239,9 @@ namespace Rehearsal
             Recalls++;
             if (recalledAt < 0) recalledAt = FakeClock.Now;
             string what = "recalled '" + m.Title + "' at " + FakeClock.Now + "\n  " + string.Join("\n  ", History.ToArray());
-            if (lastBt != null && m.Title + "|" + m.Artist + "|" + m.Album != lastBt) throw new Exception("not the last song, '" + lastBt + "': " + what);
+            bool coming = false;               // left while that song was still giving way to this one (SongSlide): the newer one is the right one
+            foreach (Played p in played) coming |= p.No > lastBtNo && p.S.Title == m.Title && p.S.Artist == m.Artist && p.S.Album == m.Album;
+            if (lastBt != null && m.Title + "|" + m.Artist + "|" + m.Album != lastBt && !coming) throw new Exception("not the last song, '" + lastBt + "': " + what);
             if (m.ControlsShown || m.Elapsed.Length + m.Remaining.Length > 0 || m.ProgressPermille >= 0) throw new Exception("looks live: " + what);
             if (unchecked(FakeClock.Now - recalledAt) > Steady.RecallMs + 2500) throw new Exception("for " + unchecked(FakeClock.Now - recalledAt) + " ms: " + what);
         }
@@ -246,6 +249,7 @@ namespace Rehearsal
         public int Recalls;                // turns with it on the screen
         private int recalledAt = -1;
         private string lastBt;
+        private int lastBtNo;
 
         public static List<Song> Album(int n)
         {

@@ -103,7 +103,7 @@ driver skips A → B → C within one interval, the readings show a single chang
 `media/core/CofanoLayout.cs`, checked against the design's own numbers in `media/tests/CofanoTests.cs` and `tools/tests/test_cofano.py`.
 - The badge is a trademark and stays out of the public repo: `tools/build_media_app.py` takes it from `~/research/vp2/design/logo_{night,day}.png`;
   without those files the logo area is plain. The design page itself is kept there too.
-- Added to the design where it says nothing: a new line fades in over 0.4 s; other
+- Added to the design where it says nothing: a new song slides in (§5 below); other
   messages (service not available, stick removed) follow its message rules.
 - No covers (Bluetooth has none), no shuffle or repeat, no level meter. `Art.cs` and `pending/ArtReader.cs` are still there but nothing draws them.
 - The rest of this section describes the older look, which the Radio screen (not in the app yet) still has.
@@ -156,8 +156,11 @@ A2/A4 memory readings should include one change.
 - (since 0.17.0 on the Media screen the old text stays until the new one is there, §4; the next two points are what is left for the Radio screen)
 - the **colour** is held while the new title is awaited (up to 4 s, same source only);
 - three dots stand in for the title for up to 2 s, only if this source has shown real titles before;
-- only lines whose text is new fade in (40 %, 75 %, 100 % at 200 ms steps); the same artist or album does not blink;
-- the progress bar sweeps back in the same steps; a seek still jumps.
+- **from song to song (0.20.0, off-car only; [night](assets/song-change-night.gif), [day](assets/song-change-day.gif) at real speed):** the old text leaves to the left and fades (0.2 s), the new one comes from
+  the right and slows down (0.35 s), a picture every 100 ms. After our own "previous" button the other way round; the wheel's keys do not come through the app and look like "next". A line that says
+  the same at the same place stands still. Nothing leaves first when the source changes, when the remembered song was a wrong guess, or for a track number without a title. The new title is
+  there about 0.1 s later than before (rehearsal: 430 instead of 300–330 ms after the skip). While it moves only news from the unit is read, no routine polls (`Media.Core.SongSlide`, `TrackMotion.Gliding`);
+- the ring runs back in 0.5 s at the same time, in whole eighths (one image a picture); a seek still jumps.
 Steps follow the clock, so a slow paint skips steps. Paint cost on the unit is not measured: `Motion.Enabled = false`
 removes fades and sweep and keeps the colour hold. The background changes colour in one step: without alpha a cross-fade
 would need images for every colour pair. Mock-ups: `change_*`. The Radio screen has the same behaviour (`RadioMotion`).

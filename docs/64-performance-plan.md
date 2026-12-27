@@ -214,6 +214,7 @@ The songs stood at different places, so the 0.18.0 values differ with the length
 - **Several screens in one app** (media, radio, navigation): changing between them costs one repaint (about 0.1–0.25 s) instead of an app start (7–11 s). Large; already on the owner's list.
 - **Logo and buttons as part of the background:** the first picture after opening sends 6 images; one ready-made background would save about 4 of them (some 60 ms, INFERRED). Small, so only together with other work.
 - **Animations:** plan for at most 5 pictures a second in small areas, because of the 52–86 ms (§3.3). A smooth moving ring is not realistic.
+  *VP2Media 0.20.0 asks for 10 a second for half a second at each song change (docs/59 §5); it follows the clock, so a slow picture is skipped. Whether the unit keeps up is not measured yet: `whole` in the trace.*
 
 ## 6. Not recommended
 

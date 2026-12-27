@@ -1,4 +1,4 @@
-// Track and station change transitions (docs/59 §5): colour held, never the old text, only new lines fade.
+// Track and station change transitions (docs/59 §5): colour held, one song slides out and the next one in, only new lines move.
 using System;
 using System.Collections.Generic;
 using Media.Core;
@@ -22,7 +22,7 @@ namespace NavLink.Tests
         sealed class Player
         {
             readonly TrackTracker tracker = new TrackTracker();
-            readonly TrackMotion motion = new TrackMotion();
+            public readonly TrackMotion Motion = new TrackMotion(new UnitFont());
             readonly MediaContext ctx;
             public long Now = 1000;
 
@@ -33,39 +33,126 @@ namespace NavLink.Tests
                 Now += Tick;
                 ctx.NowMs = Now;
                 MediaReading t = tracker.Apply(r, Now);
-                return motion.Apply(MediaDisplay.Build(t, ctx), tracker.Generation, Now);
+                return Motion.Apply(MediaDisplay.Build(t, ctx), tracker.Generation, Now);
             }
         }
 
         static MediaContext Ctx() { return MediaTests.Context(Lang.It, false); }
 
-        /// <summary>The mock-up strip: playing, the skip (title awaited), the new title's first two steps, done.</summary>
-        public static List<MediaModel> Skip(MediaContext ctx)
+        static MediaReading Phone(string title, string artist, string album, int pos, int length)
         {
-            Player p = new Player(ctx);
+            MediaReading r = Song(0, title, artist, album, pos);
+            r.Source = MediaSource.Bluetooth; r.TrackCount = 0; r.DurationS = length;
+            return r;
+        }
+
+        /// <summary>One song after another as on the unit (with Steady), a picture every FrameMs from the moment the title is there.</summary>
+        static List<MediaModel> Change(MediaContext ctx, MediaReading a, MediaReading b, bool back)
+        {
+            Steady steady = new Steady();
+            TrackMotion motion = new TrackMotion(new UnitFont());
             List<MediaModel> l = new List<MediaModel>();
-            for (int i = 0; i < 4; i++) p.Frame(Song(5, "Volare", "Domenico Modugno", "Nel blu dipinto di blu", 150));
-            l.Add(p.Frame(Song(5, "Volare", "Domenico Modugno", "Nel blu dipinto di blu", 150)));
-            for (int i = 0; i < 3; i++) l.Add(p.Frame(Song(6, null, null, null, 0)));
-            for (int i = 0; i < 3; i++) l.Add(p.Frame(Song(6, "Vecchio frack", "Domenico Modugno", "Nel blu dipinto di blu", 1)));
+            l.Add(motion.Apply(steady.Apply(MediaDisplay.Build(a, ctx), ctx, 1000), 1, 1000));
+            motion.Asked(back, 1900);
+            long t = 2000;
+            do { l.Add(motion.Apply(steady.Apply(MediaDisplay.Build(b, ctx), ctx, t), 2, t)); t += TrackMotion.FrameMs; } while (motion.Gliding);
             return l;
         }
 
+        /// <summary>The mock-up strip: playing, then every picture of the change to the next song.</summary>
+        public static List<MediaModel> Skip(MediaContext ctx)
+        {
+            return Change(ctx, Phone("Volare", "Domenico Modugno", "Nel blu dipinto di blu", 150, 200), Phone("Vecchio frack", "Domenico Modugno", "Tutto Modugno", 1, 210), false);
+        }
+
         [Test]
-        public static void SkippingInAnAlbumKeepsItsColourAndDropsTheOldText()
+        public static void OneSongLeavesAndTheNextOneComesInOverHalfASecond()
         {
             List<MediaModel> l = Skip(Ctx());
+            string titles = "", fades = "", places = "";
+            foreach (MediaModel m in l) { titles += m.Title.Substring(0, 2) + " "; fades += m.TitleFade + " "; places += m.TitleX + " "; }
+            Assert.Equal("Vo Vo Vo Ve Ve Ve Ve ", titles, "the old one, then the new one, never nothing");
+            Assert.Equal("1000 600 200 395 691 889 1000 ", fades, "out, and in");
+            Assert.Equal("0 -2 -9 9 4 1 0 ", places, "to the left, and from the right, slower and slower");
+        }
+
+        [Test]
+        public static void AfterOurPreviousButtonItGoesTheOtherWay()
+        {
+            List<MediaModel> l = Change(Ctx(), Phone("Uno", "A", "B", 9, 200), Phone("Due", "A", "B", 0, 210), true);
+            Assert.True(l[1].TitleX > 0 && l[3].TitleX < 0, "right, then from the left: " + l[1].TitleX + " " + l[3].TitleX);
+            TrackMotion m = new TrackMotion(new UnitFont());
+            m.Apply(MediaDisplay.Build(Phone("Uno", "A", "B", 9, 200), Ctx()), 1, 0);
+            m.Asked(true, 0);
+            Assert.True(m.Apply(MediaDisplay.Build(Phone("Due", "A", "B", 0, 210), Ctx()), 2, TrackMotion.BackMs).TitleX < 0, "only for the change it asked for");
+        }
+
+        [Test]
+        public static void ASongOfAnotherSourceComesInAtOnce()
+        {
+            TrackMotion motion = new TrackMotion(new UnitFont());
+            motion.Apply(MediaDisplay.Build(Song(3, "Dalla chiavetta", "A", "B", 100), Ctx()), 1, 0);
+            MediaModel m = motion.Apply(MediaDisplay.Build(Phone("Dal telefono", "C", "D", 0, 210), Ctx()), 2, 1000);
+            Assert.True(m.Title == "Dal telefono" && m.TitleX > 0, "never the old source's song under the new icon");
+        }
+
+        [Test]
+        public static void ASongThatChangesAgainOnTheWayGoesOnFromThere()
+        {
+            foreach (int at in new int[] { 100, 400 })
+            {
+                TrackMotion motion = new TrackMotion(new UnitFont());
+                motion.Apply(MediaDisplay.Build(Phone("Uno", "A", "B", 9, 200), Ctx()), 1, 0);
+                string seen = "";
+                for (int t = 1000; t < 3000; t += 100)
+                {
+                    MediaModel m = motion.Apply(MediaDisplay.Build(t < 1000 + at ? Phone("Due", "C", "D", 0, 210) : Phone("Tre", "E", "F", 0, 220), Ctx()), t < 1000 + at ? 2 : 3, t);
+                    if (!seen.EndsWith(m.Title + m.Artist + " ")) seen += m.Title + m.Artist + " ";
+                }
+                Assert.Equal(at == 100 ? "UnoA TreE " : "UnoA DueC TreE ", seen, "in order, texts of one song only, after " + at);
+                Assert.False(motion.Gliding, "and it ends");
+            }
+        }
+
+        [Test]
+        public static void ALineThatStaysMovesOnlyIfItsPlaceChanges()
+        {
+            string longTitle = "La canzone dell'amore perduto e di tutte le altre cose";
+            Assert.Equal(1000, Change(Ctx(), Phone("Uno", "A", "B", 9, 200), Phone("Due", "A", "B", 0, 210), false)[1].SecondFade, "same line, same place");
+            Assert.True(Change(Ctx(), Phone("Uno", "A", null, 9, 200), Phone(longTitle, "A", null, 0, 210), false)[1].SecondFade < 1000, "a title in two lines pushes it down");
+            Assert.True(Change(Ctx(), Phone("Uno", "A", "B", 9, 200), Phone("Uno", "A", "C", 0, 210), false)[1].TitleFade == 1000, "the same title on another album");
+        }
+
+        /// <summary>Everything that moves stays on the screen, also the longest line, and the texts never meet the control.</summary>
+        [Test]
+        public static void NothingLeavesTheScreenOnTheWay()
+        {
+            string wide = "Il cielo in una stanza e poi ancora un altro titolo molto lungo";
+            foreach (bool back in new bool[] { false, true })
+                foreach (MediaModel m in Change(Ctx(), Phone(wide, wide, wide, 150, 200), Phone(wide + " due", wide + " due", wide, 1, 210), back))
+                    foreach (DrawOp o in CofanoLayout.Render(m, new UnitFont()))
+                        Assert.True(o.X >= 0 && o.X + o.W + (o.Kind == DrawKind.Text ? Dirty.TextSlack : 0) <= 400, o.Text + o.Image + " at " + o.X);
+        }
+
+        [Test]
+        public static void SkippingInAnAlbumKeepsItsColour()
+        {
+            Player p = new Player(Ctx());
+            List<MediaModel> l = new List<MediaModel>();
+            for (int i = 0; i < 5; i++) l.Add(p.Frame(Song(5, "Volare", "Domenico Modugno", "Nel blu dipinto di blu", 150)));
             int colour = l[0].CoverVariant;
             Assert.True(colour >= 0, "the album has a colour");
-            foreach (MediaModel m in l) Assert.Equal(colour, m.CoverVariant, "no flash through the neutral colour");
-            for (int i = 1; i <= 3; i++)
+            for (int i = 0; i < 3; i++)
             {
-                Assert.Equal("", l[i].Title + l[i].Artist + l[i].Album, "old text gone on the same poll, frame " + i);
-                Assert.True(l[i].BusyPhase >= 0, "dots while the title is awaited");
+                MediaModel m = p.Frame(Song(6, null, null, null, 0));
+                Assert.Equal("", m.Title + m.Artist + m.Album, "without Steady the old text goes on the same poll, frame " + i);
+                Assert.True(m.BusyPhase >= 0, "dots while the title is awaited");
+                l.Add(m);
             }
-            Assert.Equal("Vecchio frack", l[4].Title, "new title");
-            Assert.Equal(-1, l[4].BusyPhase, "no dots with it");
-            Assert.Equal("400,750,1000", l[4].TitleFade + "," + l[5].TitleFade + "," + l[6].TitleFade, "fades in");
+            MediaModel first = p.Frame(Song(6, "Vecchio frack", "Domenico Modugno", "Nel blu dipinto di blu", 1));
+            l.Add(first);
+            Assert.True(first.Title == "Vecchio frack" && first.BusyPhase == -1 && first.TitleFade < 1000 && first.TitleX > 0, "the new title comes in at once, as nothing has to leave");
+            foreach (MediaModel m in l) Assert.Equal(colour, m.CoverVariant, "no flash through the neutral colour");
         }
 
         [Test]
@@ -104,28 +191,56 @@ namespace NavLink.Tests
         }
 
         [Test]
-        public static void OnlyNewLinesFade()
+        public static void TheRingRunsBackInWholePartsAndASeekJumps()
         {
+            List<MediaModel> l = Change(Ctx(), Phone("Uno", "A", "B", 190, 200), Phone("Due", "A", "B", 8, 200), false);
+            string ring = "";
+            foreach (MediaModel m in l) ring += CofanoLayout.RingSteps(m.ProgressPermille) + " ";
+            Assert.Equal("38 25 15 5 5 2 2 ", ring, "slower and slower, at most one image a picture, then exactly where it is");
             Player p = new Player(Ctx());
-            for (int i = 0; i < 4; i++) p.Frame(Song(1, "Uno", "Artista", "Album", 100));
-            MediaModel m = p.Frame(Song(2, "Due", "Artista", "Album", 0));
-            Assert.Equal(400, m.TitleFade, "new title fades");
-            Assert.Equal(1000, m.ArtistFade, "same artist does not blink");
-            Assert.Equal(1000, m.AlbumFade, "same album does not blink");
+            for (int i = 0; i < 4; i++) p.Frame(Song(2, "Due", "A", "B", 0));
+            Assert.Equal(500, p.Frame(Song(2, "Due", "A", "B", 101)).ProgressPermille, "a seek is not a track change: jumps");
         }
 
-        [Test]
-        public static void ProgressSweepsBackOnceAndASeekJumps()
+        sealed class Feed : IMediaFeed
         {
-            Player p = new Player(Ctx());
-            for (int i = 0; i < 4; i++) p.Frame(Song(1, "Uno", "A", "B", 200));
-            int before = p.Frame(Song(1, "Uno", "A", "B", 200)).ProgressPermille;
-            int f1 = p.Frame(Song(2, "Due", "A", "B", 0)).ProgressPermille;
-            int f2 = p.Frame(Song(2, "Due", "A", "B", 0)).ProgressPermille;
-            int f3 = p.Frame(Song(2, "Due", "A", "B", 0)).ProgressPermille;
-            Assert.True(before > f1 && f1 > f2 && f2 > f3, "sweep: " + before + " " + f1 + " " + f2 + " " + f3);
-            Assert.Equal(0, f3, "ends at the real position");
-            Assert.True(p.Frame(Song(2, "Due", "A", "B", 101)).ProgressPermille == 500, "a seek is not a track change: jumps");
+            public MediaReading Now;
+            public int Polls;
+            public string LastError { get { return ""; } }
+            public MediaReading Poll() { Polls++; return Now.Copy(); }
+        }
+
+        /// <summary>The engine asks for a picture ten times a second only for that moment, and reads nothing but news meanwhile.</summary>
+        [Test]
+        public static void TheEngineRunsFastOnlyWhileASongChanges()
+        {
+            Feed f = new Feed();
+            f.Now = Phone("Uno", "A", "B", 100, 200);
+            MediaEvents ev = new MediaEvents();
+            MediaEngine e = new MediaEngine(f, null, null, ev, null);
+            PaperScreen paper = new PaperScreen();
+            ScreenPainter painter = new ScreenPainter(new UnitFont());
+            DateTime local = new DateTime(2026, 12, 27, 12, 0, 0);
+            long t = 0, changedAt = -1, last = -1, end = -1;
+            int pictures = 0, polls = 0;
+            while (t < 20000)
+            {
+                if (changedAt < 0 && t >= 10000) { f.Now = Phone("Due", "C", "D", 0, 210); changedAt = t; e.Hurry(t); }
+                bool changed = e.Step(t, local);
+                if (changed) { paper.Show(painter.Ops(e.Frame), (int)t, false); paper.Check("at " + t); }
+                if (changedAt >= 0 && end < 0)
+                {
+                    if (changed) { if (last >= 0) Assert.True(t - last >= 90, "never faster than the unit paints: " + (t - last)); last = t; pictures++; }
+                    if (t == changedAt) polls = f.Polls;
+                    if (e.Frame.Media.Title == "Due" && e.Frame.Media.TitleFade == 1000) { end = t; Assert.True(f.Polls - polls <= 1, "reads on the way: " + (f.Polls - polls)); }
+                }
+                int sleep = e.SleepMs(t);
+                Assert.True(sleep >= 10, "sleeps");
+                t += sleep;
+            }
+            Assert.True(end > 0 && end - changedAt <= 700, "over after " + (end - changedAt) + " ms");
+            Assert.True(pictures >= 6 && pictures <= 7, "pictures: " + pictures);
+            Assert.Equal("Due", e.Frame.Media.Title, "the next song stands");
         }
 
         [Test]
@@ -133,14 +248,14 @@ namespace NavLink.Tests
         {
             Player p = new Player(Ctx());
             Assert.Equal(1000, p.Frame(Song(1, "Uno", "A", "B", 100)).TitleFade, "first screen appears whole");
-            Motion.Enabled = false;
+            Media.Core.Motion.Enabled = false;
             try
             {
                 MediaModel m = p.Frame(Song(2, "Due", "A", "B", 0));
                 Assert.Equal(1000, m.TitleFade, "no fade");
                 Assert.Equal(0, m.ProgressPermille, "no sweep");
             }
-            finally { Motion.Enabled = true; }
+            finally { Media.Core.Motion.Enabled = true; }
         }
 
         [Test]

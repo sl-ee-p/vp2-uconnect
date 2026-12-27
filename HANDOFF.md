@@ -41,7 +41,10 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - **The app: VP2Drive** (draft A; `src/DriveApp`, `media/drive`, `tools/build_drive_app.py`; docs/65 §2.4). Scales: docs/65 §2.9.
 - Redmi: `adb connect 192.168.0.13:38331` (changes). Its Bluetooth is switched off.
 - **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
-- **Written down, not started:** a smoother animation when the song changes in VP2Media (limits: docs/64, about 10 repaints a second, 14 ms per new image).
+- **Next step after the next recorded drive (owner, 2026-12-27): a second DRIVE page for the car's health** (DPF, oil, service, brakes): docs/65 D8. Order: full scan (docs/66 S1, S2) together with D7, then drafts from the signals that proved real.
+- **Song-change animation: built, off-car only: VP2Media 0.20.0** (docs/59 §5). To install: `vp2app.py update` (LIVE open first), a go; then compare `whole` in the trace with 100 ms and look at a few skips.
+- **Next big step: proposed to the owner 2026-12-27, not decided:** the link to the owner's own phone (companion): next turn from Google Maps, covers, notifications (docs/05 §3 item 4, docs/63). First to find out: the owner's phone is Android?; does the unit still dial the
+  phone now that LIVE no longer starts by itself?; does the music stay clean while data flows?
 
 ### Performance (the owner's focus on 2026-12-26 until the evening) — plan and all results: **[docs/64](docs/64-performance-plan.md)** (§4.1)
 

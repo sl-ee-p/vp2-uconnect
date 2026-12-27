@@ -45,8 +45,8 @@ namespace Rehearsal
                 worstWith = Math.Max(worstWith, TimeToChange(true, phase));
                 worstWithout = Math.Max(worstWithout, TimeToChange(false, phase));
             }
-            Assert.True(worstWith <= 400, "with a message, one request: " + worstWith);
-            Assert.True(worstWithout > worstWith && worstWithout <= 900, "polling is still the fallback: " + worstWithout);
+            Assert.True(worstWith <= 400 + TrackMotion.LeaveMs, "with a message, one request: " + worstWith);
+            Assert.True(worstWithout >= worstWith && worstWithout <= 900, "polling is still the fallback: " + worstWithout);
         }
 
         [Test]
@@ -391,7 +391,7 @@ namespace Rehearsal
                 r.Away(40000, delegate { FakeClock.Advance(10000); if (skipped) r.PlayBt(l[1], 400); });
                 int t0 = FakeClock.Now;
                 while (r.Model.Title != l[skipped ? 1 : 0].Title || r.Model.Elapsed != MediaDisplay.Clock(World.PositionS)) r.Step();
-                Assert.True(FakeClock.Now - t0 <= 350, "right within a third of a second: " + (FakeClock.Now - t0));
+                Assert.True(FakeClock.Now - t0 <= 350 + (skipped ? TrackMotion.LeaveMs : 0), "right within a third of a second, and the old song leaves: " + (FakeClock.Now - t0));
                 r.Run(5000);
             }
         }
@@ -446,13 +446,14 @@ namespace Rehearsal
                     World.PositionS = old;
                     Rig.Notify(TrackInfo);
                     int shown = -1;
-                    while (FakeClock.Now - t0 < gap[i])
+                    while (FakeClock.Now - t0 < gap[i] || (shown < 0 && FakeClock.Now - t0 < lag + 1000))
                     {
+                        if (FakeClock.Now - t0 >= gap[i] && World.PositionS == old) World.PositionS = 0;
                         r.Step();
                         Assert.True(r.Model.Elapsed.StartsWith("0:0") || r.Model.Elapsed == MediaDisplay.Clock(old), "the new song's clock, not the old one's: " + r.Model.Elapsed);
                         if (shown < 0 && r.Model.Title == l[i + 1].Title) shown = FakeClock.Now - t0;
                     }
-                    Assert.True(shown >= 0 && shown <= lag + 700, "title after " + shown + " ms, the phone's own delay " + lag);
+                    Assert.True(shown >= 0 && shown <= lag + 700 + TrackMotion.LeaveMs, "title after " + shown + " ms, the phone's own delay " + lag);
                     World.PositionS = 0;
                     r.Run(30000);
                     Assert.Equal(l[i + 1].Title, r.Model.Title, "and it stays");

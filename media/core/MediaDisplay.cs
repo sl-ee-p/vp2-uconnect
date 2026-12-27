@@ -130,7 +130,8 @@ namespace Media.Core
         public int BusyPhase = -1;                         // 0..2 waiting, loading or awaiting a title (animated dots); -1: none
         public int ArtId;                                  // cover in the ArtStore; 0: none (not drawn: no cover in the design)
         public int CoverVariant = -1;                      // 0..7 colour by album/artist; -1: neutral
-        public int TitleFade = 1000, ArtistFade = 1000, AlbumFade = 1000;   // 0..1000: text colour from the background (Motion)
+        public int TitleFade = 1000, SecondFade = 1000;    // 0..1000: text colour from the background; second: the line with artist and album
+        public int TitleX, SecondX;                        // pixels beside its place (SongSlide)
 
         public MediaModel Copy() { return (MediaModel)MemberwiseClone(); }
     }
@@ -265,7 +266,7 @@ namespace Media.Core
                 + "|" + m.Elapsed + "|" + m.Remaining + "|" + m.ProgressPermille.ToString() + "|" + m.Playing + "|" + m.StateNote
                 + "|" + m.Message + "|" + m.MessageSub + "|" + m.MessageIcon + "|" + m.ControlsShown + "|" + m.Allowed + "|" + m.CountNote
                 + "|" + m.Clock + "|" + m.BusyPhase.ToString()
-                + "|" + m.DialNumber + "|" + m.TitleFade.ToString() + "|" + m.ArtistFade.ToString() + "|" + m.AlbumFade.ToString();
+                + "|" + m.DialNumber + "|" + m.TitleFade.ToString() + "|" + m.SecondFade.ToString() + "|" + m.TitleX.ToString() + "|" + m.SecondX.ToString();
         }
 
         static void Message(MediaModel m, MediaScreen k, string title, string sub, string icon, Lang L)

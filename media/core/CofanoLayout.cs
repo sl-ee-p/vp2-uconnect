@@ -109,8 +109,8 @@ namespace Media.Core
             {
                 // No title: the track number in its place, so none at the top right.
                 int px = meas.Width(m.Title, 62) <= TextW ? 62 : Largest(OneLine, m.Title, meas);
-                Centre(ops, m.Title, px == 0 ? 34 : px, 59, Motion.Mix(c.Panel, c.Main, m.TitleFade), meas);
-                Centre(ops, m.CountNote, 24, 125, c.Second, meas);
+                Centre(ops, m.Title, px == 0 ? 34 : px, 59, Motion.Mix(c.Panel, c.Main, m.TitleFade), m.TitleX, meas);
+                Centre(ops, m.CountNote, 24, 125, Motion.Mix(c.Panel, c.Second, m.SecondFade), m.SecondX, meas);
                 return;
             }
             if (m.Counter.Length > 0) ops.Add(Draw.Txt(244, 40, 140, 18, "FONT_18R", c.Quiet, Layout.Fit(m.Counter, 18, 140, meas), Align.Right));
@@ -118,50 +118,67 @@ namespace Media.Core
             {
                 if (m.BusyPhase >= 0) Squares(ops, c, 84, m.BusyPhase);     // the new title is awaited
             }
-            else if (!Heading(ops, m.Title, m.Artist.Length + m.Album.Length > 0 ? 66 : 80, 62, TwoLines, Motion.Mix(c.Panel, c.Main, m.TitleFade), meas))
+            else if (!Heading(ops, m.Title, m.Artist.Length + m.Album.Length > 0 ? 66 : 80, 62, TwoLines, Motion.Mix(c.Panel, c.Main, m.TitleFade), m.TitleX, meas))
             {
                 // One line of title: artist and album share the next line, as long as both fit.
-                uint artist = Motion.Mix(c.Panel, c.Second, m.ArtistFade), album = Motion.Mix(c.Panel, c.Quiet, m.AlbumFade);
+                uint artist = Motion.Mix(c.Panel, c.Second, m.SecondFade), album = Motion.Mix(c.Panel, c.Quiet, m.SecondFade);
                 string more = m.Album.Length == 0 ? "" : m.Artist.Length == 0 ? m.Album : Dot + m.Album;
                 int aw = meas.Width(m.Artist, 22), w = aw + meas.Width(more, 22);
-                if (w > TextW) Centre(ops, m.Artist.Length > 0 ? m.Artist : m.Album, 22, 118, m.Artist.Length > 0 ? artist : album, meas);
+                if (w > TextW) Centre(ops, m.Artist.Length > 0 ? m.Artist : m.Album, 22, 118, m.Artist.Length > 0 ? artist : album, m.SecondX, meas);
                 else
                 {
-                    int x = (Width - w) / 2;
+                    int x = (Width - w) / 2 + m.SecondX;
                     if (m.Artist.Length > 0) ops.Add(Draw.Txt(x, 118, aw, 22, "FONT_22R", artist, m.Artist, Align.Left));
                     if (more.Length > 0) ops.Add(Draw.Txt(x + aw, 118, w - aw, 22, "FONT_22R", album, more, Align.Left));
                 }
             }
-            else Centre(ops, m.Artist, 20, 132, Motion.Mix(c.Panel, c.Second, m.ArtistFade), meas);
+            else Centre(ops, m.Artist, 20, 132, Motion.Mix(c.Panel, c.Second, m.SecondFade), m.SecondX, meas);
+        }
+
+        /// <summary>Where the lines of a song stand, for SongSlide: two songs with the same shape have them at the same places.</summary>
+        internal static string Shape(MediaModel m, ITextMeasurer meas)
+        {
+            if (m.TitleIsFallback && m.DialNumber.Length > 0) return "number";
+            return (Largest(OneLine, m.Title, meas) > 0 ? "one" : "two") + (m.Artist.Length + m.Album.Length > 0 ? " and more" : "");
+        }
+
+        /// <summary>What the second line of a song says.</summary>
+        internal static string Second(MediaModel m, ITextMeasurer meas)
+        {
+            string shape = Shape(m, meas);
+            if (shape == "number") return m.CountNote;
+            if (shape.StartsWith("two")) return m.Artist;
+            string both = m.Album.Length == 0 ? m.Artist : m.Artist.Length == 0 ? m.Album : m.Artist + Dot + m.Album;
+            return m.Artist.Length > 0 && meas.Width(both, 22) > TextW ? m.Artist : both;
         }
 
         static void Message(List<DrawOp> ops, MediaModel m, CofanoColors c, ITextMeasurer meas)
         {
             bool busy = m.BusyPhase >= 0;
-            bool two = Heading(ops, m.Message, m.MessageSub.Length > 0 || busy ? 66 : 80, 60, new int[] { 32, 30, 28, 26 }, c.Main, meas);
-            if (two) Centre(ops, m.MessageSub, 18, 132, c.Second, meas);
-            else Centre(ops, m.MessageSub, 20, 118, c.Second, meas);
+            bool two = Heading(ops, m.Message, m.MessageSub.Length > 0 || busy ? 66 : 80, 60, new int[] { 32, 30, 28, 26 }, c.Main, 0, meas);
+            if (two) Centre(ops, m.MessageSub, 18, 132, c.Second, 0, meas);
+            else Centre(ops, m.MessageSub, 20, 118, c.Second, 0, meas);
             if (busy && !two) Squares(ops, c, m.MessageSub.Length > 0 ? 144 : 124, m.BusyPhase);
         }
 
         /// <summary>A title or message: one line as large as it fits, else two even lines, else cut. True: it took two lines.
         /// y1: top of a 44 px line; y2: top of a first line of two at the largest of `sizes`, plus what 34 px has over it.</summary>
-        static bool Heading(List<DrawOp> ops, string text, int y1, int y2, int[] sizes, uint color, ITextMeasurer meas)
+        static bool Heading(List<DrawOp> ops, string text, int y1, int y2, int[] sizes, uint color, int dx, ITextMeasurer meas)
         {
             int px = Largest(OneLine, text, meas);
-            if (px > 0) { Centre(ops, text, px, y1 + (44 - px) / 2, color, meas); return false; }
+            if (px > 0) { Centre(ops, text, px, y1 + (44 - px) / 2, color, dx, meas); return false; }
             string a = null, b = null;
             for (int i = 0; i < sizes.Length && a == null; i++) if (Even(text, sizes[i], meas, out a, out b)) px = sizes[i];
             if (a == null)
             {
                 px = 28;
                 string[] cut = Layout.Wrap(text, px, TextW, 2, meas);
-                if (cut.Length < 2) { Centre(ops, cut.Length == 0 ? "" : cut[0], px, y1 + (44 - px) / 2, color, meas); return false; }   // one endless word
+                if (cut.Length < 2) { Centre(ops, cut.Length == 0 ? "" : cut[0], px, y1 + (44 - px) / 2, color, dx, meas); return false; }   // one endless word
                 a = cut[0]; b = cut[1];
             }
             int y = y2 + 34 - px;
-            Centre(ops, a, px, y, color, meas);
-            Centre(ops, b, px, y + px + 2, color, meas);
+            Centre(ops, a, px, y, color, dx, meas);
+            Centre(ops, b, px, y + px + 2, color, dx, meas);
             return true;
         }
 
@@ -186,10 +203,10 @@ namespace Media.Core
             return a != null;
         }
 
-        /// <summary>A line centred on the screen, cut with an ellipsis if it is too long.</summary>
-        static void Centre(List<DrawOp> ops, string text, int px, int y, uint color, ITextMeasurer meas)
+        /// <summary>A line centred on the screen (dx: beside it, while it moves), cut with an ellipsis if it is too long.</summary>
+        static void Centre(List<DrawOp> ops, string text, int px, int y, uint color, int dx, ITextMeasurer meas)
         {
-            if (text.Length > 0) ops.Add(Draw.Txt(Left, y, TextW, px, "FONT_" + px.ToString() + "R", color, Layout.Fit(text, px, TextW, meas), Align.Center));
+            if (text.Length > 0) ops.Add(Draw.Txt(Left + dx, y, TextW, px, "FONT_" + px.ToString() + "R", color, Layout.Fit(text, px, TextW, meas), Align.Center));
         }
 
         static void Time(List<DrawOp> ops, string text, int centre, uint color, ITextMeasurer meas)

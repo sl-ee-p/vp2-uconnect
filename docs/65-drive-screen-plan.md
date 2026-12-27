@@ -104,6 +104,11 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D6b~~ | `vp2shot.py demo 50`: the app from the stick, simulated values, nothing installed | unit | **done 2026-12-26** (§2.7) |
 | ~~D6c~~ | `vp2app.py --drive install`, restart, first opening (rule 5 lifted 2026-12-26) | unit, **done 2026-12-26** | tile in the menu, Media and LIVE unharmed |
 | D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
+| **D8** | **Second page: the car's health** (owner, 2026-12-27: yes, after the next recording) | first the full scan of [66](66-car-signals.md) §2 (S1, S2; together with D7), then drafts, owner chooses, build | only signals that proved real in the scan are shown |
+
+**D8, candidates (names from the catalogue, none read yet):** `DPFSts` (276, particulate filter; perhaps only a status, neither soot load nor a running regeneration), `OilLifeSts` (272), `OilPressureSts` (264),
+`DistanceToService` / `DaysToService` (333, 334), `BrakePadWearSts` (361), `FuelWaterPresentFailSts` (259), `GlowPlugFailSts` (260); already read: coolant, battery, range. A signal that is not sent also reads 0,
+so 0 must never be shown as "all well" unless the scan or the instrument cluster proves it.
 
 **Commands** (numbers: `tools/car_signals.py list`; each run prints the values with their names, `car_signals.py show DIR` again later):
 

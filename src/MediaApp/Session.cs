@@ -132,6 +132,7 @@ namespace Vp2Media
             bool ok = wiring.Send(c);
             log("command " + c.ToString() + (ok ? " sent" : " refused " + wiring.CommandError));
             if (ok && c.What == AppCommand.Bluetooth) engine.BluetoothAsked(now);
+            if (ok && (c.What == AppCommand.Next || c.What == AppCommand.Previous)) engine.Skipped(c.What == AppCommand.Previous, now);
             engine.Hurry(now);
         }
 

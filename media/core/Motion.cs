@@ -1,13 +1,15 @@
-// Track and station change transitions (docs/59 §5). The unit has no alpha, no clipping we rely on and an unmeasured paint
-// cost, so everything here is a few whole-screen repaints with different numbers, never a moving image:
+// Track and station change transitions (docs/59 §5). The unit has no alpha and paints at most about 10 pictures a second (docs/64),
+// so everything here is a few repaints with different numbers:
 //   - the album (station) colour is held while the new title (name) is awaited, instead of flashing through the neutral
 //     red. Only the colour: the old text still goes on the same poll (TrackTracker, StationTracker);
 //   - during that wait three dots stand in for the title, if this source has shown real titles before;
-//   - a line whose text is new fades in over three steps; a line that stays the same does not blink;
-//   - the progress bar sweeps back to the start.
+//   - from song to song (0.20.0) the old text leaves to the left and fades, the new one comes from the right and slows down (to the other
+//     side after our own "previous" button); a line that stays the same, at the same place, does not move;
+//   - the progress ring runs back to the start at the same time;
+//   - on the Radio screen a line whose text is new fades in over three steps;
 //   - RadioText longer than its two lines rolls up line by line, with a rest at both ends, and starts again. No sideways
 //     marquee: it would need clipping, constant repaints, and would keep moving in the driver's view.
-// Steps follow the clock, not the frame count: a slow paint skips steps, it never prolongs the transition.
+// Everything follows the clock, not the frame count: a slow paint skips pictures, it never prolongs the transition.
 // Applied to the finished model, after MediaDisplay/RadioDisplay.Build. Pure logic, C# 2.0, caller-supplied milliseconds.
 using System;
 using NavLink.Core;
@@ -80,16 +82,109 @@ namespace Media.Core
         }
     }
 
+    /// <summary>The text of one song giving way to the next (0.20.0): out for OutMs, then in for InMs. One picture every FrameMs.</summary>
+    internal sealed class SongSlide
+    {
+        public const int OutMs = 250, InMs = 450, FrameMs = 100, Distance = 16;
+
+        private readonly ITextMeasurer meas;
+        private MediaModel old, now;             // old: what leaves; now: what stands or comes. Only their texts count
+        private bool title, second;              // which lines move
+        private long since = -1;                 // -1: at rest
+        private int side = 1;                    // 1: the new one comes from the right
+
+        public SongSlide(ITextMeasurer meas) { this.meas = meas; }
+
+        public bool Active { get { return since >= 0; } }
+
+        /// <summary>No song on the screen: the next one stands there at once.</summary>
+        public void Clear() { old = now = null; since = -1; }
+
+        static bool Same(MediaModel a, MediaModel b)
+        {
+            return a.Title == b.Title && a.Artist == b.Artist && a.Album == b.Album && a.TitleIsFallback == b.TitleIsFallback && a.DialNumber == b.DialNumber && a.CountNote == b.CountNote;
+        }
+
+        static void Texts(MediaModel from, MediaModel to)
+        {
+            to.Title = from.Title; to.Artist = from.Artist; to.Album = from.Album;
+            to.TitleIsFallback = from.TitleIsFallback; to.DialNumber = from.DialNumber; to.CountNote = from.CountNote;
+        }
+
+        /// <summary>0..1000 from 0 to `length`.</summary>
+        static int Part(long ms, int length) { return (int)Math.Max(0, Math.Min(1000, ms * 1000 / length)); }
+
+        public void Apply(MediaModel m, bool back, long nowMs)
+        {
+            if (now == null || !Motion.Enabled) { now = m.Copy(); since = -1; return; }
+            if (!Same(m, now)) Begin(m, back, nowMs);
+            else { now.Source = m.Source; now.Recalled = m.Recalled; }
+            if (since < 0) return;
+
+            long t = nowMs - since;
+            int fade, x;
+            if (t < OutMs)
+            {
+                int p = Part(t, OutMs);
+                Texts(old, m);
+                m.BusyPhase = -1;
+                fade = 1000 - p;
+                x = -Distance * p / 1000 * p / 1000;
+            }
+            else
+            {
+                int left = 1000 - Part(t - OutMs + FrameMs / 2, InMs);         // half a picture ahead: never one without any text; the last bit cannot be seen
+                if (left < 150) { since = -1; old = null; return; }
+                fade = 1000 - left * left / 1000;
+                x = Distance * left / 1000 * left / 1000;
+            }
+            if (title) { m.TitleFade = fade; m.TitleX = side * x; }
+            if (second) { m.SecondFade = fade; m.SecondX = side * x; }
+        }
+
+        void Begin(MediaModel m, bool back, long nowMs)
+        {
+            bool leaving = since >= 0 && nowMs - since < OutMs;
+            if (!leaving)
+            {
+                old = now;
+                since = nowMs - FrameMs;                                         // the first picture moves already
+                // Nothing there that could leave, or nothing that may: a song of another source under the new one's icon, a wrong guess (LastSong),
+                // a track number that stands in for a title.
+                if (old.Title.Length == 0 || old.TitleIsFallback || old.Source != m.Source || old.Recalled) since = nowMs - OutMs;
+            }
+            now = m.Copy();
+            side = back ? -1 : 1;
+            bool moved = CofanoLayout.Shape(old, meas) != CofanoLayout.Shape(now, meas);   // a line that stays, but elsewhere, moves too
+            title = moved || old.Title != now.Title;
+            second = moved || CofanoLayout.Second(old, meas) != CofanoLayout.Second(now, meas);
+            if (!title && !second) since = -1;                                   // only something that is not shown has changed
+        }
+    }
+
     public sealed class TrackMotion
     {
-        private readonly ColourHold hold = new ColourHold();
-        private LineFade title = new LineFade(), artist = new LineFade(), album = new LineFade();
-        private bool onTrack;
-        private int generation, shown = -1, from = -1;   // progress bar, permille
-        private long sweepAt = -1;
+        /// <summary>The ring's way back.</summary>
+        public const int SweepMs = 500, BackMs = 5000;
 
-        /// <summary>A fade or the ring's way back is under way.</summary>
+        private readonly ColourHold hold = new ColourHold();
+        private readonly SongSlide slide;
+        private bool onTrack;
+        private int generation, shown = -1, from = -1;   // progress ring, permille
+        private long sweepAt = -1, backUntil = -1, pictureAt;
+
+        public TrackMotion(ITextMeasurer meas) { slide = new SongSlide(meas); }
+
+        /// <summary>The title is awaited, or something is Gliding.</summary>
         public bool Moving;
+
+        /// <summary>Text or ring are on their way: a picture every SongSlide.FrameMs.</summary>
+        public bool Gliding;
+        /// <summary>FrameMs: one picture. LeaveMs: as long the old song still shows when the new title is there.</summary>
+        public const int FrameMs = SongSlide.FrameMs, LeaveMs = 200;
+
+        /// <summary>Our own button asked for the next song or the one before. The wheel's keys do not come through us: they look like "next".</summary>
+        public void Asked(bool back, long nowMs) { backUntil = back ? nowMs + BackMs : -1; }
 
         /// <summary>Feed every model; `gen` is TrackTracker.Generation.</summary>
         public MediaModel Apply(MediaModel m, int gen, long nowMs)
@@ -97,7 +192,8 @@ namespace Media.Core
             if (m.Kind != MediaScreen.Track)
             {
                 onTrack = false; shown = -1; sweepAt = -1;
-                Moving = false;
+                slide.Clear();
+                Moving = Gliding = false;
                 return m;
             }
             bool pending;
@@ -106,17 +202,27 @@ namespace Media.Core
             {
                 m.Title = "";
                 m.BusyPhase = (int)(nowMs / MediaDisplay.EqStepMs % 3);
+                slide.Clear();                       // the old text goes at once, the squares take its place
             }
-            m.TitleFade = title.Apply(m.Title, onTrack, nowMs);
-            m.ArtistFade = artist.Apply(m.Artist, onTrack, nowMs);
-            m.AlbumFade = album.Apply(m.Album, onTrack, nowMs);
+            // A turn between two pictures (a message from the unit) moves nothing: the unit could not paint it in time.
+            if (!Gliding || nowMs - pictureAt >= FrameMs - 10) pictureAt = nowMs;
+            slide.Apply(m, nowMs < backUntil, pictureAt);
 
-            if (onTrack && gen != generation && shown >= 0) { from = shown; sweepAt = nowMs; }
+            if (onTrack && gen != generation && shown >= 0 && Motion.Enabled) { from = shown; sweepAt = pictureAt - FrameMs; }
             generation = gen;
-            int p = Motion.Progress(sweepAt, nowMs);
-            if (m.ProgressPermille >= 0 && p < 1000) m.ProgressPermille = from + (m.ProgressPermille - from) * p / 1000;
-            Moving = pending || p < 1000 || m.TitleFade < 1000 || m.ArtistFade < 1000 || m.AlbumFade < 1000;
             shown = m.ProgressPermille;
+            if (sweepAt >= 0 && (pictureAt - sweepAt >= SweepMs || m.ProgressPermille < 0)) sweepAt = -1;
+            if (sweepAt >= 0)
+            {
+                int left = 1000 - (int)((pictureAt - sweepAt) * 1000 / SweepMs);
+                left = left * left / 1000;
+                // In whole parts of the ring, each one image: single steps would be up to four more, 14 ms each when new (docs/64 F1).
+                int part = 1000 * CofanoLayout.Part / CofanoLayout.Steps, p = m.ProgressPermille + (from - m.ProgressPermille) * left / 1000;
+                shown = p;
+                m.ProgressPermille = (p + part / 2) / part * part;
+            }
+            Gliding = slide.Active || sweepAt >= 0;
+            Moving = pending || Gliding;
             onTrack = true;
             return m;
         }

@@ -176,13 +176,18 @@ namespace NavLink.Tests
         public static void TheSameSongGoingOnDoesNotBlink()
         {
             Steady s = new Steady(Known("Uno"));
-            TrackMotion motion = new TrackMotion();
+            TrackMotion motion = new TrackMotion(new UnitFont());
             motion.Apply(s.Apply(Reading(), Ctx, 0), 0, 0);
             MediaModel m = motion.Apply(s.Apply(Bt("Uno"), Ctx, 3000), 1, 3000);
-            Assert.Equal("Uno 1000 1000 1000", m.Title + " " + m.TitleFade + " " + m.ArtistFade + " " + m.AlbumFade, "the text stays, only clock, ring and buttons come");
+            Assert.Equal("Uno 1000 1000", m.Title + " " + m.TitleFade + " " + m.SecondFade, "the text stays, only clock, ring and buttons come");
             Assert.Equal(150, m.ProgressPermille, "the ring is right at once");
             m = motion.Apply(s.Apply(Bt("Due"), Ctx, 6000), 2, 6000);
-            Assert.True(m.TitleFade < 1000, "another song fades in");
+            Assert.True(m.Title == "Uno" && m.TitleFade < 1000, "another song: this one leaves");
+            s = new Steady(Known("Uno"));
+            motion = new TrackMotion(new UnitFont());
+            motion.Apply(s.Apply(Reading(), Ctx, 0), 0, 0);
+            m = motion.Apply(s.Apply(Bt("Due"), Ctx, 3000), 1, 3000);
+            Assert.True(m.Title == "Due" && m.TitleFade < 1000 && !m.Recalled, "a wrong guess is put right at once, coming in");
         }
     }
 }
