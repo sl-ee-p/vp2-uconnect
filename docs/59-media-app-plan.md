@@ -114,7 +114,7 @@ for an untagged track); source chip with a small "playing" meter (2 steps a seco
 (two smaller lines when long, then the artist), album; a 6 px progress bar with a knob, and the times; the clock at the top; a
 control bar with skip buttons, a round play/pause button and shuffle/repeat marks, grey while commands are off (§10).
 
-The unit ignores PNG alpha, so every image is opaque: images on the gradient are cut from the exact background patch they cover at
+The unit ignores PNG alpha the way our apps send images (another way should keep it, docs/70 §3), so every image is opaque: images on the gradient are cut from the exact background patch they cover at
 build time, and must be drawn there (test). **Open for A2:** whether `DrawString` over a background image draws cleanly on the unit;
 if not, `MediaLayout.Flat = true` draws solid colours instead (same layout). The images must then be cut from the plain colours too:
 change the default in `MediaLayout.cs`, run `media/build_mockups.sh` (design.py reads the switch), build the app.

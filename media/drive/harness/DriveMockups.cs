@@ -2,9 +2,11 @@
 // Usage: Drive.Harness.exe OUTDIR
 // or:   Drive.Harness.exe --replay CAR_REC.TXT [slow]   a recorded drive through the app's own engine: what the trip and engine pages say at its end, and every sprint.
 //                                                       slow: as while another app is on the screen
+// or:   Drive.Harness.exe --dna OUTDIR    the DNA pop-ups over the live page, every picture the player shows, and how long it stands (media/dna/build.sh)
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using Drive.Core;
 using Media.Core;
 using Media.Harness;
@@ -136,9 +138,43 @@ namespace Drive.Harness
             return l;
         }
 
+        /// <summary>One film per mode: the live page, the switch is turned after a second, the pop-up, the live page again.</summary>
+        static int Dna(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            UnitFont meas = new UnitFont();
+            List<string> names = new List<string>();
+            foreach (DnaMode m in new DnaMode[] { DnaMode.Dynamic, DnaMode.Natural, DnaMode.AllWeather })
+            {
+                DnaPopup p = new DnaPopup();
+                p.Feed(m == DnaMode.Natural ? DnaMode.Dynamic : DnaMode.Natural, 0);
+                List<DrawOp> live = DriveLayout.Render(After(20000, true, Lang.It, new DateTime(2026, 12, 26, 21, 35, 0)), meas), before = null;
+                StringBuilder film = new StringBuilder();
+                int all = 1000 + DnaPopup.Length(m) + 800, began = 0;
+                string name = "";
+                for (int t = 0; t <= all; t += 10)
+                {
+                    if (t == 1000) p.Feed(m, t);
+                    List<DrawOp> ops = p.Render(t);
+                    if (ops == null) ops = live;
+                    if (t < all && before != null && Dirty.Between(before, ops).Empty) continue;
+                    if (name.Length > 0) film.Append("file 'screens/" + name + ".png'\noption framerate 100\nduration " + ((t - began) / 1000.0).ToString("0.00") + "\n");
+                    if (t >= all) break;
+                    name = DnaPopup.Name(m) + "_film_" + (t / 10).ToString("000");
+                    names.Add(name);
+                    File.WriteAllText(Path.Combine(dir, name + ".json"), DrawJson.Of(name, "Dna", ops));
+                    before = ops; began = t;
+                }
+                File.WriteAllText(Path.Combine(dir, DnaPopup.Name(m) + ".film"), film.ToString());
+            }
+            File.WriteAllText(Path.Combine(dir, "index.json"), "[\"" + string.Join("\",\"", names.ToArray()) + "\"]");
+            return 0;
+        }
+
         public static int Main(string[] args)
         {
             if (args[0] == "--replay") return Replay(args[1], args.Length > 2);
+            if (args[0] == "--dna") return Dna(args[1]);
             Directory.CreateDirectory(args[0]);
             List<string> names = new List<string>();
             UnitFont meas = new UnitFont();

@@ -15,7 +15,7 @@
 
 - DRIVE 0.7.0 with the engine page: built, install when the unit is on (go given 2026-12-27)
 - Read of the hardware flags and coding (docs/67 §7): when the unit is on (go given 2026-12-27)
-- **Custom pop-ups** (owner's idea, 2026-12-27): for the DNA modes; which others, open
+- **Custom pop-ups** (owner's idea, 2026-12-27): only for the DNA modes for now; drawn and animated ([70](70-dna-popups.md)), not in an app yet
 - Full scan of all 358 signals (docs/66), then the car-health page (DPF, oil, service, brakes; docs/65 D8)
 - Check of consumption, distance, turbo and G on the next drive
 
