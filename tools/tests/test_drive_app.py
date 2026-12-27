@@ -23,6 +23,8 @@ from test_media_app import png_size  # noqa: E402
 HAVE_MONO = shutil.which("mono") and shutil.which("mcs")
 HAVE_REFS = all((media.REFS / f).exists() for f in app.REF_FILES)
 
+DRIVE = Path.home() / "research" / "vp2" / "readback" / "20261226-203253-drive-d4" / "only-drive" / "CAR_REC.TXT"
+
 READER_MAIN = """
 using System; using Drive.Core; using Media.Core; using NavLink.Core; using Vp2DriveApp;
 static class M { static void Main() {
@@ -50,15 +52,25 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             return r.stdout, (t / "calls").read_text().splitlines()
 
-    def test_the_reader_asks_for_five_signals_and_nothing_else(self):
+    def test_the_reader_asks_for_six_signals_and_nothing_else(self):
         out, calls = self.reader()
-        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 338", "Read 339"] * 2)
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339"] * 2)
         self.assertRegex(out, r"shows \|213\|--", "3410 x 0.0625; the stand-in's revs and turbo pressure are impossible")
 
     def test_the_reader_reads_nothing_on_another_network(self):
         out, calls = self.reader(FAKE_NETWORK="4")
         self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"])
         self.assertIn("shows Nessun dato dall'auto|", out)
+
+    @unittest.skipUnless(DRIVE.exists(), "the recorded drive is not here")
+    def test_the_recorded_drive_gives_its_trip_at_both_reading_speeds(self):
+        """2026-12-26: 5.97 km, 0.43 l, 82 km/h at most, 1.4 bar (docs/65 §2.9, computed there from all rows)."""
+        exe = ROOT / "media" / "drive" / "out" / "Drive.Harness.exe"
+        for mode in ([], ["slow"]):
+            r = subprocess.run(["mono", str(exe), "--replay", str(DRIVE), *mode], capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertRegex(r.stdout, r"trip (5\.9|6\.0) km\|(9|10) min\|average 3[56] km/h\|7\.[123]\|1\.4\|0\.\d\d\|8[12]", mode)
+            self.assertNotIn("0-100", r.stdout, "nothing on that drive was a sprint")
 
     def test_signals_are_scaled_as_in_the_table(self):
         cs = (ROOT / "media" / "drive" / "core" / "DriveEngine.cs").read_text()
@@ -80,7 +92,7 @@ class Built(unittest.TestCase):
 
     def test_files_and_menu_icons(self):
         self.assertEqual(sorted(str(p.relative_to(self.prog)) for p in self.prog.rglob("*") if p.is_file()),
-                         ["ICONS/dr_background_d.png", "ICONS/dr_background_n.png", "VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
+                         [f"ICONS/dr_{i}_{t}.png" for i in ("background", "list", "plain") for t in "dn"] + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
         for name, size, kind in (("VP2Drive.png", (32, 32), 6), ("VP2Drive_SC.png", (100, 30), 6), ("VP2Drive_SCD.png", (100, 30), 6),
                                  ("ICONS/dr_background_n.png", (400, 240), 2), ("ICONS/dr_background_d.png", (400, 240), 2)):
             data = (self.prog / name).read_bytes()
@@ -108,6 +120,7 @@ class Built(unittest.TestCase):
 
     def test_simulated_values_only_in_the_stick_test(self):
         src = (app.SRC / "DriveApp.cs").read_text()
+        self.assertEqual(src.count("TripFiles("), 1, "made-up trips are never kept")
         self.assertEqual(re.findall(r"worker = (.+);", src)[0], "probe ? new CarWorker(new SimulatedCar(), CarScale.Car, Lang.It, log) : RealCar(log)")
         self.assertEqual(src.count("SimulatedCar"), 1)
         self.assertNotIn("gfx.DrawImage", src, "copies every pixel at every paint (docs/59 §12)")

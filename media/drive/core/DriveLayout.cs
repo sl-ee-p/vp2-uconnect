@@ -29,8 +29,11 @@ namespace Drive.Core
         {
             List<DrawOp> ops = new List<DrawOp>();
             CofanoColors c = CofanoColors.For(m.Night);
-            ops.Add(Draw.Img("dr_background" + c.Suffix, 0, 0, Width, Height));
+            bool list = m.Page == DrivePage.Drives;
+            ops.Add(Draw.Img((m.Page == DrivePage.Live ? "dr_background" : list ? "dr_list" : "dr_plain") + c.Suffix, 0, 0, Width, Height));
+            for (int i = 0; i < DriveModel.Pages; i++) ops.Add(Draw.Rect(16 + 12 * i, 18, 6, 6, i == (int)m.Page ? c.Main : c.Idle));       // which page: across from the clock
             if (m.Clock.Length > 0) ops.Add(Draw.Txt(304, 11, 80, 22, "FONT_22R", c.Main, m.Clock, Align.Right));
+            if (list) { Drives(ops, m, c, meas); return ops; }
             if (m.Message.Length > 0)
             {
                 Lines(ops, m.Message, 24, 24, 180, c.Main, meas);
@@ -45,10 +48,17 @@ namespace Drive.Core
             int w = meas.Width(digits, 62), x = (Width - w) / 2;
             if (minus) ops.Add(Draw.Txt(x - meas.Width("-", 62) - 2, 26, meas.Width("-", 62), 62, "FONT_62R", c.Main, "-", Align.Left));
             ops.Add(Draw.Txt(x, 26, w, 62, "FONT_62R", c.Main, digits, Align.Left));
+            if (m.Page == DrivePage.Trip) { Trip(ops, m, c); return ops; }
             for (int i = 0; i < DriveEngine.Blocks; i++)
                 ops.Add(Draw.Rect(BarX + i * BlockStep, BarY, BlockW, BlockH, i == m.PeakBlock ? Peak(m.Night) : i >= m.Lit ? Off(m.Night) : m.Braking ? c.Second : Lit(m.Night)));
             if (m.Peak.Length > 0) ops.Add(Draw.Txt(140, 112, 120, 18, "FONT_18R", Peak(m.Night), m.Peak, Align.Center));
 
+            if (m.Page == DrivePage.Sprint)
+            {
+                ops.Add(Draw.Txt(100, 143, 200, 16, "FONT_16R", c.Second, m.Under, Align.Center));
+                for (int i = 0; i < m.SmallValues.Length; i++) Small(ops, 68 + 132 * i, 132, m.SmallValues[i], m.SmallLabels[i], i == 2 ? Peak(m.Night) : c.Main, c);
+                return ops;
+            }
             for (int i = 0; i < m.SmallValues.Length; i++)
             {
                 int cx = 68 + 264 * i;
@@ -59,6 +69,35 @@ namespace Drive.Core
             for (int i = 0; i < m.Rim.Length; i++)
                 ops.Add(Draw.Txt(RimX[i], RimY[i], 40, 16, "FONT_16R", m.RimMax[i] ? Peak(m.Night) : c.Main, m.Rim[i], i == 1 ? Align.Left : i == 3 ? Align.Right : Align.Center));
             return ops;
+        }
+
+        static void Small(List<DrawOp> ops, int cx, int w, string value, string label, uint color, CofanoColors c)
+        {
+            ops.Add(Draw.Txt(cx - w / 2, 172, w, 34, "FONT_34R", color, value, Align.Center));
+            ops.Add(Draw.Txt(cx - w / 2, 210, w, 16, "FONT_16R", c.Quiet, label, Align.Center));
+        }
+
+        static void Trip(List<DrawOp> ops, DriveModel m, CofanoColors c)
+        {
+            if (m.Under.Length > 0) ops.Add(Draw.Txt(130, 88, 140, 22, "FONT_22R", c.Main, m.Under, Align.Center));
+            if (m.Under2.Length > 0) ops.Add(Draw.Txt(135, 113, 130, 16, "FONT_16R", c.Quiet, m.Under2, Align.Center));
+            for (int i = 0; i < m.SmallValues.Length; i++) Small(ops, 50 + 100 * i, 96, m.SmallValues[i], m.SmallLabels[i], i == 0 ? c.Main : Peak(m.Night), c);     // yellow: the most, as on the live page
+        }
+
+        /// <summary>The right edges of the columns; the first one stands at the left.</summary>
+        static readonly int[] Column = { 150, 208, 266, 328, 384 };
+
+        static void Drives(List<DrawOp> ops, DriveModel m, CofanoColors c, ITextMeasurer meas)
+        {
+            ops.Add(Draw.Txt(120, 8, 160, 20, "FONT_20R", c.Quiet, m.Label, Align.Center));
+            if (m.Message.Length > 0) { ops.Add(Draw.Txt(20, 116, 360, 24, "FONT_24R", c.Second, m.Message, Align.Center)); return; }
+            for (int k = 1; k < Column.Length; k++) ops.Add(Draw.Txt(Column[k] - 56, 46, 56, 16, "FONT_16R", c.Quiet, m.SmallLabels[k], Align.Right));
+            for (int i = 0; i < m.Rows.Length; i++)
+            {
+                int y = 74 + 32 * i;
+                ops.Add(Draw.Txt(16, y, Column[0] - 16, 22, "FONT_22R", c.Second, m.Rows[i][0], Align.Left));
+                for (int k = 1; k < Column.Length; k++) ops.Add(Draw.Txt(Column[k] - 56, y, 56, 22, "FONT_22R", c.Main, m.Rows[i][k], Align.Right));
+            }
         }
 
         static void Lines(List<DrawOp> ops, string text, int px, int y, int width, uint color, ITextMeasurer meas)

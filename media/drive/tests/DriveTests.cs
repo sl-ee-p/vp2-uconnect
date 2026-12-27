@@ -75,7 +75,7 @@ public static class DriveTests
         DriveEngine e = Engine(car, unknown);
         e.Step(0, Noon);
         Assert.Equal("Accelerazione g", e.Model.Label, "scaling unknown");
-        Assert.Equal(4, car.Reads, "and the signal is not even read");
+        Assert.Equal(5, car.Reads, "and the signal is not even read");
         e = Engine(car, CarScale.Car);
         e.Step(0, Noon);
         Assert.Equal("Turbo", e.Model.Label, "sent");
@@ -121,7 +121,7 @@ public static class DriveTests
         Assert.True(e.Model.Braking, "braking");
         Assert.True(e.Model.Value.StartsWith("-0.28") || e.Model.Value.StartsWith("-0.29"), e.Model.Value);
         Assert.Equal("max 0.28", e.Model.Peak, "still there");
-        e.ResetPeaks();
+        e.StartAgain();
         car.Speed(v);
         Assert.True(e.Step(t, Noon), "the tap shows at once");
         Assert.Equal("max 0.00", e.Model.Peak, "started again");
@@ -274,7 +274,7 @@ public static class DriveTests
         List<uint> colours = new List<uint>();
         foreach (DrawOp o in DriveLayout.Render(e.Model, new UnitFont())) if (o.Text == "0.40" || o.Text == "0.30") colours.Add(o.Color);
         Assert.True(colours.Count == 2 && colours[0] != colours[1], "another colour for the maximum");
-        e.ResetPeaks();
+        e.StartAgain();
         e.Step(t, Noon);
         Assert.True(RimOf(e.Model).StartsWith("0.00max"), "a tap clears them too: " + RimOf(e.Model));
     }
@@ -385,5 +385,308 @@ public static class DriveTests
         foreach (Lang l in new Lang[] { Lang.It, Lang.En })
             foreach (bool night in new bool[] { true, false })
                 foreach (KeyValuePair<string, DriveModel> s in DriveMockups.Screens(l, night)) Assert.Equal(night, s.Value.Night, s.Key);
+    }
+
+    // ---- trip, last trips, 0-100 (docs/65 §2.10) ----
+
+    static TripMeter Meter(DriveMockups.Paper p) { return new TripMeter(p, new LogLine(Log)); }
+
+    /// <summary>Drives at a steady speed; returns the time after it.</summary>
+    static long Go(TripMeter m, long from, int seconds, double kmh, double revs, int step)
+    {
+        long t = from;
+        for (; t <= from + seconds * 1000L; t += step) m.Add(t, Noon.AddMilliseconds(t), kmh, revs, kmh > 0 ? 6 : 0.6, 1.2, 0.3);
+        return t;
+    }
+
+    [Test] public static void A_trip_adds_up_the_same_at_both_reading_speeds()
+    {
+        foreach (int step in new int[] { DriveEngine.SampleMs, DriveEngine.WatchMs })
+        {
+            TripMeter m = Meter(null);
+            Go(m, 0, 600, 90, 2000, step);
+            Assert.True(Math.Abs(m.Now.Km - 15) < 0.02, "km " + m.Now.Km);
+            Assert.True(Math.Abs(m.Now.Average - 6.667) < 0.01, "6 l/h at 90 km/h: " + m.Now.Average);
+            Assert.True(Math.Abs(m.Now.AverageSpeed - 90) < 0.2, "average speed " + m.Now.AverageSpeed);
+            Assert.Equal("90 1.2 0.3", m.Now.MaxSpeed + " " + m.Now.MaxBoost.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " " + m.Now.MaxG.ToString("F1", System.Globalization.CultureInfo.InvariantCulture), "highest");
+        }
+    }
+
+    [Test] public static void A_short_stop_belongs_to_the_trip_a_long_one_ends_it()
+    {
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        TripMeter m = Meter(p);
+        long t = Go(m, 0, 120, 60, 1800, 300);
+        t = Go(m, t, 300, 0, 0, 300);                                        // engine off for five minutes
+        double before = m.Now.Seconds;
+        Assert.True(before < 121, "a stop does not count until it goes on: " + before);
+        t = Go(m, t, 120, 60, 1800, 300);
+        Assert.True(Math.Abs(m.Now.Km - 4) < 0.05 && m.Last().Count == 1, "one trip of 4 km: " + m.Now.Km);
+        Assert.True(m.Now.Seconds > 530, "with the stop in it: " + m.Now.Seconds);
+        t = Go(m, t, 660, 0, 0, 2000);
+        Assert.True(Math.Abs(m.Now.Km - 4) < 0.05, "still there to be read after parking");
+        t = Go(m, t, 60, 60, 1800, 300);
+        Assert.True(m.Now.Km < 1.1 && m.Last().Count == 2 && Math.Abs(m.Last()[1].Km - 4) < 0.05, "another trip, the first one in the list");
+        Assert.Equal(1, p.Files[TripMeter.PastFile].Count, "kept once");
+    }
+
+    [Test] public static void Gaps_and_missing_speeds_add_nothing()
+    {
+        TripMeter m = Meter(null);
+        long t = Go(m, 0, 60, 60, 1800, 100);
+        double km = m.Now.Km;
+        m.Add(t + 8000, Noon, 60, 1800, 6, 1, 0);
+        Assert.True(m.Now.Km - km < 0.01, "8 s without a reading");
+        for (int i = 0; i < 50; i++) m.Add(t + 8100 + i * 100, Noon, double.NaN, 1800, 6, 1, 0);
+        Assert.True(m.Now.Km - km < 0.01, "no speed");
+        m = Meter(null);
+        for (int i = 0; i < 600; i++) m.Add(i * 100, Noon, 60, 1800, double.NaN, double.NaN, double.NaN);
+        Assert.True(double.IsNaN(m.Now.Average) && double.IsNaN(m.Now.MaxBoost), "fuel and turbo that were never read are not 0");
+    }
+
+    /// <summary>The app ends and starts again; the unit's clock may have started again too.</summary>
+    static TripMeter Again(DriveMockups.Paper p, int minutesLater, bool clockKnown)
+    {
+        TripMeter m = Meter(p);
+        DateTime from = clockKnown ? Noon.AddSeconds(120).AddMinutes(minutesLater) : new DateTime(2014, 1, 1, 0, 2, 0);
+        for (int t = 0; t <= 60000; t += 300) m.Add(t, from.AddMilliseconds(t), 60, 1800, 6, 1, 0.1);
+        return m;
+    }
+
+    [Test] public static void After_a_restart_the_trip_goes_on_only_if_it_was_a_moment_ago()
+    {
+        foreach (int minutes in new int[] { 3, 45, -1 })
+        {
+            DriveMockups.Paper p = new DriveMockups.Paper();
+            TripMeter m = Meter(p);
+            long t = Go(m, 0, 120, 60, 1800, 300);
+            m.Flush(t);
+            Assert.True(Math.Abs(Meter(p).Now.Km - 2) < 0.02, "the last trip can be read before driving off");
+            m = Again(p, minutes, minutes > 0);
+            Assert.True(Math.Abs(m.Now.Km - (minutes == 3 ? 3 : 1)) < 0.03, minutes + " min later: " + m.Now.Km);
+            Assert.Equal(minutes == 3 ? 1 : 2, m.Last().Count, minutes + " min later, trips");
+        }
+    }
+
+    [Test] public static void A_file_cut_off_by_a_power_loss_costs_one_trip_at_most()
+    {
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        string good = "T1;2026-12-24 08:12:00;2026-12-24 08:39:00;14.210;1620;0.8810;92.4;1.31;0.41;end";
+        for (int cut = 0; cut <= good.Length; cut++) Assert.Equal(cut == good.Length, Trip.Of(good.Substring(0, cut)) != null, "cut at " + cut);
+        Assert.Equal(good, Trip.Of(good).Line(), "written as it was read");
+        foreach (string bad in new string[] { "", good.Replace("14.210", "x"), good.Replace("08:12", "99:12"), good.Substring(0, 40) }) p.Append(TripMeter.PastFile, bad);
+        p.Append(TripMeter.PastFile, good);
+        p.Save(TripMeter.NowFile, good.Substring(0, 30));
+        TripMeter m = Meter(p);
+        Assert.Equal(1, m.Last().Count, "the whole line counts");
+        Assert.True(m.Now == null, "no half trip");
+        // The power went after the trip was put into the list and before its own file was emptied.
+        p.Save(TripMeter.NowFile, good);
+        m = Meter(p);
+        Assert.Equal(1, m.Last().Count, "not twice");
+        Again(p, 500, true);
+        Assert.Equal(5, p.Files[TripMeter.PastFile].Count, "nor written twice");
+    }
+
+    [Test] public static void Files_are_written_once_a_minute_and_when_the_engine_stops()
+    {
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        TripMeter m = Meter(p);
+        long t = Go(m, 0, 590, 60, 1800, 300);
+        Assert.True(p.Saves >= 9 && p.Saves <= 10, "ten minutes: " + p.Saves);
+        int before = p.Saves;
+        Go(m, t, 3600, 0, 0, 2000);
+        Assert.Equal(before + 1, p.Saves, "an hour of standing: once");
+    }
+
+    [Test] public static void Moving_the_car_is_no_trip_and_the_list_ends_at_five()
+    {
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        TripMeter m = Meter(p);
+        long t = 0;
+        for (int i = 0; i < 9; i++) { t = Go(m, t, i == 4 ? 10 : 60, 60, 1800, 300); m.StartAgain(); }
+        Assert.Equal(8, p.Files[TripMeter.PastFile].Count, "all but the one of 170 m");
+        Assert.Equal(TripMeter.Listed, m.Last().Count, "shown");
+    }
+
+    /// <summary>A launch with a steady push; the signal says 0 below 2.75 km/h and comes in steps, as on this car.</summary>
+    static SprintTimer Launch(double kmhPerSecond, double to, int step, int phase, DriveMockups.Paper p)
+    {
+        SprintTimer s = new SprintTimer(p, new LogLine(Log));
+        Launch(s, 0, kmhPerSecond, to, step, phase);
+        return s;
+    }
+
+    static void Launch(SprintTimer s, long at, double kmhPerSecond, double to, int step, int phase)
+    {
+        for (int t = 0; t < 2000 + to / kmhPerSecond * 1000 + 500; t += step)
+        {
+            double v = Math.Min(to, Math.Max(0, (t + phase - 2000) / 1000.0 * kmhPerSecond));
+            s.Add(at + t + phase, v < 2.75 ? 0 : Math.Floor(v / CarScale.SpeedFactor) * CarScale.SpeedFactor);
+        }
+    }
+
+    [Test] public static void The_timer_finds_the_real_start_to_a_tenth()
+    {
+        foreach (double push in new double[] { 6, 9, 14 })
+            for (int phase = 0; phase < 75; phase += 15)
+            {
+                SprintTimer s = Launch(push, 105, 75, phase, null);
+                Assert.True(Math.Abs(s.Last - 100 / push) < 0.1, push + " km/h a second: " + s.Last + " for " + 100 / push);
+                Assert.True(Math.Abs(s.LastHalf - 50 / push) < 0.1, "half: " + s.LastHalf);
+            }
+    }
+
+    [Test] public static void Only_a_whole_run_from_a_standstill_counts()
+    {
+        SprintTimer s = Launch(9, 80, 75, 0, null);
+        Assert.True(double.IsNaN(s.Last) && double.IsNaN(s.Best) && !double.IsNaN(s.BestHalf), "80 is not 100");
+        long t = 20000;
+        for (int i = 0; i < 200; i++, t += 75) s.Add(t, 80 + i * 0.2);                  // on from 80 after a while: no run
+        s = new SprintTimer(null, new LogLine(Log));
+        for (t = 0; t < 20000; t += 75) s.Add(t, 30 + t / 200.0);                          // opened while rolling
+        Assert.True(double.IsNaN(s.Best) && s.State == SprintState.Moving, "from 30 km/h");
+        s = new SprintTimer(null, new LogLine(Log));
+        for (t = 0; t < 30000; t += 75) s.Add(t, t < 1000 ? 0 : t < 6000 ? (t - 1000) / 100.0 : t < 9000 ? 50 - (t - 6000) / 300.0 : 40 + (t - 9000) / 200.0);
+        Assert.True(double.IsNaN(s.Best), "braked on the way");
+        s = new SprintTimer(null, new LogLine(Log));
+        for (t = 0; t < 14000; t += 75) if (t < 5000 || t > 5700) s.Add(t, t < 1000 ? 0 : (t - 1000) / 110.0);
+        Assert.True(double.IsNaN(s.Best), "a hole in the readings");
+        s = Launch(2, 105, 75, 0, null);
+        Assert.True(double.IsNaN(s.Best), "50 s is driving, not a sprint");
+    }
+
+    [Test] public static void The_best_times_stay_over_a_restart_until_they_are_cleared()
+    {
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        SprintTimer s = Launch(9, 105, 75, 0, p);
+        Launch(s, 60000, 7, 105, 75, 0);
+        Assert.True(Math.Abs(s.Last - 14.3) < 0.1 && Math.Abs(s.Best - 11.1) < 0.1, "slower: " + s.Last + ", best " + s.Best);
+        s = new SprintTimer(p, new LogLine(Log));
+        Assert.True(Math.Abs(s.Best - 11.1) < 0.1 && Math.Abs(s.BestHalf - 5.55) < 0.1, "after a restart " + s.Best);
+        s.Forget();
+        Assert.True(double.IsNaN(new SprintTimer(p, new LogLine(Log)).Best), "cleared for good");
+        p.Save(SprintTimer.File, "S1;1");
+        Assert.True(double.IsNaN(new SprintTimer(p, new LogLine(Log)).Best), "cut off");
+    }
+
+    [Test] public static void Pages_turn_both_ways_at_once_and_holding_clears_only_the_page_it_is_on()
+    {
+        SimulatedCar car = new SimulatedCar();
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.It, new LogLine(Log), p);
+        int t = 0;
+        for (; t < 40000; t += DriveEngine.SampleMs) { car.Now = t; e.Step(t, Noon); }
+        string seen = "";
+        for (int i = 0; i < 4; i++) { e.Turn(false); Assert.True(e.Step(t += 20, Noon), "at once"); seen += e.Model.Page + " "; }
+        e.Turn(true);
+        e.Step(t += 20, Noon);
+        Assert.Equal("Trip Drives Sprint Live Sprint", seen + e.Model.Page, "round and back");
+        Assert.True(e.Model.Value != "--" && e.Model.Peak.StartsWith("record "), "it ran on its own: " + e.Model.Value + " " + e.Model.Peak);
+        e.StartAgain();
+        e.Step(t += 20, Noon);
+        Assert.Equal("", e.Model.Peak, "record cleared");
+        e.Turn(false);
+        e.Step(t += 20, Noon);
+        Assert.True(e.Model.Peak != "max 0.0", "the live page's maximum is still there: " + e.Model.Peak);
+        e.Turn(false);
+        e.Step(t += 20, Noon);
+        Assert.True(e.Model.Value != "0.0" && e.Model.Value != "--", "and the trip: " + e.Model.Value);
+        e.StartAgain();
+        e.Step(t += 20, Noon);
+        Assert.Equal("0.0", e.Model.Value, "a new trip");
+    }
+
+    [Test] public static void Everything_on_every_page_fits_and_is_centred()
+    {
+        UnitFont meas = new UnitFont();
+        foreach (Lang lang in new Lang[] { Lang.It, Lang.En })
+            foreach (DrivePage page in new DrivePage[] { DrivePage.Trip, DrivePage.Drives, DrivePage.Sprint })
+                foreach (int ms in new int[] { 0, 5000, 16000, 760000 })
+                {
+                    DriveModel m = DriveMockups.PageAfter(ms, page, lang, Noon, ms > 9999);
+                    if (page == DrivePage.Trip && ms > 100000) { m.Value = "1234.5"; m.Under = "12 h 05 min"; m.Under2 = Words(lang) + " 130 km/h"; m.SmallValues = new string[] { "12.3", "1.4", "0.85", "201" }; }
+                    foreach (DrawOp o in DriveLayout.Render(m, meas))
+                    {
+                        Assert.True(o.X >= 0 && o.Y >= 0 && o.X + o.W <= 400 && o.Y + o.H <= 240, page + " " + o.Text + " at " + o.X + "," + o.Y);
+                        if (o.Kind == DrawKind.Text) Assert.True(meas.Width(o.Text, o.FontPx) <= o.W, page + " too wide: " + o.Text);
+                        if (o.Kind == DrawKind.Text && o.FontPx == 62) Assert.True(Math.Abs(2 * o.X + o.W - 400) <= 1, "centred: " + o.Text);
+                    }
+                }
+    }
+
+    static string Words(Lang l) { return l == Lang.It ? "media" : "average"; }
+
+    [Test] public static void The_worker_goes_on_with_the_trip_behind_another_app()
+    {
+        Car car = new Car();
+        car.Speed(72);
+        car.Raw[CarScale.RevsSignal] = 60;
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        CarWorker w = new CarWorker(car, CarScale.Car, Lang.It, new LogLine(Log), p);
+        int pictures = 0;
+        w.Changed += delegate { Interlocked.Increment(ref pictures); };
+        try
+        {
+            w.KeepWatching(int.MaxValue);
+            Thread.Sleep(300);
+            Assert.Equal(0, car.Opens, "a unit that has just started is left alone");
+        }
+        finally { w.Stop(); }
+        w = new CarWorker(car, CarScale.Car, Lang.It, new LogLine(Log), p);
+        w.Changed += delegate { Interlocked.Increment(ref pictures); };
+        try
+        {
+            w.KeepWatching(0);
+            Thread.Sleep(3200);
+            Assert.True(car.Opens == 1 && car.Reads >= 48 && car.Reads <= 72, "about three times a second: " + car.Reads);
+            Assert.Equal(0, pictures, "no picture for nobody");
+        }
+        finally { w.Stop(); }
+        Trip t = Trip.Of(p.Files[TripMeter.NowFile][0]);
+        Assert.True(t.Km > 0.045 && t.Km < 0.07, "3 s at 72 km/h, saved at the end: " + t.Km);
+    }
+
+    [Test] public static void Behind_another_app_a_parked_car_is_hardly_asked()
+    {
+        Car car = new Car();
+        car.Speed(0);
+        car.Raw[CarScale.RevsSignal] = 0;
+        DriveEngine e = Engine(car, CarScale.Car);
+        int t = 0;
+        Assert.Equal(DriveEngine.WatchMs, e.Watch(t, Noon), "at first as while driving");
+        while (t < DriveEngine.SleepAfterMs + 20000) t += e.Watch(t, Noon);
+        Assert.Equal(DriveEngine.SleepMs, e.Watch(t, Noon), "asleep");
+        int reads = car.Reads;
+        e.Watch(t += 10000, Noon);
+        Assert.Equal(2, car.Reads - reads, "speed and revs only");
+        car.Raw[CarScale.RevsSignal] = 27;
+        Assert.Equal(DriveEngine.WatchMs, e.Watch(t += 10000, Noon), "the engine runs: awake");
+        car = new Car();
+        car.Known = false;
+        e = Engine(car, CarScale.Car);
+        for (t = 0; t < 3600000; ) t += e.Watch(t, Noon);
+        Assert.True(car.Opens > 1 && car.Opens <= 6 && car.Reads == 0, "a network that is not there yet: a few more tries, no reads: " + car.Opens);
+    }
+
+    [Test] public static void Files_on_a_disk()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "vp2trips-" + Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(dir);
+        try
+        {
+            TripFiles f = new TripFiles(dir);
+            Assert.True(f.Load("a.txt") == null, "none yet");
+            f.Save("a.txt", "one"); f.Save("a.txt", "two");
+            Assert.Equal("two", string.Join("|", f.Load("a.txt")), "replaced");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "b.txt"), "cut o");
+            f.Append("b.txt", "x"); f.Append("b.txt", "y");
+            Assert.Equal("cut o|x|y", string.Join("|", f.Load("b.txt")), "a line that was cut off does not swallow the next");
+            string line = "T1;2026-12-24 08:12:00;2026-12-24 08:39:00;14.210;1620;0.8810;92.4;1.31;0.41;end";
+            for (int i = 0; i < 300; i++) f.Append("c.txt", line);
+            string[] l = f.Load("c.txt");
+            Assert.True(l.Length > 10 && l.Length < 100 && Trip.Of(l[l.Length - 1]) != null, "only the end of a long file: " + l.Length);
+        }
+        finally { System.IO.Directory.Delete(dir, true); }
     }
 }

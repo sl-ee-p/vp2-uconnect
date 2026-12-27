@@ -1,4 +1,5 @@
-// Reads the car on its own thread while our screen is seen, and publishes the latest picture. No Continental.GUI here, so that the rehearsal can
+// Reads the car on its own thread while our screen is seen, and publishes the latest picture. While another app is on the screen it reads on slowly
+// for the trip, if it was told to (KeepWatching). No Continental.GUI here, so that the rehearsal can
 // run it with real threads.
 using System;
 using System.Threading;
@@ -28,17 +29,42 @@ namespace Vp2DriveApp
         /// <summary>Raised on the worker's thread: Model is new.</summary>
         public event EventHandler Changed;
 
-        public CarWorker(ICarSource car, CarScale scale, Lang lang, LogLine log)
+        public CarWorker(ICarSource car, CarScale scale, Lang lang, LogLine log) : this(car, scale, lang, log, null) { }
+
+        /// <summary>store: where trips and best times are kept; null: only while the app runs.</summary>
+        public CarWorker(ICarSource car, CarScale scale, Lang lang, LogLine log, ITextStore store)
         {
             this.lang = lang;
             this.log = log;
             simulated = car as SimulatedCar;
-            engine = new DriveEngine(car, scale, lang, log);
+            engine = new DriveEngine(car, scale, lang, log, store);
             model = engine.Model;
         }
 
         public DriveModel Model { get { return model; } }
-        public void ResetPeaks() { engine.ResetPeaks(); }
+        public void StartAgain() { engine.StartAgain(); wake.Set(); }
+        public void Turn(bool back) { engine.Turn(back); wake.Set(); }
+
+        /// <summary>A unit that has just been switched on is left alone for so long (its own start takes about 40 s, docs/65 §4), unless our screen is opened.</summary>
+        public const int LeaveAloneMs = 90000;
+        private bool watching;
+        private int watchFrom;
+
+        /// <summary>Once, at the start: the trip counts also while another app is on the screen. fromUptimeMs: LeaveAloneMs.</summary>
+        public void KeepWatching(int fromUptimeMs)
+        {
+            watching = true;
+            watchFrom = fromUptimeMs;
+            Begin();
+        }
+
+        private void Begin()
+        {
+            if (thread != null) return;
+            thread = new Thread(new ThreadStart(Run));
+            thread.IsBackground = true;
+            thread.Start();
+        }
 
         /// <summary>GUI thread: our picture is being painted. The unit says "activated" to an app that nobody has opened (docs/59), so this counts.</summary>
         public void Seen()
@@ -47,16 +73,11 @@ namespace Vp2DriveApp
             resumed = true;
             doneAt = Environment.TickCount;
             on = true;
-            if (thread == null)
-            {
-                thread = new Thread(new ThreadStart(Run));
-                thread.IsBackground = true;
-                thread.Start();
-            }
+            Begin();
             wake.Set();
         }
 
-        /// <summary>GUI thread: another screen has the focus. Nothing is read any more.</summary>
+        /// <summary>GUI thread: another screen has the focus. Nothing is read any more, except for the trip (KeepWatching).</summary>
         public void Pause() { on = false; }
 
         public void Stop()
@@ -72,7 +93,7 @@ namespace Vp2DriveApp
         {
             if (!on || unchecked(tick - doneAt) < StaleMs) return false;
             log("the car does not answer");
-            model = DriveEngine.Empty(local, lang);
+            model = DriveEngine.Empty(local, lang, engine.Page);
             return true;
         }
 
@@ -83,7 +104,15 @@ namespace Vp2DriveApp
                 if (!on)
                 {
                     if (reads.Count > 0) { log("readings " + reads.Count.ToString() + ", " + reads.ToString() + " ms (mean/max)"); reads.Reset(); }
-                    wake.WaitOne();
+                    if (!watching) { wake.WaitOne(); continue; }
+                    uint up = unchecked((uint)Environment.TickCount);
+                    int sleep = up < (uint)watchFrom ? (int)((uint)watchFrom - up) : DriveEngine.RestMs;
+                    if (up >= (uint)watchFrom)
+                    {
+                        try { sleep = engine.Watch(clock.Read(Environment.TickCount), DateTime.Now); }
+                        catch (Exception ex) { log("watch: " + ex.GetType().Name + ": " + ex.Message); }
+                    }
+                    wake.WaitOne(sleep, false);
                     continue;
                 }
                 int t0 = Environment.TickCount;
@@ -100,6 +129,7 @@ namespace Vp2DriveApp
                 catch (Exception ex) { log("turn: " + ex.GetType().Name + ": " + ex.Message); }
                 wake.WaitOne(Math.Max(20, DriveEngine.SampleMs - unchecked(Environment.TickCount - t0)), false);
             }
+            engine.Flush(clock.Read(Environment.TickCount));
         }
     }
 }

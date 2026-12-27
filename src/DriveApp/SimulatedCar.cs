@@ -32,6 +32,7 @@ namespace Vp2DriveApp
                 raw = (ulong)(CarScale.Rest + (signal == CarScale.AlongSignal ? along : aside) / CarScale.AlongFactor);
                 return true;
             }
+            if (signal == CarScale.FuelSignal) { raw = (ulong)((revs / 1500 + boost * revs / 180) / CarScale.FuelFactor); return true; }
             raw = signal == CarScale.SpeedSignal ? (ulong)(speed / CarScale.SpeedFactor) : signal == CarScale.RevsSignal ? (ulong)(revs / CarScale.RevsFactor) : (ulong)Math.Round(boost / CarScale.Car.BoostFactor);
             return signal != CarScale.BoostSignal || SendsBoost;
         }

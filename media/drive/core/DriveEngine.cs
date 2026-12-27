@@ -20,10 +20,11 @@ namespace Drive.Core
     /// <summary>Signal numbers and scaling (docs/65 §2.1; the same in tools/car_signals.py, compared in tools/tests/test_drive_app.py).</summary>
     public sealed class CarScale
     {
-        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214, AlongSignal = 338, AsideSignal = 339;
-        public const double SpeedFactor = 0.0625, RevsFactor = 32;
+        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214, AlongSignal = 338, AsideSignal = 339, FuelSignal = 345;
+        /// <summary>Fuel in litres an hour: fits the drive of 2026-12-26 (7.2 l/100 km), INFERRED, not compared with the trip computer yet.</summary>
+        public const double SpeedFactor = 0.0625, RevsFactor = 32, FuelFactor = 0.0022;
         /// <summary>From here up it is "no value" (all bits set) and not a speed or revs of this car (INFERRED, to be seen in D3).</summary>
-        public const double SpeedMax = 300, RevsMax = 8000;
+        public const double SpeedMax = 300, RevsMax = 8000, FuelMax = 100;
         /// <summary>Bar per step of the turbo signal: what fits this car's drive of 2026-12-26 (docs/65 §2.9), INFERRED. 0: not known, and the screen does without
         /// turbo pressure.</summary>
         public double BoostFactor = 0.01;
@@ -81,8 +82,12 @@ namespace Drive.Core
     }
 
     /// <summary>What stands on the screen. Never changed after it is made: the GUI thread draws it while the next one is being read.</summary>
+    public enum DrivePage { Live, Trip, Drives, Sprint }
+
     public sealed class DriveModel
     {
+        public const int Pages = 4;
+        public DrivePage Page;
         public bool Night;
         public string Clock = "";
         /// <summary>Instead of values, if not empty.</summary>
@@ -94,6 +99,10 @@ namespace Drive.Core
         /// <summary>The bar shows braking.</summary>
         public bool Braking;
         public string[] SmallLabels = new string[0], SmallValues = new string[0];
+        /// <summary>Trip: the two lines under the large value. Sprint: the first says what the timer waits for.</summary>
+        public string Under = "", Under2 = "";
+        /// <summary>Drives: when, km, time, l/100 km, km/h at most; the newest first.</summary>
+        public string[][] Rows = new string[0][];
         /// <summary>The G circle: x (right), y (down) in g of the last moments, the oldest first, the last one is the dot. Empty: no sensors. It moves like a marble in a bowl:
         /// up when braking, down when accelerating, to the right in a left turn.</summary>
         public float[] Trail = new float[0];
@@ -130,24 +139,82 @@ namespace Drive.Core
         private double boostPeak = double.NaN, accelPeak = double.NaN;
         private double speedText = double.NaN, revsText = double.NaN, boostText = double.NaN, accelText = double.NaN;
         private long frameAt = long.MinValue, textAt = long.MinValue;
-        private volatile bool resetAsked;
+        private volatile bool resetAsked, turned;
+        private volatile int page;
+        private double litres = double.NaN;
+        private readonly TripMeter trip;
+        private readonly SprintTimer sprint;
 
-        public DriveEngine(ICarSource car, CarScale scale, Lang lang, LogLine log)
+        public DriveEngine(ICarSource car, CarScale scale, Lang lang, LogLine log) : this(car, scale, lang, log, null) { }
+
+        /// <summary>store: where trips and best times are kept; null: only while the app runs.</summary>
+        public DriveEngine(ICarSource car, CarScale scale, Lang lang, LogLine log, ITextStore store)
         {
             this.car = car; this.scale = scale; this.lang = lang; this.log = log;
+            trip = new TripMeter(store, log);
+            sprint = new SprintTimer(store, log);
             Model = Empty(DateTime.Now, lang);
         }
 
         public DriveModel Model;
 
-        /// <summary>Any thread: the peaks start again.</summary>
-        public void ResetPeaks() { resetAsked = true; }
+        /// <summary>Any thread: what the page on the screen adds up starts again: the peaks, the trip, the best times.</summary>
+        public void StartAgain() { resetAsked = true; }
+
+        /// <summary>Any thread: the next page, or the one before.</summary>
+        public void Turn(bool back) { page = (page + (back ? DriveModel.Pages - 1 : 1)) % DriveModel.Pages; turned = true; }
+        public DrivePage Page { get { return (DrivePage)page; } }
+
+        /// <summary>The engine's thread, before the app ends.</summary>
+        public void Flush(long now) { trip.Flush(now); }
+
+        /// <summary>WatchMs: how often the car is asked while another app is on the screen. RestMs, SleepMs: the same once the engine has been off and the car standing for
+        /// RestAfterMs, SleepAfterMs; then only for speed and revs.</summary>
+        public const int WatchMs = 300, RestMs = 2000, SleepMs = 10000, RestAfterMs = 60000, SleepAfterMs = 600000;
+        private long lifeAt = long.MinValue;
+        private int tries;
+
+        /// <summary>One reading for the trip alone, while another app is on the screen: no picture, no sprint. Returns how long to wait for the next one.</summary>
+        public int Watch(long now, DateTime local)
+        {
+            if (lifeAt == long.MinValue) lifeAt = now;
+            if (!opened) Open();
+            if (!known)
+            {
+                if (++tries <= 5) opened = false;                // switched on a moment ago: the car's network may not be there yet
+                return RestAfterMs;
+            }
+            sprint.Break();
+            motion.Clear();
+            if (now - lifeAt < RestAfterMs) Sample(now, false);
+            else
+            {
+                speed = Get(CarScale.SpeedSignal, CarScale.SpeedFactor, CarScale.SpeedMax);
+                revs = Get(CarScale.RevsSignal, CarScale.RevsFactor, CarScale.RevsMax);
+            }
+            Add(now, local);
+            if (speed > 0 || revs > 0) lifeAt = now;
+            return now - lifeAt < RestAfterMs ? WatchMs : now - lifeAt < SleepAfterMs ? RestMs : SleepMs;
+        }
+
+        private void Add(long now, DateTime local) { trip.Add(now, local, speed, revs, litres, boost, sensed ? Math.Sqrt(marbleX * marbleX + marbleY * marbleY) : double.NaN); }
+
+        private void Open()
+        {
+            opened = true;
+            known = false;
+            try { known = car.Open(); }
+            catch (Exception ex) { log("open: " + ex.GetType().Name + ": " + ex.Message); }
+            if (!known) log("no car data: nothing is read");
+        }
 
         /// <summary>The screen comes back: old samples say nothing about now, and a car that did not answer gets another chance. The peaks stay.</summary>
         public void Resume()
         {
             motion.Clear();
             trail.Clear();
+            sprint.Break();
+            lifeAt = long.MinValue;
             if (!known) opened = false;
             frameAt = textAt = long.MinValue;
         }
@@ -155,16 +222,18 @@ namespace Drive.Core
         /// <summary>One reading. True: Model is new.</summary>
         public bool Step(long now, DateTime local)
         {
-            if (!opened)
+            if (!opened) Open();
+            DrivePage on = Page;
+            if (resetAsked)
             {
-                opened = true;
-                known = false;
-                try { known = car.Open(); }
-                catch (Exception ex) { log("open: " + ex.GetType().Name + ": " + ex.Message); }
-                if (!known) log("no car data: nothing is read");
+                resetAsked = false;
+                if (on == DrivePage.Live) { boostPeak = accelPeak = double.NaN; Array.Clear(rimPeak, 0, 4); }
+                else if (on == DrivePage.Trip) trip.StartAgain();
+                else if (on == DrivePage.Sprint) sprint.Forget();
+                turned = true;
             }
-            if (resetAsked) { resetAsked = false; boostPeak = accelPeak = double.NaN; Array.Clear(rimPeak, 0, 4); frameAt = textAt = long.MinValue; }
-            if (known) Sample(now);
+            if (turned) { turned = false; frameAt = textAt = long.MinValue; }
+            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); }
             if (frameAt != long.MinValue && now - frameAt < FrameMs) return false;
             frameAt = now;
             if (textAt == long.MinValue || now - textAt >= TextMs)
@@ -173,12 +242,16 @@ namespace Drive.Core
                 speedText = speed; revsText = revs; boostText = boost; accelText = accel;
                 RimText();
             }
+            else if (on == DrivePage.Trip || on == DrivePage.Drives) return false;      // only numbers there
             if (known) Marble();
-            Model = known ? Build(local) : NoCar(local, lang);
+            if (on == DrivePage.Drives) Model = BuildDrives(local);
+            else if (!known) Model = NoCar(local, lang, on);
+            else Model = on == DrivePage.Trip ? BuildTrip(local) : on == DrivePage.Sprint ? BuildSprint(now, local) : Build(local);
             return true;
         }
 
-        private void Sample(long now)
+        /// <summary>live: also what only the pages with moving values need.</summary>
+        private void Sample(long now, bool live)
         {
             speed = Get(CarScale.SpeedSignal, CarScale.SpeedFactor, CarScale.SpeedMax);
             revs = Get(CarScale.RevsSignal, CarScale.RevsFactor, CarScale.RevsMax);
@@ -188,7 +261,9 @@ namespace Drive.Core
                 if (!double.IsNaN(boost)) boostSeen = true;
                 boostPeak = Higher(boostPeak, boost);
             }
+            litres = Get(CarScale.FuelSignal, CarScale.FuelFactor, CarScale.FuelMax);
             Sensors();
+            if (!live) return;
             if (double.IsNaN(speed)) { motion.Clear(); accel = double.NaN; return; }
             motion.Add(now, speed);
             accel = motion.Value;
@@ -261,6 +336,42 @@ namespace Drive.Core
             return m;
         }
 
+        private DriveModel BuildTrip(DateTime local)
+        {
+            DriveModel m = Empty(local, lang, DrivePage.Trip);
+            Trip t = trip.Now;
+            if (t == null) return m;
+            m.Value = Text(Math.Floor(t.Km * 10) / 10, 1);                                // as an odometer: not 0.1 before it is
+            m.Under = Words.Time(t.Seconds);
+            if (!double.IsNaN(t.AverageSpeed)) m.Under2 = Words.Mean(lang) + " " + Text(t.AverageSpeed, 0) + " km/h";
+            m.SmallValues = new string[] { Text(t.Average, 1), Text(t.MaxBoost, 1), Text(t.MaxG, 2), Text(t.MaxSpeed, 0) };
+            return m;
+        }
+
+        private DriveModel BuildDrives(DateTime local)
+        {
+            DriveModel m = Empty(local, lang, DrivePage.Drives);
+            List<Trip> l = trip.Last();
+            m.Rows = new string[l.Count][];
+            for (int i = 0; i < l.Count; i++)
+                m.Rows[i] = new string[] { Trip.Known(l[i].Start) ? l[i].Start.ToString("dd/MM  HH:mm", CultureInfo.InvariantCulture) : None, Text(Math.Floor(l[i].Km * 10) / 10, 1), Words.Clock(l[i].Seconds),
+                    Text(l[i].Average, 1), Text(l[i].MaxSpeed, 0) };
+            if (l.Count == 0) m.Message = Words.NoDrives(lang);
+            return m;
+        }
+
+        private DriveModel BuildSprint(long now, DateTime local)
+        {
+            DriveModel m = Empty(local, lang, DrivePage.Sprint);
+            bool runs = sprint.State == SprintState.Running;
+            m.Value = Text(runs ? Math.Max(0, sprint.Elapsed(now)) : sprint.Last, 1);
+            m.Lit = Block(speed, SprintTimer.Full);
+            m.Peak = double.IsNaN(sprint.Best) ? "" : "record " + Text(sprint.Best, 1);
+            m.Under = runs ? Words.Runs(lang) : sprint.State == SprintState.Ready ? Words.Ready(lang) : Words.FromRest(lang);
+            m.SmallValues = new string[] { Text(sprint.LastHalf, 1), Text(speedText, 0), Text(sprint.BestHalf, 1) };
+            return m;
+        }
+
         private void Large(DriveModel m, string label, string value, double now, double peak, int decimals, double full)
         {
             m.Label = label; m.Value = value;
@@ -289,20 +400,27 @@ namespace Drive.Core
         private static string Revs(double v) { return double.IsNaN(v) ? None : ((int)Math.Round(v / 50) * 50).ToString(); }
 
         /// <summary>The screen without any value: before the first reading, and when readings stop coming.</summary>
-        public static DriveModel Empty(DateTime local, Lang lang)
+        public static DriveModel Empty(DateTime local, Lang lang) { return Empty(local, lang, DrivePage.Live); }
+
+        public static DriveModel Empty(DateTime local, Lang lang, DrivePage page)
         {
             DriveModel m = new DriveModel();
+            m.Page = page;
             m.Night = SunClock.IsNight(local);
             m.Clock = local.ToString("HH:mm");
-            m.Label = Words.Accel(lang); m.Value = None;
-            m.SmallLabels = new string[] { Words.Speed(lang), Words.Revs(lang) };
-            m.SmallValues = new string[] { None, None };
+            m.Value = None;
+            if (page == DrivePage.Live) { m.Label = Words.Accel(lang); m.SmallLabels = new string[] { Words.Speed(lang), Words.Revs(lang) }; }
+            else if (page == DrivePage.Trip) { m.Label = Words.Trip(lang); m.SmallLabels = new string[] { "l/100 km", "max turbo", "max G", "max km/h" }; }
+            else if (page == DrivePage.Drives) { m.Label = Words.Drives(lang); m.SmallLabels = new string[] { "", "km", Words.Hours(lang), "l/100", "max" }; }
+            else { m.Label = "0-100 km/h"; m.SmallLabels = new string[] { "0-50 km/h", Words.Speed(lang), "0-50 record" }; }
+            m.SmallValues = new string[page == DrivePage.Drives ? 0 : m.SmallLabels.Length];
+            for (int i = 0; i < m.SmallValues.Length; i++) m.SmallValues[i] = None;
             return m;
         }
 
-        private static DriveModel NoCar(DateTime local, Lang lang)
+        private static DriveModel NoCar(DateTime local, Lang lang, DrivePage page)
         {
-            DriveModel m = Empty(local, lang);
+            DriveModel m = Empty(local, lang, page);
             m.Message = Words.NoData(lang);
             m.MessageSub = Words.NoDataSub(lang);
             return m;
@@ -315,6 +433,18 @@ namespace Drive.Core
         public static string Accel(Lang l) { return Of(l, "Acceleration g", "Accelerazione g"); }
         public static string Speed(Lang l) { return Of(l, "Speed km/h", "Velocità km/h"); }
         public static string Revs(Lang l) { return Of(l, "Revs /min", "Giri /min"); }
+        public static string Trip(Lang l) { return Of(l, "Trip km", "Viaggio km"); }
+        public static string Mean(Lang l) { return Of(l, "average", "media"); }
+        public static string Drives(Lang l) { return Of(l, "Last trips", "Ultimi viaggi"); }
+        public static string Hours(Lang l) { return Of(l, "time", "tempo"); }
+        public static string NoDrives(Lang l) { return Of(l, "No trips yet", "Ancora nessun viaggio"); }
+        public static string Ready(Lang l) { return Of(l, "Ready", "Pronto"); }
+        public static string Runs(Lang l) { return Of(l, "Running", "In corso"); }
+        public static string FromRest(Lang l) { return Of(l, "Starts from a standstill", "Parte da fermo"); }
+        /// <summary>"38 min", "1 h 05 min".</summary>
+        public static string Time(double s) { int m = (int)(s / 60); return m < 60 ? m.ToString() + " min" : (m / 60).ToString() + " h " + (m % 60).ToString("00") + " min"; }
+        /// <summary>"0:38".</summary>
+        public static string Clock(double s) { int m = (int)(s / 60); return (m / 60).ToString() + ":" + (m % 60).ToString("00"); }
         public static string NoData(Lang l) { return Of(l, "No data from the car", "Nessun dato dall'auto"); }
         public static string NoDataSub(Lang l) { return Of(l, "Open the screen again to retry", "Riapri la schermata per riprovare"); }
     }

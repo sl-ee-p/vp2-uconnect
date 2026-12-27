@@ -1,5 +1,7 @@
 // The driving data screen as draw lists for navlink/mockup/render.js: the app's own engine and layout on the simulated drive (docs/65).
 // Usage: Drive.Harness.exe OUTDIR
+// or:   Drive.Harness.exe --replay CAR_REC.TXT [slow]   a recorded drive through the app's own engine: what the trip page says at its end, and every sprint.
+//                                                       slow: as while another app is on the screen
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -20,6 +22,79 @@ namespace Drive.Harness
         }
 
         static void Quiet(string s) { }
+
+        /// <summary>Files that only live in memory.</summary>
+        public sealed class Paper : ITextStore
+        {
+            public readonly Dictionary<string, List<string>> Files = new Dictionary<string, List<string>>();
+            public int Saves;
+            public string[] Load(string name) { return Files.ContainsKey(name) ? Files[name].ToArray() : null; }
+            public void Save(string name, string line) { Saves++; Files[name] = new List<string>(new string[] { line }); }
+            public void Append(string name, string line) { if (!Files.ContainsKey(name)) Files[name] = new List<string>(); Files[name].Add(line); }
+        }
+
+        /// <summary>A recording of the car (tools/vp2shot.py car rec:).</summary>
+        sealed class Recorded : ICarSource
+        {
+            readonly List<int> numbers = new List<int>();
+            readonly List<string[]> rows = new List<string[]>();
+            int row;
+            public Recorded(string path)
+            {
+                foreach (string line in File.ReadAllLines(path))
+                {
+                    string[] c = line.Trim().Split(' ');
+                    if (c[0] == "ms") for (int i = 1; i < c.Length; i++) numbers.Add(int.Parse(c[i]));
+                    else if (c.Length == numbers.Count + 1) rows.Add(c);
+                }
+            }
+            public long End { get { return long.Parse(rows[rows.Count - 1][0]); } }
+            public void At(long ms) { while (row + 1 < rows.Count && long.Parse(rows[row + 1][0]) <= ms) row++; }
+            public bool Open() { return true; }
+            public bool Read(int signal, out ulong raw)
+            {
+                raw = 0;
+                int i = numbers.IndexOf(signal);
+                return i >= 0 && ulong.TryParse(rows[row][i + 1], out raw);
+            }
+        }
+
+        static int Replay(string path, bool slow)
+        {
+            Recorded car = new Recorded(path);
+            DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.En, new LogLine(Console.WriteLine));
+            e.Turn(false);                                             // the trip page
+            DateTime begun = new DateTime(2026, 12, 26, 20, 33, 0);
+            long t = 0;
+            while (t <= car.End)
+            {
+                car.At(t);
+                if (slow) t += e.Watch(t, begun.AddMilliseconds(t));
+                else { e.Step(t, begun.AddMilliseconds(t)); t += DriveEngine.SampleMs; }
+            }
+            e.Resume();
+            e.Step(t, begun.AddMilliseconds(t));
+            Console.WriteLine("trip " + e.Model.Value + " km|" + e.Model.Under + "|" + e.Model.Under2 + "|" + string.Join("|", e.Model.SmallValues));
+            return 0;
+        }
+
+        /// <summary>A page of the engine after a drive of `ms`, with some made-up trips from before.</summary>
+        public static DriveModel PageAfter(int ms, DrivePage page, Lang lang, DateTime local, bool trips)
+        {
+            Paper p = new Paper();
+            if (trips)
+            {
+                foreach (string s in new string[] { "2026-12-24 08:12:00;2026-12-24 08:39:00;14.210;1620;0.8810;92.4;1.31;0.41", "2026-12-24 18:03:00;2026-12-24 18:41:00;14.480;2280;1.0420;88.0;1.22;0.38",
+                    "2026-12-25 10:20:00;2026-12-25 12:31:00;163.700;7860;8.9900;131.2;1.44;0.52", "2026-12-26 09:01:00;2026-12-26 09:08:00;2.310;420;-;51.0;0.90;0.29" })
+                    p.Append(TripMeter.PastFile, "T1;" + s + ";end");
+                p.Save(SprintTimer.File, "S1;11.32;4.05;end");
+            }
+            SimulatedCar car = new SimulatedCar();
+            DriveEngine e = new DriveEngine(car, CarScale.Car, lang, new LogLine(Quiet), p);
+            while (e.Page != page) e.Turn(false);
+            for (int t = 0; t <= ms; t += DriveEngine.SampleMs) { car.Now = t; e.Step(t, local.AddMilliseconds(t - ms)); }
+            return e.Model;
+        }
 
         /// <summary>The picture after a drive of `ms`.</summary>
         public static DriveModel After(int ms, bool boost, Lang lang, DateTime local)
@@ -45,11 +120,19 @@ namespace Drive.Harness
             DriveEngine none = new DriveEngine(new NoCar(), CarScale.Car, lang, new LogLine(Quiet));
             none.Step(0, local);
             l.Add(new KeyValuePair<string, DriveModel>("g_nodata", none.Model));
+            l.Add(new KeyValuePair<string, DriveModel>("h_trip", PageAfter(760000, DrivePage.Trip, lang, local, true)));
+            l.Add(new KeyValuePair<string, DriveModel>("i_trip_start", PageAfter(5000, DrivePage.Trip, lang, local, false)));
+            l.Add(new KeyValuePair<string, DriveModel>("j_drives", PageAfter(760000, DrivePage.Drives, lang, local, true)));
+            l.Add(new KeyValuePair<string, DriveModel>("k_drives_none", PageAfter(5000, DrivePage.Drives, lang, local, false)));
+            l.Add(new KeyValuePair<string, DriveModel>("l_sprint_ready", PageAfter(2000, DrivePage.Sprint, lang, local, true)));
+            l.Add(new KeyValuePair<string, DriveModel>("m_sprint_running", PageAfter(9000, DrivePage.Sprint, lang, local, true)));
+            l.Add(new KeyValuePair<string, DriveModel>("n_sprint_done", PageAfter(16000, DrivePage.Sprint, lang, local, true)));
             return l;
         }
 
         public static int Main(string[] args)
         {
+            if (args[0] == "--replay") return Replay(args[1], args.Length > 2);
             Directory.CreateDirectory(args[0]);
             List<string> names = new List<string>();
             UnitFont meas = new UnitFont();

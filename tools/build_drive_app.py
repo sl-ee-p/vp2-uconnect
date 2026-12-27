@@ -3,7 +3,7 @@
 
   build_drive_app.py [OUT_DIR]      default ~/research/vp2/apps/VP2Drive-<version>
 
-Writes OUT_DIR/VP2Drive/PROG/ as tools/build_media_app.py does for VP2Media: the EXE, the three APPS menu icons and ICONS/dr_background_{n,d}.png.
+Writes OUT_DIR/VP2Drive/PROG/ as tools/build_media_app.py does for VP2Media: the EXE, the three APPS menu icons and ICONS/dr_{background,plain,list}_{n,d}.png.
 Nothing here touches the unit; installing is a separate, owner-approved step (docs/65 D6).
 """
 import re
@@ -48,8 +48,8 @@ def build(out=None):
     compile_exe(prog / f"{APP}.exe")
     for stem in ("", "_SC", "_SCD"):
         (prog / f"{APP}{stem}.png").write_bytes((media.ICON_SRC / f"app_{APP}{stem}.png").read_bytes())
-    for t in "nd":
-        (prog / "ICONS" / f"dr_background_{t}.png").write_bytes((IMAGES / f"dr_background_{t}.png").read_bytes())
+    for image in sorted(IMAGES.glob("dr_*.png")):
+        (prog / "ICONS" / image.name).write_bytes(image.read_bytes())
     print(f"built {APP} {version()}: {prog}")
     return prog
 

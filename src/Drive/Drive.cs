@@ -7,6 +7,7 @@
 // Refuses to run when the unit has been up for less than 3 minutes (a reset re-runs the attached stick at boot).
 //     key:HH       one bezel key press + release with common key ID HH: IDS1: IOCTL 0x14 (pgmAMTIN, the input queue
 //                  every key source feeds) with the 12-byte button message sendBtnMsg builds: {0x00, pressed, 0xFF, id, 0, 0}
+//     hold:X,Y     the same as touch, with the finger on the screen for 1.2 s
 //     touch:X,Y    touch tap at screen X,Y as the HMI sees it: IDS1: IOCTL 0x14 touch messages as sswStimulateTouchScreen
 //                  builds them ({0x52 down | 0x12 up, 0, x:u16, y:u16, 0...}); the HMI ignores GWES mouse_event
 //     tap:X,Y      GWES mouse_event tap (reaches ordinary windows only, src/TapTool)
@@ -115,7 +116,9 @@ namespace Vp2Drive
             return new byte[][] { ButtonMsg(id, true), ButtonMsg(id, false) };
         }
 
-        static bool Inject(byte[] down, byte[] up, string what)
+        static bool Inject(byte[] down, byte[] up, string what) { return Inject(down, up, what, 120); }
+
+        static bool Inject(byte[] down, byte[] up, string what, int pressMs)
         {
             IntPtr h = CreateFileW("IDS1:", 0xC0000000, 3, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
             if (h == new IntPtr(-1)) { Log("CreateFile IDS1: failed, err " + Marshal.GetLastWin32Error()); return false; }
@@ -124,7 +127,7 @@ namespace Vp2Drive
                 int ret;
                 bool a = DeviceIoControl(h, IOCTL_IDS_INJECT, down, 12, null, 0, out ret, IntPtr.Zero);
                 int ea = a ? 0 : Marshal.GetLastWin32Error();
-                Thread.Sleep(120);
+                Thread.Sleep(pressMs);
                 bool b = DeviceIoControl(h, IOCTL_IDS_INJECT, up, 12, null, 0, out ret, IntPtr.Zero);
                 int eb = b ? 0 : Marshal.GetLastWin32Error();
                 Log(string.Format("{0}: down {1} ({2}), up {3} ({4})", what, a ? "ok" : "FAILED", ea, b ? "ok" : "FAILED", eb));
@@ -214,11 +217,12 @@ namespace Vp2Drive
                         shot++;
                     }
                     else if (st.StartsWith("key:")) { if (!Key(Convert.ToInt32(st.Substring(4), 16))) rc = 1; }
-                    else if (st.StartsWith("touch:"))
+                    else if (st.StartsWith("touch:") || st.StartsWith("hold:"))
                     {
-                        string[] xy = st.Substring(6).Split(',');
+                        bool hold = st[0] == 'h';
+                        string[] xy = st.Substring(hold ? 5 : 6).Split(',');
                         int x = int.Parse(xy[0]), y = int.Parse(xy[1]);
-                        if (!Inject(TouchMsg(true, x, y), TouchMsg(false, x, y), "touch " + x + "," + y)) rc = 1;
+                        if (!Inject(TouchMsg(true, x, y), TouchMsg(false, x, y), (hold ? "hold " : "touch ") + x + "," + y, hold ? 1200 : 120)) rc = 1;
                     }
                     else if (st.StartsWith("tap:"))
                     {

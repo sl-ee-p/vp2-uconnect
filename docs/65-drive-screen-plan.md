@@ -82,7 +82,7 @@ It reuses the drawing code, themes, build and install tools of VP2Media. Music g
   `tools/build_drive_app.py` builds it, `media/drive/build.sh --mockups` draws the screens, tests in `media/drive/tests` and `tools/tests/test_drive_app.py`.
 - The car is asked 10 times a second, only while the screen is seen; the bar moves 5 times a second, the numbers change 2.5 times. A repaint keeps the unit busy for up to 100 ms (docs/64 E5), so this leaves it about half of its time; to be measured
   (`vp2shot.py demo`).
-- A tap anywhere starts the peak again. Missing values are "--", never 0; no answer for 1.5 s clears the values; another car network says "Nessun dato dall'auto" and reads nothing.
+- Until 0.5.0 a tap anywhere started the peak again; since 0.6.0 taps turn the pages and holding starts again (§2.10). Missing values are "--", never 0; no answer for 1.5 s clears the values; another car network says "Nessun dato dall'auto" and reads nothing.
 - **Turbo pressure** is the large value; acceleration takes its place if the signal is missing. Scale 0.01 bar a step (§2.9). The bars end at 1.5 bar and 0.5 g.
 
 ### 2.5 Rules
@@ -104,6 +104,9 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D6b~~ | `vp2shot.py demo 50`: the app from the stick, simulated values, nothing installed | unit | **done 2026-12-26** (§2.7) |
 | ~~D6c~~ | `vp2app.py --drive install`, restart, first opening (rule 5 lifted 2026-12-26) | unit, **done 2026-12-26** | tile in the menu, Media and LIVE unharmed |
 | D7 | Second drive with the screen open | unit, owner drives | right values, no stutter in the music |
+| ~~D9a~~ | Pages trip, last trips, 0-100 (0.6.0) | off-car | **done 2026-12-27** (§2.10) |
+| D9b | Install 0.6.0 (`vp2app.py --drive update`), turn the pages, hold, `--drive read` | unit | pages right, Media unharmed, **the unit still switches off as usual with the key out** |
+| D9c | A drive with Media in front, then one 0-100 where it is allowed | unit, owner drives | km and l/100 km as the car's trip computer says; time plausible |
 | **D8** | **Second page: the car's health** (owner, 2026-12-27: yes, after the next recording) | first the full scan of [66](66-car-signals.md) §2 (S1, S2; together with D7), then drafts, owner chooses, build | only signals that proved real in the scan are shown |
 
 **D8, candidates (names from the catalogue, none read yet):** `DPFSts` (276, particulate filter; perhaps only a status, neither soot load nor a running regeneration), `OilLifeSts` (272), `OilPressureSts` (264),
@@ -160,6 +163,24 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - Speed, revs and gear (`ActualGearForDisplay`, 1–6) agree with each other. Reading gaps: one of 1.2 s again, 50 s after the start (also at 55 s in D3), three of 0.3 s.
 - Replaying the drive through 0.5.0: see docs/03.
 - **Plugging the phone in again re-runs an attached stick:** when the owner came home the unit started the recording a second time. Harmless (it is appended), but the stick may only be pulled after its end; the data was copied from the image meanwhile.
+
+### 2.10 Pages: trip, last trips, 0-100 (owner, 2026-12-27: "build those screens"; 0.6.0, off-car only)
+
+![Night](assets/vp2drive-pages-night.png)
+![Day](assets/vp2drive-pages-day.png)
+
+- **Pages:** live, trip, last trips, 0-100; the four squares at the top left say which. **A tap on the right half goes on, on the left half back** (0-100 is one tap to the left of live). **Holding for 0.8 s starts again** what the page
+  shows: the maxima, the trip, the best times. Yellow (brown by day) is always a maximum or record.
+- **Trip** (`TripMeter`): distance from the speed, time, mean speed, l/100 km, highest turbo, G force (all directions together) and speed. Replaying the drive of 26 Dec gives 5.9 km, 7.2 l/100 km, 1.4, 82 km/h at both reading speeds (test).
+  The **fuel scale** (`FuelConsumption` 345, 0.0022 l/h a step) is INFERRED: to be compared with the car's trip computer. No average below 0.3 km.
+- **One trip:** from the first sign of life (revs or speed) until the engine has been off for 10 minutes. Shorter stops and Start&Stop belong to it. After a restart of the unit it goes on if it was less than 10 minutes ago by the unit's clock.
+- **Last trips:** the running one and those before, five in all; shorter than 0.3 km does not count. Kept beside the EXE: `TripNow.txt` (written once a minute and when the engine stops), `Trips.txt` (one line a trip, only its end is
+  read), `Sprint.txt`. An update leaves them, removing the app deletes them, our stick tools do not copy them. A power loss costs a minute at most.
+- **0-100** (`SprintTimer`): starts by itself from a standstill, on every page of DRIVE, not while another app is in front. The speed signal says 0 up to about 2.75 km/h (DEVICE), so the start is where the line through the first 0.7 s meets 0:
+  within 0.1 s in the tests with a steady push; a real launch is not steady, so **expect about ±0.2 s (INFERRED)**. Slower by more than 4 km/h, a gap of 0.5 s or 40 s without 100 km/h end the run. The time to 50 km/h has a record of its own.
+- **Reading behind other apps (new):** the trip needs it. `CarWorker.KeepWatching`: every 0.3 s; with the engine off for a minute every 2 s, after 10 minutes every 10 s, then only speed and revs. After switch-on the unit is left alone
+  for 90 s, unless DRIVE is opened, so **up to the first minute and a half of a trip can be missing**. DRIVE must be running: the unit starts it again only if it ran at the last switch-off.
+- **Not verified:** all of it on the unit: holding a finger, the reading in the background (processor, and that the unit switches off as before), the files, a whole trip, a real 0-100.
 
 ## 3. The radio at switch-on
 
