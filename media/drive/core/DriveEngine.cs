@@ -36,7 +36,7 @@ namespace Drive.Core
         /// <summary>1: the sensor counts a left turn as positive (measured there too); -1: a right turn.</summary>
         public int LeftSign = 1;
         /// <summary>Nm a step of the torque signal: what the drive of 2026-12-26 gives against the force at its wheels (docs/65 §2.11), INFERRED, about 10 % either way. It holds the
-        /// engine's own friction too: FreeCold steps without any load up to ColdAt °C, FreeWarm from WarmAt on (measured there with the clutch down).</summary>
+        /// engine's own friction too: FreeCold steps without any load up to ColdAt °C, FreeWarm from WarmAt on (measured there with no gear engaged).</summary>
         public const double TorqueFactor = 1.6, TorqueMax = 408, FreeCold = 47, FreeWarm = 30, ColdAt = 30, WarmAt = 60;
         /// <summary>Coolant: °C = raw + WaterOffset (another project; plausible on that drive). All bits set is no value, and 0 is a car that says nothing.</summary>
         public const double WaterFactor = 1, WaterOffset = -40, WaterMax = 255;

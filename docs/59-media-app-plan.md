@@ -129,7 +129,7 @@ after BLUETOOTH stands a little further off than after USB, because the text wid
 **Ambient colour:** one of 8 tints, chosen by FNV-1a of the album (or artist; FNV, not `GetHashCode`, so it is the same on the
 unit and off-car), each with its own accent: purple, blue, teal, amber, coral, indigo, green, magenta; Rosso Alfa when no album is
 known. Glow, progress bar, meter, play button and marks follow it. Each colour costs its own images, and CAFE keeps every
-drawn image until focus loss (docs/33): the image budget (§8) stops at about five colours; `MediaLayout.Ambient = false` uses the
+drawn image until another app of ours or LIVE draws (docs/33 §2): the image budget (§8) stops at about five colours; `MediaLayout.Ambient = false` uses the
 neutral set only.
 
 **Status screens (0.3.0):** every non-track screen (no files, USB loading/removed, Bluetooth connected/lost, radio
@@ -145,10 +145,10 @@ with the Radio screen (`Parts.Status`).
 (tested); covers, station tiles and the play button stay saturated with white artwork, so an album keeps its colour family.
 Every image exists as `_n` and `_d`, runtime colours come from `Palette.Night` / `Palette.Day` (`Palette.cs`), and a
 screen never mixes the two (test). The night images and draw lists are unchanged by this. The unit gives apps no
-day/night, brightness or light-sensor API (docs/34, docs/36) and the headlight state is vehicle data (rule 1), so
+day/night, brightness or light-sensor API (docs/34, docs/36; the driver could be asked for the headlight state, docs/49 §3, never tried), so
 `SunClock` **calculates sunrise and sunset** for central Italy from the unit's clock, summer time included; if the clock
 was never set (year before 2024) day is 7:00–19:00. Limits: a tunnel or garage by day stays light, and a wrong unit date
-gives the wrong season. After a theme change CAFE holds the drawn images of both themes until focus loss (docs/33), so
+gives the wrong season. After a theme change CAFE holds the drawn images of both themes until another app of ours or LIVE draws (docs/33 §2), so
 A2/A4 memory readings should include one change.
 
 **Track-change transition (0.5.0, `media/core/Motion.cs`):** a skip used to flash album colour → neutral red with "Brano N"
@@ -262,7 +262,7 @@ threads into the SDK; reopening showed the song from before; the process could e
 a failed unregistration was forgotten and later doubled.
 
 **Image budget.** *Corrected 2026-12-26 (docs/64 F11, STATIC): the HMI keeps 50 images and 5 MB and then drops the one not drawn for the longest time. So one picture must stay
-far below 50 images (at most 11 since 0.19.0); the totals below are an upper limit that is never reached.* What was assumed before: CAFE keeps every drawn image until focus loss
+far below 50 images (at most 11 since 0.19.0); the totals below are an upper limit that is never reached. Corrected 2026-12-27: not a loss of focus empties it, but another app of ours or LIVE drawing (docs/33 §2).* What was assumed before: CAFE keeps every drawn image until focus loss
 and cannot drop one, so what counts is the number of **different** images drawn between two focus losses. Counted at 4 bytes a pixel, the worst CAFE format; with RGB565 everything is half.
 Table: `mono media/out/Media.Harness.exe --budget`; limits in `ImageBudget`; `media/tests/BudgetTests.cs` fails when the design outgrows them.
 

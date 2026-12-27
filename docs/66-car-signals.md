@@ -18,7 +18,7 @@
 
 | Run | Command | What the owner does |
 |---|---|---|
-| **S1** parked, engine running, 5 min | `tools/vp2shot.py car net read:$ALL rec:300:500:$ALL` | one thing after the other, about 10 s each, noting the order: brake pedal; handbrake; clutch and gears, reverse; each door, boot, bonnet; seat belt; parking lights, low beam, high beam, indicators left and right, hazard lights; wipers; air conditioning on and off, heated rear window; DNA to each position; Start&Stop button; steering wheel left and right; cruise control on; trip button |
+| **S1** parked, engine running, 5 min | `tools/vp2shot.py car net read:$ALL rec:300:500:$ALL` | one thing after the other, about 10 s each, noting the order: brake pedal; handbrake; gear lever through P, R, N, D and manual mode, handbrake on and foot on the brake (the car is a TCT); in R with a cardboard box about half a metre behind the car, put there before (parking sensors: 114–119, 238, 239); each door, boot, bonnet; seat belt; parking lights, low beam, high beam, indicators left and right, hazard lights; wipers; air conditioning on and off, heated rear window; DNA to each position; Start&Stop button; steering wheel left and right; cruise control on; trip button |
 | **S2** a drive, 10 min | `tools/vp2shot.py car net rec:600:1000:$ALL` | a normal drive; cruise control with a set speed once, if possible |
 | **S3** evaluation | `tools/car_signals.py doc "engine on=DIR" "drive 26 Dec=DIR" "S1=DIR" "S2=DIR"` | off-car: the table below, then the meaning of each signal that moved, by the time of each action |
 
@@ -109,7 +109,7 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 80 | `ResetTripAPlusACK_1` |  |  |  |  |  |
 | 81 | `IPC_FuelMode_Xr_Trip_A` |  |  |  |  |  |
 | 82 | `PartialOdometerAPlusValidData_1` |  |  |  |  |  |
-| 83 | `AverageFuelConsAPlusValidData` |  |  |  |  |  |
+| 83 | `AverageFuelConsAPlusValidData` | yes |  |  |  |  |
 | 84 | `AverageSpeedAPlusValidData` | yes |  |  |  |  |
 | 85 | `ResetTripAPlusACK` |  |  |  |  |  |
 | 86 | `PartialOdometerAPlusValidData` | yes |  |  |  |  |
@@ -137,12 +137,12 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 111 | `PressureUnfitForSpeed` |  |  |  |  |  |
 | 112 | `SensorFailSts` |  |  |  |  |  |
 | 113 | `TyrePressureValue` |  |  |  |  |  |
-| 114 | `RHRNSPBuzzerReqSts` |  |  |  |  |  |
-| 115 | `LHRNSPBuzzerReqSts` |  |  |  |  |  |
-| 116 | `NSPFailSts` |  |  |  |  |  |
-| 117 | `NSPControlSts` |  |  |  |  |  |
-| 118 | `LHRPulsePeriodTimeSts` |  |  |  |  |  |
-| 119 | `RHRPulsePeriodTimeSts` |  |  |  |  |  |
+| 114 | `RHRNSPBuzzerReqSts` |  |  |  |  | parking sensors by its name (NSP); the car has them (owner) |
+| 115 | `LHRNSPBuzzerReqSts` |  |  |  |  | parking sensors by its name (NSP); the car has them (owner) |
+| 116 | `NSPFailSts` |  |  |  |  | parking sensors by its name (NSP); the car has them (owner) |
+| 117 | `NSPControlSts` |  |  |  |  | parking sensors by its name (NSP); the car has them (owner) |
+| 118 | `LHRPulsePeriodTimeSts` |  |  |  |  | parking sensors by its name: pause between two tones? |
+| 119 | `RHRPulsePeriodTimeSts` |  |  |  |  | parking sensors by its name: pause between two tones? |
 | 120 | `ABSLamp_FailSts` |  |  |  |  |  |
 | 121 | `NQSType` |  |  |  |  |  |
 | 122 | `InternalLightLevel` |  |  |  |  |  |
@@ -153,7 +153,7 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 127 | `PowerModeSts` |  |  |  |  |  |
 | 128 | `BatteryLampSts` |  |  |  |  |  |
 | 129 | `NightAndDaySensorFailSts` |  |  |  |  |  |
-| 130 | `DriveStyleSts` |  | 0 | 0 | 0 | DNA: 0 Natural, 2 Dynamic, 3 All Weather (docs/67); 0 in every recording |
+| 130 | `DriveStyleSts` | yes | 0 | 0 | 0 | DNA: 0 Natural, 2 Dynamic, 3 All Weather (docs/67); 0 in every recording |
 | 131 | `StopStartActivationSts` |  |  |  |  |  |
 | 132 | `StopStartVisualizationCode` |  |  |  |  |  |
 | 133 | `Command_08` |  |  |  |  |  |
@@ -235,7 +235,7 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 209 | `AYSStat` |  | 0 | 0 | 0 |  |
 | 210 | `AXSStat` |  | 0 | 0 | 0 |  |
 | 211 | `YRSStat` |  | 0 | 0 | 0 |  |
-| 212 | `VehicleSpeedFailSts` |  |  |  |  |  |
+| 212 | `VehicleSpeedFailSts` | yes |  |  |  |  |
 | 213 | `TravelDistance` | yes |  |  |  |  |
 | 214 | `BoostPressureIndication` |  | 0 | **0–13** | **0–144** | 0.01 bar a step, INFERRED (docs/65 §2.9) |
 | 215 | `GearShiftIndication` |  |  |  |  |  |
@@ -255,8 +255,8 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 229 | `HALF_CHIME_TYPESts` |  |  |  |  |  |
 | 230 | `NumberOfGears` |  |  |  |  |  |
 | 231 | `DriveModeSts` |  |  |  |  |  |
-| 232 | `ShiftModeSts` |  |  |  |  |  |
-| 233 | `ActualGearForDisplay` |  | 15 | 15 | **1–14** | 1-6 forward gears; 14 and 15 seen without a gear |
+| 232 | `ShiftModeSts` | yes |  |  |  | TCT: automatic or manual mode? |
+| 233 | `ActualGearForDisplay` |  | 15 | 15 | **1–14** | 1-6 forward gears; 14 before moving off and while manoeuvring (R or N), 15 parked (P); the car is a TCT |
 | 234 | `ShiftLeverPosition` |  |  |  |  |  |
 | 235 | `TypeOfGearBox` |  |  |  |  |  |
 | 236 | `BuzzerReqSts` |  |  |  |  |  |
@@ -280,7 +280,7 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 254 | `CMMIntervention` |  |  |  |  |  |
 | 255 | `ElectricSteeringFailSts` |  |  |  |  |  |
 | 256 | `CNGGasolineMode` |  |  |  |  |  |
-| 257 | `GPLGasolineMode` |  |  |  |  |  |
+| 257 | `GPLGasolineMode` | yes |  |  |  |  |
 | 258 | `CruiseControlLampSts` |  |  |  |  |  |
 | 259 | `FuelWaterPresentFailSts` |  |  |  |  |  |
 | 260 | `GlowPlugFailSts` |  |  |  |  |  |
@@ -297,9 +297,9 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 271 | `EngineSpeed` | yes | 0 | **26–64** | **24–82** | 32 rpm |
 | 272 | `OilLifeSts` | yes |  |  |  |  |
 | 273 | `ReverseGearSts` |  |  |  |  |  |
-| 274 | `EngineSpeedValidData` |  | 0 | 0 | 0 |  |
+| 274 | `EngineSpeedValidData` | yes | 0 | 0 | 0 |  |
 | 275 | `FuelConsumptionValidData` | yes |  |  |  |  |
-| 276 | `DPFSts` |  |  |  |  |  |
+| 276 | `DPFSts` | yes |  |  |  |  |
 | 277 | `CMMActivitySts` |  |  |  |  |  |
 | 278 | `CMMTemporaryFailSts` |  |  |  |  |  |
 | 279 | `CMMFailSts` |  |  |  |  |  |

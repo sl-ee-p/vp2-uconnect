@@ -388,7 +388,7 @@ namespace Vp2DriveApp
         {
             here = true;
             painting = sending = false;
-            ahead = null;                          // the framework has cleared its images (docs/40)
+            ahead = null;                          // gone if another of our apps drew meanwhile (docs/33 §2)
             sentAt = Environment.TickCount;
             old = worker.Model;
             canvas.Lost();

@@ -47,7 +47,8 @@
 
 ## Not possible, or not worth it
 
-- Own start-up animation, drawing over factory screens, equaliser, MEDIA button opening our app (docs/63, docs/65 §4)
+- Own start-up animation, drawing over factory screens, MEDIA button opening our app (docs/63, docs/65 §4)
+- Equaliser: only with a native library of our own, never tried (docs/38 §2.2)
 - Album covers over Bluetooth alone; text on the instrument cluster; Start&Stop, windows, unlocking doors (docs/67)
 - Faster processor or more memory; Android on the unit
 - Dropped after measuring: telling the phone to play sooner, delaying our app's start, skipping a wait at boot (docs/64)

@@ -17,7 +17,7 @@ Disassembled from `HS_CAFEGRAPHICSACCESSDLL.DLL` and `HS_RESOURCEACCESSDLL.DLL`:
 
 | Native Export | `HMI1:` IOCTL | Focus Gate (`0x10001524`)? | Purpose |
 |---|---:|---|---|
-| `BeginDraw` | `0x11000` / `0x11008` | **Yes** | Acquires `hs_CGAMutex`, verifies caller owns focus, begins CAFE draw transaction |
+| `BeginDraw` | `0x11000`, before it `0x11008` if another app drew last | **Yes** | Acquires `hs_CGAMutex`, verifies caller owns focus, empties the image cache if another app drew last ([33](33-graphics-and-multimedia-performance.md) §2), begins CAFE draw transaction |
 | `SetClipingRect` | `0x11001` | **Yes** | Sets hardware/CAFE clipping rectangle |
 | `DrawImage` | `0x11002` | **Yes** | Draws `APP_IMG_NATIVE`, `BUFFER_BGRA`, `BUFFER_BGRX`, `WINCTRL`, or `CACHED` bitmap |
 | `DrawString` | *(proxied via `HMI1:`)* | **Yes** | Renders UTF-16 text using `HS_VP2HMI.DLL`'s 24 pre-rasterized bitmap fonts |

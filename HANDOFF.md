@@ -45,11 +45,14 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
   timer ends about 18:48.
 - **NEXT, needs the owner in the car with the key on:** (1) DRIVE in front for 15 s, then turn the DNA switch through all modes: do our pop-ups come, and does the factory's stand in front? `vp2app.py --drive read` shows what signal 130 did (`dna Natural -> Dynamic (2)`). It has
   been 0 in every recording. If nothing comes: record all signals while turning, `vp2shot.py car net rec:90:500:$ALL` (go given 2026-12-27; docs/70 §5 P1). (2) After that, if the owner wants: the pop-ups in MEDIA (P4). (3) D9c: a drive, km and l/100 km against the trip
-  computer, one 0-100 and one full pull in third gear where it is allowed.
+  computer, one 0-100 and one full pull in third gear (gearbox in manual mode) where it is allowed.
 - **Rendering the pop-ups again:** Blender 4.5 LTS in `~/dev/blender`, fonts in `~/research/vp2/design/exo2`: `DNA_FONTS=~/research/vp2/design/exo2 media/dna/build.sh --render` (about an hour).
 - **Hardware flags read (docs/67 §3):** the unit has no video input, so no rear view camera without another unit.
 - **Next step after the next recorded drive (owner, 2026-12-27): another DRIVE page for the car's health** (DPF, oil, service, brakes): docs/65 D8. Order: full scan (docs/66 S1, S2) together with D7, then drafts from the signals that proved real.
 - **VP2Media 0.20.0 is on the unit since 2026-12-27** (song-change animation, docs/59 §5). **Not seen yet:** the animation itself (no phone was connected). After the owner's next drive with music: `vp2app.py read`, compare `whole` with 100 ms, ask how it looks.
+- **The car is a TCT automatic and has parking sensors (OWNER, 2026-12-27).** Before, docs/65 and 66 assumed a clutch pedal; corrected.
+- **Gemini's list of ideas** (`docs/69-gemini-ideas.md`, only on the dev box, kept out of git): checked against the firmware and the recorded drive on 2026-12-27, wrong claims corrected in it, table at its top. Its ideas are **not** approved. The check also corrected older documents:
+  what empties the image cache (docs/33 §2), `image_0016.bin` (docs/46 §4), the headlight state in `ILM1:` (docs/49 §3), which signals are listed (docs/66). Useful next: a second read of coding keys (docs/67 §3, needs a go).
 - **Hidden functions looked for (owner, 2026-12-27): [docs/67](docs/67-hidden-functions.md).** The owner wants no camera for now. **All ideas so far and their state: [docs/68](docs/68-ideas.md)**; do not offer rejected ones again.
 - **Phone link (companion): parked by the owner, 2026-12-27** ("doesn't seem worth the hassle unless more stuff could be done with it"). More uses were named to the owner in answer; do not start without their word.
 
@@ -161,7 +164,7 @@ item 4), not started. HelloNav 0.1.1 is active on the unit (tile "NavLink"); com
 | Limits | No Home replacement, no overlay on Radio/Media, no reskin; no API for EQ, settings, brightness, climate or answering calls | STATIC | [37](docs/37-ui-revamp-feasibility.md), [38](docs/38-factory-service-integration.md) |
 | Leaving our UI | Bezel keys RADIO, MEDIA, SETTINGS, PHONE, APPS. **No TRIP key** | Keys DEVICE (photo), focus switch STATIC | [40](docs/40-ui-input-focus-and-lifecycle.md) |
 | Radio, media, audio, phone, TTS | Real-looking backends. Radio/media have no shipped callers, and reads may have side effects | STATIC | [34](docs/34-factory-api-and-hidden-capabilities.md), [38](docs/38-factory-service-integration.md) |
-| Graphics | Draw in one persistent widget; avoid caching changing images (the HMI keeps 50, longest unused goes first); cache is flushed on focus loss | STATIC | [33](docs/33-graphics-and-multimedia-performance.md), [41](docs/41-ui-performance-and-rendering-constraints.md) |
+| Graphics | Draw in one persistent widget; avoid caching changing images (the HMI keeps 50, longest unused goes first); the cache is shared by all apps that are not the factory's and emptied when another of them draws | STATIC | [33](docs/33-graphics-and-multimedia-performance.md), [41](docs/41-ui-performance-and-rendering-constraints.md) |
 | PCF | LIVE should poll `192.168.1.1:80` from boot; polling only, no push | STATIC; unseen on the car | [28](docs/28-phone-integration-findings.md), [32](docs/32-pcf-protocol-deep-analysis.md) |
 | APPS shortcut (standalone EXE) | Credible later route. Needs a live `.reg` readback, unsigned-EXE proof, two-layer rollback (live HKLM + `.reg`) and a Rule #5 change | STATIC | [06](docs/06-appmanager-reverse-engineering.md), [25](docs/25-standalone-app-implementation-spec.md), [30](docs/30-appmanager-complete-reference.md) |
 | Recovery | Bootloader fallback (`BL_FallbackEval` 6×5 table) and `DeleteFolder.exe` scope decoded in code only. **Do not rely on it** | STATIC, behaviour UNKNOWN | [35](docs/35-failure-isolation-and-recovery.md), [44](docs/44-bootloaders-swl-recovery-and-autolauncher.md) |

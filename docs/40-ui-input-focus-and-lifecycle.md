@@ -63,9 +63,9 @@ Disassembly of `Continental.GUI.ApplicationManager.ReleaseFocus` and `ENativeScr
    - However, `Continental.GUI.ApplicationManager.set_StartParameters` sees `"AUTO"` and sets `IsStartedInBackground = true`, which causes `ApplicationContainerScreen.RequestFocus()` to **reject focus requests** (`"app started from background, rejected"`) unless `RequestFocus` explicitly overrides background state.
    - **Safety Rule:** **Always use `AutoStart = 0` and `RunstateOnShutdown = 0`** for any custom standalone app so the app does not run during vehicle boot, factory splash, RVC camera readiness, or `UConnectApp.exe` startup!
 2. **Focus Preemption & Recovery (RVC, Incoming Call, Volume Popup):**
-   - Factory RVC (`ADV7180` video layer), incoming HFP phone calls, and anti-theft screens **always preempt** custom apps (`HS_APPFOCUSMANAGERDLL` revokes focus; `ImageResourceCache` triggers `APP_CLEAR_CACHE`).
+   - Factory RVC (`ADV7180` video layer), incoming HFP phone calls, and anti-theft screens **always preempt** custom apps (`HS_APPFOCUSMANAGERDLL` revokes focus). Cached images survive this; only another app that is not the factory's empties the cache when it draws (corrected 2026-12-27, [33](33-graphics-and-multimedia-performance.md) §2).
    - When `FocusChanged` / `VisibilityChanged` reports loss of focus: immediately pause non-essential animation/poll timers, do not issue draw calls, and keep state in memory.
-   - When focus returns: re-upload cached static icons if needed, force `InvalidateWidget()`, and resume timers.
+   - When focus returns: force `InvalidateWidget()` and resume timers; the framework sends images again where needed.
 3. **Clean Termination & Watchdog Safety:**
    - **LIVE Plugin (`PluginKit.SafePlugin`):** Wrap every lifecycle override (`Init`, `InitOnHMIThread`, `Start`, `Stop`, `Deinit`) and paint/input handler in `try/catch`; never block the UI thread (host watchdog is `65.5 s`, 2 retries max).
    - **Standalone EXE:** Handle `WM_APPMGR_STOP_APP (0x0604)` in `RegisterAppWndProc` by stopping timers, disposing bitmaps/SDK handles, calling `ApplicationManager.Deactivate()`, and `ApplicationMgr.DeregisterFromAppManager(hwnd)`. Never hold open writes to NAND during ignition off.

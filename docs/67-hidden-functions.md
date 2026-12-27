@@ -42,9 +42,15 @@ DRIVE could show the car's own average and correct its fuel scale (docs/65 §2.1
 | `0x0100819F` | twilight sensor | `0x010081AE` | switch-off time (changed 2026-12-24) |
 | `0x010081A0` / `A1` | tyre size / track | `0x010081AF` | TMC Pro |
 | `0x010081A2` | steering wheel buttons | `0x010081B1` / `B2` / `B4` | FM2 / DAB / GPS present |
-| `0x010081A4` | HMI configuration | `0x010081B6` | gearbox |
+| `0x010081A4` | HMI configuration | `0x010081B6` | gearbox variant (6 = DCT, 7 = manual in `ecoTripConfig.xml`) |
 | `0x010081A6` | menu entry for daytime lights | **`0x010081B8`** | **rear view camera** |
 | `0x010081A7` | menu entry for automatic locking | `0x010081DB` | apps present |
+| `0x010081CA` / `CB` | turbo display / kind of turbo scale | `0x010081CC` / `CD` | turbo scale: maximum / type |
+| `0x010081AD` | acoustic configuration (which equaliser table) | `0x010081DE` | gearbox |
+| `0x010081DA` | tyre pressure sensors on the network | `0x010081DF` | parking sensors on the network |
+| `0x010081EE` | DNA switch | | |
+
+Not coding but counters of the unit: `0x04008104` operating time since the first key-on (4 bytes), `0x04008106` number of key-ons (**2 bytes**).
 
 `0x0200C122` is the car model: 0 = 330, 3 = 312, 9 = 263, **11 = 940 (Giulietta)**, 12 = 955, 20 = 846.
 
@@ -54,6 +60,9 @@ connector carry the picture.
 **Read on 2026-12-27 (DEVICE, §7):** hardware flags `00 0E 28 0D`, as a little-endian number `0x0D280E00`: USB, Bluetooth, low speed CAN, internal drive, microphone and second tuner are set, which fits this car; **no GPS and no video input**
 (read the other way round, USB and Bluetooth would be missing, so this order is right: INFERRED). Rear view camera coded off (`00`), HMI configuration `00`, interior lighting with dimming off (`00`), car model `0B` = Giulietta.
 **So a rear view camera would need another unit, not only coding.** The steering wheel key (`0x010081A2`) cannot be read (error -501415929). The menu entry for the DNA pop-ups (`0x04008298`) is `01`: shown.
+
+**Worth reading next (names from `SysCfgCstFile.xml`, checked 2026-12-27; the call is proven, the keys are new, needs a go):** `tools/vp2shot.py erg read 010081CA,010081CB,010081CC,010081CD,010081AD,010081DE,010081B6,010081AA,010081EE,010081DA,010081DF`; the counters
+apart, because of their length: `erg read 04008104 4` and `erg read 04008106 2`. It could settle the scale of the turbo pressure (docs/65 §2.9). The gearbox (TCT) and the parking sensors are known from the owner, so their keys show how to read the others.
 
 ## 4. What an app may send to the car
 

@@ -49,7 +49,7 @@ Only the program in focus may draw (`HS_CAFEGRAPHICSACCESSDLL` 0x10001524, docs/
 | 6 | Radio and music in one screen | two new reads and commands, each with a go | built, docs/60 |
 | 7 | Shuffle and repeat over Bluetooth | — | the unit reads neither (11 and 2); `SetRandomMode` for BT untried |
 | 8 | Songs heard on this trip | — | easy, file in our folder |
-| no | Sound settings (bass, balance): no interface (docs/38) | | |
+| no | Sound settings (bass, balance): no interface for C# apps, only a native one (docs/38 §2.2) | | |
 
 Everything with "companion" needs VP2 Companion on the owner's own Android phone, or the Redmi staying in the car and only covering what plays on it.
 

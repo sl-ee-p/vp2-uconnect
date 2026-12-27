@@ -22,7 +22,7 @@ All 27 fragment directories in `VP2_CO_12.00.24.01` (`AUTO/4010*`, carrying 48 v
 | `401010b` | `MMP_MID` | `image_000a.bin` (Test OS / TSW, 7.34 MB) | `INSTALL_IMAGE 10` |
 | `401010d` | `MMP_MID` | `image_0001.bin`, `image_000d.bin`, `image_0018.bin` (Backup SWL OS, 13.37 MB) | `DELETE_IMAGE 0 7` → `INSTALL_IMAGE 0x18` → `SECURE_INSTALL_BL 0x1 0xd 2` |
 | `4010110` | `MMP_MID` / `MMP_MID_PIC_78K` | `image_0100/0117.bin` (HC08) & `image_8000/8017.bin` (78K0R) | `UPDATE_PIC 0x100 0x117` (HC08) or `UPDATE_PIC 0x8000 0x8017` (78K0R) |
-| `4010117` | `MMP_MID` | `image_0016.bin` (System Jingles MP3 bank, 300 KB) | `DELETE_IMAGE 0 22` → `INSTALL_IMAGE 22` |
+| `4010117` | `MMP_MID` | `image_0016.bin` (car equaliser tables and two chimes, 300 KB) | `DELETE_IMAGE 0 22` → `INSTALL_IMAGE 22` |
 | `4010130` | `VP2_SDARS` / `DUMMY` | SiriusXM SDARS NAND assets (394 files, 4.16 MB) | `INSTALL_FS_FILES` *(NAFTA SDARS only)* |
 | `4010132` | `DIAG_FGA` / `DIAG_CHR` | `ssw_DiagServer.dll` (827,904 B) | `INSTALL_FS_FILES` |
 | `4010134` | `MMP_MID` | `\NAND Flash\RESFIAT\resource.file` (33.18 MB) | `INSTALL_FS_FILES` |

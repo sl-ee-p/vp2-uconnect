@@ -61,6 +61,8 @@ When entering `Standby`, `Suspend`, `StandbyFast`, or `StandbyQuick` (or on `Ove
   - Supports diagnostic stimulation (`sswIDSDiagJobsDispather`: button/touch/rotary stimulation and readback).
 - **`ssw_Illu.dll` (`ILM1:`, 99 KB XIP):**
   - Controls display backlight, bezel button, ON/OFF button, and AUX illumination PWM via `RTP1:` (`PIC`), reading day/night dimming curves from `ERG1:` (`VariantCfgCstFile.xml`: `ERG_PRD_ILLU_DAY/NIGHT_MAPP_VALUES_*`) and CAN headlight state (`LTC_EVENT_HEADLIGHT_STATE_CHANGE` via `DCAN1:`). Note: **not** exposed to `.NET CF` plugins (`Continental.GUI` has no brightness API).
+  - **Commands of `ILM1:` (read 2026-12-27, table `0x4030b8e8`; never called on the unit):** 0 set illumination, 1 value range, 2/3 set/get control mode, 4–9 dimming, 10 display light on/off, 11 reversing camera active, **12 headlight state** (one byte, reading only).
+  - **Do not wait for the event `LTC_EVENT_HEADLIGHT_STATE_CHANGE`:** it is created as auto-reset (`0x40311198`–`0x403111a4`), so each signal wakes one waiter only, and the factory HMI waits for it (`VehicleAccessListener`, `HS_VP2HMI.DLL` `0x1043bfe0`, `0x1043c440`). A second waiter would take signals away from it. Ask with command 12 from time to time instead.
 
 ---
 

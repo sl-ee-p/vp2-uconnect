@@ -377,11 +377,11 @@ _mainViewScreen.UpdateWidgetToShow(plugin);
 | `LoadImageToCache(ImageResource)` | `LoadImageToCache` (`0x10001f90`) | `0x11007` | `IPRH` (`APP_LOAD_IMAGE`) | Uploads decoded pixels into `HS_VP2HMI` EVRU video heap (`ECS1:`) |
 | `GetCacheSize()` | `GetCacheSize` (`0x100016c0`) | `0x11009` | `IPRH` | Queries remaining EVRU video-cache capacity |
 | `DeleteImageFromCache(...)` | **NOT EXPORTED (DEAD P/INVOKE!)** | *(none)* | *(none)* | Calling this P/Invoke throws `MissingMethodException`! Individual textures **cannot** be evicted |
-| `ApplicationManager_FocusedAppChanged` | *(internal)* | `0x11008` | `IPRH` (`APP_CLEAR_CACHE`, `0x1012fe20`) | **Automatically flushes ALL cached 3rd-party textures** whenever focus leaves/changes |
+| *(none; sent by `BeginDraw`)* | `BeginDraw` (`0x10001b10`) | `0x11008` | `IPRH` (`APP_CLEAR_CACHE`, `0x1012fcfc`) | **Flushes ALL cached 3rd-party textures when another app that is not the factory's starts to draw**; `ApplicationManager_FocusedAppChanged` then clears the framework's own list (corrected 2026-12-27, [33](33-graphics-and-multimedia-performance.md) §2) |
 | `GraphicsContext.DrawImage(...)` | `DrawImage` (`0x10001b8c`) | `0x11002` | `IPRH` (`APP_DRAW_IMAGE`) | Draws uncached dynamic bitmap (`RGBA_5650`/`5658`/`8880`/`8888`) or native `resId` |
 
 **Mandatory Plugin Memory Rules (**STATIC**, live-car EVRU limit **UNKNOWN**):**
-- Cache **only** a small, fixed set of static UI icons/sprites via `LoadImageToCache` (and reload them after `FocusChanged` if needed, since `0x11008` wipes the cache on any focus loss such as an incoming call, RVC, or volume popup).
+- Cache **only** a small, fixed set of static UI icons/sprites via `LoadImageToCache` (they survive an incoming call, RVC or the volume popup; `0x11008` wipes the cache only when another app that is not the factory's draws, and the framework then sends them again).
 - **NEVER** pass dynamic frames (maps, turn-by-turn cards, album art, benchmark textures) to `LoadImageToCache` — because `DeleteImageFromCache` does not exist, repeated uploads leak EVRU video heap until `cafeuAllocBitmap` fails. Draw dynamic frames via uncached `DrawImage` and `.Dispose()` the `ImageResource` promptly.
 - Wrap multi-primitive repaints in `SuspendWidgetUpdate()` / `ResumeWidgetUpdate()` to coalesce `BeginDraw` (`0x11000`) / `FinishDraw` (`0x11006`) IPC round-trips.
 
@@ -647,7 +647,7 @@ Cross-checking [Pcf.kt](../android/VP2Companion/pcf/src/main/kotlin/com/slp/pcf/
 
 ### 4.4 Illumination Curves (`VariantCfgCstFile.xml` — 11,924 B, 19 ERG Keys) & Giulietta Acoustic EC/NR (`EcNrFGA940CfgCstFile.xml`) (**STATIC**)
 
-`ssw_Illu.dll` (`ILM1:`) reads day/night dimming lookup tables from `ERG1:` (`VariantCfgCstFile.xml`) and drives display backlight and bezel LED PWM via `RTP1:` (PIC SPI), switching curves on CAN `LTC_EVENT_HEADLIGHT_STATE_CHANGE` (`DCAN1:`). Neither backlight nor illumination curves are exposed to `.NET CF 3.5` plugins.
+`ssw_Illu.dll` (`ILM1:`) reads day/night dimming lookup tables from `ERG1:` (`VariantCfgCstFile.xml`) and drives display backlight and bezel LED PWM via `RTP1:` (PIC SPI), switching curves on CAN `LTC_EVENT_HEADLIGHT_STATE_CHANGE` (`DCAN1:`). Neither backlight nor illumination curves are exposed to `.NET CF 3.5` plugins; the driver's own commands are in [49](49-ssw-core-drivers-pic-protocol-embreg-and-k2l-acs.md) §3.
 
 | Channel | Day Curve ERG Key (`VariantCfgCstFile.xml`) | Night Curve ERG Key (`VariantCfgCstFile.xml`) | Raw PWM Curve Array |
 |---|---|---|---|

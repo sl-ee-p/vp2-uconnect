@@ -18,7 +18,7 @@ Cross-referencing `HS_CAFEGRAPHICSACCESSDLL.DLL` (9 exports) with `HS_VP2HMI.DLL
 | **`0x11005`** | `FillRectangle` (`0x10001e98`) | `PPRH` `0x101314ac` | Fills solid rectangle (`PPRH: APP_DRAW_RECT`) |
 | **`0x11006`** | `FinishDraw` (`0x1000249c`) | `PPRH` `0x101315e4` | Commits dirty rect & flips OSD (`PPRH:>finishDrawMainGui`, `FlipToScreen`) |
 | **`0x11007`** | `LoadImageToCache` (`0x10001f90`) | `IPRH` (`APP_LOAD_IMAGE`) | Uploads bitmap into `HS_VP2HMI` EVRU video heap cache |
-| **`0x11008`** | *(internal / `ImageResourceCache`)* | `IPRH` (`APP_CLEAR_CACHE`, `0x1012fe20`) | Flushes **all** cached 3rd-party textures (no single-image delete exists!) |
+| **`0x11008`** | sent by `BeginDraw` (`0x10001b10`) when another app drew last | `IPRH` (`APP_CLEAR_CACHE`, `0x1012fcfc` → `0x100fac74`) | Flushes **all** cached 3rd-party textures (no single-image delete exists!); not at a mere focus loss (corrected 2026-12-27, [33](33-graphics-and-multimedia-performance.md) §2) |
 | **`0x11009`** | `GetCacheSize` (`0x100016c0`) | `IPRH` | Returns remaining cache capacity |
 | **`0x1100A`** | *(unused)* | `PPRH` default (`0x1013171c`) | Unsupported message ID |
 | **`0x1100B`** | *(internal HMI sync)* | `PPRH` `0x1013164c` → `0x10131270` | Internal popup/view visibility sync |

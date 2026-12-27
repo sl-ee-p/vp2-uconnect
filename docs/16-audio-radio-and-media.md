@@ -48,7 +48,7 @@ flowchart TB
 ### 2.1 Audio Routing, Volume, EQ, and Jingles
 - **Hardware & C64x+ DSP (`image_0008.bin`, `ssw_IDarteAuDrv.dll`, `entPowerAmpDriver.dll`, `entHeadphoneAmpDriver.dll`):**
   - Real-time audio mixing, parametric car equalization (`SSW/SYSCFGCONFIG/AVcarEQCfgCstFile.xml`, 159.8 KB — vehicle-specific acoustic tuning), volume/mute ramping, and hands-free EC/NR (`CVTO/ECNR/VSPCfgFGA_*.bin` + `EcNrFGA940CfgCstFile.xml` for Giulietta 940) execute on the **TI C64x+ DSP**.
-  - System chimes, warning tones, and touch beeps are stored as LAME-encoded MP3s in partition **`image_0016.bin`** (fragment `4010117`, 300 KB) and `\NAND Flash\APPLICATIONS\SOUNDS\ALERT1.mp3`, `CONF1..3.mp3`, played by `entSoundGenApp.dll` (`hs_entSoundGenWrapper.dll` / `IJinglePlayer`).
+  - System chimes, warning tones, and touch beeps are MP3 files: `\NAND Flash\APPLICATIONS\SOUNDS\ALERT1.mp3`, `CONF1..3.mp3`, and two in partition **`image_0016.bin`** (fragment `4010117`, 300 KB; the rest of it is equaliser tables, [46](46-native-subsystems-speech-dsp-mcu-and-syscfg.md) §4), played by `entSoundGenApp.dll` (`hs_entSoundGenWrapper.dll` / `IJinglePlayer`).
 - **Native Services (`entAudio.exe`, `entAudioCore.dll`, `entAudioRouter.dll`, `entAVconnectionMaster.dll`, `entProdAudioApp.dll`):**
   - Started in **XIP Region 2** (fast boot) so radio/chimes work before GWES/HMI finishes booting.
   - Arbitrate audio source focus across 20 `AudioSource` types (`TUNER_FM`, `TUNER_AM`, `ENTERTAINMENT_DAB`, `USB`, `CD`, `BT (=11)`, `AUXIN`, `SD_CARD`, `STREAMING`, `VIA_MOBILE`, `JINGLE`, `TEL`, `SPEECH_PROMPT`).

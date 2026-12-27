@@ -52,10 +52,11 @@
 
 ---
 
-## 4. System Jingles Partition (`image_0016.bin`, 300,492 B) (**STATIC**)
+## 4. Car Equaliser Tables and Two Chimes (`image_0016.bin`, 300,492 B) (**STATIC**)
 
 - **Outer Header (`0x00..0x2F`):** Magic `0x55AA55AA`, `image_id = 0x0016`, build date `20160524`.
-- **Contents:** Directory header (`0x30+`) indexing raw PCM/chime blocks (`0x54`–`0x43C10`) plus **10 LAME-encoded MP3 chimes** (`LAME3.*` frames at `0x43C11`, `0x441F6`, `0x443A3`, `0x44D68`, `0x46125`, `0x462C7`, `0x46556`, `0x47356`, `0x48893`, `0x49435`), played by `entSoundGenApp.dll` (`SGA1:`) and exposed to managed apps via `IJinglePlayer.PlaySystemJingle` (`JingleType` `1..13`).
+- **Contents (corrected 2026-12-27):** **90 tables of 3,080 bytes** (`0x60`–`0x43B30`, 52 of them different) with the filters of the car's equaliser: each entry is on/off, frequency in Hz, gain in dB and Q, for example 95 Hz −7 dB Q 2, 275 Hz −12 dB Q 3, 1,300 Hz −12 dB Q 5. The header at `0x30` gives their size (`0x0C08`) and number (`0x5A`). Then **two MP3 chimes** (`ID3` tags at `0x43B64` and `0x4645C`). Before, this said "raw PCM blocks" and "10 MP3 chimes"; the ten `LAME` marks lie inside the two files.
+- `IJinglePlayer.PlaySystemJingle` (`JingleType` `1..13`) goes to `entSoundGenApp.dll` (`SGA1:`). Which program reads this image was not traced.
 
 ---
 

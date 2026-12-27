@@ -54,7 +54,7 @@ CATALOGUE = Path(__file__).with_name("car_signals_classb.txt")
 DOC = Path(__file__).resolve().parents[1] / "docs" / "66-car-signals.md"
 BEGIN, END = "<!-- table: car_signals.py doc -->", "<!-- end of table -->"
 # marked Present for car type A940 in the factory's ecoDriveDataMap.xml
-LISTED = {0, 2, 67, 84, 86, 88, 99, 101, 109, 190, 200, 202, 213, 217, 269, 271, 272, 275, 311, 312, 328, 329, 332, 333, 341, 345}
+LISTED = {0, 2, 67, 83, 84, 86, 88, 99, 101, 109, 130, 190, 200, 202, 212, 213, 217, 232, 257, 269, 271, 272, 274, 275, 276, 311, 312, 328, 329, 332, 333, 341, 345}
 # never with their values in the public repo: how far and when the car has been driven
 PRIVATE = {*range(22, 34), 305, 307, 308, 309, 311, 317, 322, 327, 332}
 NOTES = {
@@ -66,7 +66,10 @@ NOTES = {
     199: "1 key out, 4 key on",
     207: "follows the pedal; full scale unknown",
     214: "0.01 bar a step, INFERRED (docs/65 §2.9)",
-    233: "1-6 forward gears; 14 and 15 seen without a gear",
+    **{n: "parking sensors by its name (NSP); the car has them (owner)" for n in range(114, 118)},
+    **{n: "parking sensors by its name: pause between two tones?" for n in (118, 119)},
+    232: "TCT: automatic or manual mode?",
+    233: "1-6 forward gears; 14 before moving off and while manoeuvring (R or N), 15 parked (P); the car is a TCT",
     270: "raw - 40 °C (another project; rises plausibly while driving)",
     280: "1.6 Nm a step, INFERRED, about 10 % either way; the engine's own friction is in it: 47 cold, 30 warm without load (docs/65 §2.11)",
     99: "0.5 °C, offset -40; this car's sensor is faulty (owner)",

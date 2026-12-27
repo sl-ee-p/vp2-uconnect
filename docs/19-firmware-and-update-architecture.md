@@ -34,7 +34,7 @@ All 27 fragment IDs in `VP2_CO_12.00.24.01`, in exact installation order (**CONF
 | — | *`RESTART_SYSTEM`* | — | — | **Reboots into newly installed SWL OS (`image_000b.bin`)** | Yes |
 | 7 | `4011101` | 1.97 MB | `SiRF_III/V` / `DUMMY` | GPS receiver firmware | **No (`DUMMY`, non-nav)** |
 | 8 | `4010109` | 3.60 MB | `MMP_MID` | `INSTALL_IMAGE 8` — **TI C64x+ Audio/Voice DSP firmware (`image_0008.bin`)** | Yes |
-| 9 | `4010117` | 301 KB | `MMP_MID` | `DELETE/INSTALL_IMAGE 22` — **System Chimes/Jingles MP3 bank (`image_0016.bin`)** | Yes |
+| 9 | `4010117` | 301 KB | `MMP_MID` | `DELETE/INSTALL_IMAGE 22` — **Car equaliser tables and two chimes (`image_0016.bin`)** | Yes |
 | 10 | `4010102` | 20.64 MB | `MMP_MID` | `COPY_IMAGE 0x18 0xb`, `INSTALL_IMAGE 0x19`, `RUN ssw_LtConfigConvert.exe` — **Main Multi-XIP WinCE 6.0 OS (`image_0019.bin`)** | Yes |
 | 11 | `4010107` | 57.40 MB | `MMP_MID` | `RUN DeleteFolder.exe`, `INSTALL_FS_FILES` — **NAND Flash `\WINDOWS\` (410 files), `\SSW\SysCfgConfig\`, `\CVTO\`, `\RESFIAT\`** | Yes |
 | 12 | `4010132` | 828 KB | `DIAG_FGA` / `CHR` | `INSTALL_FS_FILES` — **`ssw_DiagServer.dll` (AUTOSAR UDS server)** | Yes (`FGA`) |
