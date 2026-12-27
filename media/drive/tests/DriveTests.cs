@@ -69,7 +69,7 @@ public static class DriveTests
     {
         Car car = new Car();
         car.Speed(50);
-        car.Raw[CarScale.BoostSignal] = 53;
+        car.Raw[CarScale.BoostSignal] = 80;
         CarScale unknown = new CarScale();
         unknown.BoostFactor = 0;
         DriveEngine e = Engine(car, unknown);
@@ -84,9 +84,12 @@ public static class DriveTests
         e.Step(450, Noon);
         Assert.Equal("--", e.Model.Value, "gone for a moment: no value, but the screen keeps its shape");
         Assert.Equal("Turbo", e.Model.Label, "shape");
-        car.Raw[CarScale.BoostSignal] = 0x7F;
+        car.Raw[CarScale.BoostSignal] = 144;
         e.Step(900, Noon);
-        Assert.Equal("--", e.Model.Value, "all bits set is no 1.9 bar");
+        Assert.Equal("1.4", e.Model.Value, "the most of the drive of 2026-12-26: no dashes");
+        car.Raw[CarScale.BoostSignal] = 0xFF;
+        e.Step(1350, Noon);
+        Assert.Equal("--", e.Model.Value, "all bits set is no 2.6 bar");
     }
 
     [Test] public static void Missing_and_impossible_values_are_dashes_never_zero()
@@ -215,8 +218,8 @@ public static class DriveTests
     {
         Car car = new Car();
         car.Speed(50);
-        car.Raw[CarScale.AlongSignal] = (ulong)(2048 + along * 100);
-        car.Raw[CarScale.AsideSignal] = (ulong)(2048 + aside * 100);
+        car.Raw[CarScale.AlongSignal] = (ulong)Math.Round(2048 + along / CarScale.AlongFactor);
+        car.Raw[CarScale.AsideSignal] = (ulong)Math.Round(2048 + aside / CarScale.AsideFactor);
         DriveEngine e = Engine(car, CarScale.Car);
         for (int t = 0; t < 1000; t += DriveEngine.SampleMs) e.Step(t, Noon);
         return e.Model;
@@ -263,7 +266,7 @@ public static class DriveTests
         string[] want = { "0.40 0.00max 0.00max 0.00max", "0.20 0.00max 0.00max 0.00max", "0.40max 0.00max 0.30 0.00max" };
         for (int i = 0; i < pushes.Length; i++)
         {
-            car.Raw[CarScale.AlongSignal] = (ulong)(2048 + pushes[i] * 100);
+            car.Raw[CarScale.AlongSignal] = (ulong)Math.Round(2048 + pushes[i] / CarScale.AlongFactor);
             car.Raw[CarScale.AsideSignal] = 2048;
             for (int k = 0; k < 24; k++, t += DriveEngine.SampleMs) e.Step(t, Noon);
             Assert.Equal(want[i], RimOf(e.Model), "push " + i);
@@ -278,8 +281,8 @@ public static class DriveTests
 
     [Test] public static void The_dot_stays_away_without_sensors()
     {
-        Assert.Equal(0, Pushed(20.47, 0).Trail.Length, "all bits set");
-        Assert.Equal(0, Pushed(-20.48, 0).Trail.Length, "0");
+        Assert.Equal(0, Pushed(40.94, 0).Trail.Length, "all bits set");
+        Assert.Equal(0, Pushed(-40.96, 0).Trail.Length, "0");
         Car car = new Car();
         car.Speed(50);
         DriveEngine e = Engine(car, CarScale.Car);

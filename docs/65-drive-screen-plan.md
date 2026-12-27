@@ -30,8 +30,8 @@ table for car type `A940` in the factory's `ecoDriveDataMap.xml`, which also giv
 | Outside temperature | `ExternalTemperature` (99) | listed | 0.5 °C, offset −40 |
 | DNA mode | `DriveStyleSts` (130) | listed | values to be read |
 | Fuel level, range | `FuelLevel` (202), `AutonomyDistance` (312) | listed | 1 |
-| **Turbo pressure** | `BoostPressureIndication` (214) | **sent** (DEVICE, §2.7) | 0.015 bar (another project, §2.7) |
-| Acceleration along, sideways | `LongAcceleration` (338), `LatAcceleration` (339) | **sent** (DEVICE) | about 2048 at rest; step UNKNOWN |
+| **Turbo pressure** | `BoostPressureIndication` (214) | **sent** (DEVICE) | 0.01 bar (INFERRED, §2.9) |
+| Acceleration along, sideways | `LongAcceleration` (338), `LatAcceleration` (339) | **sent** (DEVICE) | 0.02 m/s² around 2048; left turn positive (DEVICE, §2.9) |
 | Turning rate, steering angle | `YawRate` (340), `LwsAngle` (337) | UNKNOWN | UNKNOWN |
 | Torque, throttle, pedal | `EngineTorque` (280), `ThrottlePosition` (143), `GasPedalPosition` (207) | UNKNOWN | UNKNOWN |
 | Coolant temperature | `EngineWaterTemp` (270) | UNKNOWN | UNKNOWN |
@@ -83,7 +83,7 @@ It reuses the drawing code, themes, build and install tools of VP2Media. Music g
 - The car is asked 10 times a second, only while the screen is seen; the bar moves 5 times a second, the numbers change 2.5 times. A repaint keeps the unit busy for up to 100 ms (docs/64 E5), so this leaves it about half of its time; to be measured
   (`vp2shot.py demo`).
 - A tap anywhere starts the peak again. Missing values are "--", never 0; no answer for 1.5 s clears the values; another car network says "Nessun dato dall'auto" and reads nothing.
-- **Turbo pressure** is the large value; acceleration takes its place if the signal is missing. Scale 0.015 bar a step (§2.7). The bars end at 1.5 bar and 0.5 g (guesses, to be set after D4).
+- **Turbo pressure** is the large value; acceleration takes its place if the signal is missing. Scale 0.01 bar a step (§2.9). The bars end at 1.5 bar and 0.5 g.
 
 ### 2.5 Rules
 
@@ -98,7 +98,7 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | ~~D2a~~ | First contact: network type | unit | **done 2026-12-26**: `NetIdFgaClassB`, 32 ms, no reset (docs/03) |
 | ~~D2b~~ | One value (speed), a new call (rule 9) | unit, key on | **done 2026-12-26** |
 | ~~D3~~ | All signals of §2.1 once, key on, engine off, then engine running | unit, owner in the car | **done 2026-12-26** (§2.7) |
-| D4 | Ten readings a second to a file during a normal drive | unit, owner drives | ranges, update rates, scaling of turbo pressure and acceleration |
+| ~~D4~~ | Ten readings a second to a file during a normal drive | unit, owner drove | **done 2026-12-26**, 10 minutes (§2.9) |
 | ~~D5~~ | Mock-ups, day and night; owner chooses | off-car | **done 2026-12-26: A** (§2.4); still to be checked with the recorded drive |
 | ~~D6a~~ | App built and rehearsed on a simulated drive | off-car | **done 2026-12-26**, 0.1.0 |
 | ~~D6b~~ | `vp2shot.py demo 50`: the app from the stick, simulated values, nothing installed | unit | **done 2026-12-26** (§2.7) |
@@ -142,10 +142,19 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
   clears the maxima. Below 0.02 g the force points nowhere. For their room the circle is 68 pixels wide instead of 84.
 - **How it moves:** like a marble in a bowl: up when braking, down when accelerating, right in a left turn. Car displays differ in this; turning it round is one sign each. **Rim = 0.8 g**, inner ring about 0.4 g. The trail lasts 3 s: ten lines two pixels thick, the
   colour fading into the circle's ground.
-- **Scale 0.01 m/s² a step around 2048:** `LONG_ACCEL` and `LATERAL_ACCEL` of Alfa's next platform in opendbc (`fca_giorgio.dbc`: 12 bits, 0.01, −20.48), marked "scale TBD" there; this car's resting value (2046–2049) fits. INFERRED until D4. Which side the
-  sensor counts as positive is assumed (`CarScale.LeftSign`).
+- **Scale:** 0.01 m/s² a step was taken from opendbc (`fca_giorgio.dbc`, "scale TBD" there) and was wrong; measured since: 0.02 (§2.9).
 - **Cost (DEVICE, simulated drive):** about 6 pictures a second instead of 2, 69 ms a repaint, 19.7 % of the processor (0.1.0: 8.6 %). `DrawLine` with a pen of 2 works.
 - **Updating:** DRIVE is not closed when LIVE opens (category 2), so `vp2app.py --drive update` first asks it to close (`Proc.exe stop-drive`).
+
+### 2.9 The recorded drive (D4, 2026-12-26, 6 km in 10 minutes, up to 82 km/h; DEVICE unless marked)
+
+- **Acceleration sensors: 0.02 m/s² a step**, both. Along: against the slope of the speed (r = 0.99 above 1.5 m/s²). Sideways: against speed × yaw rate, the yaw rate itself from the difference of the rear wheels (r = 0.99; 0.00145 rad/s a step, track 1.55 m assumed).
+  opendbc's 0.01 was half of it: 0.3.0 and 0.4.0 showed half the G force. **Left turn = positive**, as assumed: the right wheels are then the faster ones.
+- **Turbo pressure: raw 0–144.** The MiTo project's 0.015 bar would be 2.2 bar, too much for this car, and 144 does not fit into its seven bits; 0.4.0 showed "--" above 126 (8 readings). **0.01 bar gives 1.44 bar**, and an air/fuel ratio
+  at full throttle that a diesel can have. INFERRED: no reading in bar has been compared. Values above 100 only at full pedal between 2000 and 2600 rpm.
+- Speed, revs and gear (`ActualGearForDisplay`, 1–6) agree with each other. Reading gaps: one of 1.2 s again, 50 s after the start (also at 55 s in D3), three of 0.3 s.
+- Replaying the drive through 0.5.0: see docs/03.
+- **Plugging the phone in again re-runs an attached stick:** when the owner came home the unit started the recording a second time. Harmless (it is appended), but the stick may only be pulled after its end; the data was copied from the image meanwhile.
 
 ## 3. The radio at switch-on
 

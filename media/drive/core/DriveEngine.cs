@@ -24,15 +24,15 @@ namespace Drive.Core
         public const double SpeedFactor = 0.0625, RevsFactor = 32;
         /// <summary>From here up it is "no value" (all bits set) and not a speed or revs of this car (INFERRED, to be seen in D3).</summary>
         public const double SpeedMax = 300, RevsMax = 8000;
-        /// <summary>Bar per step of the turbo signal, from a project for the same unit in a MiTo (docs/65 §2.1), not measured on this car. 0: not known, and the screen
-        /// does without turbo pressure.</summary>
-        public double BoostFactor = 0.015;
-        /// <summary>All seven bits set.</summary>
-        public const double BoostMax = 1.9;
-        /// <summary>The acceleration sensors, m/s² a step around Rest: 2048 is what this car sends when parked, the step that of the same sensors in Alfa's
-        /// next platform (docs/65 §2.8), to be checked on a drive.</summary>
-        public const double AlongFactor = 0.01, AsideFactor = 0.01, Rest = 2048;
-        /// <summary>1: the sensor counts a left turn as positive (assumed); -1: a right turn.</summary>
+        /// <summary>Bar per step of the turbo signal: what fits this car's drive of 2026-12-26 (docs/65 §2.9), INFERRED. 0: not known, and the screen does without
+        /// turbo pressure.</summary>
+        public double BoostFactor = 0.01;
+        /// <summary>All eight bits set, or nearly.</summary>
+        public const double BoostMax = 2.5;
+        /// <summary>The acceleration sensors, m/s² a step around Rest, measured on this car's drive of 2026-12-26 against its speed and its wheels
+        /// (docs/65 §2.9).</summary>
+        public const double AlongFactor = 0.02, AsideFactor = 0.02, Rest = 2048;
+        /// <summary>1: the sensor counts a left turn as positive (measured there too); -1: a right turn.</summary>
         public int LeftSign = 1;
         /// <summary>Where the bars end.</summary>
         public double BoostFull = 1.5, AccelFull = 0.5;
