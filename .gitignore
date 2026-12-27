@@ -2,6 +2,7 @@
 navlink/out/
 media/out/
 media/drive/out/
+media/dna/out/
 __pycache__/
 *.pyc
 # never commit proprietary firmware
