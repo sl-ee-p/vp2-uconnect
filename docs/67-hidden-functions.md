@@ -8,6 +8,7 @@
 - The factory's map lists it as sent by the Giulietta (`ecoDriveDataMap.xml`, `A940`, `STATUS_BCM2.DriveStyleSts`), and the pop-ups are on for this car without any coding (carline 11 on network 2, `HS_VP2HMI.DLL` `0x102763b0`).
 - "0 in every recording" therefore probably means that all three were made in Natural. **To be proven:** a signal that is not sent reads 0 as well (docs/66 §1), and the plan of D3 asked for Dynamic; whether the switch was moved then is not
   recorded. Turn the switch once with the key on.
+- **DEVICE, 2026-12-27: signal 130 follows the switch** (key on; VP2Drive's trace: 3 All Weather, 2 Dynamic). The question below is settled, the second way not needed.
 - **OWNER, 2026-12-27: the unit does show the pop-up when the switch is turned.** So the mode reaches the unit. Open: why 130 read 0 in the engine test of 26 December too, for which the owner was asked to set Dynamic.
 - **Second way, if 130 stays 0:** the factory's service posts message `0x0A50` with type 2 and the state (1 Dynamic, 2 Natural, 3 All Weather) to every window registered for it (`CVTOVEHFUNCDEVICE.DLL` `0x10021388`). The managed library registers
   for its "car in motion" message; whether it gets type 2 as well is UNKNOWN. A new call: rehearsal and a go first (docs/01 rule 9).

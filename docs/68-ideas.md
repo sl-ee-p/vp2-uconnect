@@ -5,6 +5,7 @@
 ## Done, on the unit
 
 - **MEDIA** (VP2Media 0.20.0): own media screen in the owner's design "Cofano", day and night; title, artist, album over Bluetooth; play, pause, next, previous; Bluetooth by itself on opening; last song shown at once; song-change animation (not seen yet)
+- **Custom pop-ups for the DNA switch** in DRIVE: play with the real switch (owner, 2026-12-27) ([70](70-dna-popups.md))
 - **DRIVE** (VP2Drive 0.8.0): turbo, speed, revs, G circle; pages for the engine (power, torque, coolant), the trip, the last five trips and 0-100 with records; pop-ups for the DNA switch
 - MEDIA and DRIVE open side by side; Uconnect LIVE no longer starts by itself; Hello test app removed; switch-off after 180 instead of 20 minutes
 - Remote control through the Redmi as a USB stick: install, touch, keys, screenshots, restart
@@ -13,7 +14,7 @@
 
 ## Approved, not finished
 
-- **Custom pop-ups** (owner's idea, 2026-12-27): only for the DNA modes for now; second version, rendered in 3D, in DRIVE 0.8.0 ([70](70-dna-popups.md)). Open: does the unit's signal follow the switch? Then into MEDIA, if the owner wants
+- **Chosen by the owner on 2026-12-27 from Gemini's list and ours; built, not on the unit yet:** DNA pop-ups in MEDIA; coolant and DNA mode in MEDIA's lower corners (both 0.21.0); pop-ups "engine warm" and "let the turbo cool down"; times 60-100 and 80-120 (both DRIVE 0.9.0)
 - Full scan of all 358 signals (docs/66), then the car-health page (DPF, oil, service, brakes; docs/65 D8)
 - Check of consumption, distance, turbo and G on the next drive
 
@@ -29,11 +30,12 @@
 
 ## Built or offered, never decided
 
+- Offered on 2026-12-27, not chosen then: share of the trip spent coasting without fuel; slope of the road in %; list of the songs of a trip
 - Own radio screen: built, never run on the unit ("keep radio as is")
 - Own home screen or launcher (first on the owner's list of 17 December): possible only as an app of its own, not in place of the factory's
 - Own phone as the favourite in the unit's Bluetooth list, old phones deleted: may connect sooner, no software
 - MEDIA opens by itself after switch-on; one app with several screens; steering wheel buttons in our apps (only logged so far)
-- NavLink removed from LIVE; list of the songs of a trip
+- NavLink removed from LIVE
 - Drive report on the PC; eco page with a hint for shifting up; classic Alfa dials; DRIVE in the browser; write-up for the public repo
 - A used second unit for the bench; changing the firmware (owner's wish of 25 December; advised against: no proven way back)
 

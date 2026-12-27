@@ -138,7 +138,7 @@ class Unit:
             assert self.path(exe).with_name("Drive.exe").exists(), "the app starts Drive.exe from its own folder"
             self.check_steps(out / "STEPS.TXT")
             import build_media_app
-            have = set(build_media_app.shipped_images(self.path(exe).with_name("ICONS"))) - {"cf_sheet_n", "cf_sheet_d"}
+            have = {i for i in build_media_app.shipped_images(self.path(exe).with_name("ICONS")) if not i.startswith("dna_")} - {"cf_sheet_n", "cf_sheet_d"}
             want = {f"cf_{p.stem}_{t[0]}" for t in ("night", "day") for p in (ROOT / "media" / "cofano" / t).glob("*.png")}
             want |= {f"cf_ring_{i:02d}_{t}" for t in "nd" for i in range(5, 41, 5)}
             assert have == want, "images missing on the stick"

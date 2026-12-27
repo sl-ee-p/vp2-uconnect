@@ -115,6 +115,7 @@ def main():
     dst.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[3:]:
         plan, whole = PLAN[name], {}
+        stem = f'{plan.get("prefix", "dna")}_{name}'
 
         def picture(i):
             """All of picture i as it stands on the screen."""
@@ -130,9 +131,9 @@ def main():
         for i, f in enumerate(plan["pictures"]):
             a = screen(picture(i))
             if "on" not in f:
-                write(dst / f"dna_{name}_{i:02d}.png", a)
+                write(dst / f"{stem}_{i:02d}.png", a)
             for k, (x, y, w, h) in enumerate(f.get("patches", [])):
-                write(dst / f"dna_{name}_{i:02d}{'abcd'[k]}.png", a[y:y + h, x:x + w])
+                write(dst / f"{stem}_{i:02d}{'abcd'[k]}.png", a[y:y + h, x:x + w])
 
 
 if __name__ == "__main__":

@@ -42,8 +42,8 @@ namespace Drive.Core
             catch (Exception ex) { Best = BestHalf = double.NaN; log("sprint not read: " + ex.GetType().Name); }
         }
 
-        static double Num(string s) { return s == "-" ? double.NaN : double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture); }
-        static string Num(double d) { return double.IsNaN(d) ? "-" : d.ToString("F2", CultureInfo.InvariantCulture); }
+        internal static double Num(string s) { return s == "-" ? double.NaN : double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture); }
+        internal static string Num(double d) { return double.IsNaN(d) ? "-" : d.ToString("F2", CultureInfo.InvariantCulture); }
 
         /// <summary>Nothing was read for a while: only a new start from standstill counts.</summary>
         public void Break() { State = SprintState.Moving; at = long.MinValue; }

@@ -25,9 +25,6 @@ namespace Drive.Core
         static uint Off(bool night) { return night ? 0xFF4A1A22 : 0xFFD3D3D9; }
         static uint Peak(bool night) { return night ? 0xFFFFC857 : 0xFF7A4600; }
 
-        /// <summary>As the lamp for cold water in other cars.</summary>
-        static uint Cold(bool night) { return night ? 0xFF7CC4FF : 0xFF1B5E9E; }
-
         public static List<DrawOp> Render(DriveModel m, ITextMeasurer meas)
         {
             List<DrawOp> ops = new List<DrawOp>();
@@ -56,10 +53,12 @@ namespace Drive.Core
                 ops.Add(Draw.Rect(BarX + i * BlockStep, BarY, BlockW, BlockH, i == m.PeakBlock ? Peak(m.Night) : i >= m.Lit ? Off(m.Night) : m.Braking ? c.Second : Lit(m.Night)));
             if (m.Peak.Length > 0) ops.Add(Draw.Txt(140, 112, 120, 18, "FONT_18R", Peak(m.Night), m.Peak, Align.Center));
 
-            if (m.Page == DrivePage.Sprint || m.Page == DrivePage.Engine)
+            if (m.Page == DrivePage.Sprint || m.Page == DrivePage.Engine || m.Page == DrivePage.Pull)
             {
-                if (m.Under.Length > 0) ops.Add(Draw.Txt(100, 143, 200, 16, "FONT_16R", m.Cold ? Cold(m.Night) : c.Second, m.Under, Align.Center));
-                for (int i = 0; i < m.SmallValues.Length; i++) Small(ops, 68 + 132 * i, 132, m.SmallValues[i], m.SmallLabels[i], i == 2 ? Peak(m.Night) : i == 1 && m.Cold ? Cold(m.Night) : c.Main, c);
+                if (m.Under.Length > 0) ops.Add(Draw.Txt(100, 143, 200, 16, "FONT_16R", m.Cold ? c.Cold : c.Second, m.Under, Align.Center));
+                for (int i = 0; m.Page == DrivePage.Pull && i < m.SmallValues.Length; i++) Small(ops, 50 + 100 * i, 96, m.SmallValues[i], m.SmallLabels[i], i % 2 == 1 ? Peak(m.Night) : c.Main, c);
+                if (m.Page == DrivePage.Pull) return ops;
+                for (int i = 0; i < m.SmallValues.Length; i++) Small(ops, 68 + 132 * i, 132, m.SmallValues[i], m.SmallLabels[i], i == 2 ? Peak(m.Night) : i == 1 && m.Cold ? c.Cold : c.Main, c);
                 return ops;
             }
             for (int i = 0; i < m.SmallValues.Length; i++)

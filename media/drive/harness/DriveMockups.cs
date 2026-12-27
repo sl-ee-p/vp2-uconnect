@@ -2,7 +2,7 @@
 // Usage: Drive.Harness.exe OUTDIR
 // or:   Drive.Harness.exe --replay CAR_REC.TXT [slow]   a recorded drive through the app's own engine: what the trip and engine pages say at its end, and every sprint.
 //                                                       slow: as while another app is on the screen
-// or:   Drive.Harness.exe --dna OUTDIR    the DNA pop-ups over the live page, every picture the player shows, and how long it stands (media/dna/build.sh)
+// or:   Drive.Harness.exe --dna OUTDIR    the pop-ups over the live page, every picture the player shows, and how long it stands (media/dna/build.sh)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,6 +11,7 @@ using Drive.Core;
 using Media.Core;
 using Media.Harness;
 using NavLink.Core;
+using Vp2Common;
 using Vp2DriveApp;
 
 namespace Drive.Harness
@@ -93,6 +94,7 @@ namespace Drive.Harness
                     "2026-12-25 10:20:00;2026-12-25 12:31:00;163.700;7860;8.9900;131.2;1.44;0.52", "2026-12-26 09:01:00;2026-12-26 09:08:00;2.310;420;-;51.0;0.90;0.29" })
                     p.Append(TripMeter.PastFile, "T1;" + s + ";end");
                 p.Save(SprintTimer.File, "S1;11.32;4.05;end");
+                p.Save(PullTimer.File, "P1;7.84;9.61;end");
             }
             SimulatedCar car = new SimulatedCar();
             DriveEngine e = new DriveEngine(car, CarScale.Car, lang, new LogLine(Quiet), p);
@@ -135,26 +137,33 @@ namespace Drive.Harness
             l.Add(new KeyValuePair<string, DriveModel>("o_engine_cold", PageAfter(5200, DrivePage.Engine, lang, local, false)));
             l.Add(new KeyValuePair<string, DriveModel>("p_engine_warm", PageAfter(16 * 40000 + 8800, DrivePage.Engine, lang, local, false)));
             l.Add(new KeyValuePair<string, DriveModel>("q_engine_waiting", DriveEngine.Empty(local, lang, DrivePage.Engine)));
+            l.Add(new KeyValuePair<string, DriveModel>("r_pull_ready", PageAfter(2000, DrivePage.Pull, lang, local, false)));
+            l.Add(new KeyValuePair<string, DriveModel>("s_pull_running", PageAfter(12500, DrivePage.Pull, lang, local, true)));
+            l.Add(new KeyValuePair<string, DriveModel>("t_pull_done", PageAfter(33000, DrivePage.Pull, lang, local, true)));
             return l;
         }
 
-        /// <summary>One film per mode: the live page, the switch is turned after a second, the pop-up, the live page again.</summary>
+        /// <summary>One film per pop-up: the live page, after a second the switch is turned or the engine has something to say, the pop-up, the live page again.</summary>
         static int Dna(string dir)
         {
             Directory.CreateDirectory(dir);
             UnitFont meas = new UnitFont();
             List<string> names = new List<string>();
-            foreach (DnaMode m in new DnaMode[] { DnaMode.Dynamic, DnaMode.Natural, DnaMode.AllWeather })
+            foreach (PopupKind m in new PopupKind[] { PopupKind.Dynamic, PopupKind.Natural, PopupKind.AllWeather, PopupKind.Warm, PopupKind.Turbo })
             {
                 DnaPopup p = new DnaPopup();
-                p.Feed(m == DnaMode.Natural ? DnaMode.Dynamic : DnaMode.Natural, 0);
-                List<DrawOp> live = DriveLayout.Render(After(20000, true, Lang.It, new DateTime(2026, 12, 26, 21, 35, 0)), meas), before = null;
+                p.Feed(m == PopupKind.Natural ? DnaMode.Dynamic : DnaMode.Natural, 0);
+                List<DrawOp> live = DriveLayout.Render(After(m == PopupKind.Turbo ? 2400 : 20000, true, Lang.It, new DateTime(2026, 12, 26, 21, 35, 0)), meas), before = null;
                 StringBuilder film = new StringBuilder();
-                int all = 1000 + DnaPopup.Length(m) + 800, began = 0;       // painted like the unit does: at most every 100 ms
+                const int CoolS = 6;
+                int all = 1000 + (m == PopupKind.Turbo ? CoolS * 1000 + DnaPopup.DoneMs + 300 : DnaPopup.Length(m)) + 800, began = 0;       // painted like the unit does: at most every 100 ms
                 string name = "";
                 for (int t = 0; t <= all; t += 10)
                 {
-                    if (t == 1000) p.Feed(m, t);
+                    if (t == 1000 && m <= PopupKind.AllWeather) p.Feed((DnaMode)(int)m, t);
+                    if (t == 1000 && m == PopupKind.Warm) p.Warm();
+                    if (t >= 1000 && t % 1000 == 0 && m == PopupKind.Turbo) p.Cool(Math.Max(0, CoolS + 1 - t / 1000), t);
+                    if (t == 1000) p.Begin(t);
                     if (t < all && t - began < 90 && t > 1000) continue;
                     List<DrawOp> ops = p.Over(live, t);
                     if (t < all && before != null && Dirty.Between(before, ops).Empty) continue;

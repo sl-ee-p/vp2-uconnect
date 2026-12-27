@@ -79,7 +79,7 @@ class Cofano(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             build_media_app.screen_icons(Path(tmp))
             shipped = build_media_app.shipped_images(Path(tmp) / "ICONS")
-            self.assertEqual({n[3:-2] for n in shipped} - {"sheet"}, (set(PLACES) - {"logo_empty"}) | {f"ring_{i:02d}" for i in range(5, 41, 5)})
+            self.assertEqual({n[3:-2] for n in shipped if n.startswith("cf_")} - {"sheet"}, (set(PLACES) - {"logo_empty"}) | {f"ring_{i:02d}" for i in range(5, 41, 5)})
             for theme in ("night", "day"):
                 sheet_w, sheet_h, sheet = build_media_app.rgb((Path(tmp) / "ICONS" / f"cf_sheet_{theme[0]}.png").read_bytes())
                 self.assertLessEqual((sheet_w, sheet_h), (400, 240), "no larger than the background, which the unit is known to take")

@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 R=../..
 mkdir -p out
-SHARED="$R/navlink/core/*.cs $R/media/core/*.cs core/*.cs $R/src/DriveApp/SimulatedCar.cs $R/src/DriveApp/CarWorker.cs $R/src/DriveApp/TripFiles.cs $R/media/harness/DrawJson.cs harness/*.cs"
+SHARED="$R/navlink/core/*.cs $R/media/core/*.cs core/*.cs $R/src/Common/SimulatedCar.cs $R/src/DriveApp/CarWorker.cs $R/src/DriveApp/TripFiles.cs $R/media/harness/DrawJson.cs harness/*.cs"
 mcs -nologo -langversion:ISO-2 -warn:4 -warnaserror -out:out/Drive.Harness.exe $SHARED
 mcs -nologo -main:NavLink.Tests.Runner -out:out/Drive.Tests.exe $SHARED tests/*.cs $R/navlink/tests/TestFramework.cs
 mono out/Drive.Tests.exe .

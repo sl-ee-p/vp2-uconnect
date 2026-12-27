@@ -7,6 +7,7 @@ using Drive.Harness;
 using Media.Core;
 using NavLink.Core;
 using NavLink.Tests;
+using Vp2Common;
 using Vp2DriveApp;
 
 public static class DriveTests
@@ -570,6 +571,81 @@ public static class DriveTests
         Assert.True(double.IsNaN(new SprintTimer(p, new LogLine(Log)).Best), "cut off");
     }
 
+    /// <summary>Speeds from a list of second, km/h, joined by lines.</summary>
+    static void Roll(PullTimer p, long at, double[] way, int step)
+    {
+        for (int t = 0; t <= way[way.Length - 2] * 1000; t += step)
+        {
+            int k = 2;
+            while (k < way.Length - 2 && way[k] * 1000 < t) k += 2;
+            double v = way[k - 1] + (way[k + 1] - way[k - 1]) * (t / 1000.0 - way[k - 2]) / (way[k] - way[k - 2]);
+            p.Add(at + t, Math.Floor(v / CarScale.SpeedFactor) * CarScale.SpeedFactor);
+        }
+    }
+
+    static string Times(PullTimer p)
+    {
+        string s = "";
+        foreach (double d in new double[] { p.Last[0], p.Best[0], p.Last[1], p.Best[1] }) s += (s.Length > 0 ? " " : "") + (double.IsNaN(d) ? "-" : d.ToString("F1", System.Globalization.CultureInfo.InvariantCulture));
+        return s;
+    }
+
+    [Test] public static void Rolling_pulls_are_timed_by_themselves_and_overlap()
+    {
+        foreach (int step in new int[] { 60, 75, 130 })
+        {
+            PullTimer p = new PullTimer(null, new LogLine(Log));
+            Roll(p, 0, new double[] { 0, 50, 2, 50, 12, 130 }, step);                         // 8 km/h a second
+            Assert.Equal("5.0 5.0 5.0 5.0", Times(p), "every " + step + " ms");
+            Assert.Equal(1, p.Shown, "the one that ended last");
+        }
+        PullTimer q = new PullTimer(null, new LogLine(Log));
+        Roll(q, 0, new double[] { 0, 50, 4, 90 }, 75);
+        Assert.True(q.Running && q.Shown == 0 && Math.Abs(q.Elapsed(4000) - 3) < 0.1, "both go on, the first one is shown: " + q.Elapsed(4000));
+        Roll(q, 4075, new double[] { 0, 90, 1, 101 }, 75);
+        Assert.True(q.Shown == 1 && Math.Abs(q.Elapsed(5075) - 2.1) < 0.2, "then the other: " + q.Elapsed(5075));
+        Roll(q, 5150, new double[] { 0, 101, 2, 92 }, 75);
+        Assert.True(!q.Running && q.Shown == 0 && q.Last[0] > 3.8 && double.IsNaN(q.Last[1]), "off the pedal before 120: the finished one is shown again");
+    }
+
+    [Test] public static void Only_an_uninterrupted_pull_counts()
+    {
+        PullTimer p = new PullTimer(null, new LogLine(Log));
+        Roll(p, 0, new double[] { 0, 50, 3, 80, 4, 74, 8, 110 }, 75);
+        Assert.Equal("- - - -", Times(p), "lifted in between: 60 was not passed again, 80 only on the second time");
+        p = new PullTimer(null, new LogLine(Log));
+        Roll(p, 0, new double[] { 0, 70, 6, 130 }, 75);
+        Assert.Equal("- - 4.0 4.0", Times(p), "from 70: only the second one");
+        p = new PullTimer(null, new LogLine(Log));
+        Roll(p, 0, new double[] { 0, 50, 50, 130 }, 75);
+        Assert.Equal("25.0 25.0 25.0 25.0", Times(p), "slow, but whole");
+        p = new PullTimer(null, new LogLine(Log));
+        Roll(p, 0, new double[] { 0, 50, 70, 130 }, 75);
+        Assert.Equal("- - - -", Times(p), "35 s is driving");
+        p = new PullTimer(null, new LogLine(Log));
+        Roll(p, 0, new double[] { 0, 50, 3, 80 }, 75);
+        Roll(p, 3900, new double[] { 0, 88, 5, 130 }, 75);
+        Assert.Equal("- - - -", Times(p), "a hole in the readings");
+        p = new PullTimer(null, new LogLine(Log));
+        Roll(p, 0, new double[] { 0, 50, 3, 80, 3.4, 77.5, 7, 121 }, 75);
+        Assert.True(p.Last[0] > 4 && p.Last[1] > 3, "a change of gear costs less than 4 km/h: " + Times(p));
+    }
+
+    [Test] public static void The_best_pulls_stay_over_a_restart()
+    {
+        DriveMockups.Paper f = new DriveMockups.Paper();
+        PullTimer p = new PullTimer(f, new LogLine(Log));
+        Roll(p, 0, new double[] { 0, 50, 10, 130 }, 75);
+        Roll(p, 20000, new double[] { 0, 50, 16, 130 }, 75);
+        Assert.Equal("8.0 5.0 8.0 5.0", Times(p), "slower the second time");
+        p = new PullTimer(f, new LogLine(Log));
+        Assert.Equal("- 5.0 - 5.0", Times(p), "after a restart");
+        p.Forget();
+        Assert.Equal("- - - -", Times(new PullTimer(f, new LogLine(Log))), "cleared for good");
+        f.Save(PullTimer.File, "P1;5.");
+        Assert.Equal("- - - -", Times(new PullTimer(f, new LogLine(Log))), "cut off");
+    }
+
     [Test] public static void Pages_turn_both_ways_at_once_and_holding_clears_only_the_page_it_is_on()
     {
         SimulatedCar car = new SimulatedCar();
@@ -578,14 +654,21 @@ public static class DriveTests
         int t = 0;
         for (; t < 40000; t += DriveEngine.SampleMs) { car.Now = t; e.Step(t, Noon); }
         string seen = "";
-        for (int i = 0; i < 5; i++) { e.Turn(false); Assert.True(e.Step(t += 20, Noon), "at once"); seen += e.Model.Page + " "; }
+        for (int i = 0; i < 6; i++) { e.Turn(false); Assert.True(e.Step(t += 20, Noon), "at once"); seen += e.Model.Page + " "; }
         e.Turn(true);
         e.Step(t += 20, Noon);
-        Assert.Equal("Engine Trip Drives Sprint Live Sprint", seen + e.Model.Page, "round and back");
+        Assert.Equal("Engine Trip Drives Sprint Pull Live Pull", seen + e.Model.Page, "round and back");
+        Assert.True(e.Model.Label == "60-100 km/h" && e.Model.Peak.StartsWith("record "), "the pull ran on its own: " + e.Model.Label + " " + e.Model.Value + " " + e.Model.Peak);
+        e.StartAgain();
+        e.Step(t += 20, Noon);
+        Assert.Equal("-- -- -- --", string.Join(" ", e.Model.SmallValues), "its records cleared");
+        e.Turn(true);
+        e.Step(t += 20, Noon);
         Assert.True(e.Model.Value != "--" && e.Model.Peak.StartsWith("record "), "it ran on its own: " + e.Model.Value + " " + e.Model.Peak);
         e.StartAgain();
         e.Step(t += 20, Noon);
         Assert.Equal("", e.Model.Peak, "record cleared");
+        e.Turn(false);
         e.Turn(false);
         e.Step(t += 20, Noon);
         Assert.True(e.Model.Peak != "max 0.0", "the live page's maximum is still there: " + e.Model.Peak);
@@ -607,7 +690,7 @@ public static class DriveTests
     {
         UnitFont meas = new UnitFont();
         foreach (Lang lang in new Lang[] { Lang.It, Lang.En })
-            foreach (DrivePage page in new DrivePage[] { DrivePage.Engine, DrivePage.Trip, DrivePage.Drives, DrivePage.Sprint })
+            foreach (DrivePage page in new DrivePage[] { DrivePage.Engine, DrivePage.Trip, DrivePage.Drives, DrivePage.Sprint, DrivePage.Pull })
                 foreach (int ms in new int[] { 0, 5000, 16000, 760000 })
                 {
                     DriveModel m = DriveMockups.PageAfter(ms, page, lang, Noon, ms > 9999);
@@ -775,6 +858,115 @@ public static class DriveTests
             if (seen.Count == 0 || seen[seen.Count - 1] != now) seen.Add(now);
         }
         Assert.Equal("Natural Dynamic Natural AllWeather Natural Dynamic Natural AllWeather Natural", string.Join(" ", seen.ToArray()), "80 s, over and over");
+    }
+
+    // ---- the engine's pop-ups (docs/70 §6) ----
+
+    [Test] public static void The_turbo_is_hot_after_hard_driving_only_and_cools_down_in_a_minute()
+    {
+        TurboHeat h = new TurboHeat();
+        long t = 0;
+        for (; t < 600000; t += 75) h.Add(t, t % 10000 < 2000 ? 1.4 : 0);                 // ordinary: a push every ten seconds
+        Assert.True(!h.Hot && h.Heat > 0.2 && h.Heat < 0.42, "ordinary: " + h.Heat);
+        for (int i = 0; i < 1600; i++) h.Add(t += 75, 0.9);
+        Assert.True(h.Hot && h.Seconds > 55 && h.Seconds <= TurboHeat.MostS, "two minutes uphill: " + h.Seconds);
+        int before = h.Seconds, waited = 0;
+        for (; h.Hot; waited++) { for (int i = 0; i < 10; i++) h.Add(t += 100, 0); Assert.True(h.Seconds <= before, "only down"); before = h.Seconds; }
+        Assert.True(waited > 55 && waited < 70 && h.Seconds == 0, "idles for " + waited + " s");
+        for (int i = 0; i < 1600; i++) h.Add(t += 75, 0.9);
+        h.Add(t += 1000, double.NaN);
+        Assert.True(h.Hot, "a missing value changes nothing");
+        h.Add(t += 300000, 0.9);
+        Assert.False(h.Hot, "five minutes without a reading count as standing");
+    }
+
+    /// <summary>Goes on for `seconds` with the same signals.</summary>
+    static int On(DriveEngine e, int t, int seconds) { for (int end = t + seconds * 1000; t < end; t += DriveEngine.SampleMs) e.Step(t, Noon); return t; }
+
+    [Test] public static void The_engine_is_warm_once_after_a_cold_start()
+    {
+        Car car = new Car();
+        car.Speed(50);
+        car.Raw[CarScale.RevsSignal] = 60;
+        DriveEngine e = Engine(car, CarScale.Car);
+        string seen = "";
+        int t = 0;
+        foreach (int c in new int[] { 85, 70, 85, 59, 79, 80, 74, 81, 40, 82 })
+        {
+            car.Raw[CarScale.WaterSignal] = (ulong)(c + 40);
+            t = On(e, t, 1);
+            seen += e.Model.Warmed + " ";
+        }
+        Assert.Equal("0 0 0 0 0 1 1 1 1 2 ", seen, "started warm: nothing; around 80 only once; and after the next cold start again");
+        car.Raw[CarScale.WaterSignal] = 60;
+        car.Raw[CarScale.RevsSignal] = 0;
+        t = On(e, t, 1);
+        car.Raw[CarScale.WaterSignal] = 130;
+        t = On(e, t, 1);
+        Assert.Equal(2, e.Model.Warmed, "not with the engine off");
+    }
+
+    [Test] public static void The_countdown_needs_a_hot_turbo_P_and_a_running_engine()
+    {
+        Car car = new Car();
+        car.Speed(110);
+        car.Raw[CarScale.RevsSignal] = 80;
+        car.Raw[CarScale.BoostSignal] = 20;
+        car.Raw[CarScale.GearSignal] = 6;
+        DriveEngine e = Engine(car, CarScale.Car);
+        int t = On(e, 0, 120);
+        car.Speed(0);
+        car.Raw[CarScale.GearSignal] = CarScale.Parked;
+        t = On(e, t, 1);
+        Assert.True(!e.Model.Hot && e.Model.CoolS == -1, "an easy drive");
+        car.Speed(130);
+        car.Raw[CarScale.GearSignal] = 6;
+        car.Raw[CarScale.BoostSignal] = 80;
+        t = On(e, t, 180);
+        Assert.True(e.Model.Hot && e.Model.CoolS == -1, "hot, but it drives");
+        car.Raw[CarScale.BoostSignal] = 0;
+        car.Speed(0);
+        foreach (int gear in new int[] { 1, 14 })
+        {
+            car.Raw[CarScale.GearSignal] = (ulong)gear;
+            t = On(e, t, 1);
+            Assert.Equal(-1, e.Model.CoolS, "at a red light, or while manoeuvring: " + gear);
+        }
+        car.Raw[CarScale.GearSignal] = CarScale.Parked;
+        t = On(e, t, 1);
+        int first = e.Model.CoolS;
+        Assert.True(first > 40 && first <= 60, "parked: " + first);
+        t = On(e, t, 10);
+        Assert.True(Math.Abs(first - 10 - e.Model.CoolS) <= 1, "runs down by the second: " + e.Model.CoolS);
+        t = On(e, t, first);
+        Assert.True(e.Model.CoolS == 0 && !e.Model.Hot, "cool: " + e.Model.CoolS);
+        t = On(e, t, 60);
+        Assert.Equal(0, e.Model.CoolS, "stays at 0 while it stands there");
+        car.Raw[CarScale.RevsSignal] = 0;
+        t = On(e, t, 1);
+        Assert.Equal(-1, e.Model.CoolS, "switched off");
+        car.Raw.Remove(CarScale.GearSignal);
+        car.Raw[CarScale.RevsSignal] = 80;
+        car.Raw[CarScale.BoostSignal] = 90;
+        t = On(e, t, 180);
+        Assert.Equal(-1, e.Model.CoolS, "a car that does not say where its lever is");
+    }
+
+    [Test] public static void The_made_up_drive_for_the_stick_test_shows_both()
+    {
+        SimulatedCar car = new SimulatedCar(true);
+        DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.It, new LogLine(Log));
+        int warm = -1, hot = -1, cool = -1;
+        for (int t = 0; t < 90000; t += DriveEngine.SampleMs)
+        {
+            car.Now = t;
+            e.Step(t, Noon);
+            if (warm < 0 && e.Model.Warmed > 0) warm = t;
+            if (hot < 0 && e.Model.CoolS > 0) hot = t;
+            if (hot >= 0 && cool < 0 && e.Model.CoolS == 0) cool = t;
+            Assert.True(e.Model.Dna == DnaMode.Natural, "the switch stays");
+        }
+        Assert.True(warm > 15000 && warm < 25000 && hot >= SimulatedCar.ParkedAt && hot < SimulatedCar.ParkedAt + 300 && cool > hot + 20000 && cool < 85000, "warm " + warm + ", hot " + hot + ", cool " + cool);
     }
 
     [Test] public static void Files_on_a_disk()

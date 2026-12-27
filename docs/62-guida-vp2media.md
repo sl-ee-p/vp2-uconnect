@@ -29,6 +29,11 @@ canzone nuova.
 **Appena si apre l'app** si vede l'ultima canzone ascoltata via Bluetooth, anche dopo aver spento l'autoradio, con i pulsanti in grigio e senza minuti.
 Quando la musica riparte si accendono i pulsanti e tornano i minuti; se il telefono è passato a un'altra canzone, il titolo si corregge da solo.
 
+**Negli angoli in basso** *(dalla versione 0.21, da un minuto e mezzo dopo l'accensione)* a sinistra la temperatura dell'acqua del motore, azzurra finché il motore è freddo; a destra la modalità del selettore DNA. **Girando il selettore** parte
+un'animazione a tutto schermo di tre secondi; toccandola si chiude subito.
+
+![Acqua e DNA negli angoli](../media/mockup/out/screens/car_2_it_night.png)
+
 ## Bluetooth
 
 **Basta aprire l'app:** passa al Bluetooth da sola, senza premere prima MEDIA, e l'autoradio fa ripartire la musica del telefono. Ci vogliono
@@ -77,6 +82,6 @@ chiaro.
 
 ## Che cosa l'app non fa
 
-Non cambia volume o suono, la sorgente solo per passare al Bluetooth, non tocca niente dell'auto. All'accensione l'autoradio può
+Non cambia volume o suono, la sorgente solo per passare al Bluetooth. Dell'auto legge due valori, l'acqua e il DNA, e non le manda niente. All'accensione l'autoradio può
 prepararla dietro le quinte, ma finché non la si apre non fa niente. I tasti MEDIA e RADIO
 dell'autoradio riportano sempre alle schermate di serie.

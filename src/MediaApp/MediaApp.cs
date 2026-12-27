@@ -18,8 +18,9 @@
 // build) the Media screen says that the radio is playing.
 // Drawing: Media.Core draw lists, budgeted by ScreenPainter, replayed in one widget (as HelloNav, VERIFIED on the unit).
 // Started by the unit, the app waits unseen and gets ready what needs no focus (MediaWidget.Warm, docs/59 §12); it opens with the last song (LastSong).
-// Buttons end in the worker's command queue (docs/59 §10); hard keys are only logged; opening goes to Bluetooth (BluetoothFirst). No CAN, no vehicle
-// data, no P/Invoke except the stick watchdog, files only in this app's folder or the probe's OUT_DIR.
+// Buttons end in the worker's command queue (docs/59 §10); hard keys are only logged; opening goes to Bluetooth (BluetoothFirst). Since 0.21.0 the app reads two of the car's signals
+// (CarWatch): coolant and DNA mode stand in the lower corners, and turning the DNA switch plays a pop-up (docs/70). It only reads. No P/Invoke except the stick watchdog, files only
+// in this app's folder or the probe's OUT_DIR. The stick test does not ask the car: its values are made up.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -34,6 +35,7 @@ using Continental.GUI.Widgets;
 using Media.Core;
 using Microsoft.WindowsCE.Forms;
 using NavLink.Core;
+using Vp2Common;
 using WFTimer = System.Windows.Forms.Timer;
 
 namespace Vp2Media
@@ -41,13 +43,14 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.20.0";
+        public const string Version = "0.21.0";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
         private static WFTimer wdTimer;
         private static MediaScreen screen;
         private static MediaWorker worker;
+        private static CarWatch car;
         private static bool closing;
 
         [MTAThread]
@@ -72,13 +75,14 @@ namespace Vp2Media
             worker = new MediaWorker(IntPtr.Zero, new LogLine(AppTrace.Write), new ArtImages(), new SongFile(Path.Combine(AppDir(), "LastSong.txt")));
             if (!probe && args.Length > 0 && args[0] == "AUTO") worker.WaitUntilSeen();
             worker.Start();
+            car = probe ? MadeUpCar() : RealCar();
             try
             {
                 if (probe)
                 {
                     int seconds = Math.Max(5, Math.Min(90, int.Parse(args[2])));
-                    Vp2Common.Watchdog.Arm(seconds + 30, new Action<string>(AppTrace.Write));
-                    screen = new MediaScreen(worker, IntPtr.Zero);
+                    Watchdog.Arm(seconds + 30, new Action<string>(AppTrace.Write));
+                    screen = new MediaScreen(worker, car, IntPtr.Zero);
                     if (args.Length >= 4 && args[3] == "drive")
                     {
                         driveDir = dir;
@@ -103,7 +107,7 @@ namespace Vp2Media
                     appMgr.RegisterToAppManager(AppName, hwnd);
                     ApplicationManager.StartParameters = args;
                     ApplicationManager.RegisterAppWndProc(new WndProcCallback(OnWndProc));
-                    screen = new MediaScreen(worker, hwnd);
+                    screen = new MediaScreen(worker, car, hwnd);
                     ApplicationManager.DefaultScreen = screen;
                     if (lifecycle.RegisterWatchdog(hwnd, 65535))
                     {
@@ -125,6 +129,7 @@ namespace Vp2Media
             }
             finally
             {
+                car.Stop();
                 worker.Stop("exit");
                 worker.Join(3000);
                 if (!probe) Cleanup(hwnd);
@@ -132,6 +137,19 @@ namespace Vp2Media
             AppTrace.Write("end rc=" + rc.ToString());
             AppTrace.Now();
             return rc;
+        }
+
+        /// <summary>Apart, so that the stick test does not even load the factory's signal library.</summary>
+        private static CarWatch RealCar()
+        {
+            LogLine log = new LogLine(AppTrace.Write);
+            return new CarWatch(new CarReader(log), null, CarWatch.LeaveAloneMs, log);
+        }
+
+        private static CarWatch MadeUpCar()
+        {
+            SimulatedCar c = new SimulatedCar();
+            return new CarWatch(c, delegate(long ms) { c.Now = ms; }, 0, new LogLine(AppTrace.Write));
         }
 
         public static string AppDir()
@@ -209,16 +227,18 @@ namespace Vp2Media
     internal sealed class MediaScreen : Continental.GUI.Screen
     {
         private readonly MediaWorker worker;
+        private readonly CarWatch car;
         private readonly MediaWidget widget;
 
-        public MediaScreen(MediaWorker worker, IntPtr window)
+        public MediaScreen(MediaWorker worker, CarWatch car, IntPtr window)
         {
             this.worker = worker;
+            this.car = car;
             worker.Attach(window);
             Size = new Size(MediaLayout.Width, MediaLayout.Height);
             Text = Program.AppName;
             BackColor = System.Drawing.Color.Black;
-            widget = new MediaWidget(worker);
+            widget = new MediaWidget(worker, car);
             Controls.Add(widget);
             HardKeyDown += Guard.Event<HardKeyEventArgs>("HardKeyDown", new EventHandler<HardKeyEventArgs>(OnHardKey));
         }
@@ -236,6 +256,7 @@ namespace Vp2Media
         {
             AppTrace.Write("deactivated");
             worker.PauseSoon(Environment.TickCount);
+            car.Pause();
             widget.Forget();
             base.OnDeactivate(e);
         }
@@ -256,6 +277,7 @@ namespace Vp2Media
     internal sealed class MediaWidget : Widget
     {
         private readonly MediaWorker worker;
+        private readonly CarWatch car;
         private readonly WFTimer timer;
         private readonly UnitFont measurer = new UnitFont();
         private readonly ScreenPainter painter;
@@ -263,6 +285,8 @@ namespace Vp2Media
         private readonly Dictionary<string, ContiFontTypes.Fonts> fonts = new Dictionary<string, ContiFontTypes.Fonts>();
         private readonly Dictionary<int, Pen> pens = new Dictionary<int, Pen>();
         private const int IdleMs = 500, WarmMs = 5000;
+        /// <summary>The pop-ups' images are sent so long after the screen has come up: first the song and the buttons.</summary>
+        private const int SendAfterMs = 4000;
         private readonly EventHandler refresh, painted1;
         private int painted = -1, paints, asked;
         private int warmed = -1;               // theme that is ready: 0 day, 1 night
@@ -273,10 +297,16 @@ namespace Vp2Media
         private string minute = "";
         private readonly TapTracker taps = new TapTracker();
         private int tapsLogged;
+        private readonly PopupPlayer pops = new PopupPlayer(Path.Combine(Program.AppDir(), "ICONS"), SendAfterMs, AppTrace.Write);
+        private CarGlance seen = CarGlance.Nothing, old;      // on the screen; from before our screen came back, says nothing about the switch now
+        private ScreenFrame frame;
+        private bool painting, touched;        // touched: the finger ended a pop-up, it presses no button
 
-        public MediaWidget(MediaWorker worker)
+        public MediaWidget(MediaWorker worker, CarWatch car)
         {
             this.worker = worker;
+            this.car = car;
+            car.Changed += new EventHandler(OnWorker);
             refresh = new EventHandler(OnChanged);
             painted1 = new EventHandler(OnPainted);
             worker.Changed += new EventHandler(OnWorker);
@@ -296,6 +326,8 @@ namespace Vp2Media
         {
             try
             {
+                touched = pops.On;
+                if (touched) return;
                 ScreenFrame f = worker.Frame;
                 taps.Press(f, e.X, e.Y);
                 Pressed(f.Radio == null ? CofanoLayout.Hit(f.Media, e.X, e.Y) : MediaButton.None);
@@ -315,6 +347,7 @@ namespace Vp2Media
         {
             try
             {
+                if (touched || pops.On) { touched = false; pops.Close(); painter.Pressed = MediaButton.None; Refresh(); return; }
                 Pressed(MediaButton.None);
                 Command c = taps.Release(worker.Frame, e.X, e.Y);
                 bool sent = worker.Post(c);
@@ -326,15 +359,23 @@ namespace Vp2Media
         private void OnTick(object sender, EventArgs e)
         {
             int now = Environment.TickCount;
+            if (here && pops.On) { if (!painting || unchecked(now - asked) > Canvas.AgainMs) Refresh(); return; }
             DateTime local = DateTime.Now;
             worker.Check(now);
+            car.Check(now);
             worker.Prepare(now, local, false);
             Pictures.Ahead(SunClock.IsNight(local.AddMinutes(2)));       // before the theme changes, not while it does
             if (worker.Unseen && unchecked(now - born) >= WarmMs) Warm(worker.Frame);
-            if (here && worker.Version != painted) Refresh();
+            if (here && News) Refresh();
             else if (here) Ask(canvas.Again(now));
+            if (here && !painting && painter.Pressed == MediaButton.None && !worker.Unseen && car.May(now) && !Moving(frame) && pops.Send(now)) InvalidateWidget(PopupPlayer.Corner);
             AppTrace.Idle(now);
         }
+
+        private bool News { get { return worker.Version != painted || car.Glance != seen; } }
+
+        /// <summary>A song is just changing into the next one: nothing may hold that up.</summary>
+        private static bool Moving(ScreenFrame f) { return f != null && (f.Media.TitleX != 0 || f.Media.SecondX != 0 || f.Media.TitleFade != 1000 || f.Media.SecondFade != 1000); }
 
         /// <summary>Once per theme, while the app waits unseen: everything of its first picture that needs no focus, so that this code is
         /// compiled, the fonts are looked up and the images decoded when the driver opens it. Never ImageResource.Draw or anything else that
@@ -371,7 +412,7 @@ namespace Vp2Media
 
         private void OnChanged(object sender, EventArgs e)
         {
-            try { if (here && worker.Version != painted) Refresh(); }
+            try { if (here && News && !(pops.On && painting)) Refresh(); }
             catch (Exception ex) { AppTrace.Fail("refresh", ex); }
         }
 
@@ -379,21 +420,39 @@ namespace Vp2Media
         private void Refresh()
         {
             painted = worker.Version;
-            ScreenFrame f = worker.Frame;
-            if (f.Media.Clock != minute) { minute = f.Media.Clock; canvas.Lost(); }      // once a minute everything, whatever happened to the screen
-            Ask(canvas.Show(painter.Ops(f), Environment.TickCount));
+            frame = worker.Frame;
+            seen = car.Glance;
+            painter.Car = seen;
+            if (frame.Media.Clock != minute) { minute = frame.Media.Clock; canvas.Lost(); }      // once a minute everything, whatever happened to the screen
+            int now = Environment.TickCount;
+            if (seen != old) pops.Feed(seen.Dna, now);
+            Ask(canvas.Show(pops.Over(new PopupPlayer.Page(PageOps), now), now));
+            int tick = pops.On ? PopupPlayer.FilmTickMs : IdleMs;
+            if (timer.Interval != tick) timer.Interval = tick;
         }
+
+        private List<DrawOp> PageOps() { return painter.Ops(frame); }
 
         private void Ask(Area a) { if (!a.Empty) InvalidateWidget(new Rectangle(a.X, a.Y, a.W, a.H)); }
 
         /// <summary>Focus back: the whole picture, whatever another screen left there.</summary>
-        public void Back() { here = true; canvas.Lost(); Refresh(); }
+        public void Back()
+        {
+            here = true;
+            painting = false;
+            pops.Back(Environment.TickCount);
+            old = car.Glance;
+            canvas.Lost();
+            Refresh();
+        }
 
         /// <summary>Focus lost. The framework clears its image cache when another app takes over, and ImageResource.Draw then uploads again by
         /// itself (ImageResourceCache, STATIC); after a popup that leaves the cache alone, nothing is uploaded twice.</summary>
         public void Forget()
         {
-            here = false;
+            here = touched = false;
+            pops.Forget();
+            timer.Interval = IdleMs;
             Summary();
             canvas.Lost();
             painter.Budget.Reset();
@@ -401,7 +460,7 @@ namespace Vp2Media
 
         protected override void OnWidgetPaint(GraphicsContext gfx)
         {
-            try { worker.Seen(); PaintContent(gfx); }
+            try { worker.Seen(); if (here) car.Seen(); PaintContent(gfx); }
             catch (Exception ex) { AppTrace.Fail("paint", ex); }   // the area is no longer due: the next picture is the next try
         }
 
@@ -410,6 +469,7 @@ namespace Vp2Media
             base.OnWidgetPaint(gfx);
             int t0 = Environment.TickCount;
             if (canvas.Ops == null) canvas.Show(painter.Ops(worker.Frame), t0);
+            if (here) pops.SendNow(gfx);
             RectangleF c = gfx.ClipBounds;
             Area clip = Area.Whole.Cut(new Area((int)Math.Max(0, c.X), (int)Math.Max(0, c.Y), (int)Math.Min(4000, Math.Ceiling(c.Width)), (int)Math.Min(4000, Math.Ceiling(c.Height))));
             List<DrawOp> ops = canvas.Paint(clip);
@@ -436,13 +496,17 @@ namespace Vp2Media
             pixels.Add(clip.W * clip.H);
             asked = t0;
             if (paints <= 12) AppTrace.Write("paint #" + paints.ToString() + " " + clip.ToString() + " ops=" + ops.ToString() + " " + ms.ToString() + " ms (" + images.ToString() + " images " + imageMs.ToString() + ")");
+            painting = true;
             BeginInvoke(painted1);
             if (paints % 500 == 0) Summary();
         }
 
         private void OnPainted(object sender, EventArgs e)
         {
-            whole.Add(unchecked(Environment.TickCount - asked));
+            painting = false;
+            int ms = unchecked(Environment.TickCount - asked);
+            whole.Add(ms);
+            if (here && pops.Painted(ms)) Refresh();
 #if VP2_BENCH
             Rectangle again = Bench.Next(Environment.TickCount);
             if (here && !again.IsEmpty) InvalidateWidget(again);
@@ -477,6 +541,7 @@ namespace Vp2Media
                     gfx.DrawString(op.Text, FontFor(op.Font), c, new RectangleF(x, op.Y, op.X + op.W - x + 4, h));
                     break;
                 case DrawKind.Image:
+                    if (pops.Draw(gfx, op)) break;
                     ImageResource img = Uploaded(op.Image);
                     if (img != null) img.Draw(gfx, op.X, op.Y);
                     break;

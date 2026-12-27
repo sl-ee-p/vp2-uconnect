@@ -93,8 +93,9 @@ namespace NavLink.Tests
                     Assert.True(ops[2].Y >= down && ops[2].Y > 0 && ops[2].Y < 240, "it only falls");
                     down = ops[2].Y;
                 }
-                Assert.Equal(1000L + DnaPopup.Length(m), t, m + " length");
-                Assert.True(DnaPopup.Length(m) >= 2300 && DnaPopup.Length(m) <= 3000, m + ": long enough to read, too short to be in the way: " + DnaPopup.Length(m));
+                PopupKind kind = (PopupKind)(int)m;
+                Assert.Equal(1000L + DnaPopup.Length(kind), t, m + " length");
+                Assert.True(DnaPopup.Length(kind) >= 2300 && DnaPopup.Length(kind) <= 3000, m + ": long enough to read, too short to be in the way: " + DnaPopup.Length(kind));
                 Assert.True(p.Over(page, t + 60000) == page, "and stays away");
             }
         }
@@ -201,13 +202,152 @@ namespace NavLink.Tests
             Assert.Equal("dna_dynamic_00", back.Ahead()[0], "from All Weather");
         }
 
+        // ---- the engine's (docs/70 §6) ----
+
+        static string Said(List<DrawOp> ops)
+        {
+            string t = "";
+            foreach (DrawOp o in ops) if (o.Kind == DrawKind.Text) t += (t.Length > 0 ? "|" : "") + o.Text;
+            return t;
+        }
+
+        [Test]
+        public static void AnEventWaitsForItsPicturesAndForThePopUpThatPlays()
+        {
+            DnaPopup p = Turned(DnaMode.Dynamic);
+            p.Warm();
+            Assert.Equal(PopupKind.Warm, p.Wanted, "wanted");
+            Assert.True(p.Ahead().Contains("ev_warm_00") && !p.Ahead().Contains("dna_natural_00"), "its pictures are sent instead");
+            p.Begin(1500);
+            Assert.Equal(PopupKind.Dynamic, p.Shown, "Dynamic goes on");
+            long t = 1000 + DnaPopup.Length(PopupKind.Dynamic);
+            Assert.True(p.Over(page, t) == page, "over");
+            p.Begin(t);
+            Assert.True(p.Shown == PopupKind.Warm && p.Wanted == PopupKind.None, "now");
+            Assert.True(p.Ahead().Contains("dna_natural_00"), "and then again those of the switch");
+            Assert.Equal("", Said(p.Over(null, t + 200)), "ice, no words yet");
+            DnaFilm f = DnaPopup.Film(PopupKind.Warm);
+            Assert.Equal("Motore in temperatura", Said(p.Over(null, t + f.Length - 1)), "it says so");
+            int words = 0;
+            for (long k = t; k < t + f.Length; k += 10) if (Said(p.Over(null, k)).Length > 0) words += 10;
+            Assert.True(words >= 1300 && f.Length <= 3000, "long enough to be read: " + words + " of " + f.Length);
+            p.Feed(DnaMode.Natural, t + 300);
+            Assert.Equal(PopupKind.Natural, p.Shown, "the switch comes first");
+            Assert.True(p.Over(page, t + 60000) == page, "and it does not come back");
+        }
+
+        [Test]
+        public static void TheTurboCountsDownAndPalesUntilItIsCool()
+        {
+            foreach (Lang lang in new Lang[] { Lang.It, Lang.En })
+            {
+                DnaPopup p = new DnaPopup(lang);
+                p.Cool(-1, 0);
+                Assert.Equal(PopupKind.None, p.Wanted, "nothing to say");
+                p.Cool(40, 1000);
+                p.Begin(2000);
+                int glow = 0;
+                for (int s = 40; s > 0; s--)
+                {
+                    long t = 2000 + (40 - s) * 1000;
+                    p.Cool(s, t);
+                    Dictionary<int, bool> turns = new Dictionary<int, bool>();
+                    for (int ms = 0; ms < 1000; ms += 50)
+                    {
+                        int i = p.Picture(t + ms);
+                        turns[i % DnaPopup.Turns] = true;
+                        Assert.True(i / DnaPopup.Turns >= glow && i / DnaPopup.Turns < DnaPopup.Glows - 1, "paler and paler, but not cold yet: " + s + " s, " + i);
+                        glow = i / DnaPopup.Turns;
+                    }
+                    Assert.Equal(DnaPopup.Turns, turns.Count, "the wheel turns");
+                    Assert.True(Said(p.Over(null, t)).EndsWith("|" + s), Said(p.Over(null, t)));
+                }
+                Assert.Equal(DnaPopup.Glows - 2, glow, "all steps seen");
+                p.Cool(0, 42000);
+                Assert.Equal(lang == Lang.It ? "Ora puoi|spegnere" : "You can now|switch off", Said(p.Over(null, 42000)), "cool");
+                Assert.Equal(DnaPopup.Glows - 1, p.Picture(45000) / DnaPopup.Turns, "dark iron");
+                p.Cool(0, 45500);
+                Assert.True(p.Over(page, 42000 + DnaPopup.DoneMs + 400) == page, "then it goes, although the car still stands there");
+                p.Cool(0, 60000);
+                Assert.Equal(PopupKind.None, p.Wanted, "and does not come back");
+            }
+        }
+
+        [Test]
+        public static void TheTurboGoesWhenTheCarDrivesOffAndStaysAwayAfterATouch()
+        {
+            DnaPopup p = new DnaPopup();
+            p.Cool(30, 0);
+            p.Cool(-1, 500);
+            Assert.Equal(PopupKind.None, p.Wanted, "gone before it came");
+            p.Cool(30, 1000);
+            p.Begin(1000);
+            p.Cool(-1, 5000);
+            Assert.False(p.Covers(5000), "falls at once");
+            Assert.True(p.Over(page, 5300) == page, "and is gone");
+            p.Cool(25, 60000);
+            p.Begin(60000);
+            p.Close();
+            p.Cool(24, 61000);
+            Assert.True(p.Wanted == PopupKind.None && p.Shown == PopupKind.None, "touched: not again");
+            p.Cool(0, 90000);
+            p.Cool(-1, 100000);
+            p.Cool(33, 200000);
+            Assert.Equal(PopupKind.Turbo, p.Wanted, "at the next stop it may");
+            p.Begin(200000);
+            p.Cool(0, 230000);
+            p.Cool(-1, 230500);
+            Assert.True(p.Over(page, 230900) == page, "driven off while it said that all is well");
+            p.Warm();
+            p.GiveUp();
+            Assert.Equal(PopupKind.None, p.Wanted, "no pictures");
+        }
+
+        [Test]
+        public static void TheEnginesFilmsFitIntoTheUnitAndTheirWordsOntoThePictures()
+        {
+            UnitFont meas = new UnitFont();
+            foreach (PopupKind k in new PopupKind[] { PopupKind.Warm, PopupKind.Turbo })
+            {
+                DnaFilm f = DnaPopup.Film(k);
+                int bytes = 400 * 240 * 4, number = 0;
+                for (int i = 0; i < f.Pictures; i++) for (int n = 0; n < f.Parts(i); n++, number++) bytes += f.Place(i, n).W * f.Place(i, n).H * 4;
+                Assert.True(number + 11 <= 50 && bytes <= 0x500000 * 97L / 100, k + ": " + number + " images, " + bytes + " bytes");
+                foreach (Lang lang in new Lang[] { Lang.It, Lang.En })
+                {
+                    DnaPopup p = new DnaPopup(lang);
+                    if (k == PopupKind.Warm) p.Warm(); else p.Cool(60, 0);
+                    p.Begin(0);
+                    for (int t = 0; t < 70000; t += 50)
+                    {
+                        if (k == PopupKind.Turbo && t % 1000 == 0) p.Cool(60 - t / 1000 > 0 ? 60 - t / 1000 : 0, t);
+                        foreach (DrawOp o in p.Over(page, t))
+                        {
+                            if (o.Kind != DrawKind.Text) continue;
+                            Assert.True(meas.Width(o.Text, o.FontPx) <= o.W, "too wide: " + o.Text + " " + meas.Width(o.Text, o.FontPx));
+                            Assert.True(o.X >= 0 && o.X + o.W <= 400 && o.Y + o.FontPx * 3 / 2 <= 240, "on the screen: " + o.Text);
+                            if (k == PopupKind.Turbo) Assert.True(o.X + o.W <= f.Place(1, 0).X, "left of the wheel");
+                        }
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public static void TheTurbosTableIsAsThePlayerCounts()
+        {
+            DnaFilm f = DnaPopup.Film(PopupKind.Turbo);
+            Assert.Equal(DnaPopup.Glows * DnaPopup.Turns, f.Pictures, "pictures");
+            for (int i = 1; i < f.Pictures; i++) Assert.Equal(i % DnaPopup.Turns == 0 ? 0 : i - i % DnaPopup.Turns, f.On(i), "picture " + i + " lies on");
+        }
+
         [Test]
         public static void PicturesTimesAndPlanAgree()
         {
             JsonValue plan = JsonReader.Parse(File.ReadAllText(Path.Combine(Folder, "frames.json")), 8, 3000);
-            Assert.Equal(all.Length, plan.Keys.Count, "modes");
+            Assert.Equal(5, plan.Keys.Count, "films");
             int files = 0;
-            foreach (DnaMode m in all)
+            for (PopupKind m = PopupKind.Natural; m <= PopupKind.Turbo; m++)
             {
                 DnaFilm f = DnaPopup.Film(m);
                 List<JsonValue> frames = plan.Get(f.Name).Get("pictures").Items;

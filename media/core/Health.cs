@@ -148,6 +148,8 @@ namespace Media.Core
         public readonly ImageBudget Budget = new ImageBudget();
         /// <summary>The Media button under the finger.</summary>
         public MediaButton Pressed;
+        /// <summary>What the Media screen says about the car.</summary>
+        public CarGlance Car = CarGlance.Nothing;
 
         public ScreenPainter(ITextMeasurer meas) { this.meas = meas; }
 
@@ -164,7 +166,7 @@ namespace Media.Core
 
         public List<DrawOp> Ops(MediaModel m)
         {
-            List<DrawOp> ops = CofanoLayout.Render(m, meas, Pressed);
+            List<DrawOp> ops = CofanoLayout.Render(m, meas, Pressed, Car);
             Budget.Admit(ops);
             return ops;
         }

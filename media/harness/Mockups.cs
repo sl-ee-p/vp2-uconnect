@@ -35,6 +35,15 @@ namespace Media.Harness
                             if (ctl && !m.ControlsShown) continue;
                             Write(outDir, m.Kind.ToString().ToLowerInvariant() + (ctl ? "_ctl" : ""), L, night, m.Kind.ToString(), CofanoLayout.Render(m, meas));
                         }
+                    // The car in the lower corners (CarGlance)
+                    MediaReading song = MediaTests.Readings().Find(delegate(MediaReading r) { return r.Title != null && r.Deck == Deck.Play; });
+                    foreach (CarGlance car in new CarGlance[] { new CarGlance(DnaMode.Natural, 34, true), new CarGlance(DnaMode.Dynamic, 88, false), new CarGlance(DnaMode.AllWeather, -12, true) })
+                    {
+                        MediaContext c = MediaTests.Context(L, true);
+                        c.Night = night;
+                        MediaModel m = MediaDisplay.Build(song, c);
+                        Write(outDir, "car", L, night, m.Kind.ToString(), CofanoLayout.Render(m, meas, MediaButton.None, car));
+                    }
                     // Opening the app: the song of last time, until something plays (LastSong)
                     MediaContext oc = MediaTests.Context(L, true);
                     oc.Night = night;

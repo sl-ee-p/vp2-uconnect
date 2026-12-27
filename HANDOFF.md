@@ -43,9 +43,12 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
 - **VP2Drive 0.8.0 is on the unit since 2026-12-27:** pages live, engine, trip, last trips, 0-100 (docs/65 §2.10, §2.11), and **the pop-ups for the DNA switch, second version, rendered in 3D ([docs/70](docs/70-dna-popups.md))**. The unit was restarted at 15:47 CET; its
   timer ends about 18:48.
-- **NEXT, needs the owner in the car with the key on:** (1) DRIVE in front for 15 s, then turn the DNA switch through all modes: do our pop-ups come, and does the factory's stand in front? `vp2app.py --drive read` shows what signal 130 did (`dna Natural -> Dynamic (2)`). It has
-  been 0 in every recording. If nothing comes: record all signals while turning, `vp2shot.py car net rec:90:500:$ALL` (go given 2026-12-27; docs/70 §5 P1). (2) After that, if the owner wants: the pop-ups in MEDIA (P4). (3) D9c: a drive, km and l/100 km against the trip
-  computer, one 0-100 and one full pull in third gear (gearbox in manual mode) where it is allowed.
+- **The DNA pop-ups play with the real switch (OWNER, 2026-12-27);** signal 130 follows it (DEVICE). The owner got rid of the factory's pop-up by themselves; how is not known (not under Impostazioni → Display): ask, and write it into docs/70 §5.
+- **BUILT ON 2026-12-27, OFF-CAR ONLY, NOT ON THE UNIT (owner: "Ok do 1,2,3,4"):** **VP2Media 0.21.0** (DNA pop-ups over MEDIA, coolant and DNA mode in the lower corners; docs/70 §3, docs/59 §5) and **VP2Drive 0.9.0** (pop-ups "engine warm" and "let the turbo cool
+  down", docs/70 §6; page with 60-100 and 80-120, docs/65 §2.12).
+- **NEXT, each step with a go:** (1) stick tests with made-up values, the car is not asked: `vp2shot.py demo 90 --events --steps wait:4000 shot wait:22000 shot wait:3000 shot wait:9000 shot load:5000 wait:30000 shot` and `vp2shot.py media 88` with some `shot` steps and `load:5000`; look at the
+  memory that is left and at "images sent while it played". (2) `vp2app.py update` and `vp2app.py --drive update`, then a restart if needed. (3) In the car with the key on: turn the DNA switch in MEDIA. New there: two of our apps read the car at once.
+- **Then, needs the owner in the car:** the full signal scan S1 (docs/66 §2), and D9c: a drive, km and l/100 km against the trip computer, one 0-100 and one full pull in third gear (gearbox in manual mode) where it is allowed.
 - **Rendering the pop-ups again:** Blender 4.5 LTS in `~/dev/blender`, fonts in `~/research/vp2/design/exo2`: `DNA_FONTS=~/research/vp2/design/exo2 media/dna/build.sh --render` (about an hour).
 - **Hardware flags read (docs/67 §3):** the unit has no video input, so no rear view camera without another unit.
 - **Next step after the next recorded drive (owner, 2026-12-27): another DRIVE page for the car's health** (DPF, oil, service, brakes): docs/65 D8. Order: full scan (docs/66 S1, S2) together with D7, then drafts from the signals that proved real.

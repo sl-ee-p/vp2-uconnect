@@ -4,9 +4,10 @@
   build_media_app.py [OUT_DIR]      default ~/research/vp2/apps/VP2Media-<version>
 
 Writes OUT_DIR/VP2Media/PROG/ in the layout AppManager expects (docs/25 §2.1):
-  VP2Media.exe                .NET CF 3.5 WinExe: src/MediaApp + media/core + navlink/core + src/Common/Watchdog.cs
+  VP2Media.exe                .NET CF 3.5 WinExe: src/MediaApp + src/Common + media/core + navlink/core
   VP2Media.png                32x32 RGBA list icon
   VP2Media_SC.png, _SCD.png   100x30 RGBA APPS-menu shortcut (enabled / disabled)
+  ICONS/dna_*.png             the pictures of the DNA pop-ups (docs/70)
   ICONS/cf_background_*.png   the Media screen's background, night _n and day _d (media/cofano)
   ICONS/cf_sheet_*.png, .txt  all its other images in one, and where each lies (docs/59 §12); also the progress ring's first
                               5, 10 .. 40 steps as one image each (rings), put together here from the design's images
@@ -31,9 +32,11 @@ REF_FILES = ["GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_SYSTEM_V3_5_0_0_CNEUTR
              "GAC_SYSTEM.DRAWING_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_SYSTEM.WINDOWS.FORMS_V3_5_0_0_CNEUTRAL_1.DLL",
              "GAC_MICROSOFT.WINDOWSCE.FORMS_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.GUI_V1_0_0_0_CNEUTRAL_1.DLL",
              "GAC_CONTINENTAL.APPMANAGEMENT_V1_0_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.GENERAL.LOGGER_V1_0_0_0_CNEUTRAL_1.DLL",
-             "GAC_CONTINENTAL.AUDIO_V1_0_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.MEDIA_V1_0_0_0_CNEUTRAL_1.DLL"]
+             "GAC_CONTINENTAL.AUDIO_V1_0_0_0_CNEUTRAL_1.DLL", "GAC_CONTINENTAL.MEDIA_V1_0_0_0_CNEUTRAL_1.DLL",
+             "GAC_CONTINENTAL.VEHICLEBUS_V1_0_0_0_CNEUTRAL_1.DLL"]
 ICON_SRC = ROOT / "media" / "mockup" / "out" / "icons"      # the APPS menu icons
 COFANO = ROOT / "media" / "cofano"                           # the owner's Media screen images, one folder per theme
+DNA = ROOT / "media" / "dna" / "images"                       # the pop-ups, the same in both apps
 BADGE = RESEARCH / "design"                                  # logo_night.png, logo_day.png: a trademark, so not in the public repo
 
 
@@ -54,9 +57,17 @@ PENDING_REFS = {"VP2_RADIO": BROADCAST, "VP2_RADIO_COMMANDS": BROADCAST}
 BENCH = "VP2_BENCH"          # the stick probe that measures drawing (vp2shot.py bench): src/MediaApp/bench/ and src/Drive/Load.cs, no factory media call
 
 
+# what needs the unit's own screen or signal library: the rehearsals off-car go without
+ON_THE_UNIT = ("MediaApp.cs", "ArtImages.cs", "Pictures.cs", "Watchdog.cs", "CarReader.cs", "FilmImages.cs", "PopupPlayer.cs")
+
+
+def off_car(switches=()):
+    return [f for f in sources(switches) if Path(f).name not in ON_THE_UNIT]
+
+
 def sources(switches=()):
     files = sorted((ROOT / "navlink" / "core").glob("*.cs")) + sorted((ROOT / "media" / "core").glob("*.cs"))
-    files += sorted((ROOT / "src" / "MediaApp").glob("*.cs")) + [ROOT / "src" / "Common" / "Watchdog.cs"]
+    files += sorted((ROOT / "src" / "MediaApp").glob("*.cs")) + sorted((ROOT / "src" / "Common").glob("*.cs"))
     files += [ROOT / "src" / "MediaApp" / "pending" / f for s in switches for f in PENDING.get(s, [])]
     files += sorted((ROOT / "src" / "MediaApp" / "bench").glob("*.cs")) + [ROOT / "src" / "Drive" / "Load.cs"] if BENCH in switches else []
     return [str(f) for f in files]
@@ -185,6 +196,8 @@ def screen_icons(prog):
         text = lines
         n += len(images) + 1
     (icons / "cf_sheet.txt").write_bytes(text.encode("ascii"))
+    for image in sorted(DNA.glob("dna_*.png")):
+        (icons / image.name).write_bytes(image.read_bytes())
     return n
 
 

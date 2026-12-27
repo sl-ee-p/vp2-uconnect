@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_media_app  # noqa: E402
 
+READS = {"'.ctor'", "InitCanNetwork", "GetActualCANNetworkID", "GetDirectCanSigValueBySigId"}
+
 FAKE = ROOT / "src" / "SvcProbe" / "fake"
 HAVE_REFS = build_media_app.REFS.is_dir() and all((build_media_app.REFS / f).exists() for f in build_media_app.REF_FILES)
 HAVE_MONO = bool(shutil.which("mono") and shutil.which("mcs"))
@@ -83,7 +85,7 @@ class Build(unittest.TestCase):
         src = (ROOT / "src" / "MediaApp" / "MediaApp.cs").read_text()
         self.assertNotIn("gfx.DrawImage", src)
         self.assertNotIn("replaceNativeImage", src)
-        self.assertEqual(re.findall(r"\.Draw\(gfx, [^;]*;", src), [".Draw(gfx, op.X, op.Y);"],
+        self.assertEqual(re.findall(r"\.Draw\(gfx, [^;]*;", src), [".Draw(gfx, op)) break;", ".Draw(gfx, op.X, op.Y);"],
                          "whole images only: the unit ignores the source position of a cached one (0.16.0 on the unit, 2026-12-25)")
 
     def test_getting_ready_unseen_leaves_the_image_cache_alone(self):
@@ -160,9 +162,23 @@ class Build(unittest.TestCase):
 
     def test_both_themes_have_the_same_images(self):
         shipped = set(build_media_app.shipped_images(self.prog / "ICONS")) - {"cf_sheet_n", "cf_sheet_d"}
+        shipped = {s for s in shipped if not s.startswith("dna_")}
         night = {s[:-2] for s in shipped if s.endswith("_n")}
         self.assertEqual(night, {s[:-2] for s in shipped if s.endswith("_d")})
         self.assertEqual(len(night), 58 + 8, "the design's, and eight ready-made parts of the ring")
+
+    def test_the_pictures_of_the_dna_popups_are_shipped(self):
+        self.assertEqual({p.name for p in (self.prog / "ICONS").glob("dna_*.png")}, {p.name for p in build_media_app.DNA.glob("dna_*.png")})
+        self.assertGreater(len(list(build_media_app.DNA.glob("dna_*.png"))), 40)
+        self.assertEqual(list((self.prog / "ICONS").glob("ev_*.png")), [], "the engine's pop-ups are DRIVE's")
+
+    def test_of_the_car_it_only_reads_and_the_stick_test_not_even_that(self):
+        """docs/01 rule 1: the same three calls as DRIVE's (src/Common/CarReader.cs)."""
+        il, _ = build_media_app.factory_calls(self.prog / f"{build_media_app.APP}.exe")
+        self.assertEqual(set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.VehicleBus\][\w./]+::([\w.']+)\(", il)), READS)
+        src = (ROOT / "src" / "MediaApp" / "MediaApp.cs").read_text()
+        self.assertEqual(re.findall(r"car = (.+);", src)[0], "probe ? MadeUpCar() : RealCar()")
+        self.assertEqual((src.count("new SimulatedCar()"), src.count("new CarReader(")), (1, 1))
 
     def test_il_calls_only_proven_factory_members(self):
         il, called = build_media_app.factory_calls(self.prog / f"{build_media_app.APP}.exe")
@@ -329,7 +345,7 @@ public static class Driver
             for n in ("Audio", "Broadcast"):
                 mcs("-target:library", win, f"-define:FAKE_{n.upper()}", "-out:" + str(t / f"Continental.{n}.dll"), str(FAKE / "FakeAudioBroadcast.cs"))
             (t / "Driver.cs").write_text(self.DRIVER)
-            files = [f for f in build_media_app.sources(switches) if Path(f).name not in ("MediaApp.cs", "ArtImages.cs", "Pictures.cs", "Watchdog.cs")]
+            files = build_media_app.off_car(switches)
             mcs("-out:" + str(t / "Driver.exe"), *[f"-define:{s}" for s in switches],
                 *["-r:" + str(t / f"Continental.{n}.dll") for n in ("Media", "Audio", "Broadcast")], str(t / "Driver.cs"), *files)
             out = []

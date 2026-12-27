@@ -20,13 +20,15 @@ import vp2shot  # noqa: E402
 from test_car_probe import FAKE, READS  # noqa: E402
 from test_media_app import png_size  # noqa: E402
 
+COMMON = ROOT / "src" / "Common"
+
 HAVE_MONO = shutil.which("mono") and shutil.which("mcs")
 HAVE_REFS = all((media.REFS / f).exists() for f in app.REF_FILES)
 
 DRIVE = Path.home() / "research" / "vp2" / "readback" / "20261226-203253-drive-d4" / "only-drive" / "CAR_REC.TXT"
 
 READER_MAIN = """
-using System; using Drive.Core; using Media.Core; using NavLink.Core; using Vp2DriveApp;
+using System; using Drive.Core; using Media.Core; using NavLink.Core; using Vp2Common;
 static class M { static void Main() {
     DriveEngine e = new DriveEngine(new CarReader(new LogLine(Console.WriteLine)), CarScale.Car, Lang.It, new LogLine(Console.WriteLine));
     e.Step(0, DateTime.Now); e.Step(450, DateTime.Now);
@@ -46,7 +48,7 @@ class OffCar(unittest.TestCase):
             t = Path(tmp)
             (t / "Main.cs").write_text(READER_MAIN)
             subprocess.run(["mcs", "-unsafe", "-target:library", f"-out:{t / 'Continental.VehicleBus.dll'}", str(FAKE)], check=True, capture_output=True)
-            subprocess.run(["mcs", f"-out:{t / 'm.exe'}", f"-r:{t / 'Continental.VehicleBus.dll'}", *app.core(), str(app.SRC / "CarReader.cs"), str(t / "Main.cs")],
+            subprocess.run(["mcs", f"-out:{t / 'm.exe'}", f"-r:{t / 'Continental.VehicleBus.dll'}", *app.core(), str(COMMON / "CarReader.cs"), str(t / "Main.cs")],
                            check=True, capture_output=True)
             r = subprocess.run(["mono", str(t / "m.exe")], env=dict(os.environ, FAKE_CALLS=str(t / "calls"), **env), capture_output=True, text=True, timeout=60)
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -75,10 +77,10 @@ class OffCar(unittest.TestCase):
             self.assertTrue(64 <= hp <= 80 and 210 <= nm <= 240, f"{mode}: {hp} hp, {nm} Nm; about 50 kW reached its wheels (docs/65 §2.11)")
 
     def test_signals_are_scaled_as_in_the_table(self):
-        cs = (ROOT / "media" / "drive" / "core" / "DriveEngine.cs").read_text()
+        cs = (ROOT / "media" / "core" / "Car.cs").read_text()
         for name, number in re.findall(r"(\w+)Signal = (\d+)", cs):
             factor = re.search(rf"{name}Factor = ([\d.]+)", cs)
-            self.assertEqual(car_signals.SIGNALS[int(number)][1], float(factor.group(1)) if factor else 1 if name == "Dna" else None, name)
+            self.assertEqual(car_signals.SIGNALS[int(number)][1], float(factor.group(1)) if factor else 1 if name in ("Dna", "Gear") else None, name)
 
 
 @unittest.skipUnless(HAVE_MONO and HAVE_REFS and shutil.which("monodis"), "reference assemblies, mcs or monodis missing")
@@ -94,7 +96,7 @@ class Built(unittest.TestCase):
 
     def test_files_and_menu_icons(self):
         self.assertEqual(sorted(str(p.relative_to(self.prog)) for p in self.prog.rglob("*") if p.is_file()),
-                         [f"ICONS/{p.name}" for p in sorted(app.DNA.glob("*.png"))] + [f"ICONS/dr_{i}_{t}.png" for i in ("background", "list", "plain") for t in "dn"] + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
+                         sorted([f"ICONS/{p.name}" for p in media.DNA.glob("*.png")] + [f"ICONS/dr_{i}_{t}.png" for i in ("background", "list", "plain") for t in "dn"]) + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
         for name, size, kind in (("VP2Drive.png", (32, 32), 6), ("VP2Drive_SC.png", (100, 30), 6), ("VP2Drive_SCD.png", (100, 30), 6),
                                  ("ICONS/dr_background_n.png", (400, 240), 2), ("ICONS/dr_background_d.png", (400, 240), 2)):
             data = (self.prog / name).read_bytes()
@@ -133,7 +135,7 @@ class Built(unittest.TestCase):
     def test_simulated_values_only_in_the_stick_test(self):
         src = (app.SRC / "DriveApp.cs").read_text()
         self.assertEqual(src.count("TripFiles("), 1, "made-up trips are never kept")
-        self.assertEqual(re.findall(r"worker = (.+);", src)[0], "probe ? new CarWorker(new SimulatedCar(), CarScale.Car, Lang.It, log) : RealCar(log)")
+        self.assertEqual(re.findall(r"worker = (.+);", src)[0], "probe ? new CarWorker(new SimulatedCar(Array.IndexOf(args, \"events\") > 0), CarScale.Car, Lang.It, log) : RealCar(log)")
         self.assertEqual(src.count("SimulatedCar"), 1)
         self.assertNotIn("gfx.DrawImage", src, "copies every pixel at every paint (docs/59 §12)")
 
@@ -143,6 +145,9 @@ class Built(unittest.TestCase):
         for f in ("VP2Drive.exe", "Drive.exe", "ICONS/dr_background_n.png", "ICONS/dna_dynamic_00.png", "S/STEPS.TXT"):
             self.assertTrue((a / f).exists(), f)
         self.assertIn('probe 40 demo drive', "".join(p.read_text(errors="replace") for p in a.glob("*.cmd")))
+        a = vp2shot.demo_tree(self.tmp / "stick2", 90, steps, True) / "AutoLaunch"
+        self.assertIn('probe 90 demo drive events', "".join(p.read_text(errors="replace") for p in a.glob("*.cmd")))
+        self.assertTrue((a / "ICONS/ev_turbo_00.png").exists())
 
     def test_a_demo_that_dies_sets_the_lock(self):
         with tempfile.TemporaryDirectory() as tmp:

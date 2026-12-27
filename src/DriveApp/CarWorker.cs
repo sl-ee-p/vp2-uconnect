@@ -6,6 +6,7 @@ using System.Threading;
 using Drive.Core;
 using Media.Core;
 using NavLink.Core;
+using Vp2Common;
 
 namespace Vp2DriveApp
 {

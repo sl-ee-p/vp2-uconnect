@@ -130,9 +130,7 @@ def main():
         t = Path(tmp)
         (t / "Cov.cs").write_text(COV)
         copies = []
-        for f in map(Path, app.sources(app.PENDING)):
-            if f.name in ("MediaApp.cs", "ArtImages.cs", "Pictures.cs", "Watchdog.cs"):
-                continue
+        for f in map(Path, app.off_car(app.PENDING)):
             d = t / f.name
             text = f.read_text()
             d.write_text(text if "navlink" in f.parts else instrument(text, str(f.relative_to(ROOT)), points))

@@ -1,9 +1,9 @@
 // A made-up drive of 40 seconds, over and over: for the rehearsal, the mock-ups and the stick probe's "demo" (docs/65 D6). The installed app never
 // uses it (tools/tests/test_drive_app.py). Raw values are cut into the same steps as the car's.
 using System;
-using Drive.Core;
+using Media.Core;
 
-namespace Vp2DriveApp
+namespace Vp2Common
 {
     public sealed class SimulatedCar : ICarSource
     {
@@ -14,6 +14,13 @@ namespace Vp2DriveApp
         const int Idle = 850;
         /// <summary>The DNA switch, 10 s each; as in the car it goes back to Natural between the other two.</summary>
         static readonly ulong[] Switch = { 0, 0, 2, 0, 0, 3, 0, 0 };
+
+        /// <summary>The other drive, for the pop-ups of the engine: the coolant gets warm at 20 s, the turbo works hard until the car parks at ParkedAt; the DNA switch stays where it is.</summary>
+        private readonly bool events;
+        public const int ParkedAt = 36000;
+
+        public SimulatedCar() : this(false) { }
+        public SimulatedCar(bool events) { this.events = events; }
 
         /// <summary>What the car is asked for at this moment; the caller moves it on.</summary>
         public long Now;
@@ -26,6 +33,8 @@ namespace Vp2DriveApp
         {
             double speed, revs, boost;
             At(Now, out speed, out revs, out boost);
+            if (events && Now >= ParkedAt) { speed = boost = 0; revs = Idle; }
+            else if (events) boost = 1.3;
             if (signal == CarScale.AlongSignal || signal == CarScale.AsideSignal)
             {
                 double before, x;
@@ -34,7 +43,9 @@ namespace Vp2DriveApp
                 raw = (ulong)(CarScale.Rest + (signal == CarScale.AlongSignal ? along : aside) / CarScale.AlongFactor);
                 return true;
             }
-            if (signal == CarScale.DnaSignal) { raw = Switch[Now / 1000 % 80 / 10]; return true; }
+            if (signal == CarScale.DnaSignal) { raw = events ? 0 : Switch[Now / 1000 % 80 / 10]; return true; }
+            if (signal == CarScale.GearSignal) { raw = speed > 0 ? 3u : (ulong)CarScale.Parked; return true; }
+            if (signal == CarScale.WaterSignal && events) { raw = (ulong)(Math.Min(88, 40 + Now / 500) - CarScale.WaterOffset); return true; }
             if (signal == CarScale.WaterSignal) { raw = (ulong)(Math.Min(90, 24 + Now / 8000.0) - CarScale.WaterOffset); return true; }
             if (signal == CarScale.TorqueSignal) { raw = (ulong)(boost > 0 ? CarScale.FreeCold + boost * 80 : speed > 0 ? 0 : CarScale.FreeCold); return true; }
             if (signal == CarScale.FuelSignal) { raw = (ulong)((revs / 1500 + boost * revs / 180) / CarScale.FuelFactor); return true; }

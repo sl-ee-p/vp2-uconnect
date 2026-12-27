@@ -156,6 +156,8 @@ A2/A4 memory readings should include one change.
 - (since 0.17.0 on the Media screen the old text stays until the new one is there, §4; the next two points are what is left for the Radio screen)
 - the **colour** is held while the new title is awaited (up to 4 s, same source only);
 - three dots stand in for the title for up to 2 s, only if this source has shown real titles before;
+- **The car in the lower corners (0.21.0, off-car only; owner, 2026-12-27):** the coolant under the elapsed time, blue until the engine is warm (80 °C), and the DNA mode under the remaining time, Dynamic in red, All Weather in blue. Nothing stands there while the car says nothing.
+  Read by `src/MediaApp/CarWatch.cs` on a thread of its own: the switch ten times a second, the coolant once, only while the app is on the screen and not before the unit has run for 90 s. The same reading plays the DNA pop-ups over MEDIA ([70](70-dna-popups.md) §3).
 - **from song to song (0.20.0, on the unit since 2026-12-27, the change itself not seen there yet; [night](assets/song-change-night.gif), [day](assets/song-change-day.gif) at real speed):** the old text leaves to the left and fades (0.2 s), the new one comes from
   the right and slows down (0.35 s), a picture every 100 ms. After our own "previous" button the other way round; the wheel's keys do not come through the app and look like "next". A line that says
   the same at the same place stands still. Nothing leaves first when the source changes, when the remembered song was a wrong guess, or for a track number without a title. The new title is

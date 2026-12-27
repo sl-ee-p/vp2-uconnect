@@ -31,6 +31,7 @@ and tested off-car, aiming at phone navigation on the VP2 display.
    ***Lifted by the owner on 2026-12-26 for vehicle data** ("Remove that rule, I give you full access"), for the driving data screen ([65](65-drive-screen-plan.md)). Our own practice stays: the
    programs only **read**; the compiled probe is tested to hold no sending call. Nothing planned needs sending, coding or diagnostics; if something ever does, it is
    explained to the owner first. Rules 4 and 9 (a go per step on the unit, one new call per run) are unchanged.*
+   *Used by **VP2Media** too since 0.21.0 (owner, 2026-12-27: chose "DNA pop-ups in MEDIA" and the status strip, offered as "the first time MEDIA reads the car"): two signals, coolant and DNA mode, read only.*
 2. **No firmware flashing** by me. The owner's own 12.00.24.01 update was their decision. **No 13.x.**
 3. Do not open the unit; no soldering or debug hardware.
 4. **Every device contact** (stick in the car, pairing, install) needs a **fresh explicit owner go**. Read each stick's result

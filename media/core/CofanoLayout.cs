@@ -14,15 +14,15 @@ namespace Media.Core
     public sealed class CofanoColors
     {
         public string Suffix;
-        /// <summary>Panel: the bonnet behind the title, where a fading line starts.</summary>
-        public uint Main, Second, Quiet, Note, Idle, Panel;
+        /// <summary>Panel: the bonnet behind the title, where a fading line starts. Cold: as the lamp for cold water in other cars.</summary>
+        public uint Main, Second, Quiet, Note, Idle, Panel, Cold;
 
-        public static readonly CofanoColors Night = new CofanoColors("_n", 0xFFF7F5F3, 0xFFE8D8D8, 0xFFD2A9AD, 0xFFFF9F98, 0xFF7A2F39, 0xFF3B050F);
-        public static readonly CofanoColors Day = new CofanoColors("_d", 0xFF131417, 0xFF393A40, 0xFF4F5058, 0xFFB00A20, 0xFFBDBDC4, 0xFFFAFAFB);
+        public static readonly CofanoColors Night = new CofanoColors("_n", 0xFFF7F5F3, 0xFFE8D8D8, 0xFFD2A9AD, 0xFFFF9F98, 0xFF7A2F39, 0xFF3B050F, 0xFF7CC4FF);
+        public static readonly CofanoColors Day = new CofanoColors("_d", 0xFF131417, 0xFF393A40, 0xFF4F5058, 0xFFB00A20, 0xFFBDBDC4, 0xFFFAFAFB, 0xFF1B5E9E);
 
-        CofanoColors(string suffix, uint main, uint second, uint quiet, uint note, uint idle, uint panel)
+        CofanoColors(string suffix, uint main, uint second, uint quiet, uint note, uint idle, uint panel, uint cold)
         {
-            Suffix = suffix; Main = main; Second = second; Quiet = quiet; Note = note; Idle = idle; Panel = panel;
+            Suffix = suffix; Main = main; Second = second; Quiet = quiet; Note = note; Idle = idle; Panel = panel; Cold = cold;
         }
 
         public static CofanoColors For(bool night) { return night ? Night : Day; }
@@ -70,7 +70,10 @@ namespace Media.Core
         public static List<DrawOp> Render(MediaModel m, ITextMeasurer meas) { return Render(m, meas, MediaButton.None); }
 
         /// <summary>pressed: the button under the finger.</summary>
-        public static List<DrawOp> Render(MediaModel m, ITextMeasurer meas, MediaButton pressed)
+        public static List<DrawOp> Render(MediaModel m, ITextMeasurer meas, MediaButton pressed) { return Render(m, meas, pressed, CarGlance.Nothing); }
+
+        /// <summary>car: what stands in the lower corners.</summary>
+        public static List<DrawOp> Render(MediaModel m, ITextMeasurer meas, MediaButton pressed, CarGlance car)
         {
             List<DrawOp> ops = new List<DrawOp>();
             CofanoColors c = CofanoColors.For(m.Night);
@@ -92,7 +95,15 @@ namespace Media.Core
 
             if (m.Kind == MediaScreen.Track) Track(ops, m, c, meas);
             else Message(ops, m, c, meas);
+            Car(ops, car, c);
             return ops;
+        }
+
+        /// <summary>The coolant under the elapsed time, blue until the engine is warm, and the DNA mode, as the car writes it, under the remaining one.</summary>
+        static void Car(List<DrawOp> ops, CarGlance car, CofanoColors c)
+        {
+            if (car.Water != CarGlance.NoWater) ops.Add(Draw.Txt(6, 214, 80, 16, "FONT_16R", car.Cold ? c.Cold : c.Quiet, car.Water.ToString() + " °C", Align.Center));
+            if (car.Dna != DnaMode.None) ops.Add(Draw.Txt(316, 214, 80, 16, "FONT_16R", car.Dna == DnaMode.Natural ? c.Quiet : car.Dna == DnaMode.Dynamic ? c.Note : c.Cold, DnaPopup.Name(car.Dna), Align.Center));
         }
 
         public static int RingSteps(int permille) { return permille < 0 ? 0 : Math.Min(Steps, (permille * Steps + 500) / 1000); }

@@ -8,49 +8,6 @@ using NavLink.Core;
 
 namespace Drive.Core
 {
-    /// <summary>Where the raw signal values come from. Only reading: there is no way to send through it.</summary>
-    public interface ICarSource
-    {
-        /// <summary>Once, before any Read. False: this is not the network whose signal numbers we know, so nothing may be read.</summary>
-        bool Open();
-        /// <summary>The last value the car sent; false: none.</summary>
-        bool Read(int signal, out ulong raw);
-    }
-
-    /// <summary>Signal numbers and scaling (docs/65 §2.1; the same in tools/car_signals.py, compared in tools/tests/test_drive_app.py).</summary>
-    public sealed class CarScale
-    {
-        public const int SpeedSignal = 341, RevsSignal = 271, BoostSignal = 214, AlongSignal = 338, AsideSignal = 339, FuelSignal = 345, TorqueSignal = 280, WaterSignal = 270, DnaSignal = 130;
-        /// <summary>Fuel in litres an hour: fits the drive of 2026-12-26 (7.2 l/100 km), INFERRED, not compared with the trip computer yet.</summary>
-        public const double SpeedFactor = 0.0625, RevsFactor = 32, FuelFactor = 0.0022;
-        /// <summary>From here up it is "no value" (all bits set) and not a speed or revs of this car (INFERRED, to be seen in D3).</summary>
-        public const double SpeedMax = 300, RevsMax = 8000, FuelMax = 100;
-        /// <summary>Bar per step of the turbo signal: what fits this car's drive of 2026-12-26 (docs/65 §2.9), INFERRED. 0: not known, and the screen does without
-        /// turbo pressure.</summary>
-        public double BoostFactor = 0.01;
-        /// <summary>All eight bits set, or nearly.</summary>
-        public const double BoostMax = 2.5;
-        /// <summary>The acceleration sensors, m/s² a step around Rest, measured on this car's drive of 2026-12-26 against its speed and its wheels
-        /// (docs/65 §2.9).</summary>
-        public const double AlongFactor = 0.02, AsideFactor = 0.02, Rest = 2048;
-        /// <summary>1: the sensor counts a left turn as positive (measured there too); -1: a right turn.</summary>
-        public int LeftSign = 1;
-        /// <summary>Nm a step of the torque signal: what the drive of 2026-12-26 gives against the force at its wheels (docs/65 §2.11), INFERRED, about 10 % either way. It holds the
-        /// engine's own friction too: FreeCold steps without any load up to ColdAt °C, FreeWarm from WarmAt on (measured there with no gear engaged).</summary>
-        public const double TorqueFactor = 1.6, TorqueMax = 408, FreeCold = 47, FreeWarm = 30, ColdAt = 30, WarmAt = 60;
-        /// <summary>Coolant: °C = raw + WaterOffset (another project; plausible on that drive). All bits set is no value, and 0 is a car that says nothing.</summary>
-        public const double WaterFactor = 1, WaterOffset = -40, WaterMax = 255;
-        /// <summary>Metric horsepower (CV, PS) in a kW.</summary>
-        public const double HorsesPerKw = 1.35962;
-        /// <summary>The engine counts as cold until its coolant has HotAt °C, and again below HotAt - HotBack.</summary>
-        public const double HotAt = 80, HotBack = 5;
-        /// <summary>Where the bars end.</summary>
-        public double BoostFull = 1.5, AccelFull = 0.5, PowerFull = 120;
-
-        /// <summary>What the car's app uses.</summary>
-        public static readonly CarScale Car = new CarScale();
-    }
-
     /// <summary>Acceleration along the road from the speed alone: the slope of the line through the last WindowMs. A single difference would jump, as one
     /// step of the speed signal in a tenth of a second is 0.018 g.</summary>
     public sealed class Acceleration
@@ -91,16 +48,21 @@ namespace Drive.Core
     }
 
     /// <summary>What stands on the screen. Never changed after it is made: the GUI thread draws it while the next one is being read.</summary>
-    public enum DrivePage { Live, Engine, Trip, Drives, Sprint }
+    public enum DrivePage { Live, Engine, Trip, Drives, Sprint, Pull }
 
     public sealed class DriveModel
     {
-        public const int Pages = 5;
+        public const int Pages = 6;
         public DrivePage Page;
         public bool Night;
         public string Clock = "";
         /// <summary>Where the DNA switch stands; None: not known.</summary>
         public DnaMode Dna;
+        /// <summary>How often the engine has become warm after a cold start since the app runs: one more than before means just now.</summary>
+        public int Warmed;
+        /// <summary>The turbo is hot from hard driving. CoolS: seconds it still has to cool down, while the car stands in P with the engine running; 0: it has; -1: nothing to say.</summary>
+        public bool Hot;
+        public int CoolS = -1;
         /// <summary>Instead of values, if not empty.</summary>
         public string Message = "", MessageSub = "";
         /// <summary>The large value on the bonnet: turbo pressure, or acceleration while there is no turbo pressure.</summary>
@@ -110,7 +72,7 @@ namespace Drive.Core
         /// <summary>The bar shows braking.</summary>
         public bool Braking;
         public string[] SmallLabels = new string[0], SmallValues = new string[0];
-        /// <summary>Trip: the two lines under the large value. Sprint: the first says what the timer waits for. Engine: the first says that it is cold.</summary>
+        /// <summary>Trip: the two lines under the large value. Sprint and Pull: the first says what the timer waits for. Engine: the first says that it is cold.</summary>
         public string Under = "", Under2 = "";
         /// <summary>Engine: not warm yet.</summary>
         public bool Cold;
@@ -155,12 +117,18 @@ namespace Drive.Core
         private volatile bool resetAsked, turned;
         private volatile int page;
         private double litres = double.NaN;
-        private double power = double.NaN, torque = double.NaN, water = double.NaN, powerPeak = double.NaN, torquePeak = double.NaN;
+        private double power = double.NaN, torque = double.NaN, powerPeak = double.NaN, torquePeak = double.NaN;
         private double powerText = double.NaN, torqueText = double.NaN, waterText = double.NaN;
-        private bool cold = true;
+        private readonly Coolant coolant = new Coolant();
+        /// <summary>Below this a start counts as cold, and becoming warm is worth a word.</summary>
+        public const double ColdStart = 60;
+        private readonly TurboHeat turbo = new TurboHeat();
+        private bool coldStart;
+        private int warmed, coolS = -1;
         private DnaMode dna;
         private readonly TripMeter trip;
         private readonly SprintTimer sprint;
+        private readonly PullTimer pull;
 
         public DriveEngine(ICarSource car, CarScale scale, Lang lang, LogLine log) : this(car, scale, lang, log, null) { }
 
@@ -170,6 +138,7 @@ namespace Drive.Core
             this.car = car; this.scale = scale; this.lang = lang; this.log = log;
             trip = new TripMeter(store, log);
             sprint = new SprintTimer(store, log);
+            pull = new PullTimer(store, log);
             Model = Empty(DateTime.Now, lang);
         }
 
@@ -202,6 +171,7 @@ namespace Drive.Core
                 return RestAfterMs;
             }
             sprint.Break();
+            pull.Break();
             motion.Clear();
             if (now - lifeAt < RestAfterMs) Sample(now, false);
             else
@@ -231,6 +201,7 @@ namespace Drive.Core
             motion.Clear();
             trail.Clear();
             sprint.Break();
+            pull.Break();
             dna = DnaMode.None;
             lifeAt = long.MinValue;
             if (!known) opened = false;
@@ -249,25 +220,29 @@ namespace Drive.Core
                 else if (on == DrivePage.Engine) powerPeak = torquePeak = double.NaN;
                 else if (on == DrivePage.Trip) trip.StartAgain();
                 else if (on == DrivePage.Sprint) sprint.Forget();
+                else if (on == DrivePage.Pull) pull.Forget();
                 turned = true;
             }
             if (turned) { turned = false; frameAt = textAt = long.MinValue; }
-            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); Switch(); }
+            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); pull.Add(now, speed); Switch(); }
             if (frameAt != long.MinValue && now - frameAt < FrameMs) return false;
             frameAt = now;
             if (textAt == long.MinValue || now - textAt >= TextMs)
             {
                 textAt = now;
                 speedText = speed; revsText = revs; boostText = boost; accelText = accel;
-                powerText = power; torqueText = torque; waterText = water;
+                powerText = power; torqueText = torque; waterText = coolant.Celsius;
                 RimText();
             }
             else if (on == DrivePage.Trip || on == DrivePage.Drives) return false;      // only numbers there
             if (known) Marble();
             if (on == DrivePage.Drives) Model = BuildDrives(local);
             else if (!known) Model = NoCar(local, lang, on);
-            else Model = on == DrivePage.Engine ? BuildEngine(local) : on == DrivePage.Trip ? BuildTrip(local) : on == DrivePage.Sprint ? BuildSprint(now, local) : Build(local);
+            else Model = on == DrivePage.Engine ? BuildEngine(local) : on == DrivePage.Trip ? BuildTrip(local) : on == DrivePage.Sprint ? BuildSprint(now, local) : on == DrivePage.Pull ? BuildPull(now, local) : Build(local);
             Model.Dna = dna;
+            Model.Warmed = warmed;
+            Model.Hot = turbo.Hot;
+            Model.CoolS = coolS;
             return true;
         }
 
@@ -285,6 +260,7 @@ namespace Drive.Core
             litres = Get(CarScale.FuelSignal, CarScale.FuelFactor, CarScale.FuelMax);
             Sensors();
             Engine();
+            Events(now);
             if (!live) return;
             if (double.IsNaN(speed)) { motion.Clear(); accel = double.NaN; return; }
             motion.Add(now, speed);
@@ -305,6 +281,18 @@ namespace Drive.Core
             frameAt = textAt = long.MinValue;
         }
 
+        /// <summary>What the pop-ups of the engine need (docs/70 §6).</summary>
+        private void Events(long now)
+        {
+            if (coolant.Celsius < ColdStart) coldStart = true;                   // false for NaN
+            else if (coldStart && !coolant.Cold && revs > 0) { coldStart = false; warmed++; log("engine warm"); }
+            turbo.Add(now, boost);
+            bool parked = speed == 0 && revs > 0 && (turbo.Hot || coolS >= 0) && Get(CarScale.GearSignal, 1, 16) == CarScale.Parked;
+            int was = coolS;
+            coolS = !parked ? -1 : coolS >= 0 || turbo.Hot ? turbo.Seconds : -1;
+            if (was < 0 && coolS >= 0) log("turbo hot, " + coolS.ToString() + " s to cool down");
+        }
+
         private bool sensed;
 
         /// <summary>Half of the new value, half of the old: the road shakes the sensors.</summary>
@@ -321,10 +309,8 @@ namespace Drive.Core
         /// <summary>What the engine gives beyond its own friction; 0 while it only turns or the car pushes it. Half of the new value, half of the old, as with the sensors.</summary>
         private void Engine()
         {
-            double w = Get(CarScale.WaterSignal, CarScale.WaterFactor, CarScale.WaterMax);
-            water = w > 0 ? w + CarScale.WaterOffset : double.NaN;
-            if (!double.IsNaN(water)) cold = water < (cold ? CarScale.HotAt : CarScale.HotAt - CarScale.HotBack);
-            double all = Get(CarScale.TorqueSignal, CarScale.TorqueFactor, CarScale.TorqueMax), warm = double.IsNaN(water) ? 1 : (water - CarScale.ColdAt) / (CarScale.WarmAt - CarScale.ColdAt);
+            coolant.Read(Get(CarScale.WaterSignal, 1, CarScale.WaterMax));
+            double water = coolant.Celsius, all = Get(CarScale.TorqueSignal, CarScale.TorqueFactor, CarScale.TorqueMax), warm = double.IsNaN(water) ? 1 : (water - CarScale.ColdAt) / (CarScale.WarmAt - CarScale.ColdAt);
             double free = CarScale.FreeCold + (CarScale.FreeWarm - CarScale.FreeCold) * Math.Max(0, Math.Min(1, warm));
             double nm = double.IsNaN(revs) || double.IsNaN(all) ? double.NaN : revs <= 0 ? 0 : Math.Max(0, all - free * CarScale.TorqueFactor);
             double hp = nm * revs * Math.PI / 30 / 1000 * CarScale.HorsesPerKw;
@@ -391,7 +377,7 @@ namespace Drive.Core
         {
             DriveModel m = Empty(local, lang, DrivePage.Engine);
             Large(m, m.Label, Text(powerText, 0), power, powerPeak, 0, scale.PowerFull);
-            m.Cold = cold && !double.IsNaN(waterText);
+            m.Cold = coolant.Cold && !double.IsNaN(waterText);
             if (m.Cold) m.Under = Words.Cold(lang);
             m.SmallValues = new string[] { Fives(torqueText), Text(waterText, 0), Fives(torquePeak) };
             return m;
@@ -430,6 +416,23 @@ namespace Drive.Core
             m.Peak = double.IsNaN(sprint.Best) ? "" : "record " + Text(sprint.Best, 1);
             m.Under = runs ? Words.Runs(lang) : sprint.State == SprintState.Ready ? Words.Ready(lang) : Words.FromRest(lang);
             m.SmallValues = new string[] { Text(sprint.LastHalf, 1), Text(speedText, 0), Text(sprint.BestHalf, 1) };
+            return m;
+        }
+
+        private DriveModel BuildPull(long now, DateTime local)
+        {
+            DriveModel m = Empty(local, lang, DrivePage.Pull);
+            int i = pull.Shown;
+            if (i >= 0)
+            {
+                double t = pull.Elapsed(now);
+                m.Label = PullTimer.From[i].ToString() + "-" + PullTimer.To[i].ToString() + " km/h";
+                m.Value = Text(double.IsNaN(t) ? pull.Last[i] : Math.Max(0, t), 1);
+                if (!double.IsNaN(pull.Best[i])) m.Peak = "record " + Text(pull.Best[i], 1);
+            }
+            m.Lit = Block(speed - PullTimer.From[0], PullTimer.To[1] - PullTimer.From[0]);
+            m.Under = pull.Running ? Words.Runs(lang) : Words.FromRolling(lang);
+            m.SmallValues = new string[] { Text(pull.Last[0], 1), Text(pull.Best[0], 1), Text(pull.Last[1], 1), Text(pull.Best[1], 1) };
             return m;
         }
 
@@ -477,6 +480,7 @@ namespace Drive.Core
             else if (page == DrivePage.Engine) { m.Label = Words.Power(lang); m.SmallLabels = new string[] { Words.Torque(lang), Words.Water(lang), "max Nm" }; }
             else if (page == DrivePage.Trip) { m.Label = Words.Trip(lang); m.SmallLabels = new string[] { "l/100 km", "max turbo", "max G", "max km/h" }; }
             else if (page == DrivePage.Drives) { m.Label = Words.Drives(lang); m.SmallLabels = new string[] { "", "km", Words.Hours(lang), "l/100", "max" }; }
+            else if (page == DrivePage.Pull) { m.Label = Words.Pull(lang); m.SmallLabels = new string[] { "60-100", "record", "80-120", "record" }; }
             else { m.Label = "0-100 km/h"; m.SmallLabels = new string[] { "0-50 km/h", Words.Speed(lang), "0-50 record" }; }
             m.SmallValues = new string[page == DrivePage.Drives ? 0 : m.SmallLabels.Length];
             for (int i = 0; i < m.SmallValues.Length; i++) m.SmallValues[i] = None;
@@ -510,6 +514,8 @@ namespace Drive.Core
         public static string Ready(Lang l) { return Of(l, "Ready", "Pronto"); }
         public static string Runs(Lang l) { return Of(l, "Running", "In corso"); }
         public static string FromRest(Lang l) { return Of(l, "Starts from a standstill", "Parte da fermo"); }
+        public static string FromRolling(Lang l) { return Of(l, "Starts at 60 and 80 km/h", "Parte a 60 e a 80 km/h"); }
+        public static string Pull(Lang l) { return Of(l, "Rolling pull s", "Ripresa s"); }
         /// <summary>"38 min", "1 h 05 min".</summary>
         public static string Time(double s) { int m = (int)(s / 60); return m < 60 ? m.ToString() + " min" : (m / 60).ToString() + " h " + (m % 60).ToString("00") + " min"; }
         /// <summary>"0:38".</summary>

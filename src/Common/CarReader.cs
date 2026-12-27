@@ -2,10 +2,9 @@
 // tools/tests/test_drive_app.py). Nothing is registered with the factory's driver, so nothing stays behind (docs/65 §2.2).
 using System;
 using Continental.VehicleEnvironment;
-using Drive.Core;
 using Media.Core;
 
-namespace Vp2DriveApp
+namespace Vp2Common
 {
     internal sealed class CarReader : ICarSource
     {
