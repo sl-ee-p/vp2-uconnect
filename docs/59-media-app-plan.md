@@ -156,7 +156,7 @@ A2/A4 memory readings should include one change.
 - (since 0.17.0 on the Media screen the old text stays until the new one is there, §4; the next two points are what is left for the Radio screen)
 - the **colour** is held while the new title is awaited (up to 4 s, same source only);
 - three dots stand in for the title for up to 2 s, only if this source has shown real titles before;
-- **from song to song (0.20.0, off-car only; [night](assets/song-change-night.gif), [day](assets/song-change-day.gif) at real speed):** the old text leaves to the left and fades (0.2 s), the new one comes from
+- **from song to song (0.20.0, on the unit since 2026-12-27, the change itself not seen there yet; [night](assets/song-change-night.gif), [day](assets/song-change-day.gif) at real speed):** the old text leaves to the left and fades (0.2 s), the new one comes from
   the right and slows down (0.35 s), a picture every 100 ms. After our own "previous" button the other way round; the wheel's keys do not come through the app and look like "next". A line that says
   the same at the same place stands still. Nothing leaves first when the source changes, when the remembered song was a wrong guess, or for a track number without a title. The new title is
   there about 0.1 s later than before (rehearsal: 430 instead of 300–330 ms after the skip). While it moves only news from the unit is read, no routine polls (`Media.Core.SongSlide`, `TrackMotion.Gliding`);

@@ -42,9 +42,8 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - Redmi: `adb connect 192.168.0.13:38331` (changes). Its Bluetooth is switched off.
 - **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
 - **Next step after the next recorded drive (owner, 2026-12-27): a second DRIVE page for the car's health** (DPF, oil, service, brakes): docs/65 D8. Order: full scan (docs/66 S1, S2) together with D7, then drafts from the signals that proved real.
-- **Song-change animation: built, off-car only: VP2Media 0.20.0** (docs/59 §5). To install: `vp2app.py update` (LIVE open first), a go; then compare `whole` in the trace with 100 ms and look at a few skips.
-- **Next big step: proposed to the owner 2026-12-27, not decided:** the link to the owner's own phone (companion): next turn from Google Maps, covers, notifications (docs/05 §3 item 4, docs/63). First to find out: the owner's phone is Android?; does the unit still dial the
-  phone now that LIVE no longer starts by itself?; does the music stay clean while data flows?
+- **VP2Media 0.20.0 is on the unit since 2026-12-27** (song-change animation, docs/59 §5). **Not seen yet:** the animation itself (no phone was connected). After the owner's next drive with music: `vp2app.py read`, compare `whole` with 100 ms, ask how it looks.
+- **Phone link (companion): parked by the owner, 2026-12-27** ("doesn't seem worth the hassle unless more stuff could be done with it"). More uses were named to the owner in answer; do not start without their word.
 
 ### Performance (the owner's focus on 2026-12-26 until the evening) — plan and all results: **[docs/64](docs/64-performance-plan.md)** (§4.1)
 
@@ -57,7 +56,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
   (the port changes; scan 30000–49999).
 - **Keys:** press 06 before 05. RADIO while the radio plays changes the band; after an attach the unit can already be there.
 
-### VP2Media (our Media and Radio app) — **0.19.0 on the unit and tested** (2026-12-26)
+### VP2Media (our Media and Radio app) — **0.20.0 on the unit** (2026-12-27)
 
 - 0.18.0 opens with the last song and has its first picture ready while it waits unseen (docs/59 §4, §12; docs/03). Not seen: the owner's own phone.
 - **Done on the unit (docs/03):** Hello test app removed (NavLink stays); **Uconnect LIVE no longer starts by itself** (undo: `vp2app.py live-auto`, restart); our app
