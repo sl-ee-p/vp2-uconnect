@@ -45,6 +45,7 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - **VP2Drive 0.7.0 is built and tested off-car, NOT on the unit (which has 0.6.0):** engine page with power, torque and coolant (docs/65 §2.11). Next: D10b, `vp2app.py --drive update` with the owner's go; the unit is off.
 - **Next step after the next recorded drive (owner, 2026-12-27): another DRIVE page for the car's health** (DPF, oil, service, brakes): docs/65 D8. Order: full scan (docs/66 S1, S2) together with D7, then drafts from the signals that proved real.
 - **VP2Media 0.20.0 is on the unit since 2026-12-27** (song-change animation, docs/59 §5). **Not seen yet:** the animation itself (no phone was connected). After the owner's next drive with music: `vp2app.py read`, compare `whole` with 100 ms, ask how it looks.
+- **Hidden functions looked for (owner, 2026-12-27): [docs/67](docs/67-hidden-functions.md).** Ready, wants a go: one read of the hardware flags and coding (§7), which says whether a rear camera is possible. Ideas from it were offered, the owner has not chosen.
 - **Phone link (companion): parked by the owner, 2026-12-27** ("doesn't seem worth the hassle unless more stuff could be done with it"). More uses were named to the owner in answer; do not start without their word.
 
 ### Performance (the owner's focus on 2026-12-26 until the evening) — plan and all results: **[docs/64](docs/64-performance-plan.md)** (§4.1)

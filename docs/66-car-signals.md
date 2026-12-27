@@ -153,7 +153,7 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 127 | `PowerModeSts` |  |  |  |  |  |
 | 128 | `BatteryLampSts` |  |  |  |  |  |
 | 129 | `NightAndDaySensorFailSts` |  |  |  |  |  |
-| 130 | `DriveStyleSts` |  | 0 | 0 | 0 | 0 in every recording |
+| 130 | `DriveStyleSts` |  | 0 | 0 | 0 | DNA: 0 Natural, 2 Dynamic, 3 All Weather (docs/67); 0 in every recording |
 | 131 | `StopStartActivationSts` |  |  |  |  |  |
 | 132 | `StopStartVisualizationCode` |  |  |  |  |  |
 | 133 | `Command_08` |  |  |  |  |  |

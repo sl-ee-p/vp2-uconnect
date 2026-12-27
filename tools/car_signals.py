@@ -60,7 +60,7 @@ PRIVATE = {*range(22, 34), 305, 307, 308, 309, 311, 317, 322, 327, 332}
 NOTES = {
     100: "0.16 V a step (another project; 12.0 V engine off, 14.1 V running fits)",
     105: "5 mbar a step fits (990 mbar)",
-    130: "0 in every recording",
+    130: "DNA: 0 Natural, 2 Dynamic, 3 All Weather (docs/67); 0 in every recording",
     143: "0 in every recording, pedal pressed too",
     150: "0 off, 2 running",
     199: "1 key out, 4 key on",
