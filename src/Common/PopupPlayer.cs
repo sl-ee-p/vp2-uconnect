@@ -98,7 +98,7 @@ namespace Vp2Common
             if (playing == PopupKind.Warm) Drop(playing);                    // once a trip
             playing = popup.Shown;
             played = slowest = late = 0;
-            ahead.Wait(tick);
+            ahead.Wait(tick, SendAhead.AfterFilmMs);
             return ops;
         }
 
@@ -106,7 +106,7 @@ namespace Vp2Common
         public bool Send(int tick)
         {
             if (sending || On) return false;
-            if (popup.Wanted != sendingFor && popup.Wanted == PopupKind.None) ahead.Wait(tick);
+            if (popup.Wanted != sendingFor && popup.Wanted == PopupKind.None) ahead.Wait(tick, SendAhead.AfterFilmMs);
             else if (popup.Wanted != sendingFor || Urgent) ahead.Hurry(tick, popup.Wanted != sendingFor);
             sendingFor = popup.Wanted;
             List<string> need = popup.Ahead();

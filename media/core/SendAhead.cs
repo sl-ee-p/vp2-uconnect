@@ -60,8 +60,14 @@ namespace Media.Core
         /// <summary>gapMs: the page gets that much time between two turns. afterMs: so long after Wait, and after everything was there, nothing is sent.</summary>
         public SendAhead(UnitImages unit, int gapMs, int afterMs) { this.unit = unit; this.gapMs = gapMs; this.afterMs = afterMs; }
 
-        /// <summary>The screen has just come up, or a pop-up has ended.</summary>
-        public void Wait(int tick) { todo.Clear(); at = unchecked(tick + afterMs - gapMs); }
+        /// <summary>After a pop-up the driver may turn the switch again: the next images are sent this soon.</summary>
+        public const int AfterFilmMs = 1000;
+
+        /// <summary>The screen has just come up.</summary>
+        public void Wait(int tick) { Wait(tick, afterMs); }
+
+        /// <summary>For so long nothing is sent.</summary>
+        public void Wait(int tick, int ms) { todo.Clear(); at = unchecked(tick + ms - gapMs); }
 
         /// <summary>Nothing is waited for. anew: other images are needed than a moment ago.</summary>
         public void Hurry(int tick, bool anew) { if (anew) todo.Clear(); at = unchecked(tick - gapMs); }

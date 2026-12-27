@@ -224,7 +224,7 @@ namespace NavLink.Tests
                 if (!due.Empty)
                     foreach (DrawOp o in canvas.Paint(due))
                         if (o.Kind == DrawKind.Image && unit.Drawn(o.Image, o.W, o.H) && o.Image.StartsWith("dna_")) late++;
-                if (on && popup.Shown == PopupKind.None) ahead.Wait((int)t);
+                if (on && popup.Shown == PopupKind.None) ahead.Wait((int)t, SendAhead.AfterFilmMs);
                 if (on || t % 500 != 0 || !ahead.Due(popup.Ahead(), (int)t)) continue;
                 busy++;
                 for (int ms = 0; ahead.Next != null && ms < 70; )                       // a whole picture takes about 140 ms, one that is there 2 ms (docs/70 §3)

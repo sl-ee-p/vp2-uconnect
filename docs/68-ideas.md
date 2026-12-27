@@ -4,9 +4,9 @@
 
 ## Done, on the unit
 
-- **MEDIA** (VP2Media 0.20.0): own media screen in the owner's design "Cofano", day and night; title, artist, album over Bluetooth; play, pause, next, previous; Bluetooth by itself on opening; last song shown at once; song-change animation (not seen yet)
+- **MEDIA** (VP2Media 0.21.0): own media screen in the owner's design "Cofano", day and night; title, artist, album over Bluetooth; play, pause, next, previous; Bluetooth by itself on opening; last song shown at once; song-change animation (not seen yet)
 - **Custom pop-ups for the DNA switch** in DRIVE: play with the real switch (owner, 2026-12-27) ([70](70-dna-popups.md))
-- **DRIVE** (VP2Drive 0.8.0): turbo, speed, revs, G circle; pages for the engine (power, torque, coolant), the trip, the last five trips and 0-100 with records; pop-ups for the DNA switch
+- **DRIVE** (VP2Drive 0.9.0): turbo, speed, revs, G circle; pages for the engine (power, torque, coolant), the trip, the last five trips and 0-100 with records; pop-ups for the DNA switch
 - MEDIA and DRIVE open side by side; Uconnect LIVE no longer starts by itself; Hello test app removed; switch-off after 180 instead of 20 minutes
 - Remote control through the Redmi as a USB stick: install, touch, keys, screenshots, restart
 - Phone link tested with the Redmi (154 KB/s) and turn-by-turn directions drawn in LIVE from a simulated route
@@ -14,7 +14,7 @@
 
 ## Approved, not finished
 
-- **Chosen by the owner on 2026-12-27 from Gemini's list and ours; built, not on the unit yet:** DNA pop-ups in MEDIA; coolant and DNA mode in MEDIA's lower corners (both 0.21.0); pop-ups "engine warm" and "let the turbo cool down"; times 60-100 and 80-120 (both DRIVE 0.9.0)
+- **Chosen by the owner on 2026-12-27 from Gemini's list and ours; installed the same day, to be seen on the road:** DNA pop-ups in MEDIA; coolant and DNA mode in MEDIA's lower corners (both 0.21.0); pop-ups "engine warm" and "let the turbo cool down"; times 60-100 and 80-120 (both DRIVE 0.9.0)
 - Full scan of all 358 signals (docs/66), then the car-health page (DPF, oil, service, brakes; docs/65 D8)
 - Check of consumption, distance, turbo and G on the next drive
 

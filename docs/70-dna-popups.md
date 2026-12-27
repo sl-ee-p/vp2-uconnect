@@ -1,7 +1,7 @@
 # 70 — Our own pop-ups: the DNA switch, a warm engine, a hot turbo
 
 *2026-12-27. Owner: "Start working on cool popups that have animation which make sense with their purpose. Make the animation really cool and Alfa inspired"; after the first films: "I want the animations to look even better, when done upload
-everything to the unit". **State: the DNA pop-ups are in VP2Drive 0.8.0 on the unit and play with the real switch (OWNER, 2026-12-27). Built and tested off-car only: the same in MEDIA (0.21.0) and two new ones for the engine in DRIVE (0.9.0), §6.***
+everything to the unit". **State: the DNA pop-ups are in VP2Drive 0.8.0 on the unit and play with the real switch (OWNER, 2026-12-27). On the unit since the same evening, played there with made-up values: the same in MEDIA (0.21.0), and two new ones for the engine in DRIVE (0.9.0), §6.***
 
 ## 1. What they show
 
@@ -38,7 +38,7 @@ At the end the picture falls out of the screen and the page behind it is back. A
 - **The same player in both apps since 0.9.0 / 0.21.0** (`src/Common/PopupPlayer.cs`, `FilmImages.cs`; plan of what is sent when: `media/core/SendAhead.cs`). The framework learns from the HMI which images it has thrown out (`ImageResource`, STATIC); our app cannot ask, so it
   keeps the same account itself (50 images, 5 MB, the one not drawn for the longest time goes). When the page needs a new image and one of the pop-up's is gone, those that are left are drawn once more before the missing one is sent, so that the page's old images go and
   not the pop-up's. **Before, that was not looked after: turning a page in DRIVE could cost a picture of the next pop-up.** Simulated: half an hour of music in MEDIA, 23 turns of the switch, nothing sent while a pop-up played.
-- **In MEDIA** the pictures are read once the unit has run for 90 s and the app has been on the screen for 4 s, and never while a song is changing or a finger is on a button. A touch ends the pop-up and presses no button.
+- **In MEDIA** the pictures are read once the unit has run for 90 s and the app has been on the screen for 4 s, sent again from 1 s after a pop-up on, and never while a song is changing or a finger is on a button. A touch ends the pop-up and presses no button.
 - **DRIVE reads signal 130** with the others, only while it is in front; every change goes to its trace (`dna Natural -> Dynamic (2)`), and after each pop-up a line says how many pictures were painted, how long the slowest took and how many
   images had to be sent meanwhile.
 - **Measured on the unit** (stick test, simulated car, 2026-12-27): Dynamic 24 of 24 pictures, Natural 18 of 18, All Weather 27 of 28; slowest repaint 127–161 ms; nothing sent while they played. Ready about 14 s after DRIVE has come up, 7–9 s after a turn of the switch.
@@ -60,11 +60,11 @@ Never looked at on the unit: the benchmark of 25 December timed the second way w
 | ~~P2~~ | The owner has seen the first films and wanted them better | done 2026-12-27: second version |
 | P3 | Into DRIVE (0.8.0), stick test with the simulated car, install | **done 2026-12-27**: three stick tests, installed, restarted (docs/03) |
 | ~~P1~~ | **Yes (DEVICE, 2026-12-27):** the trace says `dna Natural -> AllWeather (3)`, `Dynamic (2)`. 0.14 s later the factory's pop-up took the screen for 5 s, and ours stopped with it. *Before:* **does the unit's signal 130 follow the switch?** It has been 0 in every recording (docs/67 §1). With 0.8.0 on the unit: DRIVE in front, key on, turn the switch; `vp2app.py --drive read` shows what it saw. If nothing comes: record all signals while it is turned, `tools/vp2shot.py car net rec:90:500:$ALL` (go given 2026-12-27) | owner in the car |
-| P4 | Into MEDIA | **built (0.21.0), not on the unit**: stick test with made-up values, then install; a go each |
-| P6 | The two pop-ups of the engine (§6) | **built (DRIVE 0.9.0), not on the unit**: `vp2shot.py demo 90 --events`, then install; a go each |
-| ~~P5~~ | The factory's pop-up stands in front of ours, so it has to be off | **done by the owner, 2026-12-27: "now custom popups work"** (how, not told yet; it is not under Impostazioni → Display). Without ours in MEDIA there is now none at all outside DRIVE |
+| ~~P4~~ | Into MEDIA (0.21.0) | **done 2026-12-27:** stick test, installed. Still to be seen there: the real switch |
+| P6 | The two pop-ups of the engine (§6, DRIVE 0.9.0) | **installed 2026-12-27** after a stick test. Still to be seen: a real cold start and a real hot turbo |
+| ~~P5~~ | The factory's pop-up stands in front of ours, so it has to be off | **done by the owner, 2026-12-27: "now custom popups work"** (**Impostazioni, at the bottom of the list: "Messaggi DNA" → off**, OWNER). Without ours in MEDIA there is now none at all outside DRIVE |
 
-## 6. The engine's pop-ups (owner, 2026-12-27: "Ok do 1,2,3,4"; DRIVE 0.9.0, off-car only)
+## 6. The engine's pop-ups (owner, 2026-12-27: "Ok do 1,2,3,4"; DRIVE 0.9.0, on the unit since 2026-12-27)
 
 | | When | Scene | |
 |---|---|---|---|
@@ -77,8 +77,10 @@ Never looked at on the unit: the benchmark of 25 December timed the second way w
 - **P is signal 233 = 15** (docs/66). It is only read while the turbo is hot. At a red light in D it says 1, and in R or N 14: no pop-up.
 - **Words are written by the unit,** not part of the pictures: Italian and English (`DnaPopup.Of`).
 - **Memory:** the unit has some 35 MB free, a film read into memory takes 2 to 4. The turbo's is read when it gets hot, the other when it is due, and both are dropped afterwards. Their images take the place of the DNA ones on the unit, which are then sent again.
-- **How soon:** the turbo's within about 1 to 2 s after the lever is in P (the page stands still for that long), the other some 8 s after 80 °C (both computed, not measured).
+- **How soon (measured on the unit, made-up values):** the turbo's 1.4 s after the lever is in P, the other 9 s after 80 °C.
 - Scenes: `media/dna/studio/warm.py` and `turbo.py`; `dial.py` is the instrument that Dynamic and the gauge share.
 
-**Not verified:** both on the unit; how much memory is left with MEDIA and DRIVE both holding the DNA films (computed 7 MB each); two of our apps reading the car at the same time (DRIVE reads on in the background while MEDIA is in front); colours in daylight and while driving; whether the switch
+**Measured:** 29.5 MB of memory free with MEDIA and DRIVE both open (37.7 with DRIVE 0.8.0 and MEDIA 0.20.0); both read the car at the same time without trouble, so far with the key out.
+
+**Not verified:** the switch in MEDIA; both engine pop-ups with the real engine, and whether "hot" comes at the right moments; colours in daylight and while driving; whether the switch
 really goes back to Natural between the other two.

@@ -202,7 +202,7 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 - **Coolant scale** (raw - 40 °C) is INFERRED: another project; it started at 28 °C, 90 minutes after the engine had run, and rose steadily.
 - **Idle fuel looks high:** 1.6–1.7 l/h standing with cold coolant. Another reason to compare the fuel scale with the trip computer (D9c).
 
-### 2.12 60-100 and 80-120 (owner, 2026-12-27; 0.9.0, off-car only)
+### 2.12 60-100 and 80-120 (owner, 2026-12-27; 0.9.0, on the unit since that day, no real run yet)
 
 - **Sixth page, after 0-100.** Starts by itself when the car gets faster than 60 or 80 km/h and stops at 100 or 120; both can run at once, then the first one is shown. Between two readings the moment is computed, so the time is right to about 0.05 s.
 - It ends without a time when the speed drops by more than 4 km/h (a gear change costs less) or after 30 s. A run from a standstill through 60 counts too. Holding clears the records (`Pulls.txt`); they count only while DRIVE is on the screen.
