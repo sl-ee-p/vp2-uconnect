@@ -111,7 +111,10 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | D10b | ~~Install, look at the page~~ **done 2026-12-27 with 0.8.0**; then one full pull in third gear (gearbox in manual mode, or it changes gear) where it is allowed | owner drives | page right with the key on; maximum near the registration document's power |
 | **D8** | **Second page: the car's health** (owner, 2026-12-27: yes, after the next recording) | first the full scan of [66](66-car-signals.md) §2 (S1, S2; together with D7), then drafts, owner chooses, build | only signals that proved real in the scan are shown |
 
-**D8, candidates (names from the catalogue, none read yet):** `DPFSts` (276, particulate filter; perhaps only a status, neither soot load nor a running regeneration), `OilLifeSts` (272), `OilPressureSts` (264),
+**D8 after S1 (2026-12-27, docs/66 §2): proved real** are distance and days to the service (333, 334), the glow plug fault (260, only for some seconds after key on: remember it), doors and boot (191-195), and the panel's messages as numbers (366, 369).
+Always 0 so far, so unproven: 272, 276, 361, 259. Oil pressure (264) reads 1 with the engine off; the drive will show whether it goes to 0.
+
+**D8, candidates (names from the catalogue, written before S1):** `DPFSts` (276, particulate filter; perhaps only a status, neither soot load nor a running regeneration), `OilLifeSts` (272), `OilPressureSts` (264),
 `DistanceToService` / `DaysToService` (333, 334), `BrakePadWearSts` (361), `FuelWaterPresentFailSts` (259), `GlowPlugFailSts` (260); already read: coolant, battery, range. A signal that is not sent also reads 0,
 so 0 must never be shown as "all well" unless the scan or the instrument cluster proves it.
 

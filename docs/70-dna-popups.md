@@ -60,7 +60,7 @@ Never looked at on the unit: the benchmark of 25 December timed the second way w
 | ~~P2~~ | The owner has seen the first films and wanted them better | done 2026-12-27: second version |
 | P3 | Into DRIVE (0.8.0), stick test with the simulated car, install | **done 2026-12-27**: three stick tests, installed, restarted (docs/03) |
 | ~~P1~~ | **Yes (DEVICE, 2026-12-27):** the trace says `dna Natural -> AllWeather (3)`, `Dynamic (2)`. 0.14 s later the factory's pop-up took the screen for 5 s, and ours stopped with it. *Before:* **does the unit's signal 130 follow the switch?** It has been 0 in every recording (docs/67 §1). With 0.8.0 on the unit: DRIVE in front, key on, turn the switch; `vp2app.py --drive read` shows what it saw. If nothing comes: record all signals while it is turned, `tools/vp2shot.py car net rec:90:500:$ALL` (go given 2026-12-27) | owner in the car |
-| ~~P4~~ | Into MEDIA (0.21.0) | **done 2026-12-27:** stick test, installed. Still to be seen there: the real switch |
+| ~~P4~~ | Into MEDIA (0.21.0) | **done 2026-12-27:** stick test, installed; **plays with the real switch** (OWNER; log: 6 films, slowest picture 181–233 ms, 4 to 11 images sent while one played, because the switch was turned before all were ready) |
 | P6 | The two pop-ups of the engine (§6, DRIVE 0.9.0) | **installed 2026-12-27** after a stick test. Still to be seen: a real cold start and a real hot turbo |
 | ~~P5~~ | The factory's pop-up stands in front of ours, so it has to be off | **done by the owner, 2026-12-27: "now custom popups work"** (**Impostazioni, at the bottom of the list: "Messaggi DNA" → off**, OWNER). Without ours in MEDIA there is now none at all outside DRIVE |
 
@@ -74,7 +74,7 @@ Never looked at on the unit: the benchmark of 25 December timed the second way w
 - **They only come while DRIVE is on the screen,** and wait for a DNA pop-up that plays; the DNA switch comes first. A touch ends them, the turbo's then stays away until the next stop.
 - **"Hot" is our estimate (INFERRED), no signal says it:** the average turbo pressure of about the last minute. From 0.45 bar on it counts as hot, down to 0.30 bar as cool; the seconds are how long that takes at idle, 60 at most (`media/drive/core/TurboHeat.cs`). On the ordinary drive of
   26 December the average never went above 0.31 bar, so nothing would have come. The pressure scale itself is INFERRED too (docs/65 §2.9). Whether the limits suit this car, the first motorway drive will show.
-- **P is signal 233 = 15** (docs/66). It is only read while the turbo is hot. At a red light in D it says 1, and in R or N 14: no pop-up.
+- **P is signal 233 = 15** (docs/66). It is only read while the turbo is hot. At a red light in D it says 1, in R 14: no pop-up. **Mistake found on 2026-12-27: N also reads 15,** so with a hot turbo the pop-up comes in neutral too. Correct is signal 234 = 1 (P 1, R 2, N 3, D 4, manual 0). Not changed yet, needs a new version.
 - **Words are written by the unit,** not part of the pictures: Italian and English (`DnaPopup.Of`).
 - **Memory:** the unit has some 35 MB free, a film read into memory takes 2 to 4. The turbo's is read when it gets hot, the other when it is due, and both are dropped afterwards. Their images take the place of the DNA ones on the unit, which are then sent again.
 - **How soon (measured on the unit, made-up values):** the turbo's 1.4 s after the lever is in P, the other 9 s after 80 °C.
