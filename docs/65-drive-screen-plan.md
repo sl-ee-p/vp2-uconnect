@@ -111,6 +111,8 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 | D10b | ~~Install, look at the page~~ **done 2026-12-27 with 0.8.0**; then one full pull in third gear (gearbox in manual mode, or it changes gear) where it is allowed | owner drives | page right with the key on; maximum near the registration document's power |
 | **D8** | **Second page: the car's health** (owner, 2026-12-27: yes, after the next recording) | first the full scan of [66](66-car-signals.md) §2 (S1, S2; together with D7), then drafts, owner chooses, build | only signals that proved real in the scan are shown |
 
+**D8, drafts (2026-12-28):** three, with made-up values ([night](assets/health-drafts-night.png)): A "Cofano" (days to the service large), B "Elenco" (one line per part), C "Dall'alto" (the car from above, what needs care lights up on it). Only proved signals are in them. The owner chooses.
+
 **D8 after S1 (2026-12-27, docs/66 §2): proved real** are distance and days to the service (333, 334), the glow plug fault (260, only for some seconds after key on: remember it), doors and boot (191-195), and the panel's messages as numbers (366, 369).
 Proved by the drive: oil pressure and battery lamp (264, 128: 1 engine off, 0 running), coolant, battery voltage, range. Always 0 so far, so unproven: 272, 276, 361, 259, 190, 265.
 
