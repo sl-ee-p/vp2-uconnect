@@ -35,10 +35,10 @@ the process's first `createInstance` asks for it. Then our probe called `GetCurr
 - **Rule 1 is lifted** (docs/01). **D1 (probe, off-car) and D2a (network type, on the unit) done:** `NetIdFgaClassB`, no reset. Probe `src/CarProbe`, `vp2shot.py car`, `tools/car_signals.py`, `test_car_probe.py`.
 - **Radio at switch-on: settled, leave it alone** (owner). FM stands on the empty 87.90; no change to the app, no mute, "Auto-On Radio" untouched (docs/65 §3.3).
 - **Done on the unit 2026-12-26:** D2b, D3 (engine off and running), D6b. Turbo pressure and acceleration sensors are sent (docs/65 §2.7).
-- **VP2Drive 0.4.0 is installed** (G circle, docs/65 §2.8) (D6c, 2026-12-26; APPS slot 3). **Next: D4**, a recorded normal drive (`vp2shot.py car net rec:600:100:$(tools/car_signals.py list)`, attached just before leaving; key off only after it has ended, else crash lock;
-  OK given, the owner says when). From it: turbo scale plausible? speed and acceleration right? step and left/right sign of the acceleration sensors (ask the owner which way the first bend went), ends of the bars. Then D7. Updates: `vp2app.py --drive update`.
-- **The app: VP2Drive** (draft A; `src/DriveApp`, `media/drive`, `tools/build_drive_app.py`; docs/65 §2.4). Turbo scale 0.015 bar from another project, to be checked in D4.
-- Redmi: `adb connect 192.168.0.13:42109` (changes). Its Bluetooth is switched off.
+- **VP2Drive 0.5.0 is installed** (scales measured on the drive of 26 Dec, docs/65 §2.9) and runs beside VP2Media (DEVICE). **Next: D7**, the owner drives with it: G numbers (twice those of 0.4.0), turbo (0.01 bar a step, INFERRED; the owner said "maybe some small turbo fix", ask what).
+  Before pulling a stick after the phone was plugged in again: the unit re-runs it, wait for its end. Updates: `vp2app.py --drive update`. Offer, not decided: VP2Media in category 2, so that LIVE and MEDIA no longer close each other.
+- **The app: VP2Drive** (draft A; `src/DriveApp`, `media/drive`, `tools/build_drive_app.py`; docs/65 §2.4). Scales: docs/65 §2.9.
+- Redmi: `adb connect 192.168.0.13:38331` (changes). Its Bluetooth is switched off.
 - **Start-up animation:** checked, not possible without firmware changes (docs/65 §4). No work.
 - **Written down, not started:** a smoother animation when the song changes in VP2Media (limits: docs/64, about 10 repaints a second, 14 ms per new image).
 
