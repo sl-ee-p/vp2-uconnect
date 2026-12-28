@@ -1,6 +1,6 @@
 """Heuristic: map #US strings to the methods whose IL bodies contain an ldstr of them (read-only)."""
 import sys,re,struct
-sys.path.insert(0,'/home/sleep/research/vp2/scripts')
+sys.path.insert(0, __import__('os').path.expanduser('~/research/vp2/scripts'))
 import clr_meta as C
 from sig_counts import cu
 def us_heap(m):

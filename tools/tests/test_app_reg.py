@@ -394,8 +394,9 @@ class Tool(unittest.TestCase):
 
     def test_only_our_own_app_is_asked_to_close_and_never_forced(self):
         src = (ROOT / "src" / "ProcTool" / "Proc.cs").read_text()
-        body = src[src.index("static int StopDrive()"):src.index("static int RestartLive(")]
-        self.assertEqual(re.findall(r'Find\((.*?)\)', body), ['"VP2Drive.exe"'])
+        body = src[src.index("public static bool Stop("):src.index("static int RestartLive(")]
+        self.assertIn('if (exe != "VP2Drive.exe" && exe != "VP2Media.exe") throw', body)
+        self.assertEqual(re.findall(r'Find\((.*?)\)', body), ["exe"])
         self.assertNotIn("TerminateProcess", body)
 
     @unittest.skipUnless(shutil.which("mcs") and vp2shot.MSCORLIB.exists() and vp2shot.CMD_EXE.exists(), "references missing")

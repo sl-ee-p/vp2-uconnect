@@ -5,7 +5,7 @@ Never executes anything; it only parses bytes.
   python3 -I il_constants.py il ASSEMBLY [TYPE[::METHOD]]   # disassemble method bodies (ldc.* literals, resolved call targets)
 """
 import struct, sys
-sys.path.insert(0, '/home/sleep/research/vp2/scripts')
+sys.path.insert(0, __import__('os').path.expanduser('~/research/vp2/scripts'))
 import clr_meta as c
 
 def blob(m, i):

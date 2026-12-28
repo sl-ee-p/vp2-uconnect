@@ -1,5 +1,5 @@
 import sys
-sys.path.insert(0,'/home/sleep/research/vp2/scripts')
+sys.path.insert(0, __import__('os').path.expanduser('~/research/vp2/scripts'))
 import clr_meta as C
 def cu(b,i):
     c=b[i]

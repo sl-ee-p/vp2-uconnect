@@ -60,7 +60,8 @@ From tap to our first picture the unit needs about 14 s when Uconnect LIVE runs:
 (`isCategoryRunning`) and stops it first.** We copied that 1 from UConnectApp. Any other number skips the step. All other uses of the number were read:
 only 0 (configuration package), 254 and 255 (UpdateManager) are special; 2 is an ordinary, visible app.
 
-- `AppReg.cs` now registers with **CategoryID 2**. It takes effect with a new registration: `vp2app.py remove`, `install`, remote restart (docs/61 §4).
+- **Since 2026-12-28 `AppReg.cs` registers VP2Media with 1 again** (constant `Category`), as it has always been on the unit: that is what the public download needs, proved. For the way described here set it to 2.
+- `AppReg.cs` registered with **CategoryID 2**. It takes effect with a new registration: `vp2app.py remove`, `install`, remote restart (docs/61 §4).
 - Expected: LIVE keeps running, so NavLink and Hello too, and ours opens in about 3 s.
 - Open: free memory with both running; which one the unit brings back after a restart; whether the APPS menu shows both as before.
 - Back: register again with 1.

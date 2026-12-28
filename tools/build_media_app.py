@@ -37,6 +37,7 @@ REF_FILES = ["GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_SYSTEM_V3_5_0_0_CNEUTR
 ICON_SRC = ROOT / "media" / "mockup" / "out" / "icons"      # the APPS menu icons
 COFANO = ROOT / "media" / "cofano"                           # the owner's Media screen images, one folder per theme
 DNA = ROOT / "media" / "dna" / "images"                       # the pop-ups, the same in both apps
+SHADE = 14                                                   # pixels around the badge that the design darkens
 BADGE = RESEARCH / "design"                                  # logo_night.png, logo_day.png: a trademark, so not in the public repo
 
 
@@ -119,10 +120,23 @@ def sheet_places(sizes, width=400):
     return places, y + shelf
 
 
-def theme_images(theme):
-    """name -> PNG of media/cofano/THEME. The logo is the owner's badge if it is there, else plain."""
+def theme_images(theme, public=False):
+    """name -> PNG of media/cofano/THEME. The logo is the owner's badge if it is there, else plain; in the public download nothing is
+    seen in its place."""
     badge = BADGE / f"logo_{theme}.png"
-    return {p.stem: (badge if p.stem == "logo" and badge.exists() else p).read_bytes() for p in sorted((COFANO / theme).glob("*.png"))}
+    images = {p.stem: (badge if p.stem == "logo" and badge.exists() else p).read_bytes() for p in sorted((COFANO / theme).glob("*.png"))}
+    if public:
+        x, y, w, h = json.loads((COFANO / "positions.json").read_text())["logo"]
+        width, height, raw = rgb(images["background"])
+        raw, left, right = bytearray(raw), x - SHADE, x + w + SHADE
+        for row in range(0, y + h + SHADE):                      # the design has a shade behind the badge: each line goes on evenly from its left to its right
+            a, b = (row * width + left) * 3, (row * width + right) * 3
+            for i in range(1, right - left):
+                for c in range(3):
+                    raw[a + i * 3 + c] = round(raw[a + c] + (raw[b + c] - raw[a + c]) * i / (right - left))
+        images["background"] = _png(width, height, raw)
+        images["logo"] = _png(w, h, b"".join(raw[((y + r) * width + x) * 3:((y + r) * width + x + w) * 3] for r in range(h)))
+    return images
 
 
 RING = 5                     # a ready-made part of the ring every so many steps, as CofanoLayout.Part
@@ -170,7 +184,7 @@ def shipped_images(icons):
     return images
 
 
-def screen_icons(prog):
+def screen_icons(prog, public=False):
     """ICONS/: per theme the background and one sheet with all other images, and cf_sheet.txt with their places (src/MediaApp/Pictures.cs)."""
     icons = prog / "ICONS"
     if icons.exists():
@@ -178,7 +192,7 @@ def screen_icons(prog):
     icons.mkdir(parents=True)
     n, text = 0, None
     for theme in ("night", "day"):
-        images = {name: rgb(data) for name, data in theme_images(theme).items()}
+        images = {name: rgb(data) for name, data in theme_images(theme, public).items()}
         images.update(rings(images))
         w, h, raw = images.pop("background")
         (icons / f"cf_background_{theme[0]}.png").write_bytes(_png(w, h, raw))
@@ -234,13 +248,13 @@ def factory_calls(exe):
     return il, set(re.findall(r"(?:call|callvirt|newobj|ldftn) +.*\[Continental\.(?:Media|Audio|Broadcast)\]Continental\.[\w./]+::([A-Za-z_.']+)\(", il))
 
 
-def build(out=None):
+def build(out=None, public=False):
     out = Path(out) if out else RESEARCH / "apps" / f"{APP}-{version()}"
     prog = out / APP / "PROG"
     prog.mkdir(parents=True, exist_ok=True)
     compile_exe(prog / f"{APP}.exe")
     app_icons(prog)
-    n = screen_icons(prog)
+    n = screen_icons(prog, public)
     print(f"built {APP} {version()}: {prog} ({n} screen icons)")
     return prog
 

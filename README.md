@@ -1,41 +1,87 @@
-# VP2 Uconnect — custom software on the Continental Uconnect VP2 5"
+# Two apps for the Uconnect 5" in the Alfa Romeo Giulietta
 
-The goal is to run our own software on the stock head unit of a 2016 Alfa Romeo Giulietta (VP2 5", non-nav, EURO), without opening it,
-without CAN access and without custom firmware.
+The 5-inch Uconnect radio in the Giulietta (built by Continental, who call it VP2) can run more than what Alfa put on it.
+This project adds two full-screen apps to its APPS menu, with nothing but a USB stick. Radio, phone, settings and the original media
+screens stay as they are.
 
-**Status (2026-12-22): custom plugins run on the unit; the wider custom UI is still research.** A custom Uconnect LIVE plugin (HelloApp 0.2) is installed on the unit (firmware 12.00.24.01,
-Uconnect LIVE 5.18.2). It shows in the LIVE menu, opens its own screen and responds to touch. Factory-service access, performance, focus behaviour and the phone link
-with LIVE installed are not yet tested on the unit. It was installed with an AutoLauncher
-USB stick. A phone-side companion (navigation over the Bluetooth PCF link) is built and tested off-car.
+*[Istruzioni in italiano](docs/installazione.md)*
 
-## Start here
+![The APPS menu with MEDIA and DRIVE in the bottom row](docs/assets/readme/apps-menu.png)
 
-| Read | For |
+## The apps
+
+**MEDIA** shows what your phone is playing over Bluetooth, large enough to read at a glance. It switches to Bluetooth when you open it,
+and shows the title, artist, album and time left. It also plays, pauses and skips. It works with music on a USB stick too.
+
+| Night | Day |
 |---|---|
-| [docs/01-status.md](docs/01-status.md) | What works, **hard rules**, open items, next steps |
-| [docs/24 §0](docs/24-evidence-and-unknowns.md) | **Current truth**: seen on the unit, only read in code, assumed, unknown |
-| [docs/02-plugin-guide.md](docs/02-plugin-guide.md) | **How to build and install a plugin** (the proven recipe and its pitfalls) |
-| [docs/03-device-log.md](docs/03-device-log.md) | Every device contact and its result |
-| [docs/07-platform-architecture.md](docs/07-platform-architecture.md) | **Complete VP2 Engineering Reference (docs 07–24)**: hardware/WinCE, processes, factory HMI (`HS_VP2HMI.DLL`), graphics/CAFE (`resource.file`), AppManager, LIVE plugins, BT/PCF, audio/media, vehicle, companion, UI feasibility |
-| [docs/25-standalone-app-implementation-spec.md](docs/25-standalone-app-implementation-spec.md) | **Focused Implementation Specs (docs 25–29)**: standalone APPS-menu EXE spec, graphics focus/overlay limits, lifecycle/reliability model, PCF phone integration proof, and recommended dual-adapter architecture |
-| [docs/30-appmanager-complete-reference.md](docs/30-appmanager-complete-reference.md) | **Deep Interface, Protocol & Capability Reference (docs 30–36)**: complete `DAM1:`/`HMI1:`/`PCM1:` IOCTL maps, `RM::handleSDKEvent` disassembly, pure-polling PCF analysis, graphics/cache performance, all 19 GAC SDKs vs shipped callers (incl. SVOX TTS & uncalled Radio/Media APIs), SecBL/WDOG model (recovery unproven), and undocumented shipped interfaces |
-| [docs/37-ui-revamp-feasibility.md](docs/37-ui-revamp-feasibility.md) | **UI Revamp Feasibility & Factory-Service Integration (docs 37–41)**: master screen-by-screen feasibility matrix, native ACS/MOST backend audit (`AMFM`/`Media`/`Audio`/`Phone`/`TTS`), Options A–D comparison (**Option C Hybrid** recommended) + conceptual wireframes, input/focus/transition limits, and performance/cache constraints |
-| [docs/43-wince-xip-hives-and-boot-configuration.md](docs/43-wince-xip-hives-and-boot-configuration.md) | **Exhaustive Software Reverse Engineering & Interoperability Reference (docs 43–55)**: 100% decompressed WinCE 6.0 `MIKE` registry hives (3.25 Mbps BT warm baud, OS `CertMod` absent, full driver boot order), SecBL/EBoot/TestOS/SWLOS/dual-MCU (`HC08` + `78K0R`) & all 27 fragment scripts, SSW core drivers (`SLS0:`, `RTP1:` PIC SPI, `NOH0:`, `ERG1:`, K2L ACS/MOST), `HS_RADPICODE` myth-bust & all 21 `HS_*` bridges / display / RVC / secret menus, entertainment & DSP codecs, BT/PCF/iAP/`HTTPD`/`SMSC9500`, CAN/UDS (`ssw_DiagServer`, static only), all 8 LIVE plugins, API of the 22 Continental-key GAC assemblies + 4,660 constants, and byte-level `resource.file` / plugin-host / PCF / Giulietta 940 SysCfg contracts ([55](docs/55-interoperability-formats-and-plugin-contract.md)) |
-| [docs/21-ui-customisation-feasibility.md](docs/21-ui-customisation-feasibility.md) | **UI Customisation Feasibility Assessment** across all 10 UI surfaces while preserving factory functionality |
-| [docs/README.md](docs/README.md) | Full doc index (operational docs 01–06, engineering reference 07–24, implementation specs 25–29, deep interface reference 30–36, UI revamp feasibility 37–41, test plan 42, exhaustive software RE & interoperability reference 43–55, and archive 00–68) |
-| [HANDOFF.md](HANDOFF.md) | Short resume point for the next session |
+| ![MEDIA at night](docs/assets/readme/media-night.png) | ![MEDIA by day](docs/assets/readme/media-day.png) |
 
-## Layout
+**DRIVE** shows what the car already knows but doesn't tell you: turbo pressure, G-forces, power and torque, coolant temperature, your last trips,
+and times for 0-100, 60-100 and 80-120. Tap the right or left half of the screen to change pages.
 
-| Path | Content |
+| Turbo and G-forces | Engine |
 |---|---|
-| `src/PluginKit/`, `src/HelloApp/`, `src/M2Bench/` | Reusable `SafePlugin` base class (paint/event/timer/thread guards, rotating `PluginTrace`), HelloApp 0.3.0, and read-only M2a benchmark plugin (`PLUG_HelloM2Bench_v0_1_0`) (C# 2.0, CF 3.5) |
-| `build/PLUG_HelloApp/` | Generated descriptor and icons |
-| `tools/` | Read-only analysis scripts (`vp2_platform_audit.py`, `pe_info.py`, `clr_meta.py`, …), `vp2plug.py`, stick builders (`s2/`), car-test helpers (`s1/`), tests (`tests/`) |
-| `android/VP2Companion/` | Android companion (Kotlin: NavLink, PCF stack, Bluetooth modes) |
-| `navlink/` | NavLink protocol: spec, core, simulator, mock-ups |
-| `data/` | Hash manifests of the 12.00.24.01 package and `unit-plugins.json` |
-| `docs/` | Operational docs 01–05, offline research 06–41 & 43–55, test plan 42, `archive/` (phase docs 00–68), `assets/` (raw outputs, photos) |
+| ![Turbo page](docs/assets/readme/drive-live.png) | ![Engine page](docs/assets/readme/drive-engine.png) |
+| **Trip** | **0-100** |
+| ![Trip page](docs/assets/readme/drive-trip.png) | ![Sprint page](docs/assets/readme/drive-sprint.png) |
 
-Firmware, extracted assemblies, stick trees and readbacks are proprietary or bulky. They live **outside the repo** in
-`~/research/vp2/` and are never published.
+Both play a short animation when you turn the DNA switch:
+
+![The Dynamic animation](docs/assets/dna-dynamic.gif)
+
+## Will it work in my car?
+
+It has been tested on **one car**: a 2016 Giulietta 1.6 JTDm with the TCT gearbox, 5-inch radio without navigation, software 12.00.24.01.
+
+- **You need Uconnect LIVE.** Press APPS: if there is a Uconnect LIVE button, you have it. Without it the installer stops and changes nothing.
+- **Other Giuliettas** with the same radio should work. DRIVE's numbers were checked on the 1.6 diesel only; turbo, power and fuel may be
+  off with another engine.
+- **Other cars** with a 5-inch Uconnect from the same years may have a close relative of this radio, but nobody has tried. DRIVE may show nothing there, or wrong numbers.
+- **Other software versions** are untested. The installer checks the parts it relies on, but it does not check the version.
+
+If you try it on a car that isn't the one above, please [open an issue](https://github.com/sl-ee-p/vp2-uconnect/issues) and say how it went.
+
+## Install
+
+> **The download is not out yet.** The USB stick has been rehearsed against a simulated radio. It will appear under
+> [Releases](https://github.com/sl-ee-p/vp2-uconnect/releases) once it has also been tried in the car.
+
+You need an empty USB stick formatted as FAT32, which is how most sticks up to 32 GB are sold.
+
+1. Download `vp2-usb-install.zip` from [Releases](https://github.com/sl-ee-p/vp2-uconnect/releases) and unzip it onto the stick. The folder `AutoLaunch` must be at the top of the stick.
+2. Park the car, ignition on, radio on.
+3. Plug the stick in and leave it there for up to five minutes. The radio restarts by itself.
+4. Press APPS. MEDIA and DRIVE are in the bottom row. Take the stick out.
+
+To remove both apps, do the same with `vp2-usb-remove.zip`.
+
+If nothing happened, put the stick back in your computer: `RESULT.txt` says what the installer did. More help is in the
+[installation guide](docs/install.md).
+
+## Before you try it
+
+- This is a hobby project. It isn't made or approved by Alfa Romeo, Stellantis or Continental, and you use it at your own risk.
+- The installer adds one folder and one registry entry per app. It doesn't replace any factory file and it isn't a firmware update.
+- DRIVE only **reads** from the car. There is no code in it that sends anything.
+- If a change ever stopped the radio from starting, we know of no way to repair it without opening it. That hasn't happened. During development
+  the radio did reset itself twice while one of our test programs was running. Both times it worked normally after being switched on again.
+- Set things up while parked, and use the timers only where it's allowed.
+
+## How it works
+
+The radio runs Windows CE 6. When a USB stick is plugged in, a factory program called AutoLauncher looks for a list of programs on it and runs those
+whose checksum matches the list. Our installer starts that way, copies the apps and registers them the way the factory registers Uconnect LIVE.
+The apps are written in C# for the .NET Compact Framework that is already on the radio.
+
+The rest is in the [documentation](docs/README.md): how the radio is built, all 358 signals the car can send, how to write a plugin for
+Uconnect LIVE, and a log of everything tried on the car, including what went wrong.
+
+## Build it yourself
+
+See [docs/building.md](docs/building.md). You need reference files from a copy of the radio's software. They belong to Continental, so they aren't in this repository.
+
+## Names
+
+Alfa Romeo, Giulietta, DNA and Uconnect are trademarks of their owners and are used here only to say what this software works with. The repository contains no
+firmware and no factory files.

@@ -1,5 +1,5 @@
 import sys
-sys.path.insert(0,'/home/sleep/research/vp2/scripts')
+sys.path.insert(0, __import__('os').path.expanduser('~/research/vp2/scripts'))
 import clr_meta as C
 path,want=sys.argv[1],sys.argv[2:]
 m,o=C.info(path); print(path,o['assembly'],o['runtime'])

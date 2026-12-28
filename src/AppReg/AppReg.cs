@@ -14,6 +14,8 @@
 //   AppReg.exe OUT_DIR install | update PAYLOAD_DIR      PAYLOAD_DIR = the built PROG folder
 //   AppReg.exe OUT_DIR remove
 //   AppReg.exe OUT_DIR live-manual | live-auto           Uconnect LIVE no longer starts with the unit, or does so again
+//   AppReg.exe OUT_DIR setup PAYLOAD_DIR | out           the public USB stick (tools/make_release.py): install, update or leave as it is, whichever fits; take out.
+//                                                        They close the app first, wait until the unit has been up for 3 minutes, and leave OUT_DIR\RESULT.TXT for Finish.exe
 //
 // Order: AppManager COUNTS the subkeys of Applications and READS that many from Application_Manifests (CVTOAPPMANAGERDRV.DLL
 // 0x1002f6d4 / 0x1002ff40). With more manifests than applications the last one, perhaps UConnectApp's, would be left out. So removal
@@ -31,10 +33,10 @@ namespace Vp2AppReg
     {
 #if VP2DRIVE
         const string App = "VP2Drive", Other = "VP2Media", Swi = "v2d", MenuName = "VP2 Drive", Trace = "DriveTrace.txt";
-        const int Slot = 3;
+        const int Slot = 3, Category = 2;
 #else
         const string App = "VP2Media", Other = "VP2Drive", Swi = "v2m", MenuName = "VP2 Media", Trace = "MediaTrace.txt";
-        const int Slot = 2;
+        const int Slot = 2, Category = 1;
 #endif
         const string Live = "UConnectApp", Apps = "Applications", Manifests = "Application_Manifests", Manifest = "APP_MANIFEST";
         const string Saved = "AppsRegSave_2.reg", Work = "AppsRegSave_2.v2m", Trailer = "end ssw_RegistryAccessLib exported\n";
@@ -68,7 +70,14 @@ namespace Vp2AppReg
             uint uptime = up == null ? 600000 : uint.Parse(up);
 #else
             uint uptime = unchecked((uint)Environment.TickCount);
-            Vp2Common.Watchdog.Arm(150, new Action<string>(Log));
+            bool publicStick = mode == "setup" || mode == "out";
+            Vp2Common.Watchdog.Arm(publicStick ? 400 : 150, new Action<string>(Log));
+            if (publicStick && uptime < 180000)          // plugged in right after switching on, or still there from the last time: later, not never
+            {
+                Log("up for " + (uptime / 1000).ToString() + " s, waiting until 180 s");
+                System.Threading.Thread.Sleep((int)(181000 - uptime));
+                uptime = 181000;
+            }
 #endif
             if (uptime < 180000)
             {
@@ -83,12 +92,103 @@ namespace Vp2AppReg
                 else if (mode == "remove") Remove();
                 else if (mode == "live-manual") LiveAutoStart(0);
                 else if (mode == "live-auto") LiveAutoStart(1);
+                else if (mode == "setup") Setup(args[2]);
+                else if (mode == "out") TakeOut();
                 else throw new Refused("unknown mode");
             }
-            catch (Refused ex) { rc = 2; Log("REFUSED: " + ex.Message); }
-            catch (Exception ex) { rc = 1; Log("FAIL " + ex.GetType().Name + ": " + ex.Message); }
+            catch (Refused ex) { rc = 2; Log("REFUSED: " + ex.Message); Tell("REFUSED " + ex.Message); }
+            catch (Exception ex) { rc = 1; Log("FAIL " + ex.GetType().Name + ": " + ex.Message); Tell("FAILED " + ex.GetType().Name + ": " + ex.Message); }
             Log("end rc=" + rc.ToString());
             return rc;
+        }
+
+        // ---- the public stick ----
+
+        static string ResultFile { get { return Path.Combine(Path.GetDirectoryName(logPath), "RESULT.TXT"); } }
+        static string DiedFile { get { return Path.Combine(Path.GetDirectoryName(logPath), "DIED.TXT"); } }
+        static bool telling;
+
+        /// <summary>One line for Finish.exe: INSTALLED, UPDATED, SAME, REMOVED, ABSENT, or REFUSED / FAILED and why.</summary>
+        static void Tell(string s)
+        {
+            if (!telling) return;
+            using (StreamWriter w = new StreamWriter(ResultFile, false, Encoding.UTF8)) w.WriteLine(s);
+            File.Delete(DiedFile);
+        }
+
+        /// <summary>A stick that stays plugged in runs again at every start. If two runs in a row died halfway, no third one tries.</summary>
+        static void Begin()
+        {
+            int died = 0;
+            if (File.Exists(DiedFile)) died = Bytes(DiedFile).Length;
+            telling = true;
+            if (File.Exists(ResultFile)) File.Delete(ResultFile);
+            if (died >= 2)
+            {
+                using (StreamWriter w = new StreamWriter(ResultFile, false, Encoding.UTF8)) w.WriteLine("REFUSED two earlier runs did not finish");
+                telling = false;                        // the marks stay
+                throw new Refused("two earlier runs did not finish");
+            }
+            using (FileStream s = new FileStream(DiedFile, FileMode.Append)) s.WriteByte((byte)'x');
+        }
+
+        static void Setup(string payload)
+        {
+            Begin();
+            bool known = Has(CheckFactory(), App);
+            if (!known || !Complete())
+            {
+                if (known || Directory.Exists(AppDir)) { Log("left over from an attempt that was cut off: taken away first"); Undo(); }
+                Install(payload);
+                Tell("INSTALLED");
+                return;
+            }
+            if (Same(payload, Prog) && Same(Path.Combine(payload, "ICONS"), Path.Combine(Prog, "ICONS"))) { Log("the same files are there: nothing to do"); Tell("SAME"); return; }
+            Need(Closed(), App + " does not close");
+            Update(payload);
+            Tell("UPDATED");
+        }
+
+        static void TakeOut()
+        {
+            Begin();
+            if (!Has(CheckFactory(), App) && !Directory.Exists(AppDir)) { Log(App + " is not there"); Tell("ABSENT"); return; }
+            Need(Closed(), App + " does not close");
+            Remove();
+            Tell("REMOVED");
+        }
+
+        /// <summary>All our settings are there, where we wrote them or where AppManager has moved them at a start.</summary>
+        static bool Complete()
+        {
+            foreach (string root in new string[] { Manifests, Apps })
+                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(root + "\\" + App + "\\" + Manifest))
+                    if (k != null && k.GetValueNames().Length == Values().Count) return true;
+            return false;
+        }
+
+        static bool Same(string from, string to)
+        {
+            if (!Directory.Exists(to)) return false;
+            foreach (string f in Directory.GetFiles(from))
+            {
+                string t = Path.Combine(to, Path.GetFileName(f));
+                if (!File.Exists(t) || new FileInfo(t).Length != new FileInfo(f).Length) return false;
+                byte[] a = Bytes(f), b = Bytes(t);
+                for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            }
+            return true;
+        }
+
+        static bool Closed()
+        {
+#if REHEARSAL
+            return Environment.GetEnvironmentVariable("FAKE_STAYS_OPEN") == null;
+#elif PUBLIC_STICK
+            return Vp2Proc.Proc.Stop(App + ".exe", new Action<string>(Log));
+#else
+            throw new Refused("only on the public stick");           // tools/vp2app.py closes the app in a run of its own
+#endif
         }
 
         // ---- read ----
@@ -161,9 +261,9 @@ namespace Vp2AppReg
             Add(v, "RequiredMIPS", 1);
             Add(v, "ConflictingApps", new byte[320]);
             Add(v, "AppLabel", Label(MenuName));
-            // Not UConnectApp's 1: starting an app of category 1 stops the running one of category 1, and only that (CVTOAPPMANAGERDRV.DLL
-            // 0x100427c0, STATIC). With another number both can run. 0, 254 and 255 mean something else to AppManager.
-            Add(v, "CategoryID", 2);
+            // Starting an app of category 1 stops the running one of category 1, and only that (CVTOAPPMANAGERDRV.DLL 0x100427c0, STATIC). Media shares
+            // UConnectApp's 1, so the two never need their memory at once; Drive runs beside either (both DEVICE). 0, 254 and 255 mean something else to AppManager.
+            Add(v, "CategoryID", Category);
             Add(v, "AppSCLabel", Label(""));                 // the icon carries the word
             Add(v, "AppSCPosition", Slot);
             Add(v, "AutoStartPriority", 0);

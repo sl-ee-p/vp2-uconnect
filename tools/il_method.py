@@ -1,5 +1,5 @@
 import sys,struct
-sys.path.insert(0,'/home/sleep/research/vp2/scripts')
+sys.path.insert(0, __import__('os').path.expanduser('~/research/vp2/scripts'))
 import clr_meta as C
 from il_strings import method_bodies,us_heap
 path=sys.argv[1]; want=set(sys.argv[2:])

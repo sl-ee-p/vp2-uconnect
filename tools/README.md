@@ -1,4 +1,9 @@
-# Analysis tools
+# Tools
+
+The ones used most: `make_release.py` (the public USB sticks), `build_media_app.py` and `build_drive_app.py` (the apps), `vp2app.py` (installs them on the development car), `vp2shot.py` and `vp2stick.py`
+(tests on the radio with a phone as the USB stick, [docs/56](../docs/56-remote-control.md)), `record_drive.sh` and `car_signals.py` (recording the car's signals, [docs/66](../docs/66-car-signals.md)).
+
+## Analysis scripts
 
 Read-only helper scripts written for this project (Python 3 standard library only). They parse bytes; **they never execute firmware**.
 Run each with `python3 -I` (isolated mode) from a directory that contains no untrusted files, passing paths as arguments; point them at
@@ -33,7 +38,7 @@ firmware that lives outside this folder.
 Notes and limits:
 - The IL scanners are heuristic (byte patterns for `ldstr`/`call`); treat results as pointers, not proof.
 - `clr_meta.py` supports the tables found in these CF 3.5 assemblies; it is not a general-purpose reader.
-- Scripts reference absolute paths under `/home/sleep/research/vp2/scripts/` (`sys.path`); adjust if moved.
+- Some scripts expect the reference project's helpers in `~/research/vp2/scripts/`.
 
 ## Reproducing the 12.00.24.01 analysis (read-only)
 

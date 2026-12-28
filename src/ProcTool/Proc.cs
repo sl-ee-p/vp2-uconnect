@@ -147,7 +147,7 @@ namespace Vp2Proc
             {
                 if (args[1] == "list") { Dump("now"); rc = 0; }
                 else if (args[1] == "restart-live") rc = RestartLive(args[0], watch);
-                else if (args[1] == "stop-drive") rc = StopDrive();
+                else if (args[1] == "stop-drive") rc = Stop("VP2Drive.exe", new Action<string>(Log)) ? 0 : 3;
                 else { Log("unknown command"); rc = 2; }
             }
             catch (Exception e)
@@ -159,10 +159,12 @@ namespace Vp2Proc
             return rc;
         }
 
-        static int StopDrive()
+        /// <summary>Asks one of our own apps to close; also used by the public installer (src/AppReg). True: it is not running (any more).</summary>
+        public static bool Stop(string exe, Action<string> log)
         {
-            uint[] pids = Find("VP2Drive.exe");
-            if (pids.Length == 0) { Log("VP2Drive.exe is not running"); return 0; }
+            if (exe != "VP2Drive.exe" && exe != "VP2Media.exe") throw new ArgumentException("not one of our apps: " + exe);
+            uint[] pids = Find(exe);
+            if (pids.Length == 0) { log(exe + " is not running"); return true; }
             bool gone = true;
             foreach (uint pid in pids)
             {
@@ -173,11 +175,11 @@ namespace Vp2Proc
                     GetWindowThreadProcessId(h, out wp);
                     if (wp == pid && ClassOf(h) == "#NETCF_AGL_BASE_" && PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero)) posted++;
                 }
-                Log(string.Format("WM_CLOSE posted to {0} window(s) of pid {1:X8}", posted, pid));
+                log(string.Format("WM_CLOSE posted to {0} window(s) of pid {1:X8}", posted, pid));
                 if (!WaitGone(pid, 10)) gone = false;
             }
-            Log(gone ? "VP2Drive.exe closed" : "VP2Drive.exe STILL RUNNING; nothing forced");
-            return gone ? 0 : 3;
+            log(exe + (gone ? " closed" : " STILL RUNNING; nothing forced"));
+            return gone;
         }
 
         static int RestartLive(string outDir, int watch)
