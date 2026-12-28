@@ -31,6 +31,9 @@ namespace Media.Core
             return BandStop;
         }
 
+        /// <summary>How near, as the car counts and as the picture shows it: 1 the nearest .. 10; 0: nothing there.</summary>
+        public static int StepOf(int raw) { return raw >= 1 && raw <= 10 ? raw : 0; }
+
         public static int ClampRaw(ulong raw) { return raw > NoObstacle ? NoObstacle : (int)raw; }
     }
 
@@ -42,7 +45,7 @@ namespace Media.Core
         public readonly bool Active, InReverse, SensorActive, Fault, BeepLeft, BeepRight;
         /// <summary>The sensors work and say something about both sides. Only then may the screen say that the way is clear: a signal that is not sent reads 0, and one at rest 15.</summary>
         public readonly bool Known;
-        public readonly int RawLeft, RawRight, LeftBand, RightBand, WorstBand;
+        public readonly int RawLeft, RawRight, LeftStep, RightStep, LeftBand, RightBand, WorstBand;
 
         public ParkingState(bool active, bool inReverse, bool sensorActive, bool fault, bool beepLeft, bool beepRight, int rawLeft, int rawRight)
         {
@@ -55,6 +58,8 @@ namespace Media.Core
             RawLeft = rawLeft;
             RawRight = rawRight;
             Known = sensorActive && rawLeft > ParkingRadar.NotSent && rawRight > ParkingRadar.NotSent;
+            LeftStep = active && !fault ? ParkingRadar.StepOf(rawLeft) : 0;
+            RightStep = active && !fault ? ParkingRadar.StepOf(rawRight) : 0;
             LeftBand = active && !fault ? ParkingRadar.BandOf((ulong)(rawLeft < 0 ? 0 : rawLeft)) : ParkingRadar.BandClear;
             RightBand = active && !fault ? ParkingRadar.BandOf((ulong)(rawRight < 0 ? 0 : rawRight)) : ParkingRadar.BandClear;
             WorstBand = Math.Max(LeftBand, RightBand);
@@ -65,7 +70,7 @@ namespace Media.Core
         {
             if (ReferenceEquals(this, o)) return true;
             if (o == null) return false;
-            return Active == o.Active && Fault == o.Fault && Known == o.Known && LeftBand == o.LeftBand && RightBand == o.RightBand;
+            return Active == o.Active && Fault == o.Fault && Known == o.Known && LeftStep == o.LeftStep && RightStep == o.RightStep;
         }
     }
 
@@ -137,28 +142,16 @@ namespace Media.Core
         }
     }
 
-    /// <summary>400x240 Cofano Rear Parking Radar layout: 8-band Cofano gradient + 3 compact opaque patches (~40.4k px/frame) + native fonts.</summary>
+    /// <summary>The car from behind, and behind it a curtain of light that stands where the obstacle is, in the ten steps the car counts (media/parking/make.js). Left and right apart; at the same
+    /// distance they are one.</summary>
     public static class ParkingLayout
     {
-        public const int Width = CofanoLayout.Width, Height = CofanoLayout.Height;
-        public const int BandHeight = 30;
-        public const int CarX = 108, CarY = 0, CarW = 184, CarH = 114;
-        public const int LeftX = 92, RightX = 200, SectorY = 114, SectorW = 108, SectorH = 90;
-        public const int FaultX = 146, FaultY = 120, FaultW = 108, FaultH = 76;
-
-        /// <summary>Must match media/parking/make.js BANDS (tested in tools/tests/test_drive_app.py).</summary>
-        public static readonly uint[] NightBands = { 0xFF1C0408, 0xFF200409, 0xFF24050A, 0xFF29050B, 0xFF2D050D, 0xFF31050E, 0xFF36060F, 0xFF3A0610 };
-        public static readonly uint[] DayBands = { 0xFFDFE0E5, 0xFFDDDDE3, 0xFFDADBDF, 0xFFD8D9DF, 0xFFD6D7DD, 0xFFD4D5DB, 0xFFD1D2D9, 0xFFCFD0D7 };
-
-        private const uint RossoAlfa = 0xFFC8102E, PureWhite = 0xFFFFFFFF;
-
-        public static uint ZoneColor(int band, bool night)
+        public static uint TextColor(int band, bool night)
         {
-            if (band == ParkingRadar.BandFar) return night ? 0xFF3CE8B8 : 0xFF006650;
             if (band == ParkingRadar.BandMedium) return night ? 0xFFFFC857 : 0xFF7A4600;
             if (band == ParkingRadar.BandClose) return night ? 0xFFFF7B54 : 0xFFA81E0A;
             if (band == ParkingRadar.BandStop) return night ? 0xFFFF4B55 : 0xFFA80D25;
-            return CofanoColors.For(night).Quiet;
+            return CofanoColors.For(night).Main;
         }
 
         public static string StatusText(ParkingState s, Lang lang)
@@ -175,44 +168,29 @@ namespace Media.Core
         {
             List<DrawOp> ops = new List<DrawOp>();
             CofanoColors c = CofanoColors.For(night);
-            uint[] bands = night ? NightBands : DayBands;
-            for (int i = 0; i < bands.Length; i++) ops.Add(Draw.Rect(0, i * BandHeight, Width, BandHeight, bands[i]));
-
-            // 3D Giulietta rear and proximity arcs (or fault icon) drawn before all text.
-            ops.Add(Draw.Img("pk_car" + c.Suffix, CarX, CarY, CarW, CarH));
-            if (s.Fault) ops.Add(Draw.Img("pk_fault" + c.Suffix, FaultX, FaultY, FaultW, FaultH));
+            Picture(ops, "ground", c);
+            if (s.Fault) Picture(ops, "fault", c);
+            else if (s.LeftStep == s.RightStep) { if (s.LeftStep > 0) Picture(ops, "b" + s.LeftStep.ToString(), c); }
             else
             {
-                ops.Add(Draw.Img("pk_l" + s.LeftBand.ToString() + c.Suffix, LeftX, SectorY, SectorW, SectorH));
-                ops.Add(Draw.Img("pk_r" + s.RightBand.ToString() + c.Suffix, RightX, SectorY, SectorW, SectorH));
+                if (s.LeftStep > 0) Picture(ops, "l" + s.LeftStep.ToString(), c);
+                if (s.RightStep > 0) Picture(ops, "r" + s.RightStep.ToString(), c);
             }
 
-            // Top bar: crimson R pill + label on the left, live clock on the right.
-            ops.Add(Draw.Rect(12, 11, 24, 24, RossoAlfa));
-            ops.Add(Draw.Txt(12, 13, 24, 20, "FONT_20R", PureWhite, "R", Align.Center));
-            ops.Add(Draw.Txt(40, 15, 66, 16, "FONT_16R", c.Quiet, lang == Lang.It ? "RETRO" : "REV", Align.Left));
+            ops.Add(Draw.Txt(16, 14, 100, 16, "FONT_16R", c.Quiet, lang == Lang.It ? "Retromarcia" : "Reversing", Align.Left));
             if (clock != null && clock.Length > 0) ops.Add(Draw.Txt(304, 11, 80, 22, "FONT_22R", c.Main, clock, Align.Right));
 
-            // Flank orientation labels (L/R or SX/DX), highlighting whichever side detects an obstacle.
-            if (!s.Fault)
-            {
-                ops.Add(Draw.Txt(12, 148, 72, 18, "FONT_18R", ZoneColor(s.LeftBand, night), lang == Lang.It ? "SX" : "L", Align.Center));
-                ops.Add(Draw.Txt(316, 148, 72, 18, "FONT_18R", ZoneColor(s.RightBand, night), lang == Lang.It ? "DX" : "R", Align.Center));
-            }
-
-            // Bottom status banner: bold crimson STOP pill at band 4, fault warning, or graduated text.
             string text = StatusText(s, lang);
-            if (s.Fault)
-                ops.Add(Draw.Txt(16, 209, 368, 18, "FONT_18R", ZoneColor(ParkingRadar.BandMedium, night), text, Align.Center));
-            else if (s.WorstBand == ParkingRadar.BandStop)
-            {
-                ops.Add(Draw.Rect(140, 205, 120, 30, RossoAlfa));
-                ops.Add(Draw.Txt(140, 207, 120, 26, "FONT_26R", PureWhite, text, Align.Center));
-            }
-            else
-                ops.Add(Draw.Txt(20, 208, 360, 22, "FONT_22R", s.WorstBand == 0 ? c.Second : ZoneColor(s.WorstBand, night), text, Align.Center));
-
+            if (s.Fault) ops.Add(Draw.Txt(16, 208, 368, 18, "FONT_18R", TextColor(ParkingRadar.BandMedium, night), text, Align.Center));
+            else if (s.WorstBand == ParkingRadar.BandStop) ops.Add(Draw.Txt(100, 198, 200, 34, "FONT_34R", TextColor(s.WorstBand, night), text, Align.Center));
+            else if (text.Length > 0) ops.Add(Draw.Txt(100, 205, 200, 24, "FONT_24R", s.WorstBand == ParkingRadar.BandClear ? c.Second : TextColor(s.WorstBand, night), text, Align.Center));
             return ops;
+        }
+
+        static void Picture(List<DrawOp> ops, string name, CofanoColors c)
+        {
+            int i = Array.IndexOf(ParkingPictures.Name, name);
+            ops.Add(Draw.Img("pk_" + name + c.Suffix, ParkingPictures.X[i], ParkingPictures.Y[i], ParkingPictures.W[i], ParkingPictures.H[i]));
         }
     }
 }

@@ -172,6 +172,33 @@ namespace NavLink.Tests
             Assert.Equal("off off off", Says(-1, -1, -1), "nothing can be read");
         }
 
+        static string Pictures(int left, int right, bool fault)
+        {
+            string s = "";
+            foreach (DrawOp op in ParkingLayout.Render(new ParkingState(true, true, true, fault, true, true, left, right), false, "", Lang.It)) if (op.Kind == DrawKind.Image) s += op.Image + " ";
+            return s.Trim();
+        }
+
+        [Test]
+        public static void TheCurtainStandsWhereTheObstacleIs()
+        {
+            Assert.Equal("pk_ground_d", Pictures(15, 15, false), "nothing there");
+            Assert.Equal("pk_ground_d", Pictures(0, 12, false), "no steps the car knows");
+            Assert.Equal("pk_ground_d pk_b4_d", Pictures(4, 4, false), "the same on both sides: one curtain");
+            Assert.Equal("pk_ground_d pk_l2_d pk_r9_d", Pictures(2, 9, false), "each side its own");
+            Assert.Equal("pk_ground_d pk_r10_d", Pictures(15, 10, false), "one side only");
+            Assert.Equal("pk_ground_d pk_fault_d", Pictures(1, 1, true), "sensors that do not answer");
+            Assert.False(new ParkingState(true, true, true, false, true, true, 9, 9).Same(new ParkingState(true, true, true, false, true, true, 8, 8)), "every step is a new picture");
+            // Nearer is higher on the screen, up to the bumper.
+            int foot = 1000;
+            for (int raw = 10; raw >= 1; raw--)
+            {
+                int i = Array.IndexOf(ParkingPictures.Name, "b" + raw), y = ParkingPictures.Y[i] + ParkingPictures.H[i];
+                if (raw > 1) Assert.True(y < foot, "step " + raw);         // STOP also lights the ground
+                foot = y;
+            }
+        }
+
         [Test]
         public static void SensorsThatFallSilentAreNotAClearWay()
         {
@@ -229,11 +256,15 @@ namespace NavLink.Tests
                         Assert.True(lastImg < firstTxt, "images drawn before texts");
                     }
 
-            // Changing ONLY the left sector (from 0 -> 1) while status changes leaves car image and right sector untouched
-            List<DrawOp> clearOps = ParkingLayout.Render(new ParkingState(true, true, true, false, false, false, 15, 15), true, "21:34", Lang.It);
-            List<DrawOp> leftOps = ParkingLayout.Render(new ParkingState(true, true, true, false, true, false, 9, 15), true, "21:34", Lang.It);
-            Area dirty = Dirty.Between(clearOps, leftOps);
-            Assert.True(dirty.Y >= ParkingLayout.SectorY, "car image at top is NOT repainted when proximity changes: " + dirty);
+            // An obstacle that comes nearer repaints the ground, never the car.
+            List<DrawOp> before = ParkingLayout.Render(new ParkingState(true, true, true, false, true, true, 9, 9), true, "21:34", Lang.It);
+            for (int raw = 8; raw >= 2; raw--)
+            {
+                List<DrawOp> after = ParkingLayout.Render(new ParkingState(true, true, true, false, true, true, raw, raw), true, "21:34", Lang.It);
+                Area dirty = Dirty.Between(before, after);
+                Assert.True(!dirty.Empty && dirty.Y >= 95, raw + ": " + dirty);
+                before = after;
+            }
         }
 
         [Test]
@@ -264,32 +295,23 @@ namespace NavLink.Tests
             Assert.False(g.Glance.Parking.Active, "reset on resume");
         }
 
+        /// <summary>The films of the DNA switch take 5.0 of the 5.2 MB; what the radar pushes out is sent again afterwards (src/Common/rehearsal/PlayerTests.cs). Its own pictures must stay.</summary>
         [Test]
-        public static void ParkingRadarFitsInsideUnitCacheWithoutEvictingDnaFilms()
+        public static void TheRadarsOwnPicturesFitTheUnitsMemory()
         {
-            UnitImages unit = new UnitImages();
-            unit.Drawn("dr_background_n", 400, 240);
-            foreach (DnaMode m in new DnaMode[] { DnaMode.Dynamic, DnaMode.AllWeather })
+            foreach (bool night in new bool[] { true, false })
             {
-                DnaFilm f = DnaPopup.Film(m);
-                for (int i = 0; i < f.Pictures; i++)
-                    for (int k = 0; k < f.Parts(i); k++)
-                    {
-                        Area a = f.Place(i, k);
-                        unit.Drawn(f.Image(i, k), a.W, a.H);
-                    }
+                UnitImages unit = new UnitImages();
+                int sent = 0, first = 0;
+                for (int round = 0; round < 2; round++)
+                    for (int left = 1; left <= 11; left++)
+                        for (int right = 1; right <= 11; right++)
+                            foreach (DrawOp op in ParkingLayout.Render(new ParkingState(true, true, true, false, true, true, left, right), night, "21:34", Lang.It))
+                                if (op.Kind == DrawKind.Image && unit.Drawn(op.Image, op.W, op.H)) { sent++; if (round == 0) first++; }
+                Assert.Equal(31, first, "the ground and thirty curtains, each once");
+                Assert.Equal(first, sent, "and never again");
+                Assert.True(unit.Bytes < 2000000, unit.Bytes + " bytes");
             }
-            int beforeBytes = unit.Bytes;
-            // Draw one active frame of ParkingLayout: car + left sector + right sector = 40,416 px (161.7 KB)
-            List<DrawOp> ops = ParkingLayout.Render(new ParkingState(true, true, true, false, true, true, 4, 4), true, "21:34", Lang.It);
-            int addedPx = 0;
-            for (int i = 0; i < ops.Count; i++)
-                if (ops[i].Kind == DrawKind.Image) { unit.Drawn(ops[i].Image, ops[i].W, ops[i].H); addedPx += ops[i].W * ops[i].H; }
-            Assert.Equal(40416, addedPx, "3 compact patches total 40,416 px");
-            Assert.True(beforeBytes + addedPx * 4 <= ImageBudget.HmiBytes, "fits inside 5 MiB without evicting a single DNA picture");
-            foreach (DnaMode m in new DnaMode[] { DnaMode.Dynamic, DnaMode.AllWeather })
-                foreach (string img in DnaPopup.Film(m).Images())
-                    Assert.True(unit.Has(img), "DNA picture still cached: " + img);
         }
     }
 }

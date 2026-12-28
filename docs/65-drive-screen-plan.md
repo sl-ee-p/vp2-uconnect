@@ -115,7 +115,7 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 The car is now a model built from code (`media/drive/studio/car.py`, Blender 4.5): the published size, shape and details after photographs on Wikimedia Commons, the paint a metallic white as code 764/A, no badge. Nose up and seen from behind, so left on the screen is left in the car.
 States: closed, each door and the boot open, bonnet lit ([the page, day and night](assets/health-page-car.png), [the car larger](assets/health-car.png)). The owner was not sure about it and is making a 3D model of their own (2026-12-28); the page waits for its pictures.
 
-**D8, built (2026-12-28, off-car; DRIVE 0.10.0):** the seventh page, with the owner's own car: [as the app draws it](assets/health-page.png). The model is made by the owner with Claude Design; its pictures and 3D files are in `~/research/vp2/design/car/` (the detailed one stays private).
+**D8, built (2026-12-28, off-car; DRIVE 0.10.0):** the seventh page, with the owner's own car: [as the app draws it](assets/health-page.png). The model is made by the owner with Claude Design; its pictures and 3D files are in `~/research/vp2/design/car/` (the detailed one may be public too, owner 2026-12-28).
 The draft car above is no longer used.
 
 - **What it says** (`CarHealth.cs`, asked once a second while it is seen): service in days, or in km if only those are near (yellow from 30 days or 2000 km: INFERRED, as in handbooks of other Fiat cars); battery voltage, or "non carica" while its lamp is lit;

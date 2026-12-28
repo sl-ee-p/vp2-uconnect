@@ -107,10 +107,13 @@ namespace Drive.Core
     {
         private const uint RossoAlfa = 0xFFC8102E, PureWhite = 0xFFFFFFFF;
 
+        static readonly uint[] NightBands = { 0xFF1C0408, 0xFF200409, 0xFF24050A, 0xFF29050B, 0xFF2D050D, 0xFF31050E, 0xFF36060F, 0xFF3A0610 };
+        static readonly uint[] DayBands = { 0xFFDFE0E5, 0xFFDDDDE3, 0xFFDADBDF, 0xFFD8D9DF, 0xFFD6D7DD, 0xFFD4D5DB, 0xFFD1D2D9, 0xFFCFD0D7 };
+
         static void Gradient(List<DrawOp> ops, bool night)
         {
-            uint[] bands = night ? ParkingLayout.NightBands : ParkingLayout.DayBands;
-            for (int i = 0; i < bands.Length; i++) ops.Add(Draw.Rect(0, i * ParkingLayout.BandHeight, 400, ParkingLayout.BandHeight, bands[i]));
+            uint[] bands = night ? NightBands : DayBands;
+            for (int i = 0; i < bands.Length; i++) ops.Add(Draw.Rect(0, i * 30, 400, 30, bands[i]));
         }
 
         static string Fmt(double v, int dec) { return double.IsNaN(v) ? "--" : v.ToString("F" + dec.ToString(), CultureInfo.InvariantCulture); }

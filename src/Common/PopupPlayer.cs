@@ -34,7 +34,7 @@ namespace Vp2Common
         private PopupKind playing, sendingFor;      // sendingFor: the event whose images are on their way; None: those of the switch
         private int played, slowest, late;       // of the pop-up on the screen: pictures painted, the longest repaint, images that had to be sent while it played
         private ParkingState parking = ParkingState.Off;
-        private bool parkDismissed, parkNight;
+        private bool parkDismissed, parkNight, parked;       // parked: the radar was in the last picture
         private string parkClock = "";
 
         /// <summary>dir: the folder with the pictures. afterMs: how long the page is left alone after it has come up.</summary>
@@ -124,6 +124,7 @@ namespace Vp2Common
         {
             if (ParkingOn)
             {
+                parked = true;
                 if (playing != PopupKind.None)
                 {
                     log("film " + DnaPopup.Film(playing).Name + ": " + played.ToString() + " pictures, slowest " + slowest.ToString() + " ms, " + late.ToString() + " images sent while it played");
@@ -134,6 +135,7 @@ namespace Vp2Common
                 }
                 return ParkingLayout.Render(parking, parkNight, parkClock, lang);
             }
+            if (parked) { parked = false; ahead.Wait(tick, SendAhead.AfterFilmMs); }      // its pictures have pushed out some of the films'
             long now = clock.Read(tick);
             if (popup.Shown != playing && popup.Shown != PopupKind.None && !films.Has(popup.Shown))
             {

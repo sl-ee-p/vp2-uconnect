@@ -214,30 +214,20 @@ class Built(unittest.TestCase):
     def test_files_and_menu_icons(self):
         patches = re.findall(r'"(\w+)"', re.search(r"Name = \{(.*?)\}", (ROOT / "media" / "drive" / "core" / "HealthPictures.cs").read_text()).group(1))
         self.assertEqual(len(patches), 10)
+        cs = (ROOT / "media" / "core" / "ParkingPictures.cs").read_text()
+        table = {k: v.replace('"', "").split(", ") for k, v in re.findall(r"(\w+) = \{ (.*?) \}", cs)}
+        radar = {n: (int(w), int(h)) for n, w, h in zip(table["Name"], table["W"], table["H"])}
+        self.assertEqual(sorted(radar), sorted(["ground", "fault"] + [f"{side}{step}" for side in "blr" for step in range(1, 11)]))
+        self.assertEqual({p.name for p in media.PARKING.glob("*.png")}, {f"pk_{n}_{t}.png" for n in radar for t in "dn"})
         pictures = ["background", "list", "plain", "health"] + ["health_" + p for p in patches]
         self.assertEqual(sorted(str(p.relative_to(self.prog)) for p in self.prog.rglob("*") if p.is_file()),
                          sorted([f"ICONS/{p.name}" for p in [*media.DNA.glob("*.png"), *media.PARKING.glob("pk_*.png")]] + [f"ICONS/dr_{i}_{t}.png" for i in pictures for t in "dn"])
                          + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
         for name, size, kind in (("VP2Drive.png", (32, 32), 6), ("VP2Drive_SC.png", (100, 30), 6), ("VP2Drive_SCD.png", (100, 30), 6),
                                  *((f"ICONS/dr_{i}_{t}.png", (400, 240), 2) for i in pictures[:4] for t in "dn"),
-                                 *((f"ICONS/pk_car_{t}.png", (184, 114), 2) for t in "dn"),
-                                 *((f"ICONS/pk_{side}{band}_{t}.png", (108, 90), 2) for side in "lr" for band in range(5) for t in "dn"),
-                                 *((f"ICONS/pk_fault_{t}.png", (108, 76), 2) for t in "dn")):
+                                 *((f"ICONS/pk_{n}_{t}.png", size, 2) for n, size in radar.items() for t in "dn")):
             data = (self.prog / name).read_bytes()
             self.assertEqual((png_size(data), data[24], data[25]), (size, 8, kind), name)
-
-    def test_the_parking_radar_gradient_matches_the_images(self):
-        """Edges of pk_* patches must blend seamlessly into ParkingLayout's 8-band Cofano gradient."""
-        cs = (ROOT / "media" / "core" / "ParkingRadar.cs").read_text()
-        for theme, field in (("n", "NightBands"), ("d", "DayBands")):
-            bands = re.findall(r"0xFF([0-9A-Fa-f]{6})", re.search(rf"{field} = \{{([^}}]+)\}}", cs).group(1))
-            self.assertEqual(len(bands), 8)
-            for stem, y0 in ((f"pk_car_{theme}", 0), (f"pk_l0_{theme}", 114), (f"pk_r0_{theme}", 114)):
-                w, h, raw = media.rgb((self.prog / "ICONS" / f"{stem}.png").read_bytes())
-                for py in (0, h - 1):
-                    want = bands[(y0 + py) // 30].lower()
-                    got = raw[(py * w + 0) * 3:(py * w + 0) * 3 + 3].hex()
-                    self.assertEqual(got, want, f"{stem} row {py}")
 
     def test_the_app_can_only_read_and_touches_no_music(self):
         with tempfile.TemporaryDirectory() as tmp:

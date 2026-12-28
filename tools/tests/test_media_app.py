@@ -171,7 +171,7 @@ class Build(unittest.TestCase):
         self.assertEqual({p.name for p in (self.prog / "ICONS").glob("dna_*.png")}, {p.name for p in build_media_app.DNA.glob("dna_*.png")})
         self.assertGreater(len(list(build_media_app.DNA.glob("dna_*.png"))), 40)
         self.assertEqual({p.name for p in (self.prog / "ICONS").glob("pk_*.png")}, {p.name for p in build_media_app.PARKING.glob("pk_*.png")})
-        self.assertEqual(len(list(build_media_app.PARKING.glob("pk_*.png"))), 24)
+        self.assertEqual(len(list(build_media_app.PARKING.glob("pk_*.png"))), 64)
         self.assertEqual(list((self.prog / "ICONS").glob("ev_*.png")), [], "the engine's pop-ups are DRIVE's")
 
     def test_of_the_car_it_only_reads_and_the_stick_test_not_even_that(self):

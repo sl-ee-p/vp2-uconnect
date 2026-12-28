@@ -183,8 +183,18 @@ Read line by line: everything that runs on the radio. Run again: all tests, and 
 - `tools/officina` said "OK" for the particulate filter, whose signal has never been anything but 0: now "Nessuna rigenerazione vista".
 
 **To be seen on the car (nothing of this has run there):**
-- Radar: left and right have always read the same so far (one reverse with something behind one corner only); how soon it comes up, its three pictures are sent at the first R.
+- Radar: left and right have always read the same so far (one reverse with something behind one corner only); how soon it comes up at the first R, when its pictures are read and sent.
 - Pause: the engine's 2 -> 0 in P is in no recording.
-- **The dark theme follows the low beam, also in daylight.** With the lights on by day the screen is dark in the sun. The owner decides after trying it.
+- The dark theme follows the low beam, also in daylight: the owner wants it so (2026-12-28).
 - The first change to dark by day decodes MEDIA's pictures at that moment: it may stand still for a moment, once.
-- The radar shows the draft car, made before the owner's own model was there.
+
+## The radar, drawn anew (owner, 2026-12-28: "a little better UI wise", "more modern"; MEDIA 0.22.1, DRIVE 0.11.1)
+
+![The radar: night, then day](assets/parking-radar.png)
+
+- **The owner's own car** (the detailed model; they allow it to be public) with its reversing lights on, and behind it **a curtain of light that stands where the obstacle is**. It comes nearer in the ten steps the car counts (118, 119) instead of four, from neutral (white by night, slate by day) over amber to red.
+  Left and right apart; at the same distance they are one curtain. The steps are an order, not metres: the car sends no distance.
+- Gone: the bars, green, the boxed R, "SX" and "DX". One word stays under it, "STOP" large.
+- **Made by** `media/parking/car.py` (Blender, twice: night and day) and `media/parking/make.js`, which draws the curtain through the same camera (`view.json`), so it stands on the ground. 64 pictures, 620 KB; `ParkingPictures.cs` has their places.
+- **What it costs** (rehearsed with the times measured on the unit, `PlayerTests.cs`): 144 ms for the first picture, 33 ms at most for a step, without reading the files. It needs up to 1 MB of the unit's 5.2 MB for images, of which the DNA films take 5.0: some of them are
+  pushed out and are back 1.6 s after R. Whoever turns the DNA switch in that moment may see it stutter once.

@@ -329,7 +329,7 @@ namespace Drive.Harness
                 new ParkingState(true, true, true, false, true, true, 6, 6),
                 new ParkingState(true, true, true, false, true, true, 3, 3),
                 new ParkingState(true, true, true, false, true, true, 1, 1),
-                new ParkingState(true, true, true, false, true, false, 3, 9),
+                new ParkingState(true, true, true, false, true, true, 2, 9),
                 new ParkingState(true, true, false, true, false, false, 15, 15)
             };
             string[] radarNames = { "za_park_clear", "zb_park_far", "zc_park_medium", "zd_park_close", "ze_park_stop", "zf_park_asym", "zg_park_fault" };

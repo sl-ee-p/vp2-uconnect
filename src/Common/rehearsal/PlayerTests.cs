@@ -188,9 +188,9 @@ namespace Rehearsal
             w.Pops.Park(new ParkingState(true, true, true, false, true, true, 4, 9), true, "21:34");
             Assert.True(w.Pops.ParkingOn && w.Pops.On && !w.Pops.FilmOn, "parking radar takes priority");
             List<DrawOp> ops = w.Pops.Over(delegate { return page; }, w.Tick);
-            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_car_n"; }), "draws Giulietta rear");
-            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_l3_n"; }), "draws left close");
-            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_r1_n"; }), "draws right far");
+            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_ground_n"; }), "draws the car from behind");
+            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_l4_n"; }), "draws left close");
+            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_r9_n"; }), "draws right far");
             Assert.False(w.Pops.Send(w.Tick), "never sends ahead while reversing");
 
             // Touch dismisses for this reverse engagement
@@ -205,6 +205,43 @@ namespace Rehearsal
             Assert.True(w.Pops.ParkingOn, "re-arms on next reverse");
             w.Pops.Park(ParkingState.Off, true, "21:34");
             Assert.False(w.Pops.On, "back to page");
+        }
+
+        /// <summary>The films nearly fill the unit's memory for images, so the radar pushes some of them out. They are sent again behind the page.</summary>
+        [Test]
+        public static void AfterTheRadarTheFilmsAreBackSoonAndPlayWithoutSending()
+        {
+            Widget w = new Widget();
+            w.Pops.Feed(DnaMode.Natural, w.Tick);
+            Assert.True(w.Go(600000, new Func<bool>(AllThere)), "pre-warmed");
+            Dictionary<string, ImageResource> radar = new Dictionary<string, ImageResource>();
+            int first = 0, most = 0;
+            foreach (int raw in new int[] { 15, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1, 2, 3 })
+            {
+                w.Pops.Park(new ParkingState(true, true, true, false, true, true, raw, raw), true, "21:34");
+                int spent = ImageResource.SpentMs;
+                foreach (DrawOp o in w.Pops.Over(delegate { return page; }, w.Tick))
+                {
+                    if (o.Kind != DrawKind.Image) continue;
+                    Assert.False(w.Pops.Draw(gfx, o), "the radar's pictures are the app's own");
+                    if (!radar.ContainsKey(o.Image)) radar[o.Image] = new ImageResource(new System.Drawing.Bitmap(o.W, o.H));
+                    radar[o.Image].Draw(gfx, o.X, o.Y);
+                }
+                spent = ImageResource.SpentMs - spent;
+                if (raw == 15) first = spent; else most = Math.Max(most, spent);
+                w.Tick += 300;
+            }
+            Assert.True(first <= 150 && most <= 40, "it comes up in " + first + " ms and follows in " + most);
+            w.Pops.Park(ParkingState.Off, true, "21:34");
+            int sent = ImageResource.Sent, before = w.Tick, last = w.Tick;
+            w.Go(30000, delegate { if (ImageResource.Sent != sent) { sent = ImageResource.Sent; last = w.Tick; } return false; });
+            Console.WriteLine("radar: up in " + first + " ms, a step " + most + " ms at most; the films are back after " + (last - before) + " ms");
+            Assert.True(last > before, "some were pushed out");
+            Assert.True(last - before < 9000, "the films are back after " + (last - before) + " ms");
+            w.Pops.Feed(DnaMode.Dynamic, w.Tick);
+            w.Late = 0;
+            w.Go(3000, null);
+            Assert.Equal(0, w.Late, "sent while it played");
         }
 
         [Test]

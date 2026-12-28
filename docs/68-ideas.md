@@ -18,7 +18,7 @@
 - The car-health page (service, battery, doors, glow plugs, coolant, oil pressure; docs/65 D8): in DRIVE 0.10.0 with the owner's own car, to be installed
 - Check of consumption, distance, turbo and G on the next drive
 
-- **Chosen from Gemini's plan ([71](71-gemini-dev-plan.md)), built, not installed (MEDIA 0.22.0, DRIVE 0.11.0):** rear parking radar in both apps; dark theme while the low beam is on; "M" for the gearbox's manual mode; MEDIA pauses Bluetooth when the driver's door opens or the engine is
+- **Chosen from Gemini's plan ([71](71-gemini-dev-plan.md)), built, not installed (MEDIA 0.22.1, DRIVE 0.11.1):** rear parking radar in both apps, with the owner's own car; dark theme while the low beam is on; "M" for the gearbox's manual mode; MEDIA pauses Bluetooth when the driver's door opens or the engine is
   switched off in P; a tap on the title saves the song. Calculations without a screen yet: tyre pressure from wheel speeds, turbo and particulate filter watch, corners and roundabouts, power curve, cards for the end of a trip and for records. `tools/officina`: a recorded drive in the browser
 
 ## Maybe later (owner, 2026-12-27)
