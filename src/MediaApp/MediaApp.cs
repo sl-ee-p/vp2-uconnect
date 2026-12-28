@@ -296,11 +296,12 @@ namespace Vp2Media
         private readonly Meter own = new Meter(), whole = new Meter(), pixels = new Meter();
         private string minute = "";
         private readonly TapTracker taps = new TapTracker();
-        private int tapsLogged;
+        private readonly SavedTracks savedTracks;
+        private int tapsLogged, autoPaused;
         private readonly PopupPlayer pops = new PopupPlayer(Path.Combine(Program.AppDir(), "ICONS"), SendAfterMs, AppTrace.Write);
         private CarGlance seen = CarGlance.Nothing, old;      // on the screen; from before our screen came back, says nothing about the switch now
         private ScreenFrame frame;
-        private bool painting, touched;        // touched: the finger ended a pop-up, it presses no button
+        private bool painting, touched, pressSave, toastShown; // touched: the finger ended a pop-up, it presses no button
 
         public MediaWidget(MediaWorker worker, CarWatch car)
         {
@@ -311,6 +312,7 @@ namespace Vp2Media
             painted1 = new EventHandler(OnPainted);
             worker.Changed += new EventHandler(OnWorker);
             painter = new ScreenPainter(measurer);
+            savedTracks = new SavedTracks(new TextFileStore(Program.AppDir()), new LogLine(AppTrace.Write));
             Size = new Size(MediaLayout.Width, MediaLayout.Height);
             Location = new Point(0, 0);
             BackColor = System.Drawing.Color.Black;
@@ -329,6 +331,7 @@ namespace Vp2Media
                 touched = pops.On;
                 if (touched) return;
                 ScreenFrame f = worker.Frame;
+                pressSave = f.Radio == null && CofanoLayout.HitSave(f.Media, e.X, e.Y);
                 taps.Press(f, e.X, e.Y);
                 Pressed(f.Radio == null ? CofanoLayout.Hit(f.Media, e.X, e.Y) : MediaButton.None);
             }
@@ -347,9 +350,17 @@ namespace Vp2Media
         {
             try
             {
+                bool wasSave = pressSave;
+                pressSave = false;
                 if (touched || pops.On) { touched = false; pops.Close(); painter.Pressed = MediaButton.None; Refresh(); return; }
                 Pressed(MediaButton.None);
                 Command c = taps.Release(worker.Frame, e.X, e.Y);
+                if (c.What == AppCommand.None && wasSave && frame != null && frame.Radio == null && CofanoLayout.HitSave(frame.Media, e.X, e.Y))
+                {
+                    savedTracks.Save(frame.Media, DateTime.Now, Environment.TickCount);
+                    Refresh();
+                    return;
+                }
                 bool sent = worker.Post(c);
                 if (++tapsLogged <= 20 || sent) AppTrace.Write("tap " + e.X.ToString() + "," + e.Y.ToString() + " " + c.ToString() + (sent ? "" : " (not sent)"));
             }
@@ -359,14 +370,14 @@ namespace Vp2Media
         private void OnTick(object sender, EventArgs e)
         {
             int now = Environment.TickCount;
-            if (here && pops.On) { if (!painting || unchecked(now - asked) > Canvas.AgainMs) Refresh(); return; }
+            if (here && pops.FilmOn) { if (!painting || unchecked(now - asked) > Canvas.AgainMs) Refresh(); return; }
             DateTime local = DateTime.Now;
             worker.Check(now);
             car.Check(now);
             worker.Prepare(now, local, false);
             Pictures.Ahead(SunClock.IsNight(local.AddMinutes(2)));       // before the theme changes, not while it does
             if (worker.Unseen && unchecked(now - born) >= WarmMs) Warm(worker.Frame);
-            if (here && News) Refresh();
+            if (here && (News || (toastShown && savedTracks.Toast(now, Lang.It).Length == 0))) Refresh();
             else if (here) Ask(canvas.Again(now));
             if (here && !painting && painter.Pressed == MediaButton.None && !worker.Unseen && car.May(now) && !Moving(frame) && pops.Send(now)) InvalidateWidget(PopupPlayer.Corner);
             AppTrace.Idle(now);
@@ -412,7 +423,7 @@ namespace Vp2Media
 
         private void OnChanged(object sender, EventArgs e)
         {
-            try { if (here && News && !(pops.On && painting)) Refresh(); }
+            try { if (here && News && !(pops.FilmOn && painting)) Refresh(); }
             catch (Exception ex) { AppTrace.Fail("refresh", ex); }
         }
 
@@ -425,13 +436,44 @@ namespace Vp2Media
             painter.Car = seen;
             if (frame.Media.Clock != minute) { minute = frame.Media.Clock; canvas.Lost(); }      // once a minute everything, whatever happened to the screen
             int now = Environment.TickCount;
-            if (seen != old) pops.Feed(seen.Dna, now);
+            if (seen != old)
+            {
+                if (seen.AutoPauseSeq > autoPaused)
+                {
+                    autoPaused = seen.AutoPauseSeq;
+                    if (frame != null && frame.Radio == null && frame.Media.Source == MediaSource.Bluetooth && frame.Media.Playing)
+                    {
+                        worker.Post(new Command(AppCommand.Pause, 0));
+                        AppTrace.Write("auto-pause (door open or engine off in P)");
+                    }
+                }
+                pops.Park(seen.Parking, frame.Media.Night || seen.LowBeam, frame.Media.Clock);
+                pops.Feed(seen.Dna, now);
+            }
+            else if (pops.ParkingOn) pops.Park(seen.Parking, frame.Media.Night || seen.LowBeam, frame.Media.Clock);
             Ask(canvas.Show(pops.Over(new PopupPlayer.Page(PageOps), now), now));
-            int tick = pops.On ? PopupPlayer.FilmTickMs : IdleMs;
+            int tick = pops.FilmOn ? PopupPlayer.FilmTickMs : IdleMs;
             if (timer.Interval != tick) timer.Interval = tick;
         }
 
-        private List<DrawOp> PageOps() { return painter.Ops(frame); }
+        private List<DrawOp> PageOps()
+        {
+            if (frame != null && frame.Radio == null)
+            {
+                string toast = savedTracks.Toast(Environment.TickCount, Lang.It);
+                toastShown = toast.Length > 0;
+                bool forceNight = seen.LowBeam && !frame.Media.Night;
+                if (forceNight || toastShown)
+                {
+                    MediaModel copy = frame.Media.Copy();
+                    if (forceNight) copy.Night = true;
+                    if (toastShown) copy.StateNote = toast;
+                    return painter.Ops(copy);
+                }
+            }
+            else toastShown = false;
+            return painter.Ops(frame);
+        }
 
         private void Ask(Area a) { if (!a.Empty) InvalidateWidget(new Rectangle(a.X, a.Y, a.W, a.H)); }
 
@@ -450,7 +492,7 @@ namespace Vp2Media
         /// itself (ImageResourceCache, STATIC); after a popup that leaves the cache alone, nothing is uploaded twice.</summary>
         public void Forget()
         {
-            here = touched = false;
+            here = touched = pressSave = toastShown = false;
             pops.Forget();
             timer.Interval = IdleMs;
             Summary();
@@ -579,6 +621,13 @@ namespace Vp2Media
             r = img == null ? null : new ImageResource(img);
             uploaded[stem] = r;
             return r;
+        }
+        /// <summary>Minimal IBookmarkStore for SavedTracks.txt beside VP2Media.exe (.NET CF 3.5 compatible).</summary>
+        private sealed class TextFileStore : IBookmarkStore
+        {
+            private readonly string dir;
+            public TextFileStore(string dir) { this.dir = dir; }
+            public void Append(string name, string line) { using (StreamWriter w = new StreamWriter(Path.Combine(dir, name), true)) w.WriteLine(line); }
         }
     }
 }

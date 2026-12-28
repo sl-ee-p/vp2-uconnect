@@ -59,11 +59,11 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             return r.stdout, (t / "calls").read_text().splitlines()
 
-    def test_the_reader_asks_for_ten_signals_and_nothing_else(self):
-        """Nine with every reading; the glow plugs' fault (260) once a second."""
+    def test_the_reader_asks_for_the_proven_signals_and_nothing_else(self):
+        """Nine and the two that say reverse with every reading; the low beam, the gearbox's mode and the glow plugs' fault (260) once a second."""
         out, calls = self.reader()
-        nine = ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339", "Read 270", "Read 280", "Read 130"]
-        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + nine + ["Read 260"] + nine)
+        every = ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339", "Read 270", "Read 280", "Read 130", "Read 273", "Read 234"]
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + every + ["Read 286", "Read 232", "Read 234", "Read 260"] + every)
         self.assertRegex(out, r"shows \|217\|--", "3410 x 0.06353; the stand-in's revs and turbo pressure are impossible")
 
     def test_the_reader_reads_nothing_on_another_network(self):
@@ -118,6 +118,73 @@ class OffCar(unittest.TestCase):
         self.assertTrue(all("|check|--|bonnet" in d for d in doors), doors)
         self.assertEqual(says(DRIVE2.name), ["Doors: closed|service near|no warning|--", "Doors: closed|service near|no warning|OK"])
 
+    @unittest.skipUnless(DRIVE.exists() and DRIVE2.exists(), "both recorded drives are not here")
+    def test_track4_intel_validates_on_both_real_drives(self):
+        """Track 4 pure-math validation across 26 Dec & 27 Dec: TPMS drift < 0.04%, VGT ratio ~0.079, 3 roundabouts on 26 Dec, ~120 CV dyno on 27 Dec."""
+        exe = ROOT / "media" / "drive" / "out" / "Drive.Harness.exe"
+        r1 = subprocess.run(["mono", str(exe), "--intel", str(DRIVE)], capture_output=True, text=True, timeout=120)
+        r2 = subprocess.run(["mono", str(exe), "--intel", str(next(DRIVE2.rglob("CAR_REC.TXT")))], capture_output=True, text=True, timeout=120)
+        self.assertEqual((r1.returncode, r2.returncode), (0, 0), r1.stderr + r2.stderr)
+        s1 = [float(x) for x in re.search(r"shares=([0-9.,]+)", r1.stdout).group(1).split(",")]
+        s2 = [float(x) for x in re.search(r"shares=([0-9.,]+)", r2.stdout).group(1).split(",")]
+        for a, b in zip(s1, s2):
+            self.assertLess(abs(a - b) * 100.0, 0.04, f"cross-drive TPMS drift: {s1} vs {s2}")
+        self.assertIn("roundabouts=3", r1.stdout)
+        self.assertIn("dpf=0", r1.stdout)
+        self.assertIn("dpf=0", r2.stdout)
+        bf1 = float(re.search(r"boost_per_fuel=([0-9.]+)", r1.stdout).group(1))
+        bf2 = float(re.search(r"boost_per_fuel=([0-9.]+)", r2.stdout).group(1))
+        self.assertLess(abs(bf1 - bf2), 0.005, f"VGT ratio drift: {bf1} vs {bf2}")
+        cv2 = float(re.search(r"peak_nat_cv=([0-9.]+)", r2.stdout).group(1))
+        self.assertTrue(105.0 <= cv2 <= 135.0, f"1.6 JTDm-2 virtual dyno peak: {cv2} CV")
+
+    @unittest.skipUnless(DRIVE2.exists(), "the recordings are not here")
+    def test_the_parking_radar_replays_the_27_dec_recordings(self):
+        """2026-12-27 S2 drive (two reverse maneuvers, L/R 15 -> 9 -> 4 -> 1 STOP, then 15 -> 10 -> 15) and S1 round 1 (lever R)."""
+        exe = ROOT / "media" / "drive" / "out" / "Drive.Harness.exe"
+        s2 = next(DRIVE2.rglob("CAR_REC.TXT"))
+        r = subprocess.run(["mono", str(exe), "--parking", str(s2)], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for prefix in ("drive ", "media "):
+            events = [line[len(prefix):] for line in r.stdout.splitlines() if line.startswith(prefix)]
+            states = [e.split(" ms ", 1)[1] for e in events]
+            self.assertEqual(states, [
+                "on L=0(15) R=0(15) Clear bL=0 bR=0",
+                "on L=1(9) R=1(9) Far bL=1 bR=1",
+                "on L=3(4) R=3(4) Close bL=1 bR=1",
+                "on L=4(1) R=4(1) STOP bL=1 bR=1",
+                "off",
+                "on L=0(15) R=0(15) Clear bL=0 bR=0",
+                "on L=1(10) R=1(10) Far bL=1 bR=1",
+                "on L=0(15) R=0(15) Clear bL=0 bR=0",
+                "off",
+            ], f"{prefix}: {events}")
+            # Verify exit debounce (~400 ms after rev dropped at 15076 ms and 95262 ms)
+            ms = [int(e.split(" ms ", 1)[0]) for e in events]
+            self.assertTrue(7000 <= ms[0] <= 7200 and 15450 <= ms[4] <= 15650, f"{prefix} maneuver 1 timing: {ms}")
+            self.assertTrue(55150 <= ms[5] <= 55350 and 95650 <= ms[8] <= 95850, f"{prefix} maneuver 2 timing: {ms}")
+
+        # S1 round 1 (engine off, lever P -> R -> N -> D): rev drops at 60205 ms while lever stays 2 until 60706 ms
+        s1 = next((DRIVE2.parent / "20261227-212939-car").rglob("CAR_REC.TXT"))
+        r1 = subprocess.run(["mono", str(exe), "--parking", str(s1)], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        for prefix in ("drive ", "media "):
+            events = [line[len(prefix):] for line in r1.stdout.splitlines() if line.startswith(prefix)]
+            self.assertEqual([e.split(" ms ", 1)[1] for e in events], [
+                "on L=0(15) R=0(15) Clear bL=0 bR=0",
+                "off",
+            ], f"S1 {prefix}: {events}")
+            ms = [int(e.split(" ms ", 1)[0]) for e in events]
+            self.assertTrue(48150 <= ms[0] <= 48350 and 61100 <= ms[1] <= 61300, f"S1 {prefix} timing: {ms}")
+
+    def test_the_parking_radar_uses_the_numbers_of_the_catalogue(self):
+        cs = (ROOT / "media" / "core" / "ParkingRadar.cs").read_text()
+        block = cs[cs.index("public const int ReverseGearSts"):cs.index("public const int LeverReverse")]
+        names = dict(re.findall(r"(\w+) = (\d+)", block))
+        self.assertEqual(len(names), 8)
+        for name, number in names.items():
+            self.assertEqual(car_signals.catalogue()[int(number)], name)
+
     def test_the_health_page_uses_the_numbers_of_the_catalogue(self):
         cs = (ROOT / "media" / "drive" / "core" / "CarHealth.cs").read_text()
         names = dict(re.findall(r"(\w+) = (\d+)", re.search(r"public const int KeySts = .*?;", cs).group(0)))
@@ -149,11 +216,28 @@ class Built(unittest.TestCase):
         self.assertEqual(len(patches), 10)
         pictures = ["background", "list", "plain", "health"] + ["health_" + p for p in patches]
         self.assertEqual(sorted(str(p.relative_to(self.prog)) for p in self.prog.rglob("*") if p.is_file()),
-                         sorted([f"ICONS/{p.name}" for p in media.DNA.glob("*.png")] + [f"ICONS/dr_{i}_{t}.png" for i in pictures for t in "dn"]) + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
+                         sorted([f"ICONS/{p.name}" for p in [*media.DNA.glob("*.png"), *media.PARKING.glob("pk_*.png")]] + [f"ICONS/dr_{i}_{t}.png" for i in pictures for t in "dn"])
+                         + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
         for name, size, kind in (("VP2Drive.png", (32, 32), 6), ("VP2Drive_SC.png", (100, 30), 6), ("VP2Drive_SCD.png", (100, 30), 6),
-                                 *((f"ICONS/dr_{i}_{t}.png", (400, 240), 2) for i in pictures[:4] for t in "dn")):
+                                 *((f"ICONS/dr_{i}_{t}.png", (400, 240), 2) for i in pictures[:4] for t in "dn"),
+                                 *((f"ICONS/pk_car_{t}.png", (184, 114), 2) for t in "dn"),
+                                 *((f"ICONS/pk_{side}{band}_{t}.png", (108, 90), 2) for side in "lr" for band in range(5) for t in "dn"),
+                                 *((f"ICONS/pk_fault_{t}.png", (108, 76), 2) for t in "dn")):
             data = (self.prog / name).read_bytes()
             self.assertEqual((png_size(data), data[24], data[25]), (size, 8, kind), name)
+
+    def test_the_parking_radar_gradient_matches_the_images(self):
+        """Edges of pk_* patches must blend seamlessly into ParkingLayout's 8-band Cofano gradient."""
+        cs = (ROOT / "media" / "core" / "ParkingRadar.cs").read_text()
+        for theme, field in (("n", "NightBands"), ("d", "DayBands")):
+            bands = re.findall(r"0xFF([0-9A-Fa-f]{6})", re.search(rf"{field} = \{{([^}}]+)\}}", cs).group(1))
+            self.assertEqual(len(bands), 8)
+            for stem, y0 in ((f"pk_car_{theme}", 0), (f"pk_l0_{theme}", 114), (f"pk_r0_{theme}", 114)):
+                w, h, raw = media.rgb((self.prog / "ICONS" / f"{stem}.png").read_bytes())
+                for py in (0, h - 1):
+                    want = bands[(y0 + py) // 30].lower()
+                    got = raw[(py * w + 0) * 3:(py * w + 0) * 3 + 3].hex()
+                    self.assertEqual(got, want, f"{stem} row {py}")
 
     def test_the_app_can_only_read_and_touches_no_music(self):
         with tempfile.TemporaryDirectory() as tmp:

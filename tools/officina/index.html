@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Officina Cofano — Giulietta 1.6 JTDm-2 Telemetry Analyzer</title>
+<style>
+:root{
+  --bg0:#120307;--bg1:#1e050b;--card:#26070f;--card2:#2e0913;--line:#4d1522;
+  --fg:#f7f5f3;--fg2:#dfc5c8;--dim:#a87b82;--red:#e32636;--amber:#ffc857;
+  --teal:#28d8a4;--orange:#ff6a33;--blue:#6eb5ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0%,#300712 0%,var(--bg0) 65%);color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line);background:rgba(18,3,7,.85);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:12px}
+.pill{background:var(--red);color:#fff;font-weight:700;padding:4px 10px;border-radius:4px;letter-spacing:.08em;font-size:12px}
+h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.02em}
+.sub{color:var(--dim);font-size:12px}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+button,.btn{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font:600 13px inherit;cursor:pointer;transition:.15s}
+button:hover,.btn:hover{border-color:var(--red);background:#3a0c18}
+.btn-primary{background:var(--red);border-color:var(--red)}
+.btn-primary:hover{background:#c51c2b}
+input[type=file]{display:none}
+main{max-width:1440px;margin:0 auto;padding:20px 24px 48px}
+#dropzone{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;margin-bottom:20px;background:rgba(38,7,15,.55);transition:.15s}
+#dropzone.over{border-color:var(--red);background:rgba(227,38,54,.12)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.kpi .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .u{font-size:12px;color:var(--fg2);margin-left:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.panel h2{margin:0;font-size:15px;font-weight:600}
+.panel .meta{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+canvas{width:100%;height:280px;background:#160409;border-radius:8px;border:1px solid #3c101b;display:block}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:4px 10px;font-size:12px;background:transparent}
+.seg button.active{background:var(--red);color:#fff}
+.radar-bar{display:flex;align-items:center;gap:12px}
+.radar-bar input[type=range]{flex:1;accent-color:var(--red)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.badge.ok{background:rgba(40,216,164,.16);color:var(--teal)}
+.badge.warn{background:rgba(255,200,87,.18);color:var(--amber)}
+.badge.bad{background:rgba(227,38,54,.24);color:#ff6b78}
+footer{text-align:center;color:var(--dim);font-size:12px;padding:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="pill">OFFICINA</span>
+    <div>
+      <h1>Cofano Telemetry Analyzer</h1>
+      <div class="sub">2016 Giulietta 1.6 JTDm-2 TCT · Zero-Dependency Off-Car Physics &amp; Diagnostics (Track 5.1)</div>
+    </div>
+  </div>
+  <div class="actions">
+    <label class="btn btn-primary">Carica CAR_REC.TXT<input id="fileInput" type="file" accept=".txt,.csv"></label>
+    <button id="demoBtn" type="button">Demo Drive</button>
+    <span id="fileInfo" class="sub">Pronto</span>
+  </div>
+</header>
+
+<main>
+  <div id="dropzone">Trascina qui un file <strong>CAR_REC.TXT</strong> (26 Dec / 27 Dec 358-signal scan) oppure clicca <em>Carica CAR_REC.TXT</em> o <em>Demo Drive</em>. Tutto resta in locale nel browser.</div>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi"><div class="k">Distanza</div><div class="v" id="kDist">--<span class="u">km</span></div></div>
+    <div class="kpi"><div class="k">Virtual Dyno Picco</div><div class="v" id="kDyno">--<span class="u">CV</span></div></div>
+    <div class="kpi"><div class="k">VGT Boost / Fuel</div><div class="v" id="kVgt">--<span class="u">b/(L/h)</span></div></div>
+    <div class="kpi"><div class="k">DFCO Veleg.</div><div class="v" id="kDfco">--<span class="u">%</span></div></div>
+    <div class="kpi"><div class="k">Energia Freni</div><div class="v" id="kBrake">--<span class="u">MJ</span></div></div>
+    <div class="kpi"><div class="k">Rotatorie / Curva Max</div><div class="v" id="kRoad">--</div></div>
+    <div class="kpi"><div class="k">Stato DPF</div><div class="v" id="kDpf">--</div></div>
+  </section>
+
+  <section class="grid">
+    <article class="panel">
+      <div class="panel-head"><h2>1. Slope-Corrected Virtual Dyno (Natural vs Dynamic)</h2><span class="meta" id="mDyno">1485 kg FCA coastdown</span></div>
+      <canvas id="cDyno" width="640" height="280"></canvas>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head"><h2>2. 1.6 JTDm-2 BSFC Thermal Efficiency Heatmap</h2><span class="meta" id="mBsfc">g/kWh · RPM × Torque</span></div>
+      <canvas id="cBsfc" width="640" height="280"></canvas>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head"><h2>3. VGT Boost-vs-Fuel Spool &amp; Leak Watchdog</h2><span class="meta" id="mVgt">Baseline 0.079 bar/(L/h)</span></div>
+      <canvas id="cVgt" width="640" height="280"></canvas>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head">
+        <h2>4. Zero-GPS Dead-Reckoned Route &amp; Corner G-Map</h2>
+        <div class="seg" id="routeMode">
+          <button data-mode="g" class="active">Lat G</button>
+          <button data-mode="boost">Boost</button>
+          <button data-mode="dfco">DFCO</button>
+        </div>
+      </div>
+      <canvas id="cRoute" width="640" height="280"></canvas>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head"><h2>5. Torque-Compensated Indirect TPMS &amp; Brake Energy</h2><span class="meta" id="mTpms">±0.40% slow-puncture rail</span></div>
+      <canvas id="cTpms" width="640" height="280"></canvas>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head"><h2>6. Cofano Rear Parking Radar Replay</h2><span class="meta" id="mRadar">Nessuna retromarcia</span></div>
+      <canvas id="cRadar" width="640" height="280"></canvas>
+      <div class="radar-bar">
+        <button id="radarPlay" type="button">Play</button>
+        <input id="radarRange" type="range" min="0" max="0" value="0">
+        <span class="meta" id="radarTime">0.0 s</span>
+      </div>
+    </article>
+  </section>
+</main>
+<footer>Officina Cofano · 100% client-side · Verified on VP2 5" 12.00.24.01 CAN recordings</footer>
+
+<script>
+'use strict';
+const PHYS = { mass: 1485, a: 154.8, b: 0.25, c: 0.0386, g: 9.80665, speedK: 0.06353, revsK: 32, fuelK: 0.0022, boostK: 0.01, trqK: 1.6, freeWarm: 30, yawK: 0.00145, accelK: 0.02, rest: 2048, hpPerKw: 1.35962 };
+const dragN = v => v > 0 ? PHYS.a + PHYS.b * v + PHYS.c * v * v : 0;
+const bandOf = r => (r === 0 || r > 10) ? 0 : r >= 8 ? 1 : r >= 5 ? 2 : r >= 2 ? 3 : 4;
+
+let STATE = null;
+let routeColorMode = 'g';
+let radarTimer = null;
+
+function parseCarRec(text) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  let cols = null;
+  const rows = [];
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t) continue;
+    const p = t.split(/\s+/);
+    if (p[0] === 'ms') { cols = {}; p.slice(1).forEach((s, i) => cols[+s] = i + 1); continue; }
+    if (!cols || p.length < Object.keys(cols).length + 1) continue;
+    const get = (id, def = NaN) => { const idx = cols[id]; if (idx === undefined) return def; const v = p[idx]; return v === '-' ? def : +v; };
+    rows.push({
+      ms: +p[0],
+      kmh: get(341, 0) * PHYS.speedK,
+      revs: get(271, 0) * PHYS.revsK,
+      boost: (() => { const v = get(214, NaN); return isNaN(v) || v >= 250 ? NaN : v * PHYS.boostK; })(),
+      fuel: get(345, 0) * PHYS.fuelK,
+      rawTrq: get(280, NaN),
+      gas: get(207, NaN),
+      water: (() => { const v = get(270, NaN); return isNaN(v) || v <= 0 || v >= 255 ? NaN : v - 40; })(),
+      longG: (get(338, PHYS.rest) - PHYS.rest) * PHYS.accelK / PHYS.g,
+      latG: (get(339, PHYS.rest) - PHYS.rest) * PHYS.accelK / PHYS.g,
+      rawYaw: get(340, PHYS.rest),
+      gear: get(233, -1),
+      dna: get(130, 0),
+      brake: get(144, 0) === 1,
+      dpf: get(276, 0) === 1,
+      defrost: get(291, 0) === 1,
+      w: [get(346, NaN), get(347, NaN), get(348, NaN), get(349, NaN)],
+      rev: get(273, 0) === 1,
+      lev: get(234, 0),
+      pFail: get(116, 0) !== 0,
+      pL: get(118, 15),
+      pR: get(119, 15),
+    });
+  }
+  return rows;
+}
+
+function analyze(rows) {
+  const bins = Array.from({ length: 13 }, (_, i) => ({ rpm: 1500 + i * 250, natKw: 0, natN: 0, dynKw: 0, dynN: 0 }));
+  const bsfcGrid = Array.from({ length: 10 }, () => Array.from({ length: 10 }, () => ({ sum: 0, n: 0 })));
+  const vgtPts = [];
+  let vgtSum = 0, vgtN = 0;
+
+  // Yaw-only standstill zeroing (NEVER zero LongAccel/LatAccel)
+  let yawZero = PHYS.rest, zN = 0;
+  let x = 0, y = 0, hd = 0, distM = 0;
+  const track = [];
+  let inTurn = false, tSign = 0, tDeg = 0, tDist = 0, tPeakG = 0, tApex = 999;
+  const corners = [];
+  let roundabouts = 0, bestCorner = null;
+
+  // TPMS & Brakes & DFCO
+  const wSum = [0, 0, 0, 0];
+  let wN = 0, moving = 0, dfco = 0, brakeJ = 0, dpfAnomalyMs = 0, dpfActive = false;
+  const radarFrames = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const dt = i > 0 ? (r.ms - rows[i - 1].ms) / 1000 : 0;
+    const cont = dt > 0 && dt <= 2.5;
+
+    if (r.kmh <= 0.1 && Math.abs(r.rawYaw - PHYS.rest) < 40) {
+      zN++;
+      yawZero += (zN <= 20 ? 1 / zN : 0.05) * (r.rawYaw - yawZero);
+    }
+
+    if (cont) {
+      const ds = (r.kmh / 3.6) * dt;
+      const yaw = r.kmh <= 0.5 ? 0 : (r.rawYaw - yawZero) * PHYS.yawK;
+      const dTh = yaw * dt;
+      x += ds * Math.cos(hd + 0.5 * dTh);
+      y += ds * Math.sin(hd + 0.5 * dTh);
+      hd += dTh;
+      distM += ds;
+      track.push({ x, y, latG: Math.abs(r.latG), boost: isNaN(r.boost) ? 0 : r.boost, dfco: r.kmh > 5 && r.fuel <= 0.01 });
+
+      if (r.kmh > 0) {
+        moving++;
+        if (r.fuel <= 0.01) dfco++;
+        if (r.kmh < rows[i - 1].kmh && r.brake) {
+          const a = (r.kmh - rows[i - 1].kmh) / 3.6 / dt;
+          const fDrag = dragN((r.kmh + rows[i - 1].kmh) * 0.5);
+          const fEng = r.fuel <= 0.01 ? 280 : 0;
+          brakeJ += Math.max(0, -PHYS.mass * a - fDrag - fEng) * (r.kmh / 3.6) * dt;
+        }
+      }
+
+      if (r.kmh >= 4) {
+        const ay = Math.abs(yaw), sg = yaw >= 0 ? 1 : -1;
+        if (!inTurn && ay >= 0.055) { inTurn = true; tSign = sg; tDeg = dTh * 180 / Math.PI; tDist = ds; tPeakG = Math.abs(r.latG); tApex = r.kmh; }
+        else if (inTurn) {
+          if (ay >= 0.036 && sg === tSign) { tDeg += dTh * 180 / Math.PI; tDist += ds; tPeakG = Math.max(tPeakG, Math.abs(r.latG)); tApex = Math.min(tApex, r.kmh); }
+          else {
+            if (Math.abs(tDeg) >= 25 && tDist >= 3) {
+              const ev = { x, y, deg: tDeg, peakG: tPeakG, apex: tApex, rb: tDeg >= 115 };
+              corners.push(ev);
+              if (ev.rb) roundabouts++;
+              else if (ev.apex >= 15 && (!bestCorner || ev.peakG > bestCorner.peakG)) bestCorner = ev;
+            }
+            inTurn = false;
+          }
+        }
+      }
+
+      // DPF regen check
+      const coast = r.kmh >= 30 && r.revs >= 1300 && !isNaN(r.gas) && r.gas <= 1 && !isNaN(r.rawTrq) && r.rawTrq <= PHYS.freeWarm + 2;
+      if (r.dpf) dpfActive = true;
+      else if (coast && r.fuel >= 0.35) { dpfAnomalyMs += dt * 1000; if (dpfAnomalyMs >= (r.defrost ? 3000 : 6000)) dpfActive = true; }
+      else if (coast && r.fuel <= 0.01) { dpfAnomalyMs = 0; dpfActive = false; }
+      else dpfAnomalyMs = 0;
+    }
+
+    // Virtual Dyno
+    const full = (!isNaN(r.gas) && r.gas >= 140) || (!isNaN(r.boost) && r.boost >= 0.75);
+    if (full && r.kmh >= 25 && r.revs >= 1375 && r.revs <= 4625 && r.longG > 0.04) {
+      const bi = Math.round((r.revs - 1500) / 250);
+      const kw = (PHYS.mass * r.longG * PHYS.g + dragN(r.kmh)) * (r.kmh / 3.6) / 1000;
+      if (bi >= 0 && bi < bins.length && kw > 5 && kw < 160) {
+        if (r.dna === 2) { bins[bi].dynKw += kw; bins[bi].dynN++; }
+        else { bins[bi].natKw += kw; bins[bi].natN++; }
+      }
+    }
+
+    // BSFC Heatmap (Diesel density 835 g/L)
+    if (!isNaN(r.rawTrq) && r.revs >= 1000 && r.revs < 4000 && r.fuel > 0.4) {
+      const nm = Math.max(0, (r.rawTrq - PHYS.freeWarm) * PHYS.trqK);
+      const kw = nm * r.revs * Math.PI / 30 / 1000;
+      if (kw >= 8 && nm < 320) {
+        const bsfc = (r.fuel * 835) / kw;
+        if (bsfc >= 160 && bsfc <= 420) {
+          const ri = Math.min(9, Math.floor((r.revs - 1000) / 300));
+          const ti = Math.min(9, Math.floor(nm / 32));
+          bsfcGrid[ti][ri].sum += bsfc;
+          bsfcGrid[ti][ri].n++;
+        }
+      }
+    }
+
+    // VGT Boost/Fuel
+    if (!isNaN(r.boost) && r.boost >= 0.30 && r.fuel >= 3.0 && r.revs >= 1400) {
+      vgtSum += r.boost / r.fuel; vgtN++;
+      if (vgtPts.length < 400) vgtPts.push({ fuel: r.fuel, boost: r.boost });
+    }
+
+    // Torque-Compensated Indirect TPMS
+    if (r.kmh >= 30 && Math.abs(r.latG) <= 0.03 && Math.abs(r.longG) <= 0.03 && r.w.every(v => !isNaN(v) && v > 0)) {
+      const m = (r.w[0] + r.w[1] + r.w[2] + r.w[3]) * 0.25;
+      if (r.w.every(v => Math.abs(v / m - 1) < 0.05)) {
+        const netT = r.fuel <= 0.01 || isNaN(r.rawTrq) ? 0 : Math.max(0, r.rawTrq - PHYS.freeWarm);
+        const slip = netT * 0.000015;
+        const c = [r.w[0] * (1 + slip * 0.5), r.w[1] * (1 + slip * 0.5), r.w[2] * (1 - slip * 0.5), r.w[3] * (1 - slip * 0.5)];
+        const cm = (c[0] + c[1] + c[2] + c[3]) * 0.25;
+        for (let k = 0; k < 4; k++) wSum[k] += c[k] / cm;
+        wN++;
+      }
+    }
+
+    // Parking Radar frames
+    if (r.rev || r.lev === 2 || r.pL < 15 || r.pR < 15) {
+      radarFrames.push({ ms: r.ms, L: bandOf(r.pL), R: bandOf(r.pR), rawL: r.pL, rawR: r.pR, fault: r.pFail });
+    }
+  }
+
+  const shares = wN > 0 ? wSum.map(s => (s / wN - 1) * 100) : [0, 0, 0, 0];
+  const peakNat = Math.max(0, ...bins.map(b => b.natN ? b.natKw / b.natN * PHYS.hpPerKw : 0));
+  const peakDyn = Math.max(0, ...bins.map(b => b.dynN ? b.dynKw / b.dynN * PHYS.hpPerKw : 0));
+  return {
+    rows, bins, bsfcGrid, vgtPts, vgtRatio: vgtN ? vgtSum / vgtN : NaN,
+    track, corners, roundabouts, bestCorner, distKm: distM / 1000,
+    shares, wN, dfcoPct: moving ? 100 * dfco / moving : 0, brakeMJ: brakeJ / 1e6,
+    dpfActive, peakCv: Math.max(peakNat, peakDyn), radarFrames,
+  };
+}
+
+function drawDyno(s) {
+  const c = document.getElementById('cDyno'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, pad = { l: 46, r: 24, t: 22, b: 34 };
+  ctx.clearRect(0, 0, W, H);
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const maxCv = Math.max(130, Math.ceil(s.peakCv / 20) * 20);
+  ctx.strokeStyle = '#3c121e'; ctx.fillStyle = '#a87b82'; ctx.font = '11px sans-serif';
+  for (let cv = 0; cv <= maxCv; cv += 30) {
+    const y = pad.t + ph - (cv / maxCv) * ph;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(cv + ' CV', 4, y + 4);
+  }
+  for (let i = 0; i < s.bins.length; i += 2) {
+    const x = pad.l + (i / (s.bins.length - 1)) * pw;
+    ctx.fillText(s.bins[i].rpm, x - 14, H - 10);
+  }
+  const plot = (keyN, keyK, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+    let started = false;
+    s.bins.forEach((b, i) => {
+      if (!b[keyN]) return;
+      const cv = b[keyK] / b[keyN] * PHYS.hpPerKw;
+      const x = pad.l + (i / (s.bins.length - 1)) * pw;
+      const y = pad.t + ph - (cv / maxCv) * ph;
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      ctx.fillStyle = color; ctx.fillRect(x - 3, y - 3, 6, 6);
+    });
+    ctx.stroke();
+  };
+  plot('natN', 'natKw', '#ffc857');
+  plot('dynN', 'dynKw', '#e32636');
+  ctx.fillStyle = '#ffc857'; ctx.fillText('● Natural', W - 150, 18);
+  ctx.fillStyle = '#e32636'; ctx.fillText('● Dynamic', W - 80, 18);
+}
+
+function drawBsfc(s) {
+  const c = document.getElementById('cBsfc'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, pad = { l: 48, r: 20, t: 18, b: 32 };
+  ctx.clearRect(0, 0, W, H);
+  const cw = (W - pad.l - pad.r) / 10, ch = (H - pad.t - pad.b) / 10;
+  for (let ti = 0; ti < 10; ti++) {
+    for (let ri = 0; ri < 10; ri++) {
+      const cell = s.bsfcGrid[ti][ri];
+      const x = pad.l + ri * cw, y = pad.t + (9 - ti) * ch;
+      if (cell.n > 0) {
+        const v = cell.sum / cell.n;
+        const k = Math.max(0, Math.min(1, (v - 190) / 160));
+        ctx.fillStyle = `hsl(${155 - k * 145}, 82%, ${42 + (1 - k) * 10}%)`;
+        ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+        ctx.fillStyle = '#120307'; ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(Math.round(v), x + 8, y + ch / 2 + 4);
+      } else {
+        ctx.fillStyle = '#1f070e'; ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+      }
+    }
+  }
+  ctx.fillStyle = '#a87b82'; ctx.font = '11px sans-serif';
+  for (let ri = 0; ri < 10; ri += 2) ctx.fillText((1000 + ri * 300) + '', pad.l + ri * cw, H - 10);
+  for (let ti = 0; ti < 10; ti += 3) ctx.fillText((ti * 32) + ' Nm', 4, pad.t + (9.5 - ti) * ch);
+}
+
+function drawVgt(s) {
+  const c = document.getElementById('cVgt'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, pad = { l: 46, r: 20, t: 18, b: 32 };
+  ctx.clearRect(0, 0, W, H);
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const maxF = 24, maxB = 1.6;
+  ctx.strokeStyle = '#3c121e'; ctx.fillStyle = '#a87b82'; ctx.font = '11px sans-serif';
+  for (let b = 0; b <= 1.6; b += 0.4) {
+    const y = pad.t + ph - (b / maxB) * ph;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillText(b.toFixed(1) + ' b', 4, y + 4);
+  }
+  for (let f = 0; f <= 24; f += 6) ctx.fillText(f + ' L/h', pad.l + (f / maxF) * pw - 10, H - 10);
+  // Reference baseline slope 0.079 bar/(L/h)
+  ctx.strokeStyle = 'rgba(255,200,87,.65)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t + ph);
+  ctx.lineTo(pad.l + (20 / maxF) * pw, pad.t + ph - (Math.min(maxB, 20 * 0.079) / maxB) * ph);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(40,216,164,.75)';
+  for (const p of s.vgtPts) {
+    const x = pad.l + Math.min(1, p.fuel / maxF) * pw;
+    const y = pad.t + ph - Math.min(1, p.boost / maxB) * ph;
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawRoute(s) {
+  const c = document.getElementById('cRoute'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, pad = 26;
+  ctx.clearRect(0, 0, W, H);
+  if (s.track.length < 2) return;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of s.track) { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
+  const sc = Math.min((W - 2 * pad) / Math.max(10, x1 - x0), (H - 2 * pad) / Math.max(10, y1 - y0));
+  const ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+  const px = p => ox + (p.x - x0) * sc, py = p => H - (oy + (p.y - y0) * sc);
+  ctx.lineWidth = 3;
+  for (let i = 1; i < s.track.length; i++) {
+    const a = s.track[i - 1], b = s.track[i];
+    if (routeColorMode === 'dfco') ctx.strokeStyle = b.dfco ? '#28d8a4' : '#7b3944';
+    else if (routeColorMode === 'boost') ctx.strokeStyle = b.boost > 0.9 ? '#e32636' : b.boost > 0.4 ? '#ffc857' : '#6eb5ff';
+    else ctx.strokeStyle = b.latG > 0.30 ? '#e32636' : b.latG > 0.16 ? '#ffc857' : '#28d8a4';
+    ctx.beginPath(); ctx.moveTo(px(a), py(a)); ctx.lineTo(px(b), py(b)); ctx.stroke();
+  }
+  for (const ev of s.corners) {
+    if (!ev.rb) continue;
+    ctx.strokeStyle = '#ffc857'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px(ev), py(ev), 7, 0, Math.PI * 2); ctx.stroke();
+  }
+  if (s.bestCorner) {
+    ctx.fillStyle = '#ff2438';
+    ctx.beginPath(); ctx.arc(px(s.bestCorner), py(s.bestCorner), 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('★ ' + s.bestCorner.peakG.toFixed(2) + ' g', px(s.bestCorner) + 8, py(s.bestCorner) + 4);
+  }
+}
+
+function drawTpms(s) {
+  const c = document.getElementById('cTpms'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const names = ['Post. DX (RR)', 'Post. SX (RL)', 'Ant. DX (FR)', 'Ant. SX (FL)'];
+  const midY = 128, scale = 170; // 0.50% -> 85 px
+  // +/-0.40% alarm rails
+  ctx.strokeStyle = 'rgba(227,38,54,.65)'; ctx.setLineDash([4, 4]);
+  for (const d of [-0.4, 0.4]) {
+    const y = midY - d * scale;
+    ctx.beginPath(); ctx.moveTo(42, y); ctx.lineTo(W - 24, y); ctx.stroke();
+    ctx.fillStyle = '#ff6b78'; ctx.font = '11px sans-serif'; ctx.fillText((d > 0 ? '+' : '') + d.toFixed(2) + '%', 4, y + 4);
+  }
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#5e2330'; ctx.beginPath(); ctx.moveTo(42, midY); ctx.lineTo(W - 24, midY); ctx.stroke();
+  s.shares.forEach((pct, i) => {
+    const x = 90 + i * 130, h = pct * scale;
+    ctx.fillStyle = Math.abs(pct) >= 0.4 ? '#e32636' : '#28d8a4';
+    ctx.fillRect(x, h >= 0 ? midY - h : midY, 56, Math.max(3, Math.abs(h)));
+    ctx.fillStyle = '#f7f5f3'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText((pct >= 0 ? '+' : '') + pct.toFixed(3) + '%', x + 2, midY + (h >= 0 ? -Math.abs(h) - 6 : Math.abs(h) + 14));
+    ctx.fillStyle = '#dfc5c8'; ctx.font = '11px sans-serif';
+    ctx.fillText(names[i], x - 8, H - 16);
+  });
+  document.getElementById('mTpms').textContent = `${s.wN} campioni stabili · Freni ${s.brakeMJ.toFixed(2)} MJ`;
+}
+
+function drawRadar(idx) {
+  const c = document.getElementById('cRadar'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const frames = STATE ? STATE.radarFrames : [];
+  const f = frames[idx] || { ms: 0, L: 0, R: 0, rawL: 15, rawR: 15, fault: false };
+  document.getElementById('radarTime').textContent = (f.ms / 1000).toFixed(1) + ' s';
+
+  // Stylized Giulietta rear silhouette at top center
+  const cx = W / 2;
+  ctx.fillStyle = '#d4d6dc';
+  ctx.beginPath(); ctx.roundRect(cx - 64, 14, 128, 86, [18, 18, 28, 28]); ctx.fill();
+  ctx.fillStyle = '#18181d'; ctx.beginPath(); ctx.roundRect(cx - 48, 24, 96, 36, 8); ctx.fill();
+  // Tail lamps + reverse whites
+  ctx.fillStyle = '#e32636'; ctx.fillRect(cx - 56, 70, 34, 12); ctx.fillRect(cx + 22, 70, 34, 12);
+  ctx.fillStyle = '#fff'; ctx.fillRect(cx - 32, 73, 12, 6); ctx.fillRect(cx + 20, 73, 12, 6);
+
+  const colors = ['', '#28d8a4', '#ffb830', '#ff5d2e', '#ff2438'];
+  const radii = [152, 130, 108, 86];
+  const drawSide = (side, level) => {
+    for (let i = 0; i < 4; i++) {
+      const lit = i < level;
+      ctx.strokeStyle = lit ? colors[level] : '#4a1d28';
+      ctx.lineWidth = 11; ctx.lineCap = 'round';
+      const a0 = 0.08, a1 = 0.62 - i * 0.04;
+      const st = side > 0 ? Math.PI / 2 - a1 : Math.PI / 2 + a0;
+      const en = side > 0 ? Math.PI / 2 - a0 : Math.PI / 2 + a1;
+      ctx.beginPath(); ctx.arc(cx, 54, radii[i], st, en); ctx.stroke();
+    }
+  };
+  drawSide(-1, f.L); drawSide(1, f.R);
+  const worst = Math.max(f.L, f.R);
+  const labels = ['Libero', 'Lontano', 'Attenzione', 'Vicino', 'STOP'];
+  ctx.fillStyle = worst === 4 ? '#e32636' : '#f7f5f3';
+  ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(f.fault ? 'Sensori non disponibili' : `${labels[worst]}  (L=${f.rawL} · R=${f.rawR})`, cx, H - 18);
+  ctx.textAlign = 'left';
+}
+
+function renderAll(name, rows) {
+  STATE = analyze(rows);
+  document.getElementById('fileInfo').textContent = `${name} · ${rows.length} righe`;
+  document.getElementById('kDist').innerHTML = `${STATE.distKm.toFixed(1)}<span class="u">km</span>`;
+  document.getElementById('kDyno').innerHTML = `${STATE.peakCv ? STATE.peakCv.toFixed(0) : '--'}<span class="u">CV</span>`;
+  document.getElementById('kVgt').innerHTML = `${isNaN(STATE.vgtRatio) ? '--' : STATE.vgtRatio.toFixed(4)}<span class="u">b/(L/h)</span>`;
+  document.getElementById('kDfco').innerHTML = `${STATE.dfcoPct.toFixed(1)}<span class="u">%</span>`;
+  document.getElementById('kBrake').innerHTML = `${STATE.brakeMJ.toFixed(2)}<span class="u">MJ</span>`;
+  document.getElementById('kRoad').innerHTML = `${STATE.roundabouts} · ${STATE.bestCorner ? STATE.bestCorner.peakG.toFixed(2) + 'g' : '--'}`;
+  document.getElementById('kDpf').innerHTML = STATE.dpfActive ? '<span class="badge warn">REGEN</span>' : '<span class="badge ok">OK</span>';
+  document.getElementById('mRadar').textContent = STATE.radarFrames.length ? `${STATE.radarFrames.length} frame in R` : 'Nessuna retromarcia';
+  const rng = document.getElementById('radarRange');
+  rng.max = Math.max(0, STATE.radarFrames.length - 1); rng.value = 0;
+
+  drawDyno(STATE); drawBsfc(STATE); drawVgt(STATE); drawRoute(STATE); drawTpms(STATE); drawRadar(0);
+}
+
+function buildDemoDrive() {
+  const rows = [];
+  for (let s = 0; s < 180; s++) {
+    const rev = s >= 5 && s <= 15;
+    const kmh = rev ? 4 : s < 20 ? 0 : s < 90 ? 45 + 45 * Math.sin((s - 20) / 14) : s < 130 ? 85 + (s - 90) : 50;
+    const revs = rev ? 900 : kmh < 5 ? 850 : Math.min(4200, 1300 + kmh * 26);
+    const pull = s >= 95 && s <= 118;
+    const boost = pull ? 1.25 : kmh > 30 ? 0.55 : 0;
+    const fuel = pull ? 15.5 : (s >= 135 && s <= 155) ? 0 : kmh > 10 ? 6.5 : 0.7;
+    const yaw = (s >= 40 && s <= 52) ? 2048 + 260 : (s >= 70 && s <= 78) ? 2048 - 180 : 2048;
+    const rawP = !rev ? 15 : s < 10 ? 15 : s < 12 ? 9 : s < 14 ? 4 : 1;
+    rows.push({
+      ms: s * 1000, kmh, revs, boost, fuel, rawTrq: pull ? 185 : fuel === 0 ? 30 : 95,
+      gas: pull ? 210 : fuel === 0 ? 0 : 75, water: Math.min(89, 42 + s * 0.35),
+      longG: pull ? 0.19 : (s >= 155 && s <= 165) ? -0.25 : 0.01,
+      latG: (s >= 40 && s <= 52) ? 0.38 : (s >= 70 && s <= 78) ? -0.32 : 0.0,
+      rawYaw: yaw, gear: rev ? 14 : 3, dna: s >= 108 ? 2 : 0, brake: s >= 155 && s <= 165,
+      dpf: false, defrost: false, w: [kmh / 0.06353, kmh / 0.06353, kmh / 0.06353 * 1.0002, kmh / 0.06353 * 0.9999],
+      rev, lev: rev ? 2 : 4, pFail: false, pL: rawP, pR: rawP,
+    });
+  }
+  return rows;
+}
+
+document.getElementById('fileInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  renderAll(f.name, parseCarRec(await f.text()));
+});
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', async e => {
+  e.preventDefault(); dz.classList.remove('over');
+  const f = e.dataTransfer.files[0]; if (f) renderAll(f.name, parseCarRec(await f.text()));
+});
+document.getElementById('demoBtn').addEventListener('click', () => renderAll('Demo Giulietta 1.6 JTDm-2', buildDemoDrive()));
+document.querySelectorAll('#routeMode button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#routeMode button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); routeColorMode = btn.dataset.mode;
+  if (STATE) drawRoute(STATE);
+}));
+document.getElementById('radarRange').addEventListener('input', e => drawRadar(+e.target.value));
+document.getElementById('radarPlay').addEventListener('click', () => {
+  if (radarTimer) { clearInterval(radarTimer); radarTimer = null; document.getElementById('radarPlay').textContent = 'Play'; return; }
+  if (!STATE || !STATE.radarFrames.length) return;
+  document.getElementById('radarPlay').textContent = 'Stop';
+  const rng = document.getElementById('radarRange');
+  radarTimer = setInterval(() => {
+    let v = (+rng.value + 1) % STATE.radarFrames.length;
+    rng.value = v; drawRadar(v);
+  }, 550);
+});
+
+window.Officina = { parseCarRec, analyze, renderAll };
+renderAll('Demo Giulietta 1.6 JTDm-2', buildDemoDrive());
+</script>
+</body>
+</html>

@@ -33,6 +33,11 @@ namespace Drive.Core
             ops.Add(Draw.Img((m.Page == DrivePage.Live ? "dr_background" : list ? "dr_list" : health ? "dr_health" : "dr_plain") + c.Suffix, 0, 0, Width, Height));
             for (int i = 0; i < m.Count; i++) ops.Add(Draw.Rect(16 + 12 * i, 18, 6, 6, i == (int)m.Page ? c.Main : c.Idle));       // which page: across from the clock
             if (m.Clock.Length > 0) ops.Add(Draw.Txt(304, 11, 80, 22, "FONT_22R", c.Main, m.Clock, Align.Right));
+            if (m.Manual && (m.Page == DrivePage.Live || m.Page == DrivePage.Engine))
+            {
+                ops.Add(Draw.Rect(360, 40, 24, 22, 0xFFC8102E));
+                ops.Add(Draw.Txt(360, 42, 24, 18, "FONT_18R", 0xFFFFFFFF, "M", Align.Center));
+            }
             if (list) { Drives(ops, m, c, meas); return ops; }
             if (health) { Health(ops, m, c); return ops; }
             if (m.Message.Length > 0)

@@ -76,13 +76,24 @@ namespace Media.Core
         /// <summary>°C, or NoWater.</summary>
         public readonly int Water;
         public readonly bool Cold;
+        public readonly ParkingState Parking;
+        /// <summary>True when LowBeamSts (286) == 1: instant dark theme in tunnels and garages (docs/71 Track 2.3).</summary>
+        public readonly bool LowBeam;
+        /// <summary>Increments once on driver door open or engine off in P (docs/71 Track 3.1).</summary>
+        public readonly int AutoPauseSeq;
 
-        public CarGlance(DnaMode dna, int water, bool cold) { Dna = dna; Water = water; Cold = cold; }
+        public CarGlance(DnaMode dna, int water, bool cold) : this(dna, water, cold, ParkingState.Off, false, 0) { }
+        public CarGlance(DnaMode dna, int water, bool cold, ParkingState parking) : this(dna, water, cold, parking, false, 0) { }
+        public CarGlance(DnaMode dna, int water, bool cold, ParkingState parking, bool lowBeam, int autoPauseSeq)
+        {
+            Dna = dna; Water = water; Cold = cold; Parking = parking ?? ParkingState.Off;
+            LowBeam = lowBeam; AutoPauseSeq = autoPauseSeq;
+        }
 
-        public static readonly CarGlance Nothing = new CarGlance(DnaMode.None, NoWater, false);
+        public static readonly CarGlance Nothing = new CarGlance(DnaMode.None, NoWater, false, ParkingState.Off, false, 0);
     }
 
-    /// <summary>Two signals for the Media screen: the DNA switch as often as Step is called, because its pop-up must come at once, the coolant once a second.</summary>
+    /// <summary>Signals for the Media screen: DNA switch & rear parking radar at 10 Hz; coolant, headlights & auto-pause once a second.</summary>
     public sealed class CarGlancer
     {
         /// <summary>A car that does not answer (switched on a moment ago) is asked again so many times, so far apart.</summary>
@@ -91,11 +102,13 @@ namespace Media.Core
         private readonly ICarSource car;
         private readonly LogLine log;
         private readonly Coolant water = new Coolant();
+        private readonly ParkingTracker parking = new ParkingTracker();
+        private readonly AutoPauseTracker autoPause = new AutoPauseTracker();
         private DnaMode dna;
-        private bool known, anew;
+        private bool known, anew, lowBeam;
         private int tries;
         private long triedAt, waterAt = long.MinValue;
-        private string failed = "";
+        private readonly System.Collections.Generic.Dictionary<int, string> failed = new System.Collections.Generic.Dictionary<int, string>();
 
         public CarGlancer(ICarSource car, LogLine log) { this.car = car; this.log = log; Glance = CarGlance.Nothing; }
 
@@ -103,7 +116,7 @@ namespace Media.Core
 
         /// <summary>The screen comes back: the switch may have been turned meanwhile, so the next reading is news even if it says the same as before, and a car that did not answer gets another
         /// chance.</summary>
-        public void Resume() { anew = true; dna = DnaMode.None; waterAt = long.MinValue; tries = 0; }
+        public void Resume() { anew = true; dna = DnaMode.None; waterAt = long.MinValue; tries = 0; parking.Reset(); autoPause.Reset(); }
 
         /// <summary>One reading. True: Glance is new.</summary>
         public bool Step(long now)
@@ -119,24 +132,43 @@ namespace Media.Core
             }
             DnaMode m = DnaPopup.Of(Read(CarScale.DnaSignal, 7));          // 7: as the car says "not available"
             if (m != DnaMode.None && m != dna) { log("dna " + dna.ToString() + " -> " + m.ToString()); dna = m; }
-            if (waterAt == long.MinValue || now - waterAt >= WaterMs) { waterAt = now; water.Read(Read(CarScale.WaterSignal, 0)); }
+            bool parkChanged = parking.Step(now, new ParkingTracker.RawReader(ReadRaw));
+            if (waterAt == long.MinValue || now - waterAt >= WaterMs)
+            {
+                waterAt = now;
+                water.Read(Read(CarScale.WaterSignal, 0));
+                ulong lb, door, eng, lev;
+                lowBeam = ReadRaw(ComfortSignals.LowBeamSts, out lb) && lb == 1;
+                bool hasDoor = ReadRaw(ComfortSignals.DriverDoorSts, out door);
+                bool hasEng = ReadRaw(ComfortSignals.EngineSts, out eng);
+                bool hasLev = ReadRaw(ComfortSignals.ShiftLeverPosition, out lev);
+                autoPause.Update(hasDoor, door, hasEng, eng, hasLev, lev);
+            }
             int c = double.IsNaN(water.Celsius) ? CarGlance.NoWater : (int)Math.Round(water.Celsius);
-            if (!anew && dna == Glance.Dna && c == Glance.Water && water.Cold == Glance.Cold) return false;
+            if (!anew && !parkChanged && dna == Glance.Dna && c == Glance.Water && water.Cold == Glance.Cold
+                && lowBeam == Glance.LowBeam && autoPause.Sequence == Glance.AutoPauseSeq && parking.State.Same(Glance.Parking)) return false;
             anew = false;
-            Glance = new CarGlance(dna, c, water.Cold);
+            Glance = new CarGlance(dna, c, water.Cold, parking.State, lowBeam, autoPause.Sequence);
             return true;
+        }
+
+        private bool ReadRaw(int signal, out ulong raw)
+        {
+            raw = 0;
+            try { return car.Read(signal, out raw); }
+            catch (Exception ex)
+            {
+                string s = "read " + signal.ToString() + ": " + ex.GetType().Name + ": " + ex.Message;
+                string prev;
+                if (!failed.TryGetValue(signal, out prev) || prev != s) { failed[signal] = s; log(s); }     // ten times a second: say it once per signal
+                return false;
+            }
         }
 
         private ulong Read(int signal, ulong none)
         {
             ulong raw;
-            try { return car.Read(signal, out raw) ? raw : none; }
-            catch (Exception ex)
-            {
-                string s = "read " + signal.ToString() + ": " + ex.GetType().Name + ": " + ex.Message;
-                if (s != failed) { failed = s; log(s); }                      // ten times a second: say it once
-                return none;
-            }
+            return ReadRaw(signal, out raw) ? raw : none;
         }
     }
 }

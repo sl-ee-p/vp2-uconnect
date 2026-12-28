@@ -287,7 +287,7 @@ namespace Vp2DriveApp
         private void OnTick(object sender, EventArgs e)
         {
             int now = Environment.TickCount;
-            if (here && pops.On) { if (!painting || unchecked(now - asked) > Canvas.AgainMs) Refresh(); }
+            if (here && pops.FilmOn) { if (!painting || unchecked(now - asked) > Canvas.AgainMs) Refresh(); }
             else if (here)
             {
                 worker.Check(now, DateTime.Now);
@@ -295,7 +295,7 @@ namespace Vp2DriveApp
                 else Ask(canvas.Again(now));
                 if (!painting && pops.Send(now)) InvalidateWidget(PopupPlayer.Corner);
             }
-            if (!pops.On) AppTrace.Idle(now);
+            if (!pops.FilmOn) AppTrace.Idle(now);
         }
 
         /// <summary>Worker thread.</summary>
@@ -308,7 +308,7 @@ namespace Vp2DriveApp
         private void OnChanged(object sender, EventArgs e)
         {
             // A picture that comes too early is not lost: the next one is 150 ms away, and the timer looks too.
-            try { if (here && !painting && (worker.Model.Dna != shown.Dna || unchecked(Environment.TickCount - restedAt) >= RestMs) && worker.Model != shown) Refresh(); }
+            try { if (here && !painting && (worker.Model.Dna != shown.Dna || !worker.Model.Parking.Same(shown.Parking) || unchecked(Environment.TickCount - restedAt) >= RestMs) && worker.Model != shown) Refresh(); }
             catch (Exception ex) { AppTrace.Fail("refresh", ex); }
         }
 
@@ -319,13 +319,14 @@ namespace Vp2DriveApp
             int now = Environment.TickCount;
             if (shown != old) Tell(now);
             Ask(canvas.Show(pops.Over(new PopupPlayer.Page(PageOps), now), now));
-            int tick = pops.On ? PopupPlayer.FilmTickMs : TickMs;
+            int tick = pops.FilmOn ? PopupPlayer.FilmTickMs : TickMs;
             if (timer.Interval != tick) timer.Interval = tick;
         }
 
         /// <summary>What the car says to the pop-ups.</summary>
         private void Tell(int now)
         {
+            pops.Park(shown.Parking, shown.Night, shown.Clock);
             pops.Feed(shown.Dna, now);
             if (shown.Warmed > warmed) { warmed = shown.Warmed; pops.Warm(); }
             pops.Cool(shown.Hot, shown.CoolS, now);

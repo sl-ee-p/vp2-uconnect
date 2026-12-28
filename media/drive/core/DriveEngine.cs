@@ -65,6 +65,10 @@ namespace Drive.Core
         /// <summary>The turbo is hot from hard driving. CoolS: seconds it still has to cool down, while the car stands in P with the engine running; 0: it has; -1: nothing to say.</summary>
         public bool Hot;
         public int CoolS = -1;
+        /// <summary>Rear parking radar state while in Reverse (docs/71).</summary>
+        public ParkingState Parking = ParkingState.Off;
+        /// <summary>True when TCT is in Manual/Paddle mode (ShiftModeSts 232 == 0, docs/71 Track 4).</summary>
+        public bool Manual;
         /// <summary>Instead of values, if not empty.</summary>
         public string Message = "", MessageSub = "";
         /// <summary>The large value on the bonnet: turbo pressure, or acceleration while there is no turbo pressure.</summary>
@@ -136,6 +140,9 @@ namespace Drive.Core
         private readonly SprintTimer sprint;
         private readonly PullTimer pull;
         private readonly CarHealth health;
+        private readonly ParkingTracker parking = new ParkingTracker();
+        private long comfortAt = long.MinValue;
+        private bool lowBeam, sawAuto, manualMode;
         private readonly WearLog wear;
         private readonly CarHealth.Reader reader;
 
@@ -220,6 +227,8 @@ namespace Drive.Core
             sprint.Break();
             pull.Break();
             dna = DnaMode.None;
+            parking.Reset();
+            comfortAt = long.MinValue;
             lifeAt = long.MinValue;
             if (!known) opened = false;
             frameAt = textAt = long.MinValue;
@@ -242,7 +251,7 @@ namespace Drive.Core
                 turned = true;
             }
             if (turned) { turned = false; frameAt = textAt = long.MinValue; }
-            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); pull.Add(now, speed); Switch(); Health(now, on); }
+            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); pull.Add(now, speed); Switch(); Parking(now); Comfort(now); Health(now, on); }
             if (frameAt != long.MinValue && now - frameAt < FrameMs) return false;
             frameAt = now;
             if (textAt == long.MinValue || now - textAt >= TextMs)
@@ -261,6 +270,9 @@ namespace Drive.Core
             Model.Warmed = warmed;
             Model.Hot = turbo.Hot;
             Model.CoolS = coolS;
+            Model.Parking = parking.State;
+            Model.Night = Model.Night || lowBeam;
+            Model.Manual = manualMode;
             return true;
         }
 
@@ -303,6 +315,34 @@ namespace Drive.Core
             log("dna " + dna.ToString() + " -> " + now.ToString() + " (" + raw.ToString() + ")");
             dna = now;
             frameAt = textAt = long.MinValue;
+        }
+
+        /// <summary>Rear parking radar (docs/71), only while our screen is seen. Entering/leaving Reverse or changing proximity band updates at once.</summary>
+        private void Parking(long now)
+        {
+            if (parking.Step(now, new ParkingTracker.RawReader(ReadRaw))) frameAt = textAt = long.MinValue;
+        }
+
+        /// <summary>Headlight/tunnel Day&lt;-&gt;Night sync (286) and TCT Manual/Paddle HUD (232), polled once a second.</summary>
+        private void Comfort(long now)
+        {
+            if (comfortAt != long.MinValue && now - comfortAt < 1000) return;
+            comfortAt = now;
+            ulong lb, sm, lev;
+            bool nextLow = ReadRaw(ComfortSignals.LowBeamSts, out lb) && lb == 1;
+            if (nextLow != lowBeam) { lowBeam = nextLow; frameAt = textAt = long.MinValue; }
+            bool hasSm = ReadRaw(ComfortSignals.ShiftModeSts, out sm);
+            if (hasSm && sm == 1) sawAuto = true;
+            bool hasLev = ReadRaw(ComfortSignals.ShiftLeverPosition, out lev);
+            bool nextManual = hasSm && sm == ComfortSignals.ManualMode && (sawAuto || (hasLev && lev == 0)) && revs > 0;
+            if (nextManual != manualMode) { manualMode = nextManual; frameAt = textAt = long.MinValue; }
+        }
+
+        private bool ReadRaw(int signal, out ulong raw)
+        {
+            raw = 0;
+            try { return car.Read(signal, out raw); }
+            catch (Exception ex) { log("read " + signal.ToString() + ": " + ex.GetType().Name + ": " + ex.Message); return false; }
         }
 
         /// <summary>What the pop-ups of the engine need (docs/70 §6).</summary>
