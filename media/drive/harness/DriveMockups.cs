@@ -3,6 +3,8 @@
 // or:   Drive.Harness.exe --replay CAR_REC.TXT [slow]   a recorded drive through the app's own engine: what the trip and engine pages say at its end, and every sprint.
 //                                                       slow: as while another app is on the screen
 // or:   Drive.Harness.exe --health CAR_REC.TXT          a recording through the health page: every change of what it says
+// or:   Drive.Harness.exe --parking CAR_REC.TXT         a recording through the rear parking radar in both DriveEngine and CarGlancer
+// or:   Drive.Harness.exe --intel CAR_REC.TXT           Track 4 physics validation (TPMS, VGT, DPF, Road Intelligence, Virtual Dyno)
 // or:   Drive.Harness.exe --dna OUTDIR    the pop-ups over the live page, every picture the player shows, and how long it stands (media/dna/build.sh)
 using System;
 using System.Collections.Generic;
@@ -103,6 +105,38 @@ namespace Drive.Harness
                 string now = m.SmallLabels[2] + ": " + m.SmallValues[2] + "|service " + (m.Care[0] ? "near" : "far") + "|" + m.SmallValues[3] + "|" + m.SmallValues[5] + (m.Bonnet ? "|bonnet" : "");
                 if (now != before) Console.WriteLine((t / 1000).ToString() + " s " + now);
                 before = now;
+            }
+            return 0;
+        }
+
+        static string DescribeParking(ParkingState p)
+        {
+            if (!p.Active) return "off";
+            if (p.Fault) return "fault";
+            return "on L=" + p.LeftBand + "(" + p.RawLeft + ") R=" + p.RightBand + "(" + p.RawRight + ") " + ParkingLayout.StatusText(p, Lang.En)
+                + " bL=" + (p.BeepLeft ? "1" : "0") + " bR=" + (p.BeepRight ? "1" : "0");
+        }
+
+        static int ReplayParking(string path)
+        {
+            Recorded dCar = new Recorded(path), mCar = new Recorded(path);
+            DriveEngine de = new DriveEngine(dCar, CarScale.Car, Lang.En, new LogLine(Quiet));
+            CarGlancer mg = new CarGlancer(mCar, new LogLine(Quiet));
+            DateTime begun = new DateTime(2026, 12, 27, 22, 47, 52);
+            string prevD = "off", prevM = "off";
+            for (long t = 0; t <= dCar.End + 1000; t += DriveEngine.SampleMs)
+            {
+                dCar.At(t);
+                de.Step(t, begun.AddMilliseconds(t));
+                string nowD = DescribeParking(de.Model.Parking);
+                if (nowD != prevD) { Console.WriteLine("drive " + t + " ms " + nowD); prevD = nowD; }
+            }
+            for (long t = 0; t <= mCar.End + 1000; t += CarGlancer.StepMs)
+            {
+                mCar.At(t);
+                mg.Step(t);
+                string nowM = DescribeParking(mg.Glance.Parking);
+                if (nowM != prevM) { Console.WriteLine("media " + t + " ms " + nowM); prevM = nowM; }
             }
             return 0;
         }
@@ -233,22 +267,90 @@ namespace Drive.Harness
             return 0;
         }
 
+        static int ReplayIntel(string path)
+        {
+            Recorded car = new Recorded(path);
+            IndirectTpms tpms = new IndirectTpms();
+            DieselWearSuite wear = new DieselWearSuite();
+            RoadIntelligence road = new RoadIntelligence();
+            VirtualDyno dyno = new VirtualDyno();
+            for (long t = 0; t <= car.End; t += 100)
+            {
+                car.At(t);
+                ulong r;
+                double kmh = car.Read(CarScale.SpeedSignal, out r) ? r * CarScale.SpeedFactor : double.NaN;
+                double revs = car.Read(CarScale.RevsSignal, out r) ? r * CarScale.RevsFactor : double.NaN;
+                double boost = car.Read(CarScale.BoostSignal, out r) && r < 250 ? r * CarScale.Car.BoostFactor : double.NaN;
+                double fuel = car.Read(CarScale.FuelSignal, out r) ? r * CarScale.FuelFactor : double.NaN;
+                double rawTrq = car.Read(CarScale.TorqueSignal, out r) ? (double)r : double.NaN;
+                double gas = car.Read(207, out r) ? (double)r : double.NaN;
+                double water = car.Read(CarScale.WaterSignal, out r) && r > 0 && r < 255 ? r + CarScale.WaterOffset : double.NaN;
+                double longG = car.Read(CarScale.AlongSignal, out r) ? (r - CarScale.Rest) * CarScale.AlongFactor / GiuliettaPhysics.G : double.NaN;
+                double latG = car.Read(CarScale.AsideSignal, out r) ? (r - CarScale.Rest) * CarScale.AsideFactor / GiuliettaPhysics.G : double.NaN;
+                double rawYaw = car.Read(RoadIntelligence.YawSignal, out r) ? (double)r : double.NaN;
+                int gear = car.Read(233, out r) ? (int)r : -1;
+                bool brake = car.Read(144, out r) && r == 1;
+                bool dpf = car.Read(276, out r) && r == 1;
+                bool defrost = car.Read(291, out r) && r == 1;
+                DnaMode dna = car.Read(CarScale.DnaSignal, out r) ? DnaPopup.Of(r) : DnaMode.Natural;
+                double[] wh = new double[4];
+                bool hasW = true;
+                for (int i = 0; i < 4; i++) { if (car.Read(346 + i, out r)) wh[i] = r; else hasW = false; }
+                if (hasW) tpms.Add(kmh, latG, longG, rawTrq, fuel, wh);
+                wear.Step(t, kmh, revs, boost, fuel, rawTrq, gas, water, gear, brake, dpf, defrost);
+                road.Step(t, kmh, rawYaw, latG);
+                dyno.Add(dna, kmh, revs, longG, boost, gas);
+            }
+            road.Finish();
+            double[] sh = tpms.Shares();
+            Console.WriteLine("tpms samples=" + tpms.Samples + " shares=" + sh[0].ToString("F5") + "," + sh[1].ToString("F5") + "," + sh[2].ToString("F5") + "," + sh[3].ToString("F5"));
+            Console.WriteLine("wear boost_per_fuel=" + wear.BoostPerFuel.ToString("F4") + " spool_s=" + wear.LastSpoolSeconds.ToString("F2")
+                + " shift_s=" + wear.MeanShiftSettleS.ToString("F2") + " brake_mj=" + wear.BrakeEnergyMJ.ToString("F2")
+                + " dfco_pct=" + wear.DfcoPct.ToString("F1") + " dpf=" + (wear.DpfRegenActive ? "1" : "0"));
+            Console.WriteLine("road dist_m=" + road.DistanceM.ToString("F0") + " corners=" + road.Corners.Count + " roundabouts=" + road.Roundabouts
+                + " best_g=" + (road.BestCorner == null ? "0.00" : road.BestCorner.PeakLatG.ToString("F2"))
+                + " fp_bytes=" + road.Fingerprint().Length);
+            Console.WriteLine("dyno peak_nat_cv=" + dyno.PeakCv(DnaMode.Natural).ToString("F1") + " peak_dyn_cv=" + dyno.PeakCv(DnaMode.Dynamic).ToString("F1"));
+            return 0;
+        }
+
         public static int Main(string[] args)
         {
             if (args[0] == "--replay") return Replay(args[1], args.Length > 2);
             if (args[0] == "--health") return ReplayHealth(args[1]);
+            if (args[0] == "--parking") return ReplayParking(args[1]);
+            if (args[0] == "--intel") return ReplayIntel(args[1]);
             if (args[0] == "--dna") return Dna(args[1]);
             Directory.CreateDirectory(args[0]);
             List<string> names = new List<string>();
             UnitFont meas = new UnitFont();
+            ParkingState[] radarStates = {
+                new ParkingState(true, true, true, false, false, false, 15, 15),
+                new ParkingState(true, true, true, false, true, true, 9, 9),
+                new ParkingState(true, true, true, false, true, true, 6, 6),
+                new ParkingState(true, true, true, false, true, true, 3, 3),
+                new ParkingState(true, true, true, false, true, true, 1, 1),
+                new ParkingState(true, true, true, false, true, false, 3, 9),
+                new ParkingState(true, true, false, true, false, false, 15, 15)
+            };
+            string[] radarNames = { "za_park_clear", "zb_park_far", "zc_park_medium", "zd_park_close", "ze_park_stop", "zf_park_asym", "zg_park_fault" };
             foreach (Lang lang in new Lang[] { Lang.It, Lang.En })
                 foreach (bool night in new bool[] { true, false })
+                {
                     foreach (KeyValuePair<string, DriveModel> s in Screens(lang, night))
                     {
                         string name = s.Key + "_" + lang.ToString().ToLowerInvariant() + (night ? "_night" : "_day");
                         names.Add(name);
                         File.WriteAllText(Path.Combine(args[0], name + ".json"), DrawJson.Of(name, "Drive", DriveLayout.Render(s.Value, meas)));
                     }
+                    string clock = night ? "21:35" : "11:35";
+                    for (int i = 0; i < radarStates.Length; i++)
+                    {
+                        string name = radarNames[i] + "_" + lang.ToString().ToLowerInvariant() + (night ? "_night" : "_day");
+                        names.Add(name);
+                        File.WriteAllText(Path.Combine(args[0], name + ".json"), DrawJson.Of(name, "Parking", ParkingLayout.Render(radarStates[i], night, clock, lang)));
+                    }
+                }
             File.WriteAllText(Path.Combine(args[0], "index.json"), "[\"" + string.Join("\",\"", names.ToArray()) + "\"]");
             return 0;
         }

@@ -76,7 +76,7 @@ public static class DriveTests
         DriveEngine e = Engine(car, unknown);
         e.Step(0, Noon);
         Assert.Equal("Accelerazione g", e.Model.Label, "scaling unknown");
-        Assert.Equal(8, car.Reads, "and the signal is not even read");
+        Assert.Equal(13, car.Reads, "and the signal is not even read");
         e = Engine(car, CarScale.Car);
         e.Step(0, Noon);
         Assert.Equal("Turbo", e.Model.Label, "sent");

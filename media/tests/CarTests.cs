@@ -40,8 +40,14 @@ namespace NavLink.Tests
             Assert.Equal("Natural 20 cold", Says(g), "raw 0 and 60");
             Assert.Equal(1, changed, "the same values are no news");
             Assert.Equal(30, c.Reads.FindAll(delegate(int s) { return s == CarScale.DnaSignal; }).Count, "switch");
+            Assert.Equal(30, c.Reads.FindAll(delegate(int s) { return s == ParkingRadar.ReverseGearSts; }).Count, "reverse gear");
+            Assert.Equal(33, c.Reads.FindAll(delegate(int s) { return s == ParkingRadar.ShiftLeverPosition; }).Count, "lever");
             Assert.Equal(3, c.Reads.FindAll(delegate(int s) { return s == CarScale.WaterSignal; }).Count, "coolant");
-            Assert.Equal(33, c.Reads.Count, "nothing else");
+            Assert.Equal(3, c.Reads.FindAll(delegate(int s) { return s == ComfortSignals.LowBeamSts; }).Count, "low beam");
+            Assert.Equal(3, c.Reads.FindAll(delegate(int s) { return s == ComfortSignals.DriverDoorSts; }).Count, "driver door");
+            Assert.Equal(3, c.Reads.FindAll(delegate(int s) { return s == ComfortSignals.EngineSts; }).Count, "engine");
+            Assert.Equal(0, c.Reads.FindAll(delegate(int s) { return s >= 114 && s <= 119; }).Count, "parking sensors not read out of reverse");
+            Assert.Equal(105, c.Reads.Count, "nothing else");
             c.Raw[CarScale.DnaSignal] = 2;
             Assert.True(g.Step(3010) && g.Glance.Dna == DnaMode.Dynamic, "a turn is seen at the next reading");
             c.Raw[CarScale.DnaSignal] = 7;

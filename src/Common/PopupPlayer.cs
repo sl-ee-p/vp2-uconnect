@@ -23,7 +23,8 @@ namespace Vp2Common
         public static readonly Rectangle Corner = new Rectangle(0, 0, 8, 8);
 
         private readonly LogLine log;
-        private readonly DnaPopup popup = new DnaPopup();
+        private readonly Lang lang;
+        private readonly DnaPopup popup;
         private readonly FilmImages films;
         private readonly UnitImages unit = new UnitImages();
         private readonly SendAhead ahead;
@@ -32,17 +33,44 @@ namespace Vp2Common
         private int sent, sentMs;
         private PopupKind playing, sendingFor;      // sendingFor: the event whose images are on their way; None: those of the switch
         private int played, slowest, late;       // of the pop-up on the screen: pictures painted, the longest repaint, images that had to be sent while it played
+        private ParkingState parking = ParkingState.Off;
+        private bool parkDismissed, parkNight;
+        private string parkClock = "";
 
         /// <summary>dir: the folder with the pictures. afterMs: how long the page is left alone after it has come up.</summary>
-        public PopupPlayer(string dir, int afterMs, LogLine log)
+        public PopupPlayer(string dir, int afterMs, LogLine log) : this(dir, afterMs, Lang.It, log) { }
+
+        public PopupPlayer(string dir, int afterMs, Lang lang, LogLine log)
         {
             this.log = log;
+            this.lang = lang;
+            popup = new DnaPopup(lang);
             films = new FilmImages(dir, log);
             ahead = new SendAhead(unit, SendGapMs, afterMs);
         }
 
-        /// <summary>A pop-up is on the screen.</summary>
-        public bool On { get { return popup.Shown != PopupKind.None; } }
+        /// <summary>The rear parking radar is on the screen (takes priority over DNA/engine films).</summary>
+        public bool ParkingOn { get { return parking != null && parking.Active && !parkDismissed; } }
+
+        /// <summary>An animated DNA or engine film is on the screen (needs FilmTickMs ticks).</summary>
+        public bool FilmOn { get { return !ParkingOn && popup.Shown != PopupKind.None; } }
+
+        /// <summary>Any pop-up (parking radar or film) is on the screen.</summary>
+        public bool On { get { return ParkingOn || popup.Shown != PopupKind.None; } }
+
+        /// <summary>Rear parking radar state, as often as the car is read.</summary>
+        public void Park(ParkingState state, bool night, string clock)
+        {
+            ParkingState next = state ?? ParkingState.Off;
+            bool wasOn = ParkingOn;
+            if (!next.Active) parkDismissed = false;
+            parking = next;
+            parkNight = night;
+            parkClock = clock ?? "";
+            if (ParkingOn && popup.Shown != PopupKind.None) popup.Close();
+            if (!wasOn && ParkingOn) log("parking radar on");
+            else if (wasOn && !ParkingOn) log("parking radar off");
+        }
 
         /// <summary>What the car says, as often as it is new.</summary>
         public void Feed(DnaMode m, int tick) { popup.Feed(m, clock.Read(tick)); }
@@ -64,19 +92,28 @@ namespace Vp2Common
         public bool Urgent { get { return popup.Wanted == PopupKind.Turbo && !On; } }
 
         /// <summary>A touch.</summary>
-        public void Close() { popup.Close(); }
+        public void Close()
+        {
+            if (ParkingOn) { parkDismissed = true; log("parking radar dismissed"); return; }
+            popup.Close();
+        }
 
         /// <summary>Our screen is back.</summary>
-        public void Back(int tick)
+        public void Back(int tick) { Back(tick, true); }
+
+        /// <summary>Our screen is back. clearCache=false skips 7-9 s re-upload when returning from Factory Radio/Phone/Settings (docs/71 Track 2.3).</summary>
+        public void Back(int tick, bool clearCache)
         {
             sending = false;
-            unit.Clear();                          // gone if another of our apps drew meanwhile (docs/33 §2)
+            if (clearCache) unit.Clear();          // gone only if another 3rd-party app drew meanwhile (docs/33 §2, docs/69 H17)
             ahead.Wait(tick);
         }
 
         /// <summary>Another screen is in front.</summary>
         public void Forget()
         {
+            parking = ParkingState.Off;
+            parkDismissed = false;
             popup.Forget();
             playing = PopupKind.None;
             Drop(PopupKind.Warm);
@@ -85,8 +122,20 @@ namespace Vp2Common
         /// <summary>The page, or the pop-up over it. Also notices that one begins or has ended.</summary>
         public List<DrawOp> Over(Page page, int tick)
         {
+            if (ParkingOn)
+            {
+                if (playing != PopupKind.None)
+                {
+                    log("film " + DnaPopup.Film(playing).Name + ": " + played.ToString() + " pictures, slowest " + slowest.ToString() + " ms, " + late.ToString() + " images sent while it played");
+                    if (playing == PopupKind.Warm) Drop(playing);
+                    playing = PopupKind.None;
+                    played = slowest = late = 0;
+                    ahead.Wait(tick, SendAhead.AfterFilmMs);
+                }
+                return ParkingLayout.Render(parking, parkNight, parkClock, lang);
+            }
             long now = clock.Read(tick);
-            if (popup.Shown != playing && On && !films.Has(popup.Shown))
+            if (popup.Shown != playing && popup.Shown != PopupKind.None && !films.Has(popup.Shown))
             {
                 log("film " + DnaPopup.Film(popup.Shown).Name + ": pictures not read yet");         // turned in the first seconds: better none than an empty screen
                 popup.Close();

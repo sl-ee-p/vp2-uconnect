@@ -174,5 +174,60 @@ namespace Rehearsal
             ImageResource.Clear();
             Assert.True(w.Go(600000, delegate { w.Pops.Cool(true, 30, w.Tick); return w.Pops.On; }), "DRIVE opened again: it is still hot");
         }
+
+        [Test]
+        public static void ParkingRadarTakesPriorityOverDnaAndTouchDismissesForThisEngagement()
+        {
+            Widget w = new Widget();
+            w.Pops.Feed(DnaMode.Natural, w.Tick);
+            w.Go(600000, new Func<bool>(AllThere));
+
+            // Turn DNA switch so Dynamic plays, then shift into Reverse: parking radar overrides at once
+            w.Pops.Feed(DnaMode.Dynamic, w.Tick);
+            Assert.True(w.Pops.FilmOn && !w.Pops.ParkingOn, "DNA playing first");
+            w.Pops.Park(new ParkingState(true, true, true, false, true, true, 4, 9), true, "21:34");
+            Assert.True(w.Pops.ParkingOn && w.Pops.On && !w.Pops.FilmOn, "parking radar takes priority");
+            List<DrawOp> ops = w.Pops.Over(delegate { return page; }, w.Tick);
+            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_car_n"; }), "draws Giulietta rear");
+            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_l3_n"; }), "draws left close");
+            Assert.True(ops.Exists(delegate(DrawOp o) { return o.Image == "pk_r1_n"; }), "draws right far");
+            Assert.False(w.Pops.Send(w.Tick), "never sends ahead while reversing");
+
+            // Touch dismisses for this reverse engagement
+            w.Pops.Close();
+            Assert.False(w.Pops.ParkingOn, "dismissed on touch");
+            w.Pops.Park(new ParkingState(true, true, true, false, true, true, 1, 1), true, "21:34");
+            Assert.False(w.Pops.ParkingOn, "stays dismissed while still in reverse");
+
+            // Leave reverse and re-enter: radar re-arms and opens again
+            w.Pops.Park(ParkingState.Off, true, "21:34");
+            w.Pops.Park(new ParkingState(true, true, true, false, false, false, 15, 15), true, "21:34");
+            Assert.True(w.Pops.ParkingOn, "re-arms on next reverse");
+            w.Pops.Park(ParkingState.Off, true, "21:34");
+            Assert.False(w.Pops.On, "back to page");
+        }
+
+        [Test]
+        public static void BackWithoutClearingCacheSkipsReUploadAfterFactoryScreen()
+        {
+            Widget w = new Widget();
+            w.Pops.Feed(DnaMode.Natural, w.Tick);
+            Assert.True(w.Go(600000, new Func<bool>(AllThere)), "pre-warmed");
+            int sentBefore = ImageResource.Sent;
+
+            // Simulated return from Factory Radio/Phone/Settings: CAFE cache stayed intact
+            w.Pops.Forget();
+            w.Pops.Back(w.Tick, false);
+            w.Go(20000, null);
+            Assert.Equal(sentBefore, ImageResource.Sent, "zero images re-uploaded");
+
+            // Turning DNA still plays with zero late sends
+            w.Pops.Feed(DnaMode.Natural, w.Tick);
+            w.Pops.Feed(DnaMode.Dynamic, w.Tick);
+            w.Late = 0;
+            Assert.True(w.Pops.On, "plays immediately");
+            w.Go(3000, null);
+            Assert.Equal(0, w.Late, "zero late sends after factory screen return");
+        }
     }
 }

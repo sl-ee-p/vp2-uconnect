@@ -366,9 +366,10 @@ def build(state):
          "glass": st.material("glass", (.006, .006, .008), 0, .05, **shiny), "pillar": st.material("pillar", (.018, .017, .018), 0, .32),
          "gap": st.material("gap", (.03, .028, .028), 0, .8), "dark": st.material("dark", (.014, .013, .014), 0, .5),
          "lamp": st.material("lamp", (.07, .07, .08), .75, .16, **shiny), "chrome": st.material("chrome", (.8, .8, .82), 1, .12),
-         "tail": st.material("tail", (.50, .0, .008), 0, .14, (1, .01, .015), .26, **shiny), "white": st.material("white", (.75, .68, .68), .2, .2, **shiny),
+         "tail": st.material("tail", (.50, .0, .008), 0, .14, (1, .01, .015), .45 if state == "reverse" else .26, **shiny),
+         "white": st.material("white", (.96, .95, .92), .05, .12, (1, .97, .90), 2.8, **shiny) if state == "reverse" else st.material("white", (.75, .68, .68), .2, .2, **shiny),
          "plate": st.material("plate", (.62, .62, .60), 0, .5), "reflector": st.material("reflector", (.5, .0, .01), 0, .2),
-         "red": st.glowing("red", (1, .02, .03), 2.6), "led": st.glowing("led", (1, .97, .92), 3),
+         "red": st.glowing("red", (1, .02, .03), 3.4 if state == "reverse" else 2.6), "led": st.glowing("led", (1, .97, .92), 3),
          "tyre": st.material("tyre", (.012, .011, .012), 0, .7), "rim": st.material("rim", (.42, .42, .44), 1, .28)}
     parts = skin(m, state)
     wheels(m)
@@ -389,14 +390,19 @@ def main():
         o[k[2:]] = v
     for state in o["state"].split(","):
         build(state)
-        cam = st.camera(190 if o["view"] == "behind" else 135)
-        at, to = {"behind": ((0, -16.4, 17.6), (0, -.13, .66)), "front": ((7.5, 12.6, 9.2), (0, 0, .55)), "rear": ((7.0, -13.5, 5.6), (0, 0, .62))}[o["view"]]
+        cam = st.camera(190 if o["view"] in ("behind", "radar") else 135)
+        at, to = {"behind": ((0, -16.4, 17.6), (0, -.13, .66)), "radar": ((0, -13.6, 12.2), (0, -.78, .68)), "front": ((7.5, 12.6, 9.2), (0, 0, .55)), "rear": ((7.0, -13.5, 5.6), (0, 0, .62))}[o["view"]]
         st.aim(cam, at, to)
         s = bpy.context.scene
         r, c = s.render, s.cycles
         r.engine, r.film_transparent = "CYCLES", True
-        r.resolution_x, r.resolution_y, r.resolution_percentage = 800, 960, int(100 * float(o["size"]))
-        c.samples, c.use_denoising, c.denoiser, c.max_bounces = int(o["samples"]), True, "OPENIMAGEDENOISE", 6
+        r.resolution_x, r.resolution_y = (800, 620) if o["view"] == "radar" else (800, 960)
+        r.resolution_percentage = int(100 * float(o["size"]))
+        c.samples, c.max_bounces = int(o["samples"]), 6
+        try:
+            c.use_denoising, c.denoiser = True, "OPENIMAGEDENOISE"
+        except TypeError:
+            c.use_denoising = False
         r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGBA"
         s.view_settings.view_transform = "Standard"
         r.filepath = str(Path(o["out"]).resolve() / f"car_{o['view']}_{state}.png")

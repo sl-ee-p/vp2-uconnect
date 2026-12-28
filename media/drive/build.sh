@@ -34,7 +34,7 @@ S
 bg n '#1c0408' '#3a0610' '#c22a3a' '#2a050b' '#5c0c1a' 0.55 '#16060a' '#8a3a45' '#43202a'
 bg d '#dfe0e5' '#cfd0d7' '#ffffff' '#fdfdfe' '#eeeef2' 0.9 '#f4f4f7' '#8d8e98' '#d0d1d8'
 mono out/Drive.Harness.exe out/draw
-mkdir -p out/icons; cp pending/*.png out/icons/      # the health page's, from media/drive/health/make.js
+mkdir -p out/icons; cp pending/*.png ../parking/images/pk_*.png out/icons/      # the health page's and parking radar's
 node $R/navlink/mockup/render.js out/svg out/draw out "VP2Drive"
 python3 ../mockup/review.py out out/draw
 for i in background plain list; do for t in n d; do ffmpeg -loglevel error -y -i "out/icons/dr_${i}_$t.png" -pix_fmt rgb24 "images/dr_${i}_$t.png"; done; done

@@ -162,14 +162,16 @@ class Build(unittest.TestCase):
 
     def test_both_themes_have_the_same_images(self):
         shipped = set(build_media_app.shipped_images(self.prog / "ICONS")) - {"cf_sheet_n", "cf_sheet_d"}
-        shipped = {s for s in shipped if not s.startswith("dna_")}
+        shipped = {s for s in shipped if not s.startswith(("dna_", "pk_"))}
         night = {s[:-2] for s in shipped if s.endswith("_n")}
         self.assertEqual(night, {s[:-2] for s in shipped if s.endswith("_d")})
         self.assertEqual(len(night), 58 + 8, "the design's, and eight ready-made parts of the ring")
 
-    def test_the_pictures_of_the_dna_popups_are_shipped(self):
+    def test_the_pictures_of_the_dna_popups_and_parking_radar_are_shipped(self):
         self.assertEqual({p.name for p in (self.prog / "ICONS").glob("dna_*.png")}, {p.name for p in build_media_app.DNA.glob("dna_*.png")})
         self.assertGreater(len(list(build_media_app.DNA.glob("dna_*.png"))), 40)
+        self.assertEqual({p.name for p in (self.prog / "ICONS").glob("pk_*.png")}, {p.name for p in build_media_app.PARKING.glob("pk_*.png")})
+        self.assertEqual(len(list(build_media_app.PARKING.glob("pk_*.png"))), 24)
         self.assertEqual(list((self.prog / "ICONS").glob("ev_*.png")), [], "the engine's pop-ups are DRIVE's")
 
     def test_of_the_car_it_only_reads_and_the_stick_test_not_even_that(self):

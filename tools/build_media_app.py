@@ -37,6 +37,7 @@ REF_FILES = ["GAC_MSCORLIB_V3_5_0_0_CNEUTRAL_1.DLL", "GAC_SYSTEM_V3_5_0_0_CNEUTR
 ICON_SRC = ROOT / "media" / "mockup" / "out" / "icons"      # the APPS menu icons
 COFANO = ROOT / "media" / "cofano"                           # the owner's Media screen images, one folder per theme
 DNA = ROOT / "media" / "dna" / "images"                       # the pop-ups, the same in both apps
+PARKING = ROOT / "media" / "parking" / "images"              # Cofano Rear Parking Radar (docs/71 Track 1), shared by both apps
 SHADE = 14                                                   # pixels around the badge that the design darkens
 BADGE = RESEARCH / "design"                                  # logo_night.png, logo_day.png: a trademark, so not in the public repo
 
@@ -210,7 +211,7 @@ def screen_icons(prog, public=False):
         text = lines
         n += len(images) + 1
     (icons / "cf_sheet.txt").write_bytes(text.encode("ascii"))
-    for image in sorted(DNA.glob("dna_*.png")):
+    for image in [*sorted(DNA.glob("dna_*.png")), *sorted(PARKING.glob("pk_*.png"))]:
         (icons / image.name).write_bytes(image.read_bytes())
     return n
 

@@ -62,6 +62,12 @@ namespace Media.Core
             return MediaButton.None;
         }
 
+        /// <summary>1-tap "Salva Brano" hit box on the track title area (cleanly above the transport buttons).</summary>
+        public static bool HitSave(MediaModel m, int x, int y)
+        {
+            return m != null && m.Kind == MediaScreen.Track && m.Title.Length > 0 && !m.TitleIsFallback && In(x, y, 20, 56, 360, 84);
+        }
+
         /// <summary>One of the design's images; "cf_" keeps them apart from the Radio screen's.</summary>
         static DrawOp Pic(string stem, CofanoColors c, int x, int y, int w, int h) { return Draw.Img("cf_" + stem + c.Suffix, x, y, w, h); }
 

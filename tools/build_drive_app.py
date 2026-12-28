@@ -49,7 +49,7 @@ def build(out=None):
     compile_exe(prog / f"{APP}.exe")
     for stem in ("", "_SC", "_SCD"):
         (prog / f"{APP}{stem}.png").write_bytes((media.ICON_SRC / f"app_{APP}{stem}.png").read_bytes())
-    for image in [*sorted(IMAGES.glob("dr_*.png")), *sorted(media.DNA.glob("*.png"))]:
+    for image in [*sorted(IMAGES.glob("dr_*.png")), *sorted(media.DNA.glob("*.png")), *sorted(media.PARKING.glob("pk_*.png"))]:
         (prog / "ICONS" / image.name).write_bytes(image.read_bytes())
     print(f"built {APP} {version()}: {prog}")
     return prog
