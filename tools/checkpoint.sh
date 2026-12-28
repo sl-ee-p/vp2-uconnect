@@ -11,7 +11,7 @@ grep -E "passed|overflows" "$L/media"
 python3 -m unittest discover -s tools/tests > "$L/tools" 2>&1 || { grep -E "^(FAIL|ERROR|Ran|[A-Za-z]*Error)" "$L/tools"; exit 1; }
 grep -E "^(Ran|OK)" "$L/tools"
 tools/leakscan.sh
-git add -A README.md HANDOFF.md docs media navlink src tools
+git add -A README.md LICENSE HANDOFF.md docs media navlink src tools
 git commit -qF "$1"
 git push -q origin main
 git status -sb | head -5

@@ -58,6 +58,7 @@ def tree(kind, out):
         text += autolaunch.line(autolaunch.digest(exe.read_bytes()), 1, f"{STICK}\\{exe.name}", args) + "\r\n"
     (a / "Autolaunch.txt").write_bytes(text.encode("ascii"))
     (out / "READ ME - LEGGIMI.txt").write_bytes((TEXTS / f"readme-{kind}.txt").read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8-sig"))
+    (out / "LICENSE.txt").write_bytes((ROOT / "LICENSE").read_text().replace("\n", "\r\n").encode("ascii"))
     return out
 
 

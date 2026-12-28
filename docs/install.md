@@ -17,6 +17,7 @@ Unzip `vp2-usb-install.zip` onto the empty stick. It should look like this:
 
 ```
 AutoLaunch/
+LICENSE.txt
 READ ME - LEGGIMI.txt
 ```
 

@@ -81,6 +81,13 @@ Uconnect LIVE, and a log of everything tried on the car, including what went wro
 
 See [docs/building.md](docs/building.md). You need reference files from a copy of the radio's software. They belong to Continental, so they aren't in this repository.
 
+## Licence
+
+[MIT](LICENSE): use it, change it and pass it on, as long as the copyright notice stays with it. There is no warranty.
+
+One part has its own licence: `android/VP2Companion/osmand-api` comes from [OsmAnd](https://github.com/osmandapp/OsmAnd) and is under
+[GPL-3.0](android/VP2Companion/osmand-api/LICENSE). A companion app built with it has to follow the GPL-3.0 too. MEDIA and DRIVE don't use it.
+
 ## Names
 
 Alfa Romeo, Giulietta, DNA and Uconnect are trademarks of their owners and are used here only to say what this software works with. The repository contains no

@@ -171,6 +171,7 @@ class TheSticks(unittest.TestCase):
         names = zipfile.ZipFile(a).namelist()
         self.assertIn("AutoLaunch/Autolaunch.txt", names)
         self.assertIn("AutoLaunch/LOG/MEDIA/README.TXT", names, "an empty folder would get lost")
+        self.assertIn("LICENSE.txt", names)
 
 
 if __name__ == "__main__":

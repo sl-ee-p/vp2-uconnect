@@ -25,6 +25,7 @@ Estrai `vp2-usb-install.zip` sulla chiavetta vuota. Deve risultare così:
 
 ```
 AutoLaunch/
+LICENSE.txt
 READ ME - LEGGIMI.txt
 ```
 
