@@ -19,8 +19,12 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
    3. The same stick again: "already installed", **no** restart.
    4. Then the owner's own build back on (it has the badge): `vp2app.py update`, `vp2app.py --drive update`.
    5. If all passed: publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`.
-2. **DRIVE's health page (docs/65 D8):** the owner chose C with a car like theirs; it is modelled and on the page as a draft ([page](docs/assets/health-page-car.png)). After their word: build it (pictures of the car with its states as patches, both themes; remember signal 260 after key on; never show "OK" for a signal that has not been proved).
-3. **DRIVE 0.9.2 is ready, not installed:** its distance was 1.6 % low, now corrected (docs/65 §2.13). `vp2app.py --drive update`, best in step 1.4.
+2. **DRIVE's health page (docs/65 D8):** built and tested, but switched off, with the draft car as a stand-in ([page](docs/assets/health-page.png)). It waits for the owner's own 3D car in `~/research/vp2/design/car/`:
+   `car_closed`, `car_door_fl`, `_fr`, `_rl`, `_rr`, `car_boot`, `car_bonnet` `.png`, same size and camera, transparent ground. Then:
+   1. `node media/drive/health/make.js ~/research/vp2/design/car media/drive/images`, remove `media/drive/pending` and its line in `media/drive/build.sh`; the test of the patches then reads `images`.
+   2. `DriveModel.Pages` to 7, version 0.10.0; the tests that say "six pages" and list the app's pictures and signals follow. Mock-ups, look at them with the owner.
+   3. Stick test, then install (the owner's go). On the car: a door, the boot, the glow plugs at key on.
+3. **DRIVE 0.9.2 is ready, not installed:** its distance was 1.6 % low, now corrected (docs/65 §2.13). `vp2app.py --drive update`, best in step 1.4. The draft release has it too.
 4. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
 
 ## How to work on the car

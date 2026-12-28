@@ -1,6 +1,7 @@
 // A made-up drive of 40 seconds, over and over: for the rehearsal, the mock-ups and the stick probe's "demo" (docs/65 D6). The installed app never
 // uses it (tools/tests/test_drive_app.py). Raw values are cut into the same steps as the car's.
 using System;
+using System.Collections.Generic;
 using Media.Core;
 
 namespace Vp2Common
@@ -20,10 +21,16 @@ namespace Vp2Common
         public const int ParkedAt = 36000;
 
         public SimulatedCar() : this(false) { }
-        public SimulatedCar(bool events) { this.events = events; }
+        public SimulatedCar(bool events)
+        {
+            this.events = events;
+            Fixed[199] = 4; Fixed[100] = 87; Fixed[333] = 9800; Fixed[334] = 214;
+        }
 
         /// <summary>What the car is asked for at this moment; the caller moves it on.</summary>
         public long Now;
+        /// <summary>Signals that only change when somebody does something (docs/66): key, battery voltage, service, and what a test puts there. Others that are not driven read 0, as in the car.</summary>
+        public readonly Dictionary<int, ulong> Fixed = new Dictionary<int, ulong>();
         /// <summary>False: a car that does not send its turbo pressure.</summary>
         public bool SendsBoost = true;
 
@@ -31,6 +38,7 @@ namespace Vp2Common
 
         public bool Read(int signal, out ulong raw)
         {
+            if (Fixed.TryGetValue(signal, out raw)) return true;
             double speed, revs, boost;
             At(Now, out speed, out revs, out boost);
             if (events && Now >= ParkedAt) { speed = boost = 0; revs = Idle; }
@@ -49,6 +57,7 @@ namespace Vp2Common
             if (signal == CarScale.WaterSignal) { raw = (ulong)(Math.Min(90, 24 + Now / 8000.0) - CarScale.WaterOffset); return true; }
             if (signal == CarScale.TorqueSignal) { raw = (ulong)(boost > 0 ? CarScale.FreeCold + boost * 80 : speed > 0 ? 0 : CarScale.FreeCold); return true; }
             if (signal == CarScale.FuelSignal) { raw = (ulong)((revs / 1500 + boost * revs / 180) / CarScale.FuelFactor); return true; }
+            if (signal != CarScale.SpeedSignal && signal != CarScale.RevsSignal && signal != CarScale.BoostSignal) return true;           // raw is 0
             raw = signal == CarScale.SpeedSignal ? (ulong)(speed / CarScale.SpeedFactor) : signal == CarScale.RevsSignal ? (ulong)(revs / CarScale.RevsFactor) : (ulong)Math.Round(boost / CarScale.Car.BoostFactor);
             return signal != CarScale.BoostSignal || SendsBoost;
         }

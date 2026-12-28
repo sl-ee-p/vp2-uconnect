@@ -48,12 +48,17 @@ namespace Drive.Core
     }
 
     /// <summary>What stands on the screen. Never changed after it is made: the GUI thread draws it while the next one is being read.</summary>
-    public enum DrivePage { Live, Engine, Trip, Drives, Sprint, Pull }
+    public enum DrivePage { Live, Engine, Trip, Drives, Sprint, Pull, Health }
 
     public sealed class DriveModel
     {
-        public const int Pages = 6;
+        /// <summary>The health page is ready but switched off until the pictures of the owner's car are there (docs/65 D8): then 7, and media/drive/pending moves to images. Only the tests and the
+        /// mock-ups change it.</summary>
+        public static int Pages = 6;
+        public static bool HasHealth { get { return Pages > (int)DrivePage.Health; } }
         public DrivePage Page;
+        /// <summary>How many there are.</summary>
+        public readonly int Count = Pages;
         public bool Night;
         public string Clock = "";
         /// <summary>Where the DNA switch stands; None: not known.</summary>
@@ -78,6 +83,10 @@ namespace Drive.Core
         public bool Cold;
         /// <summary>Drives: when, km, time, l/100 km, km/h at most; the newest first.</summary>
         public string[][] Rows = new string[0][];
+        /// <summary>Health: which of the SmallValues need care, what is open (bits of CarHealth, never negative), and whether something under the bonnet needs care.</summary>
+        public bool[] Care = new bool[0];
+        public int Open;
+        public bool Bonnet;
         /// <summary>The G circle: x (right), y (down) in g of the last moments, the oldest first, the last one is the dot. Empty: no sensors. It moves like a marble in a bowl:
         /// up when braking, down when accelerating, to the right in a left turn.</summary>
         public float[] Trail = new float[0];
@@ -129,6 +138,7 @@ namespace Drive.Core
         private readonly TripMeter trip;
         private readonly SprintTimer sprint;
         private readonly PullTimer pull;
+        private readonly CarHealth health;
 
         public DriveEngine(ICarSource car, CarScale scale, Lang lang, LogLine log) : this(car, scale, lang, log, null) { }
 
@@ -139,6 +149,7 @@ namespace Drive.Core
             trip = new TripMeter(store, log);
             sprint = new SprintTimer(store, log);
             pull = new PullTimer(store, log);
+            health = new CarHealth(store, log);
             Model = Empty(DateTime.Now, lang);
         }
 
@@ -180,6 +191,7 @@ namespace Drive.Core
                 revs = Get(CarScale.RevsSignal, CarScale.RevsFactor, CarScale.RevsMax);
             }
             Add(now, local);
+            if (DriveModel.HasHealth) health.Look(now, revs, new CarHealth.Reader(Get));
             if (speed > 0 || revs > 0) lifeAt = now;
             return now - lifeAt < RestAfterMs ? WatchMs : now - lifeAt < SleepAfterMs ? RestMs : SleepMs;
         }
@@ -221,10 +233,11 @@ namespace Drive.Core
                 else if (on == DrivePage.Trip) trip.StartAgain();
                 else if (on == DrivePage.Sprint) sprint.Forget();
                 else if (on == DrivePage.Pull) pull.Forget();
+                else if (on == DrivePage.Health) health.Forget();
                 turned = true;
             }
             if (turned) { turned = false; frameAt = textAt = long.MinValue; }
-            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); pull.Add(now, speed); Switch(); }
+            if (known) { Sample(now, true); Add(now, local); sprint.Add(now, speed); pull.Add(now, speed); Switch(); Health(now, on); }
             if (frameAt != long.MinValue && now - frameAt < FrameMs) return false;
             frameAt = now;
             if (textAt == long.MinValue || now - textAt >= TextMs)
@@ -234,16 +247,24 @@ namespace Drive.Core
                 powerText = power; torqueText = torque; waterText = coolant.Celsius;
                 RimText();
             }
-            else if (on == DrivePage.Trip || on == DrivePage.Drives) return false;      // only numbers there
+            else if (on == DrivePage.Trip || on == DrivePage.Drives || on == DrivePage.Health) return false;      // only numbers there
             if (known) Marble();
             if (on == DrivePage.Drives) Model = BuildDrives(local);
             else if (!known) Model = NoCar(local, lang, on);
-            else Model = on == DrivePage.Engine ? BuildEngine(local) : on == DrivePage.Trip ? BuildTrip(local) : on == DrivePage.Sprint ? BuildSprint(now, local) : on == DrivePage.Pull ? BuildPull(now, local) : Build(local);
+            else Model = on == DrivePage.Engine ? BuildEngine(local) : on == DrivePage.Trip ? BuildTrip(local) : on == DrivePage.Sprint ? BuildSprint(now, local) : on == DrivePage.Pull ? BuildPull(now, local) : on == DrivePage.Health ? BuildHealth(local) : Build(local);
             Model.Dna = dna;
             Model.Warmed = warmed;
             Model.Hot = turbo.Hot;
             Model.CoolS = coolS;
             return true;
+        }
+
+        private void Health(long now, DrivePage on)
+        {
+            if (!DriveModel.HasHealth) return;
+            CarHealth.Reader get = new CarHealth.Reader(Get);
+            health.Look(now, revs, get);
+            if (on == DrivePage.Health) health.Read(now, get);
         }
 
         /// <summary>live: also what only the pages with moving values need.</summary>
@@ -436,6 +457,28 @@ namespace Drive.Core
             return m;
         }
 
+        private DriveModel BuildHealth(DateTime local)
+        {
+            DriveModel m = Empty(local, lang, DrivePage.Health);
+            CarHealth h = health;
+            int doors = h.Open < 0 ? 0 : h.Open & CarHealth.AllDoors, open = 0;
+            for (int i = 0; i < 4; i++) open += doors >> i & 1;
+            if (open > 0) m.SmallLabels[2] = Words.DoorOpen(lang, open);
+            else if (h.Open == CarHealth.Boot) m.SmallLabels[2] = Words.Boot(lang);
+            m.SmallValues = new string[] {
+                h.ServiceInKm ? Text(h.Km, 0) + " km" : double.IsNaN(h.Days) ? None : Words.Days(lang, (int)h.Days),
+                h.Battery == LampState.Lit ? Words.NotCharging(lang) : double.IsNaN(h.Volts) ? None : Text(h.Volts, 1) + " V",
+                h.Open < 0 ? None : open > 0 ? Words.Doors(lang, doors, open) : h.Open == CarHealth.Boot ? Words.BootOpen(lang) : Words.Closed(lang),
+                h.Glow ? Words.Check(lang) : h.On ? Words.NoLamp(lang) : None,
+                double.IsNaN(waterText) ? None : Text(waterText, 0) + " °C",
+                h.Oil == LampState.Lit ? Words.LampOn(lang) : h.Oil == LampState.Out ? "OK" : None };
+            m.Care = new bool[] { h.ServiceNear, h.Battery == LampState.Lit, h.Open > 0, h.Glow, false, h.Oil == LampState.Lit };
+            m.Cold = coolant.Cold && !double.IsNaN(waterText);
+            m.Open = Math.Max(0, h.Open);
+            m.Bonnet = h.Glow || h.Battery == LampState.Lit || h.Oil == LampState.Lit;
+            return m;
+        }
+
         private void Large(DriveModel m, string label, string value, double now, double peak, int decimals, double full)
         {
             m.Label = label; m.Value = value;
@@ -481,6 +524,7 @@ namespace Drive.Core
             else if (page == DrivePage.Trip) { m.Label = Words.Trip(lang); m.SmallLabels = new string[] { "l/100 km", "max turbo", "max G", "max km/h" }; }
             else if (page == DrivePage.Drives) { m.Label = Words.Drives(lang); m.SmallLabels = new string[] { "", "km", Words.Hours(lang), "l/100", "max" }; }
             else if (page == DrivePage.Pull) { m.Label = Words.Pull(lang); m.SmallLabels = new string[] { "60-100", "record", "80-120", "record" }; }
+            else if (page == DrivePage.Health) m.SmallLabels = new string[] { Words.Service(lang), Words.Battery(lang), Words.AllDoors(lang), Words.GlowPlugs(lang), Words.WaterOnly(lang), Words.Oil(lang) };
             else { m.Label = "0-100 km/h"; m.SmallLabels = new string[] { "0-50 km/h", Words.Speed(lang), "0-50 record" }; }
             m.SmallValues = new string[page == DrivePage.Drives ? 0 : m.SmallLabels.Length];
             for (int i = 0; i < m.SmallValues.Length; i++) m.SmallValues[i] = None;
@@ -520,6 +564,27 @@ namespace Drive.Core
         public static string Time(double s) { int m = (int)(s / 60); return m < 60 ? m.ToString() + " min" : (m / 60).ToString() + " h " + (m % 60).ToString("00") + " min"; }
         /// <summary>"0:38".</summary>
         public static string Clock(double s) { int m = (int)(s / 60); return (m / 60).ToString() + ":" + (m % 60).ToString("00"); }
+        public static string Service(Lang l) { return Of(l, "Service in", "Tagliando tra"); }
+        public static string Days(Lang l, int n) { return n.ToString() + (n == 1 ? Of(l, " day", " giorno") : Of(l, " days", " giorni")); }
+        public static string Battery(Lang l) { return Of(l, "Battery", "Batteria"); }
+        public static string NotCharging(Lang l) { return Of(l, "not charging", "non carica"); }
+        public static string AllDoors(Lang l) { return Of(l, "Doors", "Porte"); }
+        public static string Closed(Lang l) { return Of(l, "closed", "chiuse"); }
+        public static string DoorOpen(Lang l, int n) { return n > 1 ? AllDoors(l) : Of(l, "Door open", "Porta aperta"); }
+        public static string Doors(Lang l, int bits, int n)
+        {
+            if (n > 1) return n.ToString() + Of(l, " open", " aperte");
+            return bits == CarHealth.FrontLeft ? Of(l, "front left", "ant. sin.") : bits == CarHealth.FrontRight ? Of(l, "front right", "ant. des.") : bits == CarHealth.RearLeft ? Of(l, "rear left", "post. sin.")
+                : Of(l, "rear right", "post. des.");
+        }
+        public static string Boot(Lang l) { return Of(l, "Boot", "Bagagliaio"); }
+        public static string BootOpen(Lang l) { return Of(l, "open", "aperto"); }
+        public static string GlowPlugs(Lang l) { return Of(l, "Glow plugs", "Candelette"); }
+        public static string Check(Lang l) { return Of(l, "check", "controllare"); }
+        public static string NoLamp(Lang l) { return Of(l, "no warning", "nessuna spia"); }
+        public static string WaterOnly(Lang l) { return Of(l, "Coolant", "Acqua"); }
+        public static string Oil(Lang l) { return Of(l, "Oil pressure", "Press. olio"); }
+        public static string LampOn(Lang l) { return Of(l, "lamp on", "spia accesa"); }
         public static string NoData(Lang l) { return Of(l, "No data from the car", "Nessun dato dall'auto"); }
         public static string NoDataSub(Lang l) { return Of(l, "Open the screen again to retry", "Riapri la schermata per riprovare"); }
     }

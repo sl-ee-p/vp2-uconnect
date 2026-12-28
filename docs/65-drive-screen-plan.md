@@ -113,7 +113,17 @@ Rule 1: lifted by the owner on 2026-12-26 (docs/01). Our programs use three read
 
 **D8, drafts (2026-12-28):** three, with made-up values ([night](assets/health-drafts-night.png)): A "Cofano" (days to the service large), B "Elenco" (one line per part), C "Dall'alto" (the car from above, what needs care lights up on it). Only proved signals are in them. **The owner chose C on 2026-12-28, "but with a better looking car": like their own, in Bianco Lunare.**
 The car is now a model built from code (`media/drive/studio/car.py`, Blender 4.5): the published size, shape and details after photographs on Wikimedia Commons, the paint a metallic white as code 764/A, no badge. Nose up and seen from behind, so left on the screen is left in the car.
-States: closed, each door and the boot open, bonnet lit ([the page, day and night](assets/health-page-car.png), [the car larger](assets/health-car.png)). Next: the owner's word on it, then the page itself.
+States: closed, each door and the boot open, bonnet lit ([the page, day and night](assets/health-page-car.png), [the car larger](assets/health-car.png)). The owner was not sure about it and is making a 3D model of their own (2026-12-28); the page waits for its pictures.
+
+**D8, built except for the car (2026-12-28, off-car):** the page is in DRIVE's code and tests but **switched off** (`DriveModel.Pages` 6), with the draft car as a stand-in: [as the app draws it](assets/health-page.png).
+
+- **What it says** (`CarHealth.cs`, asked once a second while it is seen): service in days, or in km if only those are near (yellow from 30 days or 2000 km: INFERRED, as in handbooks of other Fiat cars); battery voltage, or "non carica" while its lamp is lit;
+  doors and boot; glow plugs; coolant; oil pressure. The two lamps count once the engine has run for 5 s. With the key out it says nothing, except that a door is open.
+- **Glow plugs:** the car reports the fault only for some seconds after key on, so DRIVE looks for it once a second, and behind another app with every reading (every 10 s at the most), and remembers it (`Health.txt`) until the page is held. **Never "OK", only "nessuna spia":** after a cold start of the
+  unit DRIVE looks too late (90 s) and cannot have seen it.
+- **On the recordings of 27 Dec** (tests): every door and the boot when they were opened, the fault of round 2, the service near, "OK" for the oil 5 s into the drive.
+- **The pictures:** `media/drive/health/make.js CAR_DIR OUT_DIR` turns seven pictures of the car (closed, each door, boot, bonnet) into the page for day and night and small patches for what is open, and writes their places (`HealthPictures.cs`). Now in `media/drive/pending`, not shipped.
+- **Not known:** what the car sends when the service is overdue. In a car with the steering wheel on the right the driver's door would be shown on the wrong side.
 
 **D8 after S1 (2026-12-27, docs/66 §2): proved real** are distance and days to the service (333, 334), the glow plug fault (260, only for some seconds after key on: remember it), doors and boot (191-195), and the panel's messages as numbers (366, 369).
 Proved by the drive: oil pressure and battery lamp (264, 128: 1 engine off, 0 running), coolant, battery voltage, range. Always 0 so far, so unproven: 272, 276, 361, 259, 190, 265.

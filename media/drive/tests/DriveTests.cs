@@ -800,6 +800,173 @@ public static class DriveTests
         Assert.True(t.Km > 0.045 && t.Km < 0.07, "3 s at 72 km/h, saved at the end: " + t.Km);
     }
 
+    // ---- the health page (docs/65 D8): built, switched off until its pictures are there ----
+
+    /// <summary>A car with the key on and everything in order, all signals proved in docs/66.</summary>
+    static Car Healthy(double revs)
+    {
+        Car car = new Car();
+        car.Speed(0);
+        car.Raw[CarScale.RevsSignal] = (ulong)(revs / CarScale.RevsFactor);
+        car.Raw[CarScale.WaterSignal] = 130;
+        car.Raw[CarHealth.KeySts] = CarHealth.KeyOn;
+        car.Raw[CarHealth.BatteryVoltageLevel] = 87;
+        car.Raw[CarHealth.DaysToService] = 200;
+        car.Raw[CarHealth.DistanceToService] = 9000;
+        for (int i = 0; i < 5; i++) car.Raw[CarHealth.DriverDoorSts + i] = 0;
+        car.Raw[CarHealth.BatteryLampSts] = car.Raw[CarHealth.OilPressureSts] = revs > 0 ? 0u : 1u;
+        car.Raw[CarHealth.GlowPlugFailSts] = 0;
+        return car;
+    }
+
+    delegate void Check(DriveEngine e, Car car);
+
+    static void OnHealth(Car car, ITextStore store, Check check)
+    {
+        int was = DriveModel.Pages;
+        DriveModel.Pages = (int)DrivePage.Health + 1;
+        try
+        {
+            DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.It, new LogLine(Log), store);
+            while (e.Page != DrivePage.Health) e.Turn(false);
+            check(e, car);
+        }
+        finally { DriveModel.Pages = was; }
+    }
+
+    static string Says(DriveEngine e, int from, int seconds)
+    {
+        for (int t = from; t <= from + seconds * 1000; t += DriveEngine.SampleMs) e.Step(t, Noon);
+        return string.Join("|", e.Model.SmallValues);
+    }
+
+    [Test] public static void Health_is_switched_off_and_asks_nothing_until_its_pictures_are_there()
+    {
+        Assert.True(DriveModel.Pages == 6 && !DriveModel.HasHealth, "six pages");
+        Car car = Healthy(800);
+        car.Raw[CarHealth.GlowPlugFailSts] = 1;
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.It, new LogLine(Log), p);
+        Says(e, 0, 3);
+        e.Watch(4000, Noon);
+        Assert.True(!p.Files.ContainsKey(CarHealth.File), "nothing noticed");
+    }
+
+    [Test] public static void Health_says_OK_only_for_what_it_knows()
+    {
+        OnHealth(Healthy(0), null, delegate(DriveEngine e, Car car)
+        {
+            Assert.Equal("200 giorni|13.9 V|chiuse|nessuna spia|90 °C|--", Says(e, 0, 10), "key on, engine off: the lamps are lit then and say nothing");
+            Assert.True(!e.Model.Bonnet && Array.IndexOf(e.Model.Care, true) < 0, "nothing needs care");
+            car.Raw[CarHealth.KeySts] = 1;
+            Assert.Equal("--|--|--|--|90 °C|--", Says(e, 20000, 2), "key out");
+            car.Raw[CarHealth.DriverDoorSts] = 1;
+            Assert.Equal("--|--|ant. sin.|--|90 °C|--", Says(e, 23000, 2), "but an open door is one");
+        });
+        OnHealth(new Car(), null, delegate(DriveEngine e, Car car) { Assert.Equal("--|--|--|--|--|--", Says(e, 0, 10), "a car that sends nothing"); });
+        Car silent = Healthy(800);
+        silent.Raw[CarHealth.DaysToService] = silent.Raw[CarHealth.DistanceToService] = silent.Raw[CarHealth.BatteryVoltageLevel] = 0;
+        OnHealth(silent, null, delegate(DriveEngine e, Car car) { Assert.Equal("--|--|chiuse|nessuna spia|90 °C|OK", Says(e, 0, 10), "0 days, 0 km and 0 V are signals that are not sent"); });
+    }
+
+    [Test] public static void The_lamps_count_when_the_engine_has_run_for_five_seconds()
+    {
+        Car lit = Healthy(800);
+        lit.Raw[CarHealth.BatteryLampSts] = lit.Raw[CarHealth.OilPressureSts] = 1;
+        OnHealth(lit, null, delegate(DriveEngine e, Car car)
+        {
+            Assert.Equal("200 giorni|13.9 V|chiuse|nessuna spia|90 °C|--", Says(e, 0, 4), "just started");
+            Assert.Equal("200 giorni|non carica|chiuse|nessuna spia|90 °C|spia accesa", Says(e, 4100, 3), "still lit");
+            Assert.True(e.Model.Bonnet && e.Model.Care[1] && e.Model.Care[5], "the bonnet is lit");
+            car.Raw[CarHealth.BatteryLampSts] = car.Raw[CarHealth.OilPressureSts] = 0;
+            Assert.Equal("200 giorni|13.9 V|chiuse|nessuna spia|90 °C|OK", Says(e, 7200, 2), "out");
+            car.Raw[CarScale.RevsSignal] = 0;
+            car.Raw[CarHealth.OilPressureSts] = 1;
+            Assert.Equal("--", Says(e, 9300, 2).Split('|')[5], "engine off again");
+        });
+    }
+
+    [Test] public static void The_service_is_near_by_days_or_by_km()
+    {
+        foreach (string s in new string[] { "31 2001 31 giorni -", "30 9000 30 giorni x", "1 9000 1 giorno x", "0 9000 0 giorni x", "200 2000 2000 km x", "12 900 12 giorni x", "0 1500 0 giorni x", "65535 9000 9000 km -" })
+        {
+            string[] w = s.Split(' ');
+            Car c = Healthy(0);
+            c.Raw[CarHealth.DaysToService] = ulong.Parse(w[0]);
+            c.Raw[CarHealth.DistanceToService] = ulong.Parse(w[1]);
+            OnHealth(c, null, delegate(DriveEngine e, Car car)
+            {
+                string first = Says(e, 0, 2).Split('|')[0];
+                Assert.Equal(w[2] + " " + w[3], first, s);
+                Assert.True(e.Model.Care[0] == (w[4] == "x") && !e.Model.Bonnet, s + ": care, but no lit bonnet");
+            });
+        }
+    }
+
+    [Test] public static void A_glow_plug_fault_is_remembered_until_the_page_is_held()
+    {
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        OnHealth(Healthy(0), p, delegate(DriveEngine e, Car car)
+        {
+            // Parked for long, another app in front: the car is asked every ten seconds. The fault is sent for some seconds only.
+            int t = 0;
+            while (t < DriveEngine.SleepAfterMs + 20000) t += e.Watch(t, Noon);
+            car.Raw[CarHealth.GlowPlugFailSts] = 1;
+            t += e.Watch(t, Noon);
+            car.Raw[CarHealth.GlowPlugFailSts] = 0;
+            e.Resume();
+            Assert.Equal("controllare", Says(e, t, 2).Split('|')[3], "seen from behind another app");
+            Assert.True(e.Model.Care[3] && e.Model.Bonnet, "lit");
+        });
+        int saves = p.Saves;
+        OnHealth(Healthy(0), p, delegate(DriveEngine e, Car car)
+        {
+            Assert.Equal("controllare", Says(e, 0, 60).Split('|')[3], "after a restart");
+            Assert.Equal(saves, p.Saves, "written once");
+            e.StartAgain();
+            Assert.Equal("nessuna spia", Says(e, 60100, 2).Split('|')[3], "held");
+        });
+        OnHealth(Healthy(0), p, delegate(DriveEngine e, Car car)
+        {
+            Assert.Equal("nessuna spia", Says(e, 0, 2).Split('|')[3], "still forgotten after a restart");
+            car.Raw[CarHealth.GlowPlugFailSts] = 1;
+            Assert.Equal("controllare", Says(e, 2100, 2).Split('|')[3], "the car says it again");
+        });
+        foreach (string cut in new string[] { "", "H1;glow", "H1;glow;en" })
+        {
+            p.Files[CarHealth.File] = new List<string>(new string[] { cut });
+            Assert.True(!new CarHealth(p, new LogLine(Log)).Glow, "a line that was cut off: " + cut);
+        }
+    }
+
+    [Test] public static void Every_mix_of_open_doors_has_its_pictures()
+    {
+        string[] sides = { "ant. sin.", "ant. des.", "post. sin.", "post. des." };
+        UnitFont meas = new UnitFont();
+        for (int open = 0; open < 32; open++)
+        {
+            Car c = Healthy(0);
+            for (int i = 0; i < 5; i++) c.Raw[CarHealth.DriverDoorSts + i] = (ulong)(open >> i & 1);
+            c.Raw[CarHealth.GlowPlugFailSts] = 1;
+            OnHealth(c, null, delegate(DriveEngine e, Car car)
+            {
+                string says = Says(e, 0, 2).Split('|')[2];
+                int doors = open & 15, n = (doors & 1) + (doors >> 1 & 1) + (doors >> 2 & 1) + (doors >> 3 & 1);
+                Assert.Equal(open == 0 ? "chiuse" : n == 0 ? "aperto" : n > 1 ? n + " aperte" : sides[doors == 1 ? 0 : doors == 2 ? 1 : doors == 4 ? 2 : 3], says, "open " + open);
+                int patches = 0;
+                foreach (DrawOp op in DriveLayout.Render(e.Model, meas))
+                {
+                    if (op.Kind != DrawKind.Image) continue;
+                    byte[] png = System.IO.File.ReadAllBytes("pending/" + op.Image + ".png");         // build.sh runs in media/drive
+                    Assert.True((png[18] << 8 | png[19]) == op.W && (png[22] << 8 | png[23]) == op.H, op.Image + " is as large as its place");
+                    Assert.True(op.X >= 0 && op.Y >= 0 && op.X + op.W <= DriveLayout.Width && op.Y + op.H <= DriveLayout.Height, op.Image + " is on the screen");
+                    patches++;
+                }
+                Assert.Equal(2 + ((open & 5) != 0 ? 1 : 0) + ((open & 10) != 0 ? 1 : 0) + (open >> 4), patches, "the car, its bonnet, one for each side and the boot: " + open);
+            });
+        }
+    }
+
     [Test] public static void Behind_another_app_a_parked_car_is_hardly_asked()
     {
         Car car = new Car();

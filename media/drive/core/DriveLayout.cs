@@ -29,11 +29,12 @@ namespace Drive.Core
         {
             List<DrawOp> ops = new List<DrawOp>();
             CofanoColors c = CofanoColors.For(m.Night);
-            bool list = m.Page == DrivePage.Drives;
-            ops.Add(Draw.Img((m.Page == DrivePage.Live ? "dr_background" : list ? "dr_list" : "dr_plain") + c.Suffix, 0, 0, Width, Height));
-            for (int i = 0; i < DriveModel.Pages; i++) ops.Add(Draw.Rect(16 + 12 * i, 18, 6, 6, i == (int)m.Page ? c.Main : c.Idle));       // which page: across from the clock
+            bool list = m.Page == DrivePage.Drives, health = m.Page == DrivePage.Health && m.Message.Length == 0;
+            ops.Add(Draw.Img((m.Page == DrivePage.Live ? "dr_background" : list ? "dr_list" : health ? "dr_health" : "dr_plain") + c.Suffix, 0, 0, Width, Height));
+            for (int i = 0; i < m.Count; i++) ops.Add(Draw.Rect(16 + 12 * i, 18, 6, 6, i == (int)m.Page ? c.Main : c.Idle));       // which page: across from the clock
             if (m.Clock.Length > 0) ops.Add(Draw.Txt(304, 11, 80, 22, "FONT_22R", c.Main, m.Clock, Align.Right));
             if (list) { Drives(ops, m, c, meas); return ops; }
+            if (health) { Health(ops, m, c); return ops; }
             if (m.Message.Length > 0)
             {
                 Lines(ops, m.Message, 24, 24, 180, c.Main, meas);
@@ -84,6 +85,33 @@ namespace Drive.Core
             if (m.Under.Length > 0) ops.Add(Draw.Txt(130, 88, 140, 22, "FONT_22R", c.Main, m.Under, Align.Center));
             if (m.Under2.Length > 0) ops.Add(Draw.Txt(135, 113, 130, 16, "FONT_16R", c.Quiet, m.Under2, Align.Center));
             for (int i = 0; i < m.SmallValues.Length; i++) Small(ops, 50 + 100 * i, 96, m.SmallValues[i], m.SmallLabels[i], i == 0 ? c.Main : Peak(m.Night), c);     // yellow: the most, as on the live page
+        }
+
+        /// <summary>The car from above in the middle, three values on each side. What is open lies as a patch over the closed car, in the order of media/drive/health/make.js.</summary>
+        static void Health(List<DrawOp> ops, DriveModel m, CofanoColors c)
+        {
+            if ((m.Open & CarHealth.Boot) != 0) Patch(ops, "boot", c);
+            if (m.Bonnet) Patch(ops, "bonnet", c);
+            Side(ops, m.Open & (CarHealth.FrontLeft | CarHealth.RearLeft), CarHealth.FrontLeft, CarHealth.RearLeft, "fl", "rl", "left", c);
+            Side(ops, m.Open & (CarHealth.FrontRight | CarHealth.RearRight), CarHealth.FrontRight, CarHealth.RearRight, "fr", "rr", "right", c);
+            for (int i = 0; i < m.SmallValues.Length; i++)
+            {
+                bool right = i >= 3;
+                int x = right ? 264 : 16, y = 54 + 56 * (i % 3);
+                ops.Add(Draw.Txt(x, y, 120, 16, "FONT_16R", c.Quiet, m.SmallLabels[i], right ? Align.Right : Align.Left));
+                ops.Add(Draw.Txt(x, y + 18, 120, 20, "FONT_20R", i < m.Care.Length && m.Care[i] ? Peak(m.Night) : i == 4 && m.Cold ? c.Cold : c.Main, m.SmallValues[i], right ? Align.Right : Align.Left));
+            }
+        }
+
+        static void Side(List<DrawOp> ops, int open, int front, int rear, string one, string other, string both, CofanoColors c)
+        {
+            if (open != 0) Patch(ops, open == front ? one : open == rear ? other : both, c);
+        }
+
+        static void Patch(List<DrawOp> ops, string name, CofanoColors c)
+        {
+            int i = Array.IndexOf(HealthPictures.Name, name);
+            ops.Add(Draw.Img("dr_health_" + name + c.Suffix, HealthPictures.X[i], HealthPictures.Y[i], HealthPictures.W[i], HealthPictures.H[i]));
         }
 
         /// <summary>The right edges of the columns; the first one stands at the left.</summary>

@@ -86,6 +86,28 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn("trip 8.3 km|9 min|average 50 km/h|7.2|", r.stdout, mode)
 
+    @unittest.skipUnless(DRIVE2.exists(), "the recordings are not here")
+    def test_the_health_page_sees_what_was_done_in_the_car(self):
+        """S1 round 2 (docs/66): the driver's door, the other three, the boot, the driver's door twice more; the glow plugs' fault for the first 5 s. Then the drive."""
+        def says(folder):
+            rec = next((DRIVE2.parent / folder).rglob("CAR_REC.TXT"))
+            r = subprocess.run(["mono", str(ROOT / "media" / "drive" / "out" / "Drive.Harness.exe"), "--health", str(rec)], capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return [line.split(" s ", 1)[1] for line in r.stdout.splitlines() if re.match(r"\d+ s ", line)]
+        doors = says("20261227-213918-car")
+        self.assertEqual([d.split("|")[0] for d in doors if "closed" not in d],
+                         ["Door open: front left", "Door open: front right", "Door open: rear left", "Door open: rear right", "Boot: open", "Door open: front left", "Door open: front left", "Doors: --"])
+        self.assertTrue(all("|check|--|bonnet" in d for d in doors), doors)
+        self.assertEqual(says(DRIVE2.name), ["Doors: closed|service near|no warning|--", "Doors: closed|service near|no warning|OK"])
+
+    def test_the_health_page_uses_the_numbers_of_the_catalogue(self):
+        cs = (ROOT / "media" / "drive" / "core" / "CarHealth.cs").read_text()
+        names = dict(re.findall(r"(\w+) = (\d+)", re.search(r"public const int KeySts = .*?;", cs).group(0)))
+        self.assertEqual(len(names), 8)
+        for name, number in names.items():
+            self.assertEqual(car_signals.catalogue()[int(number)], name)
+        self.assertEqual([car_signals.catalogue()[n] for n in range(191, 196)], ["DriverDoorSts", "PsngrDoorSts", "LHRDoorSts", "RHRDoorSts", "RHatchSts"])
+
     def test_signals_are_scaled_as_in_the_table(self):
         cs = (ROOT / "media" / "core" / "Car.cs").read_text()
         for name, number in re.findall(r"(\w+)Signal = (\d+)", cs):
