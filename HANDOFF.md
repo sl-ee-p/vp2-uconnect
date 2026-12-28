@@ -13,13 +13,13 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
 ## Next
 
 1. **Try the public sticks in the car:** `tools/car_session.py`, one `next` per step, about 20 minutes, ignition on, engine off, the Redmi as the stick. It judges each step and says what the owner has to look at; the next `next` only after they have answered.
-   Steps: phone (200 s of USB power; nothing goes to the unit; meanwhile the owner reads the drive of 27 December in "Ultimi viaggi": 16.6 km in 0.9.1), look, remove, install, own (MEDIA with the badge). DRIVE is 0.9.4 afterwards; the owner's saved trips go with the remove stick (their word: not needed).
+   Steps: phone (200 s of USB power; nothing goes to the unit; meanwhile the owner reads the drive of 27 December in "Ultimi viaggi": 16.6 km in 0.9.1), look, remove, install, own (MEDIA with the badge). DRIVE is 0.10.0 afterwards, and the last step also looks at its health page; the owner's saved trips go with the remove stick (their word: not needed).
    New on the radio, never run there: our own EXE started directly by AutoLauncher, several lines on one stick, closing MEDIA with WM_CLOSE, the removal after AppManager has saved our section, the restart with the key on, an installer that waits at start-up.
    Rehearsed from end to end off the car (`tools/tests/test_car_session.py`), but not `vp2stick.py peek` on the phone itself: the first step tries it.
    The sticks are the ZIP files of `~/research/vp2/release`: after every `make_release.py` also `car_session.py prepare`.
    **If all passed:** publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`.
-2. **DRIVE 0.10.0 is built, not installed:** the health page (docs/65 D8) with the owner's own car ([page](docs/assets/health-page.png)). The owner looks at it first. Then:
-   1. In a clean worktree `tools/make_release.py`, replace the files of the draft release, `tools/car_session.py prepare`. **Until then the prepared sticks and the draft carry DRIVE 0.9.4, without this page.**
+2. **DRIVE 0.10.0 is built, not installed:** the health page (docs/65 D8) with the owner's own car ([page](docs/assets/health-page.png)); the owner said go on 2026-12-28.
+   1. The prepared sticks and the draft release carry it (built in a clean worktree, not in the shared folder: unfinished work of others may lie there).
    2. It comes onto the radio with 1. On the car: page 7, a door, the boot, a rear door and the boot together, the glow plugs at key on.
    3. **Battery volts are not proven** (0.16 V a step comes from another project). At the first opening of page 7, key on and engine off, compare them with a voltmeter on the battery. If they differ: correct the scale in `CarHealth.cs`, or take the volts off the page. Not in the public release before that.
 3. **What 0.9.4 brought is in it too:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; the owner chose it on 2026-12-28, whatever the speedometer says), and the wear log (§2.14). After some weeks: `vp2app.py --drive read`, look at `Wear.txt`.

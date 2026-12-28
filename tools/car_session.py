@@ -50,7 +50,8 @@ LOOK_AT = {
     "look": "Nothing should have changed on the radio.",
     "remove": "Press APPS: MEDIA and DRIVE are gone, Uconnect LIVE is still there and opens. The radio and the original Media screen work as before.",
     "install": "Press APPS: MEDIA and DRIVE are back. MEDIA plays your phone (without the badge: this is the public version). DRIVE shows the coolant temperature on its second page.",
-    "own": "Open MEDIA: the badge is back and it plays. Open DRIVE once.",
+    "own": "Open MEDIA: the badge is back and it plays. Open DRIVE and tap once on the left: the last page, the car from above. Open and close the driver's door, then a rear door together with the boot: they show on the car. "
+           "Read the battery's volts there, and at the same time with a voltmeter on the battery (key on, engine off): both numbers.",
 }
 
 
