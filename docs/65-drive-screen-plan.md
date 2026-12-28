@@ -248,6 +248,7 @@ The owner had set trip A to zero; its values are signals too (docs/66), so ours 
 - **What was saved before:** trips are put right when they are read (km and km/h times 1.0165). The best times are dropped: they ran to a real 102 km/h (60-100: 61 to 102) and cannot be converted.
 - **Mean speed: right.** Within 0.4 km/h of trip A on average, which began 50 s before the recording.
 - **Not known: how the speedometer compares.** No signal carries what it shows; the four wheel speeds say the same as 341. Speedometers may show more than the real speed and never less (ECE R39), so DRIVE may well show less than the needle while it agrees with the trip computer.
+  **Decided (owner, 2026-12-28): the trip computer's speed counts, it stays as it is.**
 - **Fuel: right.** 0.0022 l/h a step gives 1.4 % less to 1.4 % more than trip A, which itself only counts in 0.1 km/l and renews its mean value every 10 s, some seconds late. No longer INFERRED for l/100 km. (From the start of the recording alone it looks 5 % low: 0.02 l were used in the 50 s of idling before it.)
 - **Power: 113 CV at most** (third gear, 3392 rpm, manual mode, coolant about 70 °C), and 274 Nm in fifth at 2500 rpm. To be compared with P.2 of the registration document; still INFERRED.
 - **60-100 in 6.24 s** (the page's first real run); the recording gives 6.4 from readings a second apart.

@@ -14,6 +14,7 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
 
 1. **Try the public sticks in the car** (the owner's go; about 15 minutes, engine off, the Redmi as the stick). New on the radio, never run there: our own EXE started directly by AutoLauncher, closing MEDIA with WM_CLOSE,
    the removal after AppManager has saved our section, and the restart with the key on.
+   **First DRIVE 0.9.3 as in 3, and look at "Ultimi viaggi":** the remove stick deletes the app's folder, and the owner's saved trips with it. Nothing copies `Trips.txt` and `TripNow.txt` off the unit or back yet; do that before, or ask the owner whether they may go.
    1. `ANDROID_SERIAL=… python3 tools/vp2stick.py cycle ~/research/vp2/release/vp2-remove`; wait for the restart; both apps gone, LIVE there, Radio and Media as before; `pull`, read `RESULT.txt` and `AutoLaunch/LOG`.
    2. The same with `vp2-install`: restart, both tiles, both apps open, MEDIA plays Bluetooth, DRIVE shows values.
    3. The same stick again: "already installed", **no** restart.
@@ -24,8 +25,8 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
    1. `node media/drive/health/make.js ~/research/vp2/design/car media/drive/images`, remove `media/drive/pending` and its line in `media/drive/build.sh`; the test of the patches then reads `images`.
    2. `DriveModel.Pages` to 7, version 0.10.0; the tests that say "six pages" and list the app's pictures and signals follow. Mock-ups, look at them with the owner.
    3. Stick test, then install (the owner's go). On the car: a door, the boot, the glow plugs at key on.
-3. **DRIVE 0.9.3 is ready, not installed:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; they were 1.65 % low). `vp2app.py --drive update`, best in step 1.4; the draft release has it too. Then without driving:
-   "Ultimi viaggi" must show the drive of 27 December with 16.9 km and about 6.0 l/100 km (the panel said 16.9 km, 16.6 km/l). On the next drive: DRIVE's speed beside the speedometer at two or three steady speeds, read by a passenger.
+3. **DRIVE 0.9.3 is ready, not installed:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; they were 1.65 % low). `vp2app.py --drive update`, **before** the remove stick of 1; the draft release has it too. Then without driving:
+   "Ultimi viaggi" must show the drive of 27 December with 16.9 km and about 6.0 l/100 km (the panel said 16.9 km, 16.6 km/l). The owner chose the trip computer's speed (2026-12-28), whatever the speedometer says: leave it.
 4. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
 
 ## How to work on the car
