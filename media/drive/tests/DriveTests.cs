@@ -76,7 +76,7 @@ public static class DriveTests
         DriveEngine e = Engine(car, unknown);
         e.Step(0, Noon);
         Assert.Equal("Accelerazione g", e.Model.Label, "scaling unknown");
-        Assert.Equal(8, car.Reads, "and the signal is not even read");
+        Assert.Equal(9, car.Reads, "and the signal is not even read: eight others and the glow plugs' fault");
         e = Engine(car, CarScale.Car);
         e.Step(0, Noon);
         Assert.Equal("Turbo", e.Model.Label, "sent");
@@ -676,10 +676,11 @@ public static class DriveTests
         int t = 0;
         for (; t < 40000; t += DriveEngine.SampleMs) { car.Now = t; e.Step(t, Noon); }
         string seen = "";
-        for (int i = 0; i < 6; i++) { e.Turn(false); Assert.True(e.Step(t += 20, Noon), "at once"); seen += e.Model.Page + " "; }
+        for (int i = 0; i < DriveModel.Pages; i++) { e.Turn(false); Assert.True(e.Step(t += 20, Noon), "at once"); seen += e.Model.Page + " "; }
+        e.Turn(true);
         e.Turn(true);
         e.Step(t += 20, Noon);
-        Assert.Equal("Engine Trip Drives Sprint Pull Live Pull", seen + e.Model.Page, "round and back");
+        Assert.Equal("Engine Trip Drives Sprint Pull Health Live Pull", seen + e.Model.Page, "round and back");
         Assert.True(e.Model.Label == "60-100 km/h" && e.Model.Peak.StartsWith("record "), "the pull ran on its own: " + e.Model.Label + " " + e.Model.Value + " " + e.Model.Peak);
         e.StartAgain();
         e.Step(t += 20, Noon);
@@ -690,8 +691,7 @@ public static class DriveTests
         e.StartAgain();
         e.Step(t += 20, Noon);
         Assert.Equal("", e.Model.Peak, "record cleared");
-        e.Turn(false);
-        e.Turn(false);
+        for (int i = 0; i < 3; i++) e.Turn(false);
         e.Step(t += 20, Noon);
         Assert.True(e.Model.Peak != "max 0.0", "the live page's maximum is still there: " + e.Model.Peak);
         e.Turn(false);
@@ -945,15 +945,9 @@ public static class DriveTests
 
     static void OnHealth(Car car, ITextStore store, Check check)
     {
-        int was = DriveModel.Pages;
-        DriveModel.Pages = (int)DrivePage.Health + 1;
-        try
-        {
-            DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.It, new LogLine(Log), store);
-            while (e.Page != DrivePage.Health) e.Turn(false);
-            check(e, car);
-        }
-        finally { DriveModel.Pages = was; }
+        DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.It, new LogLine(Log), store);
+        while (e.Page != DrivePage.Health) e.Turn(false);
+        check(e, car);
     }
 
     static string Says(DriveEngine e, int from, int seconds)
@@ -962,16 +956,14 @@ public static class DriveTests
         return string.Join("|", e.Model.SmallValues);
     }
 
-    [Test] public static void Health_is_switched_off_and_asks_nothing_until_its_pictures_are_there()
+    [Test] public static void Health_is_the_last_of_seven_pages()
     {
-        Assert.True(DriveModel.Pages == 6 && !DriveModel.HasHealth, "six pages");
-        Car car = Healthy(800);
-        car.Raw[CarHealth.GlowPlugFailSts] = 1;
-        DriveMockups.Paper p = new DriveMockups.Paper();
-        DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.It, new LogLine(Log), p);
-        Says(e, 0, 3);
-        e.Watch(4000, Noon);
-        Assert.True(!p.Files.ContainsKey(CarHealth.File), "nothing noticed");
+        DriveEngine e = Engine(Healthy(0), CarScale.Car);
+        e.Turn(true);
+        Assert.Equal(DrivePage.Health, e.Page, "one back from the first");
+        e.Turn(false);
+        Assert.Equal(DrivePage.Live, e.Page, "and round");
+        Assert.Equal(7, DriveLayout.Render(DriveEngine.Empty(Noon, Lang.It), new UnitFont()).FindAll(delegate(DrawOp op) { return op.Kind == DrawKind.Rect && op.Y == 18; }).Count, "a mark for each");
     }
 
     [Test] public static void Health_says_OK_only_for_what_it_knows()
@@ -1079,12 +1071,13 @@ public static class DriveTests
                 foreach (DrawOp op in DriveLayout.Render(e.Model, meas))
                 {
                     if (op.Kind != DrawKind.Image) continue;
-                    byte[] png = System.IO.File.ReadAllBytes("pending/" + op.Image + ".png");         // build.sh runs in media/drive
+                    byte[] png = System.IO.File.ReadAllBytes("images/" + op.Image + ".png");         // build.sh runs in media/drive
                     Assert.True((png[18] << 8 | png[19]) == op.W && (png[22] << 8 | png[23]) == op.H, op.Image + " is as large as its place");
                     Assert.True(op.X >= 0 && op.Y >= 0 && op.X + op.W <= DriveLayout.Width && op.Y + op.H <= DriveLayout.Height, op.Image + " is on the screen");
                     patches++;
                 }
-                Assert.Equal(2 + ((open & 5) != 0 ? 1 : 0) + ((open & 10) != 0 ? 1 : 0) + (open >> 4), patches, "the car, its bonnet, one for each side and the boot: " + open);
+                int corners = open >> 4 == 0 ? 0 : (open >> 2 & 1) + (open >> 3 & 1);
+                Assert.Equal(2 + ((open & 5) != 0 ? 1 : 0) + ((open & 10) != 0 ? 1 : 0) + (open >> 4) + corners, patches, "the car, its bonnet, one for each side, the boot, and where it meets a rear door: " + open);
             });
         }
     }
@@ -1101,7 +1094,7 @@ public static class DriveTests
         Assert.Equal(DriveEngine.SleepMs, e.Watch(t, Noon), "asleep");
         int reads = car.Reads;
         e.Watch(t += 10000, Noon);
-        Assert.Equal(2, car.Reads - reads, "speed and revs only");
+        Assert.Equal(3, car.Reads - reads, "speed, revs and the glow plugs' fault only");
         car.Raw[CarScale.RevsSignal] = 27;
         Assert.Equal(DriveEngine.WatchMs, e.Watch(t += 10000, Noon), "the engine runs: awake");
         car = new Car();

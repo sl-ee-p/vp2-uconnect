@@ -52,10 +52,7 @@ namespace Drive.Core
 
     public sealed class DriveModel
     {
-        /// <summary>The health page is ready but switched off until the pictures of the owner's car are there (docs/65 D8): then 7, and media/drive/pending moves to images. Only the tests and the
-        /// mock-ups change it.</summary>
-        public static int Pages = 6;
-        public static bool HasHealth { get { return Pages > (int)DrivePage.Health; } }
+        public const int Pages = 7;
         public DrivePage Page;
         /// <summary>How many there are.</summary>
         public readonly int Count = Pages;
@@ -195,7 +192,7 @@ namespace Drive.Core
                 revs = Get(CarScale.RevsSignal, CarScale.RevsFactor, CarScale.RevsMax);
             }
             Add(now, local);
-            if (DriveModel.HasHealth) health.Look(now, revs, reader);
+            health.Look(now, revs, reader);
             if (speed > 0 || revs > 0) lifeAt = now;
             return now - lifeAt < RestAfterMs ? WatchMs : now - lifeAt < SleepAfterMs ? RestMs : SleepMs;
         }
@@ -269,7 +266,6 @@ namespace Drive.Core
 
         private void Health(long now, DrivePage on)
         {
-            if (!DriveModel.HasHealth) return;
             health.Look(now, revs, reader);
             if (on == DrivePage.Health) health.Read(now, reader);
         }

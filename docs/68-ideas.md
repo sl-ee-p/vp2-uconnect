@@ -15,7 +15,7 @@
 ## Approved, not finished
 
 - **Chosen by the owner on 2026-12-27 from Gemini's list and ours; installed the same day, to be seen on the road:** DNA pop-ups in MEDIA; coolant and DNA mode in MEDIA's lower corners (both 0.21.0); pop-ups "engine warm" and "let the turbo cool down"; times 60-100 and 80-120 (both DRIVE 0.9.0)
-- Full scan of all 358 signals (docs/66), then the car-health page (DPF, oil, service, brakes; docs/65 D8)
+- The car-health page (service, battery, doors, glow plugs, coolant, oil pressure; docs/65 D8): in DRIVE 0.10.0 with the owner's own car, to be installed
 - Check of consumption, distance, turbo and G on the next drive
 
 ## Maybe later (owner, 2026-12-27)

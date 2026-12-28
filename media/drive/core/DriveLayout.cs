@@ -94,6 +94,9 @@ namespace Drive.Core
             if (m.Bonnet) Patch(ops, "bonnet", c);
             Side(ops, m.Open & (CarHealth.FrontLeft | CarHealth.RearLeft), CarHealth.FrontLeft, CarHealth.RearLeft, "fl", "rl", "left", c);
             Side(ops, m.Open & (CarHealth.FrontRight | CarHealth.RearRight), CarHealth.FrontRight, CarHealth.RearRight, "fr", "rr", "right", c);
+            // The boot and an open rear door meet in a corner that both patches cover: a small picture of its own.
+            if ((m.Open & CarHealth.Boot) != 0 && (m.Open & CarHealth.RearLeft) != 0) Patch(ops, "boot_left", c);
+            if ((m.Open & CarHealth.Boot) != 0 && (m.Open & CarHealth.RearRight) != 0) Patch(ops, "boot_right", c);
             for (int i = 0; i < m.SmallValues.Length; i++)
             {
                 bool right = i >= 3;

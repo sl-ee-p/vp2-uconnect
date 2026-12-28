@@ -2,7 +2,7 @@
 //   NODE_PATH=... CHROME_PATH=... node media/drive/health/make.js CAR_DIR OUT_DIR
 // CAR_DIR: car_closed, car_door_fl, _fr, _rl, _rr, car_boot, car_bonnet .png, all with the same size and camera, seen from above, nose up, transparent ground.
 // Writes OUT_DIR/dr_health*_{n,d}.png, opaque as the unit wants them, and ../core/HealthPictures.cs with the place of each patch. A patch holds only what differs from the closed car;
-// two open doors on one side are a patch of their own. Stops if a patch would hide more than a few
+// two open doors on one side are a patch of their own, and so is the corner where an open rear door and the open boot meet. Stops if a patch would hide more than a few
 // pixels of another one that can be there at the same time.
 'use strict';
 const fs = require('fs');
@@ -18,8 +18,9 @@ const THEMES = { n: { top: '#1c0408', bottom: '#3a0610', glow: 'rgba(255,30,50,.
 const PLACE = { x: 200, y: 28, length: 205 };          // the closed car: its middle, its nose, nose to tail
 const GROUPS = { fl: ['fl'], rl: ['rl'], left: ['fl', 'rl'], fr: ['fr'], rr: ['rr'], right: ['fr', 'rr'], boot: ['boot'], bonnet: ['bonnet'] };
 const TOGETHER = ['boot', 'bonnet', 'left', 'right'], MOST_LOST = 12;        // the order of drawing (DriveLayout.Health)
+const CORNERS = { boot_left: ['left', 'rl'], boot_right: ['right', 'rr'] };   // drawn last, with the boot and this rear door open: what the side's patch and the boot's have in common
 
-async function inPage({ urls, THEMES, PLACE, GROUPS, TOGETHER }) {
+async function inPage({ urls, THEMES, PLACE, GROUPS, TOGETHER, CORNERS }) {
   const W = 400, H = 240;
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
   const img = {};
@@ -86,19 +87,26 @@ async function inPage({ urls, THEMES, PLACE, GROUPS, TOGETHER }) {
     if (r.x1 < 0) throw new Error(GROUPS[g].join(' and ') + ': no difference from the closed car');
     out.places[g] = { x: r.x, y: r.y, w: r.x1 - r.x + 1, h: r.y1 - r.y + 1 };
   }
-  // Drawn in the order of TOGETHER: what a later patch covers of an earlier one.
+  const common = (p, q) => { const x = Math.max(p.x, q.x), y = Math.max(p.y, q.y); return { x, y, w: Math.min(p.x + p.w, q.x + q.w) - x, h: Math.min(p.y + p.h, q.y + q.h) - y }; };
+  for (const c in CORNERS) {
+    const r = out.places[c] = common(out.places.boot, out.places[CORNERS[c][0]]);
+    if (r.w <= 0 || r.h <= 0) throw new Error(c + ': the boot and the door do not meet, this picture is not needed');
+  }
+  // Drawn in the order of TOGETHER: what a later patch covers of an earlier one. Between the boot and a side the corner puts it right, but only with the rear door open:
+  // the front door alone must not touch the boot.
   out.lost = {};
-  TOGETHER.forEach((a, i) => TOGETHER.slice(i + 1).forEach(b => {
-    const p = out.places[a], q = out.places[b], has = (g, j) => Object.keys(THEMES).some(t => GROUPS[g].some(s => masks[t + s][j]));
+  const pairs = [].concat(...TOGETHER.map((a, i) => TOGETHER.slice(i + 1).map(b => [a, b]))).filter(([a, b]) => !('boot_' + b in CORNERS && a === 'boot'));
+  for (const [a, b] of [...pairs, ['boot', 'fl'], ['boot', 'fr']]) {
+    const r = common(out.places[a], out.places[b]), has = (g, j) => Object.keys(THEMES).some(t => GROUPS[g].some(s => masks[t + s][j]));
     let n = 0;
-    for (let y = Math.max(p.y, q.y); y < Math.min(p.y + p.h, q.y + q.h); y++) for (let x = Math.max(p.x, q.x); x < Math.min(p.x + p.w, q.x + q.w); x++) if (has(a, y * W + x) && !has(b, y * W + x)) n++;
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (has(a, y * W + x) && !has(b, y * W + x)) n++;
     if (n) out.lost[a + ' under ' + b] = n;
-  }));
+  }
   for (const t in THEMES) {
     out.files['dr_health_' + t] = png(pages[t + 'closed'], { x: 0, y: 0, w: W, h: H });
-    for (const g in GROUPS) {
+    for (const g in out.places) {
       const c = new ImageData(new Uint8ClampedArray(pages[t + 'closed'].data), W, H);
-      for (const s of GROUPS[g]) { const p = pages[t + s].data, m = masks[t + s]; for (let i = 0; i < W * H; i++) if (m[i]) for (let j = 0; j < 3; j++) c.data[4 * i + j] = p[4 * i + j]; }
+      for (const s of GROUPS[g] || [CORNERS[g][1], 'boot']) { const p = pages[t + s].data, m = masks[t + s]; for (let i = 0; i < W * H; i++) if (m[i]) for (let j = 0; j < 3; j++) c.data[4 * i + j] = p[4 * i + j]; }
       out.files[`dr_health_${g}_${t}`] = png(c, out.places[g]);
     }
   }
@@ -110,8 +118,8 @@ async function inPage({ urls, THEMES, PLACE, GROUPS, TOGETHER }) {
   for (const s in STATES) urls[s] = 'data:image/png;base64,' + fs.readFileSync(path.join(carDir, STATES[s] + '.png')).toString('base64');
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] });
   let r;
-  try { r = await (await browser.newPage()).evaluate(inPage, { urls, THEMES, PLACE, GROUPS, TOGETHER }); } finally { await browser.close(); }
-  const p = r.places, names = Object.keys(GROUPS);
+  try { r = await (await browser.newPage()).evaluate(inPage, { urls, THEMES, PLACE, GROUPS, TOGETHER, CORNERS }); } finally { await browser.close(); }
+  const p = r.places, names = Object.keys(p);
   console.log(`car ${r.box.w.toFixed(0)} px wide; ` + names.map(n => `${n} ${p[n].x},${p[n].y} ${p[n].w}x${p[n].h}`).join('; '));
   for (const l in r.lost) {
     console.log(`${l}: ${r.lost[l]} pixels covered`);

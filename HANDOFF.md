@@ -18,13 +18,11 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
    Rehearsed from end to end off the car (`tools/tests/test_car_session.py`), but not `vp2stick.py peek` on the phone itself: the first step tries it.
    The sticks are the ZIP files of `~/research/vp2/release`: after every `make_release.py` also `car_session.py prepare`.
    **If all passed:** publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`.
-2. **DRIVE's health page (docs/65 D8):** built and tested, but switched off, with the draft car as a stand-in ([page](docs/assets/health-page.png)). It waits for the owner's own 3D car in `~/research/vp2/design/car/`:
-   `car_closed`, `car_door_fl`, `_fr`, `_rl`, `_rr`, `car_boot`, `car_bonnet` `.png`, same size and camera, transparent ground. Then:
-   1. `node media/drive/health/make.js ~/research/vp2/design/car media/drive/images`, remove `media/drive/pending` and its line in `media/drive/build.sh`; the test of the patches then reads `images`.
-   2. `DriveModel.Pages` to 7, version 0.10.0; the tests that say "six pages" and list the app's pictures and signals follow. Mock-ups, look at them with the owner.
-   3. Stick test, then install (the owner's go). On the car: a door, the boot, the glow plugs at key on.
-3. **DRIVE 0.9.4 is ready, not installed** (it comes with 1): speed, distance and times agree with the car's trip computer (docs/65 §2.13; the owner chose it on 2026-12-28, whatever the speedometer says), and it begins the wear log (§2.14). After some weeks: `vp2app.py --drive read`, look at `Wear.txt`.
-   Before the health page shows volts: compare signal 100 with a voltmeter once.
+2. **DRIVE 0.10.0 is built, not installed:** the health page (docs/65 D8) with the owner's own car ([page](docs/assets/health-page.png)). The owner looks at it first. Then:
+   1. In a clean worktree `tools/make_release.py`, replace the files of the draft release, `tools/car_session.py prepare`. **Until then the prepared sticks and the draft carry DRIVE 0.9.4, without this page.**
+   2. It comes onto the radio with 1. On the car: page 7, a door, the boot, a rear door and the boot together, the glow plugs at key on.
+   3. **Battery volts are not proven** (0.16 V a step comes from another project). At the first opening of page 7, key on and engine off, compare them with a voltmeter on the battery. If they differ: correct the scale in `CarHealth.cs`, or take the volts off the page. Not in the public release before that.
+3. **What 0.9.4 brought is in it too:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; the owner chose it on 2026-12-28, whatever the speedometer says), and the wear log (§2.14). After some weeks: `vp2app.py --drive read`, look at `Wear.txt`.
 4. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
 
 ## How to work on the car

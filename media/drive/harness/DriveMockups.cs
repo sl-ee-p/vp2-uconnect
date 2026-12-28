@@ -90,7 +90,6 @@ namespace Drive.Harness
 
         static int ReplayHealth(string path)
         {
-            DriveModel.Pages = (int)DrivePage.Health + 1;
             Recorded car = new Recorded(path);
             DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.En, new LogLine(Console.WriteLine));
             while (e.Page != DrivePage.Health) e.Turn(false);
@@ -128,21 +127,15 @@ namespace Drive.Harness
 
         public delegate void Change(SimulatedCar car);
 
-        /// <summary>The health page after a drive of `ms`, on a car that `change` has done something to. The page is switched on only for this.</summary>
+        /// <summary>The health page after a drive of `ms`, on a car that `change` has done something to.</summary>
         public static DriveModel Health(int ms, Lang lang, DateTime local, Change change)
         {
-            int was = DriveModel.Pages;
-            DriveModel.Pages = (int)DrivePage.Health + 1;
-            try
-            {
-                SimulatedCar car = new SimulatedCar();
-                if (change != null) change(car);
-                DriveEngine e = new DriveEngine(car, CarScale.Car, lang, new LogLine(Quiet));
-                while (e.Page != DrivePage.Health) e.Turn(false);
-                for (int t = 0; t <= ms; t += DriveEngine.SampleMs) { car.Now = t; e.Step(t, local.AddMilliseconds(t - ms)); }
-                return e.Model;
-            }
-            finally { DriveModel.Pages = was; }
+            SimulatedCar car = new SimulatedCar();
+            if (change != null) change(car);
+            DriveEngine e = new DriveEngine(car, CarScale.Car, lang, new LogLine(Quiet));
+            while (e.Page != DrivePage.Health) e.Turn(false);
+            for (int t = 0; t <= ms; t += DriveEngine.SampleMs) { car.Now = t; e.Step(t, local.AddMilliseconds(t - ms)); }
+            return e.Model;
         }
 
         /// <summary>The picture after a drive of `ms`.</summary>

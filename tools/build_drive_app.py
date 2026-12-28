@@ -3,8 +3,8 @@
 
   build_drive_app.py [OUT_DIR]      default ~/research/vp2/apps/VP2Drive-<version>
 
-Writes OUT_DIR/VP2Drive/PROG/ as tools/build_media_app.py does for VP2Media: the EXE, the three APPS menu icons, ICONS/dr_{background,plain,list}_{n,d}.png and
-the pictures of the pop-ups, ICONS/dna_*.png and ev_*.png (docs/70).
+Writes OUT_DIR/VP2Drive/PROG/ as tools/build_media_app.py does for VP2Media: the EXE, the three APPS menu icons, ICONS/dr_{background,plain,list}_{n,d}.png, the car of the
+health page dr_health*.png and the pictures of the pop-ups, ICONS/dna_*.png and ev_*.png (docs/70).
 Nothing here touches the unit; installing is a separate, owner-approved step (docs/65 D6).
 """
 import re

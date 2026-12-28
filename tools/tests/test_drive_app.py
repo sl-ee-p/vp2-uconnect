@@ -59,9 +59,11 @@ class OffCar(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             return r.stdout, (t / "calls").read_text().splitlines()
 
-    def test_the_reader_asks_for_nine_signals_and_nothing_else(self):
+    def test_the_reader_asks_for_ten_signals_and_nothing_else(self):
+        """Nine with every reading; the glow plugs' fault (260) once a second."""
         out, calls = self.reader()
-        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339", "Read 270", "Read 280", "Read 130"] * 2)
+        nine = ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339", "Read 270", "Read 280", "Read 130"]
+        self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + nine + ["Read 260"] + nine)
         self.assertRegex(out, r"shows \|217\|--", "3410 x 0.06353; the stand-in's revs and turbo pressure are impossible")
 
     def test_the_reader_reads_nothing_on_another_network(self):
@@ -143,10 +145,13 @@ class Built(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def test_files_and_menu_icons(self):
+        patches = re.findall(r'"(\w+)"', re.search(r"Name = \{(.*?)\}", (ROOT / "media" / "drive" / "core" / "HealthPictures.cs").read_text()).group(1))
+        self.assertEqual(len(patches), 10)
+        pictures = ["background", "list", "plain", "health"] + ["health_" + p for p in patches]
         self.assertEqual(sorted(str(p.relative_to(self.prog)) for p in self.prog.rglob("*") if p.is_file()),
-                         sorted([f"ICONS/{p.name}" for p in media.DNA.glob("*.png")] + [f"ICONS/dr_{i}_{t}.png" for i in ("background", "list", "plain") for t in "dn"]) + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
+                         sorted([f"ICONS/{p.name}" for p in media.DNA.glob("*.png")] + [f"ICONS/dr_{i}_{t}.png" for i in pictures for t in "dn"]) + ["VP2Drive.exe", "VP2Drive.png", "VP2Drive_SC.png", "VP2Drive_SCD.png"])
         for name, size, kind in (("VP2Drive.png", (32, 32), 6), ("VP2Drive_SC.png", (100, 30), 6), ("VP2Drive_SCD.png", (100, 30), 6),
-                                 ("ICONS/dr_background_n.png", (400, 240), 2), ("ICONS/dr_background_d.png", (400, 240), 2)):
+                                 *((f"ICONS/dr_{i}_{t}.png", (400, 240), 2) for i in pictures[:4] for t in "dn")):
             data = (self.prog / name).read_bytes()
             self.assertEqual((png_size(data), data[24], data[25]), (size, 8, kind), name)
 
