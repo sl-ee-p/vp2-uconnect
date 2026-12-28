@@ -8,6 +8,8 @@ namespace Drive.Core
     public sealed class PullTimer
     {
         public const string File = "Pulls.txt";
+        /// <summary>P1, up to 0.9.1: with the old speed, as in SprintTimer.</summary>
+        const string Head = "P2";
         /// <summary>Longer is no pull, only driving.</summary>
         public const int LimitMs = 30000;
         public static readonly int[] From = { 60, 80 }, To = { 100, 120 };
@@ -33,7 +35,7 @@ namespace Drive.Core
             {
                 string[] l = store.Load(File);
                 string[] p = l == null || l.Length == 0 ? new string[0] : l[l.Length - 1].Split(';');
-                if (p.Length == 4 && p[0] == "P1" && p[3] == "end") { Best[0] = SprintTimer.Num(p[1]); Best[1] = SprintTimer.Num(p[2]); saved = l[l.Length - 1]; }
+                if (p.Length == 4 && p[0] == Head && p[3] == "end") { Best[0] = SprintTimer.Num(p[1]); Best[1] = SprintTimer.Num(p[2]); saved = l[l.Length - 1]; }
             }
             catch (Exception ex) { Best[0] = Best[1] = double.NaN; log("pulls not read: " + ex.GetType().Name); }
         }
@@ -85,7 +87,7 @@ namespace Drive.Core
 
         private void Save()
         {
-            string line = "P1;" + SprintTimer.Num(Best[0]) + ";" + SprintTimer.Num(Best[1]) + ";end";
+            string line = Head + ";" + SprintTimer.Num(Best[0]) + ";" + SprintTimer.Num(Best[1]) + ";end";
             if (store == null || line == saved) return;
             saved = line;
             try { store.Save(File, line); }

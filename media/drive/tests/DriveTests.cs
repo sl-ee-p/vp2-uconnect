@@ -390,8 +390,7 @@ public static class DriveTests
 
     // ---- trip, last trips, 0-100 (docs/65 §2.10) ----
 
-    /// <summary>bySpeed: speed times time.</summary>
-    static bool Km(double km, double bySpeed, double off) { return Math.Abs(km - bySpeed * CarScale.DistanceFactor) < off; }
+    static bool Km(double km, double expected, double off) { return Math.Abs(km - expected) < off; }
 
     static TripMeter Meter(DriveMockups.Paper p) { return new TripMeter(p, new LogLine(Log)); }
 
@@ -410,7 +409,7 @@ public static class DriveTests
             TripMeter m = Meter(null);
             Go(m, 0, 600, 90, 2000, step);
             Assert.True(Km(m.Now.Km, 15, 0.02), "km " + m.Now.Km);
-            Assert.True(Math.Abs(m.Now.Average - 6.559) < 0.01, "6 l/h at 90 km/h: " + m.Now.Average);
+            Assert.True(Math.Abs(m.Now.Average - 6.667) < 0.01, "6 l/h at 90 km/h: " + m.Now.Average);
             Assert.True(Km(m.Now.AverageSpeed, 90, 0.2), "average speed " + m.Now.AverageSpeed);
             Assert.Equal("90 1.2 0.3", m.Now.MaxSpeed + " " + m.Now.MaxBoost.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " " + m.Now.MaxG.ToString("F1", System.Globalization.CultureInfo.InvariantCulture), "highest");
         }
@@ -475,7 +474,7 @@ public static class DriveTests
     [Test] public static void A_file_cut_off_by_a_power_loss_costs_one_trip_at_most()
     {
         DriveMockups.Paper p = new DriveMockups.Paper();
-        string good = "T1;2026-12-24 08:12:00;2026-12-24 08:39:00;14.210;1620;0.8810;92.4;1.31;0.41;end";
+        string good = "T2;2026-12-24 08:12:00;2026-12-24 08:39:00;14.210;1620;0.8810;92.4;1.31;0.41;end";
         for (int cut = 0; cut <= good.Length; cut++) Assert.Equal(cut == good.Length, Trip.Of(good.Substring(0, cut)) != null, "cut at " + cut);
         Assert.Equal(good, Trip.Of(good).Line(), "written as it was read");
         foreach (string bad in new string[] { "", good.Replace("14.210", "x"), good.Replace("08:12", "99:12"), good.Substring(0, 40) }) p.Append(TripMeter.PastFile, bad);
@@ -490,6 +489,26 @@ public static class DriveTests
         Assert.Equal(1, m.Last().Count, "not twice");
         Again(p, 500, true);
         Assert.Equal(5, p.Files[TripMeter.PastFile].Count, "nor written twice");
+    }
+
+    [Test] public static void Trips_from_before_the_speed_was_corrected_are_put_right_once_and_old_records_do_not_count()
+    {
+        Trip old = Trip.Of("T1;2026-12-27 23:47:00;2026-12-28 00:10:00;16.627;1380;1.0180;100.0;1.31;0.41;end");
+        Assert.Equal("T2;2026-12-27 23:47:00;2026-12-28 00:10:00;16.901;1380;1.0180;101.7;1.31;0.41;end", old.Line(), "km and km/h, not litres, turbo and G");
+        Assert.Equal(old.Line(), Trip.Of(old.Line()).Line(), "and not again");
+        Assert.True(Trip.Of("T3" + old.Line().Substring(2)) == null, "of a later version: unknown");
+        // The running trip goes on with what it had, and the one in both files is still one.
+        DriveMockups.Paper p = new DriveMockups.Paper();
+        string line = "T1;2026-12-26 11:30:00;2026-12-26 11:59:00;10.000;1740;0.6000;90.0;1.10;0.30;end";
+        p.Save(TripMeter.NowFile, line);
+        p.Append(TripMeter.PastFile, line);
+        Assert.Equal(1, Meter(p).Last().Count, "the same trip");
+        TripMeter m = Again(p, 0, true);
+        m.Flush(61000);
+        Assert.True(Km(m.Now.Km, 11.165, 0.02) && p.Files[TripMeter.NowFile][0].StartsWith("T2;"), "10.165 km and one more: " + m.Now.Km);
+        p.Save(SprintTimer.File, "S1;11.32;4.05;end");
+        p.Save(PullTimer.File, "P1;6.24;-;end");
+        Assert.True(double.IsNaN(new SprintTimer(p, new LogLine(Log)).Best) && double.IsNaN(new PullTimer(p, new LogLine(Log)).Best[0]), "they ran to another speed");
     }
 
     [Test] public static void Files_are_written_once_a_minute_and_when_the_engine_stops()
@@ -570,7 +589,7 @@ public static class DriveTests
         Assert.True(Math.Abs(s.Best - 11.1) < 0.1 && Math.Abs(s.BestHalf - 5.55) < 0.1, "after a restart " + s.Best);
         s.Forget();
         Assert.True(double.IsNaN(new SprintTimer(p, new LogLine(Log)).Best), "cleared for good");
-        p.Save(SprintTimer.File, "S1;1");
+        p.Save(SprintTimer.File, "S2;1");
         Assert.True(double.IsNaN(new SprintTimer(p, new LogLine(Log)).Best), "cut off");
     }
 
@@ -645,7 +664,7 @@ public static class DriveTests
         Assert.Equal("- 5.0 - 5.0", Times(p), "after a restart");
         p.Forget();
         Assert.Equal("- - - -", Times(new PullTimer(f, new LogLine(Log))), "cleared for good");
-        f.Save(PullTimer.File, "P1;5.");
+        f.Save(PullTimer.File, "P2;5.");
         Assert.Equal("- - - -", Times(new PullTimer(f, new LogLine(Log))), "cut off");
     }
 
@@ -1153,7 +1172,7 @@ public static class DriveTests
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "b.txt"), "cut o");
             f.Append("b.txt", "x"); f.Append("b.txt", "y");
             Assert.Equal("cut o|x|y", string.Join("|", f.Load("b.txt")), "a line that was cut off does not swallow the next");
-            string line = "T1;2026-12-24 08:12:00;2026-12-24 08:39:00;14.210;1620;0.8810;92.4;1.31;0.41;end";
+            string line = "T2;2026-12-24 08:12:00;2026-12-24 08:39:00;14.210;1620;0.8810;92.4;1.31;0.41;end";
             for (int i = 0; i < 300; i++) f.Append("c.txt", line);
             string[] l = f.Load("c.txt");
             Assert.True(l.Length > 10 && l.Length < 100 && Trip.Of(l[l.Length - 1]) != null, "only the end of a long file: " + l.Length);

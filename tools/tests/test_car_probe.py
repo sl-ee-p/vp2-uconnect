@@ -60,7 +60,7 @@ class CarAgainstFake(unittest.TestCase):
         self.assertEqual(rc, 0, "a signal the car does not send is a result, not a failure")
         self.assertEqual(calls[2:], ["Read 341", "Read 214"])
         self.assertEqual(car_signals.values(log), {341: 3410, 214: None})
-        self.assertIn("341 VehicleSpeed               3410 = 213.125 km/h", car_signals.report(out)[0])
+        self.assertIn("341 VehicleSpeed               3410 = 216.637 km/h", car_signals.report(out)[0])
         self.assertTrue(car_signals.report(out)[1].endswith("none"))
 
     def test_every_call_is_announced_before_it_runs(self):
@@ -149,7 +149,7 @@ class Tools(unittest.TestCase):
                          ["341 VehicleSpeed 99 changes, 0 .. 99", "25.5 s 189 HandBrakeSts 0 -> 1", "30.5 s 144 BrakePedalSwitchNOSts 0 -> 1"])
 
     def test_scaling(self):
-        self.assertEqual(car_signals.shown(341, 1600), "1600 = 100 km/h")
+        self.assertEqual(car_signals.shown(341, 1600), "1600 = 101.648 km/h")
         self.assertEqual(car_signals.shown(271, 25), "25 = 800 rpm")
         self.assertEqual(car_signals.shown(99, 94), "94 = 7 °C")
         self.assertEqual(car_signals.shown(143, 7), "7")

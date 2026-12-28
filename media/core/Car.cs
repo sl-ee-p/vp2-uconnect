@@ -20,10 +20,10 @@ namespace Media.Core
         /// <summary>The lever (docs/66): 1 P, 2 R, 3 N, 4 D, 0 manual or not known. The gear on display (233) cannot tell P from N.</summary>
         public const int Parked = 1;
         /// <summary>Fuel in litres an hour: within 1.5 % of the trip computer on the drive of 2026-12-27 (docs/65 §2.13).</summary>
-        public const double SpeedFactor = 0.0625, RevsFactor = 32, FuelFactor = 0.0022;
-        /// <summary>The way is longer than speed times time says: measured on the same drive against the car's own distance (signal 213), never more than 14 m apart over 8.3 km. Only for
-        /// distances: the speed is shown as the car sends it.</summary>
-        public const double DistanceFactor = 1.0165;
+        public const double RevsFactor = 32, FuelFactor = 0.0022;
+        /// <summary>km/h a step, so that speed, distance and mean speed agree with the car's own trip computer. The factory's table says 0.0625, but then the way is 1.65 % too short: measured on
+        /// the same drive against the car's distance (signal 213), now never more than 14 m apart over 8.3 km.</summary>
+        public const double SpeedFactor = 0.06353;
         /// <summary>From here up it is "no value" (all bits set) and not a speed or revs of this car (INFERRED, to be seen in D3).</summary>
         public const double SpeedMax = 300, RevsMax = 8000, FuelMax = 100;
         /// <summary>Bar per step of the turbo signal: what fits this car's drive of 2026-12-26 (docs/65 §2.9), INFERRED. 0: not known, and the screen does without

@@ -17,6 +17,8 @@ namespace Drive.Core
         /// <summary>Slower than it was by this much (km/h): not a sprint any more. Changing gear costs less.</summary>
         public const double Lost = 4;
         public const string File = "Sprint.txt";
+        /// <summary>S1, up to 0.9.1: times to a real 102 km/h, because the speed was read 1.65 % too low. No time to compare with, so they do not count any more.</summary>
+        const string Head = "S2";
 
         private readonly ITextStore store;
         private readonly LogLine log;
@@ -37,7 +39,7 @@ namespace Drive.Core
             {
                 string[] l = store.Load(File);
                 string[] p = l == null || l.Length == 0 ? new string[0] : l[l.Length - 1].Split(';');
-                if (p.Length == 4 && p[0] == "S1" && p[3] == "end") { Best = Num(p[1]); BestHalf = Num(p[2]); saved = l[l.Length - 1]; }
+                if (p.Length == 4 && p[0] == Head && p[3] == "end") { Best = Num(p[1]); BestHalf = Num(p[2]); saved = l[l.Length - 1]; }
             }
             catch (Exception ex) { Best = BestHalf = double.NaN; log("sprint not read: " + ex.GetType().Name); }
         }
@@ -109,7 +111,7 @@ namespace Drive.Core
 
         private void Save()
         {
-            string line = "S1;" + Num(Best) + ";" + Num(BestHalf) + ";end";
+            string line = Head + ";" + Num(Best) + ";" + Num(BestHalf) + ";end";
             if (store == null || line == saved) return;
             saved = line;
             try { store.Save(File, line); }

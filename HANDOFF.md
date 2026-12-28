@@ -24,7 +24,8 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
    1. `node media/drive/health/make.js ~/research/vp2/design/car media/drive/images`, remove `media/drive/pending` and its line in `media/drive/build.sh`; the test of the patches then reads `images`.
    2. `DriveModel.Pages` to 7, version 0.10.0; the tests that say "six pages" and list the app's pictures and signals follow. Mock-ups, look at them with the owner.
    3. Stick test, then install (the owner's go). On the car: a door, the boot, the glow plugs at key on.
-3. **DRIVE 0.9.2 is ready, not installed:** its distance was 1.6 % low, now corrected (docs/65 §2.13). `vp2app.py --drive update`, best in step 1.4. The draft release has it too.
+3. **DRIVE 0.9.3 is ready, not installed:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; they were 1.65 % low). `vp2app.py --drive update`, best in step 1.4; the draft release has it too. Then without driving:
+   "Ultimi viaggi" must show the drive of 27 December with 16.9 km and about 6.0 l/100 km (the panel said 16.9 km, 16.6 km/l). On the next drive: DRIVE's speed beside the speedometer at two or three steady speeds, read by a passenger.
 4. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
 
 ## How to work on the car

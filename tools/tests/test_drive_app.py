@@ -58,7 +58,7 @@ class OffCar(unittest.TestCase):
     def test_the_reader_asks_for_nine_signals_and_nothing_else(self):
         out, calls = self.reader()
         self.assertEqual(calls, ["InitCanNetwork", "GetActualCANNetworkID"] + ["Read 341", "Read 271", "Read 214", "Read 345", "Read 338", "Read 339", "Read 270", "Read 280", "Read 130"] * 2)
-        self.assertRegex(out, r"shows \|213\|--", "3410 x 0.0625; the stand-in's revs and turbo pressure are impossible")
+        self.assertRegex(out, r"shows \|217\|--", "3410 x 0.06353; the stand-in's revs and turbo pressure are impossible")
 
     def test_the_reader_reads_nothing_on_another_network(self):
         out, calls = self.reader(FAKE_NETWORK="4")
@@ -67,12 +67,12 @@ class OffCar(unittest.TestCase):
 
     @unittest.skipUnless(DRIVE.exists(), "the recorded drive is not here")
     def test_the_recorded_drive_gives_its_trip_at_both_reading_speeds(self):
-        """2026-12-26: 5.97 km, 0.43 l, 82 km/h at most, 1.4 bar (docs/65 §2.9, computed there from all rows)."""
+        """2026-12-26: 6.0 km, 0.43 l, 84 km/h at most, 1.4 bar (docs/65 §2.9, computed there from all rows)."""
         exe = ROOT / "media" / "drive" / "out" / "Drive.Harness.exe"
         for mode in ([], ["slow"]):
             r = subprocess.run(["mono", str(exe), "--replay", str(DRIVE), *mode], capture_output=True, text=True, timeout=120)
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertRegex(r.stdout, r"trip (5\.9|6\.0) km\|(9|10) min\|average 3[56] km/h\|7\.[123]\|1\.4\|0\.\d\d\|8[12]", mode)
+            self.assertRegex(r.stdout, r"trip (5\.9|6\.0) km\|(9|10) min\|average 3[56] km/h\|7\.[123]\|1\.4\|0\.\d\d\|8[34]", mode)
             self.assertNotIn("0-100", r.stdout, "nothing on that drive was a sprint")
             hp, nm = map(int, re.search(r"engine max (\d+) hp\|0\|71\|(\d+)\|Cold engine", r.stdout).groups())
             self.assertTrue(64 <= hp <= 80 and 210 <= nm <= 240, f"{mode}: {hp} hp, {nm} Nm; about 50 kW reached its wheels (docs/65 §2.11)")

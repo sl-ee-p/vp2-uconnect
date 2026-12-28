@@ -35,7 +35,9 @@ namespace Drive.Core
         /// <summary>After switching on, the unit's clock says 2014 for a while (docs/59 §12).</summary>
         public static bool Known(DateTime t) { return t.Year >= 2025; }
 
-        const string Head = "T1", Tail = "end", Time = "yyyy-MM-dd HH:mm:ss";
+        /// <summary>Old: written up to 0.9.1, when speeds and distances were OldShort too small. They are put right when they are read.</summary>
+        const string Head = "T2", Old = "T1", Tail = "end", Time = "yyyy-MM-dd HH:mm:ss";
+        const double OldShort = 1.0165;
 
         public string Line()
         {
@@ -51,13 +53,14 @@ namespace Drive.Core
         public static Trip Of(string line)
         {
             string[] p = line == null ? new string[0] : line.Split(';');
-            if (p.Length != 10 || p[0] != Head || p[9] != Tail) return null;
+            if (p.Length != 10 || (p[0] != Head && p[0] != Old) || p[9] != Tail) return null;
             try
             {
                 Trip t = new Trip();
                 t.Start = DateTime.ParseExact(p[1], Time, CultureInfo.InvariantCulture);
                 t.End = DateTime.ParseExact(p[2], Time, CultureInfo.InvariantCulture);
                 t.Km = Num(p[3]); t.Seconds = Num(p[4]); t.Litres = Num(p[5]); t.MaxSpeed = Num(p[6]); t.MaxBoost = Num(p[7]); t.MaxG = Num(p[8]);
+                if (p[0] == Old) { t.Km *= OldShort; t.MaxSpeed *= OldShort; }
                 return t.Km >= 0 && t.Seconds >= 0 ? t : null;
             }
             catch (FormatException) { return null; }
@@ -140,7 +143,7 @@ namespace Drive.Core
                 if (has && ms - at <= GapMs)
                 {
                     double h = (ms - at) / 3600000.0;
-                    trip.Km += (speed + kmh) / 2 * h * CarScale.DistanceFactor;
+                    trip.Km += (speed + kmh) / 2 * h;
                     if (!double.IsNaN(fuel) && !double.IsNaN(litresPerHour)) trip.Litres = (double.IsNaN(trip.Litres) ? 0 : trip.Litres) + (fuel + litresPerHour) / 2 * h;
                 }
                 if (alive)

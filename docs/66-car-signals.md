@@ -387,15 +387,15 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 338 | `LongAcceleration` |  | **2048–2051** | **2048–2052** | **1808–2172** | **2043–2052** | **1929–2165** | 0.02 m/s² around 2048, measured (docs/65 §2.9) |
 | 339 | `LatAcceleration` |  | **2044–2048** | **2044–2048** | **1833–2303** | **2034–2052** | **1877–2249** | 0.02 m/s² around 2048, left turn positive, measured |
 | 340 | `YawRate` |  | **2046–2050** | **2046–2050** | **1560–2584** | **2045–2051** | **1709–2328** | 0.00145 rad/s around 2048, left turn positive, measured |
-| 341 | `VehicleSpeed` | yes | 0 | 0 | **0–1315** | 0 | **0–1788** | 0.0625 km/h; times time it gives 1.6 % less than the trip computer's distance (docs/65 §2.13) |
+| 341 | `VehicleSpeed` | yes | 0 | 0 | **0–1315** | 0 | **0–1788** | 0.06353 km/h, so that speed times time is the trip computer's distance; the factory's table says 0.0625, which is 1.65 % less (docs/65 §2.13) |
 | 342 | `ColdStartLampIndication` |  |  |  |  | 0 | 0 |  |
 | 343 | `LHRPulseCounter` |  |  |  |  | 0 | **0–8181** |  |
 | 344 | `RHRPulseCounter` |  |  |  |  | 0 | **0–8155** |  |
 | 345 | `FuelConsumption` | yes | 0 | **0–2800** | **0–8354** | 0 | **0–11009** | 0.0022 a step; l/h fits: within 1.5 % of the trip computer (drive of 27 Dec, docs/65 §2.13) |
-| 346 | `RHRWheelSpeed` |  | 0 | 0 | **0–1316** | 0 | **0–1770** | 0.0625 km/h |
-| 347 | `LHRWheelSpeed` |  | 0 | 0 | **0–1316** | 0 | **0–1783** | 0.0625 km/h |
-| 348 | `RHFWheelSpeed` |  | 0 | 0 | **0–1314** | 0 | **0–1785** | 0.0625 km/h |
-| 349 | `LHFWheelSpeed` |  | 0 | 0 | **0–1316** | 0 | **0–1789** | 0.0625 km/h |
+| 346 | `RHRWheelSpeed` |  | 0 | 0 | **0–1316** | 0 | **0–1770** | as 341 |
+| 347 | `LHRWheelSpeed` |  | 0 | 0 | **0–1316** | 0 | **0–1783** | as 341 |
+| 348 | `RHFWheelSpeed` |  | 0 | 0 | **0–1314** | 0 | **0–1785** | as 341 |
+| 349 | `LHFWheelSpeed` |  | 0 | 0 | **0–1316** | 0 | **0–1789** | as 341 |
 | 350 | `LanguageSelection` |  |  |  |  | 0 | 0 |  |
 | 351 | `DistanceToServiceValidData_1` |  |  |  |  | 0 | 0 |  |
 | 352 | `DaysToServiceValidData_1` |  |  |  |  | 0 | 0 |  |

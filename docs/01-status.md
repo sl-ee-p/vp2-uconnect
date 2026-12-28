@@ -9,7 +9,7 @@ are in its APPS menu and in daily use.
 |---|---|---|
 | Radio | Continental VP2 5", no navigation, software 12.00.24.01, Uconnect LIVE 5.18.2 | [04](04-firmware-and-platform.md) |
 | **MEDIA** (VP2Media 0.21.0) | in use: Bluetooth and USB, titles, buttons, coolant and DNA mode | [59](59-media-app-plan.md) |
-| **DRIVE** (VP2Drive 0.9.1) | in use: six pages, compared with the trip computer on the road; 0.9.2 (distance corrected) is ready to install | [65](65-drive-screen-plan.md) |
+| **DRIVE** (VP2Drive 0.9.1) | in use: six pages, compared with the trip computer on the road; 0.9.3 (speed and distance as the trip computer's) is ready to install | [65](65-drive-screen-plan.md) |
 | Public USB sticks | built and rehearsed off the car, not yet tried on the radio | [building](building.md) |
 | Plugins for Uconnect LIVE | work; one with navigation from the phone is still installed | [02](02-plugin-guide.md) |
 | Phone link over Bluetooth | proved in the car, on hold | [05](05-companion-and-pcf.md) |

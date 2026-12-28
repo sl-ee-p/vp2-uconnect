@@ -19,7 +19,7 @@ from pathlib import Path
 
 # number: (name, factor, offset, unit)
 SIGNALS = {
-    341: ("VehicleSpeed", 0.0625, 0, "km/h"),
+    341: ("VehicleSpeed", 0.06353, 0, "km/h"),
     271: ("EngineSpeed", 32, 0, "rpm"),
     274: ("EngineSpeedValidData", 1, 0, ""),
     214: ("BoostPressureIndication", 0.01, 0, "bar"),
@@ -125,11 +125,11 @@ NOTES = {
     338: "0.02 m/s² around 2048, measured (docs/65 §2.9)",
     339: "0.02 m/s² around 2048, left turn positive, measured",
     340: "0.00145 rad/s around 2048, left turn positive, measured",
-    341: "0.0625 km/h; times time it gives 1.6 % less than the trip computer's distance (docs/65 §2.13)",
+    341: "0.06353 km/h, so that speed times time is the trip computer's distance; the factory's table says 0.0625, which is 1.65 % less (docs/65 §2.13)",
     271: "32 rpm",
     345: "0.0022 a step; l/h fits: within 1.5 % of the trip computer (drive of 27 Dec, docs/65 §2.13)",
     202: "probably %",
-    **{n: "0.0625 km/h" for n in (346, 347, 348, 349)},
+    **{n: "as 341" for n in (346, 347, 348, 349)},
 }
 
 

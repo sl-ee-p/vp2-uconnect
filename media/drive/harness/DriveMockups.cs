@@ -112,9 +112,9 @@ namespace Drive.Harness
             {
                 foreach (string s in new string[] { "2026-12-24 08:12:00;2026-12-24 08:39:00;14.210;1620;0.8810;92.4;1.31;0.41", "2026-12-24 18:03:00;2026-12-24 18:41:00;14.480;2280;1.0420;88.0;1.22;0.38",
                     "2026-12-25 10:20:00;2026-12-25 12:31:00;163.700;7860;8.9900;131.2;1.44;0.52", "2026-12-26 09:01:00;2026-12-26 09:08:00;2.310;420;-;51.0;0.90;0.29" })
-                    p.Append(TripMeter.PastFile, "T1;" + s + ";end");
-                p.Save(SprintTimer.File, "S1;11.32;4.05;end");
-                p.Save(PullTimer.File, "P1;7.84;9.61;end");
+                    p.Append(TripMeter.PastFile, "T2;" + s + ";end");
+                p.Save(SprintTimer.File, "S2;11.32;4.05;end");
+                p.Save(PullTimer.File, "P2;7.84;9.61;end");
             }
             SimulatedCar car = new SimulatedCar();
             DriveEngine e = new DriveEngine(car, CarScale.Car, lang, new LogLine(Quiet), p);
