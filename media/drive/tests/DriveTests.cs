@@ -819,6 +819,109 @@ public static class DriveTests
         Assert.True(t.Km > 0.045 && t.Km < 0.07, "3 s at 72 km/h, saved at the end: " + t.Km);
     }
 
+    // ---- the wear log (docs/65 §2.14) ----
+
+    /// <summary>A car for the wear log alone: raw steps by signal number; the coolant and the force are given to it directly.</summary>
+    sealed class Worn
+    {
+        public readonly DriveMockups.Paper Paper = new DriveMockups.Paper();
+        public readonly Dictionary<int, double> Raw = new Dictionary<int, double>();
+        public WearLog Log;
+        public long T;
+        public double Water = 20, Force = 0.01;
+        public int Reads;
+        public Worn() { Raw[100] = 88; for (int i = 346; i < 350; i++) Raw[i] = 1000; Start(); }
+        public void Start() { Log = new WearLog(Paper, new LogLine(DriveTests.Log)); }
+        double Get(int signal, double factor, double max) { Reads++; double v; return Raw.TryGetValue(signal, out v) && v * factor < max ? v * factor : double.NaN; }
+        /// <summary>warmer: °C a second.</summary>
+        public void Go(int s, double kmh, double revs, double warmer, int step)
+        {
+            for (long to = T + s * 1000L; T < to; T += step) { Log.Add(T, Noon.AddMilliseconds(T), kmh, revs, revs > 0 ? 3.6 : 0, Water, Force, new CarHealth.Reader(Get)); Water += warmer * step / 1000; }
+        }
+        public string[] Lines { get { return Paper.Files.ContainsKey(WearLog.File) ? Paper.Files[WearLog.File].ToArray() : new string[0]; } }
+        public string[] Now { get { return Paper.Files[WearLog.NowFile][0].Split(';'); } }
+    }
+
+    [Test] public static void Wear_notes_one_line_a_drive()
+    {
+        foreach (int step in new int[] { DriveEngine.SampleMs, DriveEngine.WatchMs })
+        {
+            Worn c = new Worn();
+            c.Raw[347] = 1004;                                                      // the rear left tyre is smaller by 4 thousandths
+            c.Go(100, 20, 1500, 0.2, step);                                         // 20 to 40 °C
+            c.Go(300, 72, 1800, 0.1, step);                                         // to 70
+            c.Go(100, 72, 1800, 0.15, step);                                        // to 85
+            c.Go(200, 72, 1800, 0, step);
+            Assert.Equal(0, c.Paper.Saves, "nothing is written while driving");
+            c.Go(5, 0, 0, 0, step);
+            string[] w = c.Now;
+            Assert.True(w.Length == 19 && w[0] == "W1" && w[18] == "end", string.Join(";", w));
+            Assert.Equal("700 12.6", w[3] + " " + w[4], "s and km");
+            Assert.True(int.Parse(w[5]) > 1900 && int.Parse(w[5]) < 2100, "wheels three times a second, above 30 km/h: " + w[5]);
+            Assert.Equal("-1.00 3.00 -1.00 -1.00 88.00", string.Join(" ", w, 6, 5), "wheels, battery");
+            Assert.Equal("- - - 20", string.Join(" ", w, 11, 4), "no rest yet, first coolant");
+            Assert.True(Math.Abs(int.Parse(w[15]) - 300) <= 2 && w[16].StartsWith("0.30"), "40 to 70 °C: 300 s at 3.6 l/h: " + w[15] + " " + w[16]);
+            Assert.True(w[17].StartsWith("84."), "on the open road: " + w[17]);
+        }
+    }
+
+    [Test] public static void Wear_reads_the_battery_at_rest_and_ends_with_the_next_drive()
+    {
+        Worn c = new Worn();
+        c.Go(300, 60, 1800, 0, 300);
+        c.Go(120, 0, 0, 0, 300);                                                    // Start&Stop, the shop: the same drive
+        c.Go(300, 60, 1800, 0, 300);
+        c.Raw[100] = 76;
+        c.Go(660, 0, 0, 0, 2000);
+        int reads = c.Reads;
+        c.Raw[100] = 75;
+        c.Go(3000, 0, 0, 0, 10000);
+        c.Raw[100] = 74;
+        c.Go(3 * 3600, 0, 0, 0, 10000);
+        Assert.Equal("76 75 74", string.Join(" ", c.Now, 11, 3), "10, 60 and 170 min");
+        Assert.Equal(2, c.Reads - reads, "the parked car is asked twice in hours");
+        Assert.True(c.Lines.Length == 0 && c.Paper.Saves <= 5, "still the last drive; written: " + c.Paper.Saves);
+        c.Go(60, 60, 1800, 0, 300);
+        Assert.True(c.Lines.Length == 1 && c.Lines[0].EndsWith(";end") && c.Lines[0].Split(';')[4] == "10.0" && c.Paper.Files[WearLog.NowFile][0] == "", "one drive of 10 km");
+        c.Go(5, 0, 0, 0, 300);
+        c.Start();
+        Assert.True(c.Lines.Length == 2 && c.Paper.Files[WearLog.NowFile][0] == "", "the app starts again: the last one goes to the others");
+        c.Start();
+        Assert.Equal(2, c.Lines.Length, "once");
+        c.Paper.Files[WearLog.NowFile][0] = "W1;2026-12-28 10:";
+        c.Start();
+        Assert.Equal(2, c.Lines.Length, "a line that was cut off is none");
+    }
+
+    [Test] public static void Wear_would_rather_say_nothing_than_something_wrong()
+    {
+        Worn c = new Worn();
+        c.Force = 0.05;
+        c.Water = 55;
+        c.Go(400, 60, 1800, 0.1, 300);
+        c.Go(5, 0, 0, 0, 300);
+        Assert.Equal("0 - - - -", string.Join(" ", c.Now, 5, 5), "only bends");
+        Assert.Equal("55 - - -", string.Join(" ", c.Now, 14, 4), "it was warm at the start");
+        foreach (double silent in new double[] { 0, 9000 })                         // not sent, and all bits set
+        {
+            c = new Worn();
+            c.Raw[348] = silent;
+            c.Go(200, 60, 1800, 0.12, 300);
+            c.T += 8000;                                                            // a hole while it warms up
+            c.Go(300, 60, 1800, 0.12, 300);
+            c.Go(5, 0, 0, 0, 300);
+            Assert.Equal("0 - - - -", string.Join(" ", c.Now, 5, 5), "one wheel does not answer");
+            Assert.Equal("20 - -", string.Join(" ", c.Now, 14, 3), "no warming up with a hole in it");
+        }
+        c = new Worn();
+        c.Go(10, 30, 1500, 0, 300);
+        c.Go(5, 0, 0, 0, 300);
+        c.Go(700, 0, 0, 0, 2000);
+        c.Go(10, 30, 1500, 0, 300);
+        Assert.True(c.Lines.Length == 0 && !c.Paper.Files.ContainsKey(WearLog.NowFile) || c.Paper.Files[WearLog.NowFile][0] == "", "moving the car is no drive");
+        new WearLog(null, new LogLine(Log)).Add(0, Noon, 60, 1800, 3, 80, 0, null);
+    }
+
     // ---- the health page (docs/65 D8): built, switched off until its pictures are there ----
 
     /// <summary>A car with the key on and everything in order, all signals proved in docs/66.</summary>

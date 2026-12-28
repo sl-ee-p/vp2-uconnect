@@ -21,7 +21,7 @@
 ## Maybe later (owner, 2026-12-27)
 
 - Position without GPS: speed limit, trip map, comparison with the usual commute
-- A car that notices its own wear: tyres, battery, warm-up
+- A car that notices its own wear: tyres, battery, warm-up. **Begun 2026-12-28 (owner: "Sounds good"):** DRIVE 0.9.4 only writes the numbers down ([65](65-drive-screen-plan.md) §2.14); showing them comes when there are some weeks of them
 
 ## Parked by the owner
 

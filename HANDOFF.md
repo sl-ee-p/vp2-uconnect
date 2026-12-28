@@ -12,21 +12,19 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
 
 ## Next
 
-1. **Try the public sticks in the car** (the owner's go; about 15 minutes, engine off, the Redmi as the stick). New on the radio, never run there: our own EXE started directly by AutoLauncher, closing MEDIA with WM_CLOSE,
-   the removal after AppManager has saved our section, and the restart with the key on.
-   **First DRIVE 0.9.3 as in 3, and look at "Ultimi viaggi":** the remove stick deletes the app's folder, and the owner's saved trips with it. Nothing copies `Trips.txt` and `TripNow.txt` off the unit or back yet; do that before, or ask the owner whether they may go.
-   1. `ANDROID_SERIAL=… python3 tools/vp2stick.py cycle ~/research/vp2/release/vp2-remove`; wait for the restart; both apps gone, LIVE there, Radio and Media as before; `pull`, read `RESULT.txt` and `AutoLaunch/LOG`.
-   2. The same with `vp2-install`: restart, both tiles, both apps open, MEDIA plays Bluetooth, DRIVE shows values.
-   3. The same stick again: "already installed", **no** restart.
-   4. Then the owner's own build back on (it has the badge): `vp2app.py update`, `vp2app.py --drive update`.
-   5. If all passed: publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`.
+1. **Try the public sticks in the car:** `tools/car_session.py`, one `next` per step, about 20 minutes, ignition on, engine off, the Redmi as the stick. It judges each step and says what the owner has to look at; the next `next` only after they have answered.
+   Steps: phone (200 s of USB power; nothing goes to the unit; meanwhile the owner reads the drive of 27 December in "Ultimi viaggi": 16.6 km in 0.9.1), look, remove, install, own (MEDIA with the badge). DRIVE is 0.9.4 afterwards; the owner's saved trips go with the remove stick (their word: not needed).
+   New on the radio, never run there: our own EXE started directly by AutoLauncher, several lines on one stick, closing MEDIA with WM_CLOSE, the removal after AppManager has saved our section, the restart with the key on, an installer that waits at start-up.
+   Rehearsed from end to end off the car (`tools/tests/test_car_session.py`), but not `vp2stick.py peek` on the phone itself: the first step tries it.
+   The sticks are the ZIP files of `~/research/vp2/release`: after every `make_release.py` also `car_session.py prepare`.
+   **If all passed:** publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`.
 2. **DRIVE's health page (docs/65 D8):** built and tested, but switched off, with the draft car as a stand-in ([page](docs/assets/health-page.png)). It waits for the owner's own 3D car in `~/research/vp2/design/car/`:
    `car_closed`, `car_door_fl`, `_fr`, `_rl`, `_rr`, `car_boot`, `car_bonnet` `.png`, same size and camera, transparent ground. Then:
    1. `node media/drive/health/make.js ~/research/vp2/design/car media/drive/images`, remove `media/drive/pending` and its line in `media/drive/build.sh`; the test of the patches then reads `images`.
    2. `DriveModel.Pages` to 7, version 0.10.0; the tests that say "six pages" and list the app's pictures and signals follow. Mock-ups, look at them with the owner.
    3. Stick test, then install (the owner's go). On the car: a door, the boot, the glow plugs at key on.
-3. **DRIVE 0.9.3 is ready, not installed:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; they were 1.65 % low). `vp2app.py --drive update`, **before** the remove stick of 1; the draft release has it too. Then without driving:
-   "Ultimi viaggi" must show the drive of 27 December with 16.9 km and about 6.0 l/100 km (the panel said 16.9 km, 16.6 km/l). The owner chose the trip computer's speed (2026-12-28), whatever the speedometer says: leave it.
+3. **DRIVE 0.9.4 is ready, not installed** (it comes with 1): speed, distance and times agree with the car's trip computer (docs/65 §2.13; the owner chose it on 2026-12-28, whatever the speedometer says), and it begins the wear log (§2.14). After some weeks: `vp2app.py --drive read`, look at `Wear.txt`.
+   Before the health page shows volts: compare signal 100 with a voltmeter once.
 4. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
 
 ## How to work on the car

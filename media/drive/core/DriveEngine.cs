@@ -139,6 +139,8 @@ namespace Drive.Core
         private readonly SprintTimer sprint;
         private readonly PullTimer pull;
         private readonly CarHealth health;
+        private readonly WearLog wear;
+        private readonly CarHealth.Reader reader;
 
         public DriveEngine(ICarSource car, CarScale scale, Lang lang, LogLine log) : this(car, scale, lang, log, null) { }
 
@@ -150,6 +152,8 @@ namespace Drive.Core
             sprint = new SprintTimer(store, log);
             pull = new PullTimer(store, log);
             health = new CarHealth(store, log);
+            wear = new WearLog(store, log);
+            reader = new CarHealth.Reader(Get);
             Model = Empty(DateTime.Now, lang);
         }
 
@@ -163,7 +167,7 @@ namespace Drive.Core
         public DrivePage Page { get { return (DrivePage)page; } }
 
         /// <summary>The engine's thread, before the app ends.</summary>
-        public void Flush(long now) { trip.Flush(now); }
+        public void Flush(long now) { trip.Flush(now); wear.Flush(); }
 
         /// <summary>WatchMs: how often the car is asked while another app is on the screen. RestMs, SleepMs: the same once the engine has been off and the car standing for
         /// RestAfterMs, SleepAfterMs; then only for speed and revs.</summary>
@@ -191,12 +195,16 @@ namespace Drive.Core
                 revs = Get(CarScale.RevsSignal, CarScale.RevsFactor, CarScale.RevsMax);
             }
             Add(now, local);
-            if (DriveModel.HasHealth) health.Look(now, revs, new CarHealth.Reader(Get));
+            if (DriveModel.HasHealth) health.Look(now, revs, reader);
             if (speed > 0 || revs > 0) lifeAt = now;
             return now - lifeAt < RestAfterMs ? WatchMs : now - lifeAt < SleepAfterMs ? RestMs : SleepMs;
         }
 
-        private void Add(long now, DateTime local) { trip.Add(now, local, speed, revs, litres, boost, sensed ? Math.Sqrt(marbleX * marbleX + marbleY * marbleY) : double.NaN); }
+        private void Add(long now, DateTime local)
+        {
+            trip.Add(now, local, speed, revs, litres, boost, sensed ? Math.Sqrt(marbleX * marbleX + marbleY * marbleY) : double.NaN);
+            wear.Add(now, local, speed, revs, litres, coolant.Celsius, sensed ? Math.Max(Math.Abs(marbleX), Math.Abs(marbleY)) : double.NaN, reader);
+        }
 
         private void Open()
         {
@@ -262,9 +270,8 @@ namespace Drive.Core
         private void Health(long now, DrivePage on)
         {
             if (!DriveModel.HasHealth) return;
-            CarHealth.Reader get = new CarHealth.Reader(Get);
-            health.Look(now, revs, get);
-            if (on == DrivePage.Health) health.Read(now, get);
+            health.Look(now, revs, reader);
+            if (on == DrivePage.Health) health.Read(now, reader);
         }
 
         /// <summary>live: also what only the pages with moving values need.</summary>

@@ -43,6 +43,7 @@ apps again from APPS.
 ## Removing
 
 Unzip `vp2-usb-remove.zip` onto the empty stick and plug it in as above. After the restart both apps are gone from the menu, along with their files and settings.
+**That includes DRIVE's saved trips, best times and wear log** (a line per drive with battery, warm-up and wheel speeds; it never leaves the radio by itself). An update keeps them.
 
 ## If something didn't work
 

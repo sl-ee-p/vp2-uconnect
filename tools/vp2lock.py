@@ -31,6 +31,7 @@ END_MARKERS = {
     "MEDIA_LOG.TXT": " end rc=",
     "VP2DRIVE_LOG.TXT": " end rc=",
     "APPREG_LOG.TXT": " end rc=",
+    "FINISH_LOG.TXT": " end rc=",
 }
 
 

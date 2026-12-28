@@ -39,10 +39,14 @@ static class M { static void Main() {
 
 @unittest.skipUnless(HAVE_MONO, "mono/mcs not installed")
 class OffCar(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        """Also makes the harness that the recordings are replayed with."""
+        cls.built = subprocess.run([str(ROOT / "media" / "drive" / "build.sh")], capture_output=True, text=True, timeout=300)
+
     def test_values_layout_and_worker(self):
-        r = subprocess.run([str(ROOT / "media" / "drive" / "build.sh")], capture_output=True, text=True, timeout=300)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertRegex(r.stdout, r"C# tests: \d+ passed, 0 failed")
+        self.assertEqual(self.built.returncode, 0, self.built.stdout + self.built.stderr)
+        self.assertRegex(self.built.stdout, r"C# tests: \d+ passed, 0 failed")
 
     def reader(self, **env):
         with tempfile.TemporaryDirectory() as tmp:
@@ -85,6 +89,18 @@ class OffCar(unittest.TestCase):
             r = subprocess.run(["mono", str(exe), "--replay", str(next(DRIVE2.rglob("CAR_REC.TXT"))), *mode], capture_output=True, text=True, timeout=120)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn("trip 8.3 km|9 min|average 50 km/h|7.2|", r.stdout, mode)
+
+    @unittest.skipUnless(DRIVE.exists() and DRIVE2.exists(), "the recordings are not here")
+    def test_two_real_drives_give_the_same_wheels(self):
+        """docs/65 §2.14: each wheel within half a thousandth of the other drive's; fuel from 40 to 70 °C within a tenth, while the time differs by 40 %."""
+        got = []
+        for rec in (DRIVE, next(DRIVE2.rglob("CAR_REC.TXT"))):
+            r = subprocess.run(["mono", str(ROOT / "media" / "drive" / "out" / "Drive.Harness.exe"), "--replay", str(rec)], capture_output=True, text=True, timeout=120)
+            got.append(re.search(r"^wear W1;(.*);end$", r.stdout, re.M).group(1).split(";"))
+        for a, b in zip(*(list(map(float, g[5:9])) for g in got)):
+            self.assertLess(abs(a - b), 0.5)
+        (s1, l1), (s2, l2) = (map(float, g[14:16]) for g in got)
+        self.assertTrue(s1 / s2 > 1.35 and 0.9 < l1 / l2 < 1.1, got)
 
     @unittest.skipUnless(DRIVE2.exists(), "the recordings are not here")
     def test_the_health_page_sees_what_was_done_in_the_car(self):

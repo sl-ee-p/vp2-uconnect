@@ -256,6 +256,20 @@ The owner had set trip A to zero; its values are signals too (docs/66), so ours 
 - **"Turbo hot" did not come:** the average reached 0.40 bar in the recorded part, the limit is 0.45.
 - DRIVE beside the full scan while driving: 5 ms a reading, 354 at most, 64-76 ms a repaint, no error.
 
+### 2.14 The wear log (owner, 2026-12-28; 0.9.4, off-car)
+
+One line a drive in `Wear.txt` beside the EXE, nothing on the screen. It needs weeks before there is something to compare, so it begins now. `media/drive/core/WearLog.cs`; `vp2app.py --drive read` brings it out. The line:
+
+`W1; begin; end; s; km; readings of the wheels; rear right; rear left; front right; front left; battery while charging; after 10 min; 60; 170; coolant at first; s from 40 to 70 °C; litres for that; coolant on the open road; end` ("-": not known)
+
+- **Tyres:** each wheel's speed against the mean of the four, in thousandths. A tyre that wears or loses air turns faster. Read three times a second, only above 30 km/h with less than 0.03 g along and sideways: bends and pull make more difference than wear.
+  The two recorded drives give the same for every wheel within 0.4 (DEVICE recordings, replayed; test). A worn tyre against a new one is about 20 (INFERRED from 6 mm of tread), so a trend shows long before; for a slow loss of air one has to see how much it is on this car.
+- **Battery:** signal 100 in raw steps, because its scale (0.16 V) is only taken over from another project: 11.6 V with the key on and the engine off looks low. **To be compared once with a voltmeter** before the health page shows volts. Means while charging: 87.6 and 86.4 steps on the two drives.
+  At rest 10, 60 and 170 min after the engine, just before the unit switches itself off. UNKNOWN: whether the car still sends it then; if all three are always the same, it does not.
+- **Warming up:** the litres from 40 to 70 °C hardly depend on the way of driving (0.343 and 0.374 l on the two drives, the time 440 and 308 s). More of them, or a coolant on the open road that sinks below what it was: the thermostat no longer closes.
+- **When:** written when the engine stops and at the three rest times, moved to `Wear.txt` when the next drive begins. The same drive as in §2.10: a stop below 10 minutes belongs to it. A power loss while driving costs that line.
+- **Not caught:** the battery's dip while the engine starts. After a night the unit itself only starts then.
+
 ## 3. The radio at switch-on
 
 ### 3.1 Why it plays

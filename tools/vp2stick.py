@@ -9,6 +9,7 @@ port offers to whatever host is plugged in.
   vp2stick.py build SRC_DIR [--label VP2PROBE] [--size-mb 128]
   vp2stick.py attach | detach | status
   vp2stick.py pull OUT_DIR          # detach, then copy the image's files out
+  vp2stick.py peek OUT_DIR          # copy the logs (AutoLaunch/LOG, RESULT.txt) out while it stays attached
   vp2stick.py cycle SRC_DIR         # detach, build, attach (stick "re-insert")
   vp2stick.py unlock [--minutes 5]  # clear the crash lock after N minutes of steady USB power
 
@@ -81,10 +82,10 @@ def attach(serial):
        .format(g=G, i=IMG, u=UDC))
 
 
-def mount_script(extra, ro=False):
+def mount_script(extra, ro=False, img=IMG, mnt="mnt"):
     # losetup auto-clears on umount, so no explicit -d
-    return ("cd {d}; mkdir -p mnt; L=$(losetup -f) && losetup $L {i} && mount -t vfat {o} $L mnt && ({x}); "
-            "r=$?; sync; umount mnt; exit $r").format(d=DIR, i=IMG, o="-o ro" if ro else "", x=extra)
+    return ("cd {d}; mkdir -p {m}; L=$(losetup -f) && losetup $L {i} && mount -t vfat {o} $L {m} && ({x}); "
+            "r=$?; sync; umount {m}; exit $r").format(d=DIR, i=img, o="-o ro" if ro else "", x=extra, m=mnt)
 
 
 def build(serial, src, label, size_mb):
@@ -108,6 +109,20 @@ def pull(serial, out):
     adb(serial, "pull", DIR + "/out/.", out)
     print("files copied to", out)
     vp2lock.check(out)
+
+
+def peek(serial, out):
+    """The logs of tools/make_release.py's sticks while the unit has the stick: read from a copy of the image, so nothing the unit does is disturbed.
+    False: not readable at this moment (the unit is writing): try again."""
+    copy = DIR + "/peek.img"
+    done = sh(serial, "cp {i} {c} && rm -rf {d}/look && mkdir -p {d}/look && ".format(i=IMG, c=copy, d=DIR)
+              + "(" + mount_script("mkdir -p look/AutoLaunch; cp -r look_mnt/AutoLaunch/LOG look/AutoLaunch/ && (cp look_mnt/RESULT.txt look/ 2>/dev/null; true)", ro=True, img=copy, mnt="look_mnt")
+              + ") && echo peeked", check=False)
+    if "peeked" not in done:
+        return False
+    os.makedirs(out, exist_ok=True)
+    adb(serial, "pull", DIR + "/look/.", out)
+    return True
 
 
 def unlock(serial, minutes, poll=10, sleep=time.sleep):
@@ -142,6 +157,7 @@ def main():
     sp.add_parser("detach")
     sp.add_parser("status")
     sp.add_parser("pull").add_argument("out")
+    sp.add_parser("peek").add_argument("out")
     sp.add_parser("unlock").add_argument("--minutes", type=float, default=5)
     a = ap.parse_args()
     s = a.serial
@@ -164,6 +180,8 @@ def main():
               sh(s, "cat /sys/class/udc/*/state").strip())
     elif a.cmd == "pull":
         pull(s, a.out)
+    elif a.cmd == "peek":
+        sys.exit(0 if peek(s, a.out) else 1)
     elif a.cmd == "unlock":
         sys.exit(0 if unlock(s, a.minutes) else 1)
 

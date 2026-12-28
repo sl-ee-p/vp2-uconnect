@@ -29,6 +29,7 @@ after about a minute without input, so a navigation sequence cannot be split ove
 | `vp2shot.py erg write KEY HEX OLD` | same | Guarded write (only if current == OLD), read back (IOCTL 9) | **Yes: coding. Needs the owner's go** |
 | `vp2shot.py tap selftest` | `src/TapTool/Tap.exe` | GWES `mouse_event` into our own probe window | No |
 | `vp2shot.py take` | `src/ScreenShot/Shot.exe` | GDI capture: **black** (HMI is on another OSD layer); kept for reference | No |
+| `car_session.py next` | the public sticks of `make_release.py` | Tries them step by step, follows them with `vp2stick.py peek` (a copy of the image, the stick stays in) | Yes: takes both apps out and installs them |
 | `vp2plug.py install/remove/logs` + `vp2stick.py cycle/pull` | CMD scripts | Plugin install/removal, read-only logs | Install/remove: own folders only |
 
 ### `drive` steps

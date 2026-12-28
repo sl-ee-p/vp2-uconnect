@@ -44,6 +44,7 @@ La prima apertura richiede qualche secondo. Uconnect LIVE e MEDIA non stanno ape
 
 **Per aggiornare** usa allo stesso modo il file più recente: l'autoradio non si riavvia, basta riaprire le app da APPS.
 **Per togliere tutto** usa `vp2-usb-remove.zip`: dopo il riavvio le due app non ci sono più, né i loro file.
+**Si perdono anche i viaggi e i tempi salvati in DRIVE** e il suo diario dell'usura (una riga per viaggio con batteria, riscaldamento e velocità delle ruote; non esce mai da solo dall'autoradio). Con un aggiornamento restano.
 
 ## Se qualcosa non va
 

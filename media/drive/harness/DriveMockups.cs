@@ -66,7 +66,8 @@ namespace Drive.Harness
         static int Replay(string path, bool slow)
         {
             Recorded car = new Recorded(path);
-            DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.En, new LogLine(Console.WriteLine));
+            Paper notes = new Paper();
+            DriveEngine e = new DriveEngine(car, CarScale.Car, Lang.En, new LogLine(Console.WriteLine), notes);
             while (e.Page != DrivePage.Trip) e.Turn(false);
             DateTime begun = new DateTime(2026, 12, 26, 20, 33, 0);
             long t = 0;
@@ -82,6 +83,8 @@ namespace Drive.Harness
             while (e.Page != DrivePage.Engine) e.Turn(false);
             e.Step(t, begun.AddMilliseconds(t));
             Console.WriteLine("engine " + e.Model.Peak + " hp|" + string.Join("|", e.Model.SmallValues) + "|" + e.Model.Under);
+            e.Flush(t);
+            Console.WriteLine("wear " + notes.Files[WearLog.NowFile][0]);
             return 0;
         }
 

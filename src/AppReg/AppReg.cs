@@ -33,9 +33,11 @@ namespace Vp2AppReg
     {
 #if VP2DRIVE
         const string App = "VP2Drive", Other = "VP2Media", Swi = "v2d", MenuName = "VP2 Drive", Trace = "DriveTrace.txt";
+        static readonly string[] Notes = { Trace, Trace + ".prev", "Wear.txt", "WearNow.txt" };
         const int Slot = 3, Category = 2;
 #else
         const string App = "VP2Media", Other = "VP2Drive", Swi = "v2m", MenuName = "VP2 Media", Trace = "MediaTrace.txt";
+        static readonly string[] Notes = { Trace, Trace + ".prev" };
         const int Slot = 2, Category = 1;
 #endif
         const string Live = "UConnectApp", Apps = "Applications", Manifests = "Application_Manifests", Manifest = "APP_MANIFEST";
@@ -64,21 +66,23 @@ namespace Vp2AppReg
             string mode = args.Length > 1 ? args[1] : "";
             int rc = 0;
             Log("start AppReg " + mode);
+            bool publicStick = mode == "setup" || mode == "out";
 #if REHEARSAL
             appsDir = Environment.GetEnvironmentVariable("FAKE_APPS");
             string up = Environment.GetEnvironmentVariable("FAKE_UPTIME_MS");
             uint uptime = up == null ? 600000 : uint.Parse(up);
 #else
             uint uptime = unchecked((uint)Environment.TickCount);
-            bool publicStick = mode == "setup" || mode == "out";
             Vp2Common.Watchdog.Arm(publicStick ? 400 : 150, new Action<string>(Log));
+#endif
             if (publicStick && uptime < 180000)          // plugged in right after switching on, or still there from the last time: later, not never
             {
                 Log("up for " + (uptime / 1000).ToString() + " s, waiting until 180 s");
+#if !REHEARSAL
                 System.Threading.Thread.Sleep((int)(181000 - uptime));
+#endif
                 uptime = 181000;
             }
-#endif
             if (uptime < 180000)
             {
                 Log("ABORT: uptime " + (uptime / 1000).ToString() + " s < 180 s (boot re-run of the stick); nothing done");
@@ -198,7 +202,7 @@ namespace Vp2AppReg
             Dump(Apps); Dump(Manifests); Dump("LUM"); Dump("SETTINGS");
             Log("folder " + AppDir + ": " + (Directory.Exists(AppDir) ? "exists" : "none"));
             if (Directory.Exists(Prog)) foreach (string f in Directory.GetFiles(Prog)) Log("  " + Path.GetFileName(f) + " " + new FileInfo(f).Length.ToString());
-            foreach (string name in new string[] { Trace, Trace + ".prev" })   // our app's own log and the half before it, for the stick; the app may have it open
+            foreach (string name in Notes)      // our app's own log and the half before it, and DRIVE's notes on wear (docs/65 §2.14), for the stick; the app may have them open
             {
                 string trace = Path.Combine(Prog, name);
                 if (!File.Exists(trace)) continue;
