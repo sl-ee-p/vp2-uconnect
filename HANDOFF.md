@@ -19,7 +19,7 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
    3. The same stick again: "already installed", **no** restart.
    4. Then the owner's own build back on (it has the badge): `vp2app.py update`, `vp2app.py --drive update`.
    5. If all passed: publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`.
-2. **DRIVE's health page (docs/65 D8):** three drafts are made ([night](docs/assets/health-drafts-night.png)); the owner chooses.
+2. **DRIVE's health page (docs/65 D8):** the owner chose C with a car like theirs; it is modelled and on the page as a draft ([page](docs/assets/health-page-car.png)). After their word: build it (pictures of the car with its states as patches, both themes; remember signal 260 after key on; never show "OK" for a signal that has not been proved).
 3. **DRIVE's distance is 1.6 % low** (docs/65 §2.13): take signal 213, or a factor of 1.0165.
 4. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
 
