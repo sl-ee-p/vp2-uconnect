@@ -14,9 +14,11 @@ namespace Media.Core
     {
         public const int ReverseGearSts = 273, ShiftLeverPosition = 234;
         public const int RHRNSPBuzzerReqSts = 114, LHRNSPBuzzerReqSts = 115, NSPFailSts = 116, NSPControlSts = 117, LHRPulsePeriodTimeSts = 118, RHRPulsePeriodTimeSts = 119;
-        public const int LeverReverse = 2, ControlActive = 0, ControlRest = 3, NoObstacle = 15;
+        public const int LeverReverse = 2, ControlActive = 0, ControlRest = 3, NoObstacle = 15, NotSent = 0;
         /// <summary>Stay up briefly after leaving Reverse so rapid R -> N/D -> R shifts do not flicker.</summary>
         public const int ExitDebounceMs = 400;
+        /// <summary>In R without a word from the sensors for so long: they are not available.</summary>
+        public const int SilentMs = 1500;
         public const int BandClear = 0, BandFar = 1, BandMedium = 2, BandClose = 3, BandStop = 4;
 
         /// <summary>Maps raw LHR/RHRPulsePeriodTimeSts (15 clear, 10 far .. 1 closest) to a visual band 0..4.</summary>
@@ -38,6 +40,8 @@ namespace Media.Core
         public static readonly ParkingState Off = new ParkingState(false, false, false, false, false, false, ParkingRadar.NoObstacle, ParkingRadar.NoObstacle);
 
         public readonly bool Active, InReverse, SensorActive, Fault, BeepLeft, BeepRight;
+        /// <summary>The sensors work and say something about both sides. Only then may the screen say that the way is clear: a signal that is not sent reads 0, and one at rest 15.</summary>
+        public readonly bool Known;
         public readonly int RawLeft, RawRight, LeftBand, RightBand, WorstBand;
 
         public ParkingState(bool active, bool inReverse, bool sensorActive, bool fault, bool beepLeft, bool beepRight, int rawLeft, int rawRight)
@@ -50,6 +54,7 @@ namespace Media.Core
             BeepRight = beepRight;
             RawLeft = rawLeft;
             RawRight = rawRight;
+            Known = sensorActive && rawLeft > ParkingRadar.NotSent && rawRight > ParkingRadar.NotSent;
             LeftBand = active && !fault ? ParkingRadar.BandOf((ulong)(rawLeft < 0 ? 0 : rawLeft)) : ParkingRadar.BandClear;
             RightBand = active && !fault ? ParkingRadar.BandOf((ulong)(rawRight < 0 ? 0 : rawRight)) : ParkingRadar.BandClear;
             WorstBand = Math.Max(LeftBand, RightBand);
@@ -60,7 +65,7 @@ namespace Media.Core
         {
             if (ReferenceEquals(this, o)) return true;
             if (o == null) return false;
-            return Active == o.Active && Fault == o.Fault && LeftBand == o.LeftBand && RightBand == o.RightBand;
+            return Active == o.Active && Fault == o.Fault && Known == o.Known && LeftBand == o.LeftBand && RightBand == o.RightBand;
         }
     }
 
@@ -70,15 +75,15 @@ namespace Media.Core
         public delegate bool RawReader(int signal, out ulong raw);
 
         private ParkingState state = ParkingState.Off;
-        private bool engaged;
-        private long exitAt = long.MinValue;
+        private bool engaged, sent;             // sent: the sensors have said something since R was engaged
+        private long exitAt = long.MinValue, silentAt = long.MinValue;
 
         public ParkingState State { get { return state; } }
 
         public void Reset()
         {
-            engaged = false;
-            exitAt = long.MinValue;
+            engaged = sent = false;
+            exitAt = silentAt = long.MinValue;
             state = ParkingState.Off;
         }
 
@@ -105,10 +110,8 @@ namespace Media.Core
                 if (exitAt == long.MinValue) exitAt = now;
                 if (now - exitAt >= ParkingRadar.ExitDebounceMs)
                 {
-                    engaged = false;
-                    exitAt = long.MinValue;
                     bool changed = state.Active;
-                    state = ParkingState.Off;
+                    Reset();
                     return changed;
                 }
             }
@@ -118,10 +121,16 @@ namespace Media.Core
             bool fault = read(ParkingRadar.NSPFailSts, out fail) && fail != 0;
             bool beepL = read(ParkingRadar.LHRNSPBuzzerReqSts, out bL) && bL == 1;
             bool beepR = read(ParkingRadar.RHRNSPBuzzerReqSts, out bR) && bR == 1;
-            int left = read(ParkingRadar.LHRPulsePeriodTimeSts, out rawL) ? ParkingRadar.ClampRaw(rawL) : ParkingRadar.NoObstacle;
-            int right = read(ParkingRadar.RHRPulsePeriodTimeSts, out rawR) ? ParkingRadar.ClampRaw(rawR) : ParkingRadar.NoObstacle;
+            int left = read(ParkingRadar.LHRPulsePeriodTimeSts, out rawL) ? ParkingRadar.ClampRaw(rawL) : ParkingRadar.NotSent;
+            int right = read(ParkingRadar.RHRPulsePeriodTimeSts, out rawR) ? ParkingRadar.ClampRaw(rawR) : ParkingRadar.NotSent;
 
+            if (left != ParkingRadar.NotSent || right != ParkingRadar.NotSent) sent = true;
+            if (!sent) return false;                                             // a car without sensors: no radar at all
             ParkingState next = new ParkingState(true, rev, sensorActive, fault, beepL, beepR, left, right);
+            if (next.Known || next.WorstBand != ParkingRadar.BandClear) silentAt = long.MinValue;
+            else if (!rev) return false;                                         // out of R they fall silent: what was there stays until the radar goes
+            else if (silentAt == long.MinValue) silentAt = now;
+            else if (now - silentAt >= ParkingRadar.SilentMs) next = new ParkingState(true, rev, sensorActive, true, beepL, beepR, left, right);
             bool visualChanged = !next.Same(state);
             state = next;
             return visualChanged;
@@ -159,7 +168,7 @@ namespace Media.Core
             if (s.WorstBand == ParkingRadar.BandClose) return lang == Lang.It ? "Vicino" : "Close";
             if (s.WorstBand == ParkingRadar.BandMedium) return lang == Lang.It ? "Attenzione" : "Caution";
             if (s.WorstBand == ParkingRadar.BandFar) return lang == Lang.It ? "Lontano" : "Far";
-            return lang == Lang.It ? "Libero" : "Clear";
+            return !s.Known ? "" : lang == Lang.It ? "Libero" : "Clear";
         }
 
         public static List<DrawOp> Render(ParkingState s, bool night, string clock, Lang lang)

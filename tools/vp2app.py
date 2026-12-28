@@ -82,9 +82,9 @@ def run(mode, drive=False):
     trace = log.with_name("DriveTrace.txt" if drive else "MediaTrace.txt")
     if trace.exists():
         print(f"== {trace.name}:\n" + trace.read_text(encoding="utf-8-sig", errors="replace"))
-    for notes in (log.with_name("Wear.txt"), log.with_name("WearNow.txt")):
+    for notes in (log.with_name("Wear.txt"), log.with_name("WearNow.txt"), log.with_name("SavedTracks.txt")):
         if notes.exists():
-            print(f"== {notes.name}:\n" + notes.read_text(errors="replace").strip())
+            print(f"== {notes.name}:\n" + notes.read_text(encoding="utf-8-sig", errors="replace").strip())
 
 
 def main():

@@ -8,8 +8,8 @@ are in its APPS menu and in daily use.
 | | State | More |
 |---|---|---|
 | Radio | Continental VP2 5", no navigation, software 12.00.24.01, Uconnect LIVE 5.18.2 | [04](04-firmware-and-platform.md) |
-| **MEDIA** (VP2Media 0.21.0) | in use: Bluetooth and USB, titles, buttons, coolant and DNA mode | [59](59-media-app-plan.md) |
-| **DRIVE** (VP2Drive 0.9.1) | in use: six pages, compared with the trip computer on the road; 0.10.0 (a seventh page for the car's health, speed and distance as the trip computer's, a wear log) is built, not installed | [65](65-drive-screen-plan.md) |
+| **MEDIA** (VP2Media 0.21.0) | in use: Bluetooth and USB, titles, buttons, coolant and DNA mode; 0.22.0 (parking radar, dark with the headlights on, pause when the driver gets out, a tap on the title saves the song) is built, not installed | [59](59-media-app-plan.md) |
+| **DRIVE** (VP2Drive 0.9.1) | in use: six pages, compared with the trip computer on the road; 0.10.0 (on the prepared USB sticks: a seventh page for the car's health, speed and distance as the trip computer's, a wear log) and 0.11.0 (parking radar, dark with the headlights on, sign for manual mode) are built, not installed | [65](65-drive-screen-plan.md) |
 | Public USB sticks | built and rehearsed off the car, not yet tried on the radio | [building](building.md) |
 | Plugins for Uconnect LIVE | work; one with navigation from the phone is still installed | [02](02-plugin-guide.md) |
 | Phone link over Bluetooth | proved in the car, on hold | [05](05-companion-and-pcf.md) |
@@ -22,7 +22,7 @@ What comes next is in the [working notes](../HANDOFF.md).
    ***Lifted by the owner on 2026-12-26 for vehicle data** ("Remove that rule, I give you full access"), for the driving data screen ([65](65-drive-screen-plan.md)). Our own practice stays: the
    programs only **read**; the compiled probe is tested to hold no sending call. Nothing planned needs sending, coding or diagnostics; if something ever does, it is
    explained to the owner first. Rules 4 and 9 (a go per step on the unit, one new call per run) are unchanged.*
-   *Used by **VP2Media** too since 0.21.0 (owner, 2026-12-27: chose "DNA pop-ups in MEDIA" and the status strip, offered as "the first time MEDIA reads the car"): two signals, coolant and DNA mode, read only.*
+   *Used by **VP2Media** too since 0.21.0 (owner, 2026-12-27: chose "DNA pop-ups in MEDIA" and the status strip, offered as "the first time MEDIA reads the car"): two signals, coolant and DNA mode, read only. 0.22.0 (not installed) reads five more, reverse gear, lever, low beam, driver's door and engine, and in R the six of the parking sensors ([71](71-gemini-dev-plan.md)).*
 2. **No firmware flashing** by me. The owner's own 12.00.24.01 update was their decision. **No 13.x.**
 3. Do not open the unit; no soldering or debug hardware.
 4. **Every device contact** (stick in the car, pairing, install) needs a **fresh explicit owner go**. Read each stick's result

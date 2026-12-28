@@ -268,7 +268,9 @@ class AppReg(unittest.TestCase):
         self.run_reg("install", self.payload)
         (self.apps / "VP2Media" / "PROG" / "MediaTrace.txt").write_text("start VP2Media")
         (self.apps / "VP2Media" / "PROG" / "MediaTrace.txt.prev").write_text("the half before")
+        (self.apps / "VP2Media" / "PROG" / "SavedTracks.txt").write_text("2026-12-28 14:22 | Mina — Se telefonando", encoding="utf-8")
         _, _, out = self.run_reg("read")
+        self.assertEqual((out / "SavedTracks.txt").read_text(encoding="utf-8"), "2026-12-28 14:22 | Mina — Se telefonando")
         self.assertEqual((out / "MediaTrace.txt").read_text(), "start VP2Media")
         self.assertEqual((out / "MediaTrace.txt.prev").read_text(), "the half before")
 

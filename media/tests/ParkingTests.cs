@@ -140,6 +140,62 @@ namespace NavLink.Tests
             Assert.True(pt.State.Fault && pt.State.LeftBand == 0 && pt.State.RightBand == 0, "fault clears bands");
         }
 
+        /// <summary>One engagement of R with these signals; what the screen says after 0.1, 1 and 2 s.</summary>
+        static string Says(int control, int left, int right)
+        {
+            Car c = new Car();
+            c.Raw[ParkingRadar.ReverseGearSts] = 1;
+            if (control >= 0) c.Raw[ParkingRadar.NSPControlSts] = (ulong)control;
+            if (left >= 0) c.Raw[ParkingRadar.LHRPulsePeriodTimeSts] = (ulong)left;
+            if (right >= 0) c.Raw[ParkingRadar.RHRPulsePeriodTimeSts] = (ulong)right;
+            ParkingTracker pt = new ParkingTracker();
+            string says = "";
+            for (int t = 0; t <= 2000; t += 100)
+            {
+                pt.Step(t, new ParkingTracker.RawReader(c.Read));
+                if (t == 100 || t == 1000 || t == 2000) says += (pt.State.Active ? "[" + ParkingLayout.StatusText(pt.State, Lang.En) + "]" : "off") + " ";
+            }
+            return says.Trim();
+        }
+
+        [Test]
+        public static void ItSaysClearOnlyWhenTheSensorsSaySo()
+        {
+            const string Gone = "[] [] [Parking sensors unavailable]";
+            Assert.Equal("[Clear] [Clear] [Clear]", Says(0, 15, 15), "working, nothing there");
+            Assert.Equal(Gone, Says(3, 15, 15), "switched off: at rest in R");
+            Assert.Equal(Gone, Says(-1, 15, 15), "whether they work cannot be read");
+            Assert.Equal(Gone, Says(0, 15, 0), "one side is not sent");
+            Assert.Equal(Gone, Says(0, -1, 15), "one side cannot be read");
+            Assert.Equal("[Close] [Close] [Close]", Says(0, 3, 0), "but an obstacle on the other side is shown");
+            Assert.Equal("off off off", Says(0, 0, 0), "a car without sensors: every signal reads 0, no radar");
+            Assert.Equal("off off off", Says(-1, -1, -1), "nothing can be read");
+        }
+
+        [Test]
+        public static void SensorsThatFallSilentAreNotAClearWay()
+        {
+            Car c = new Car();
+            ParkingTracker pt = new ParkingTracker();
+            ParkingTracker.RawReader read = new ParkingTracker.RawReader(c.Read);
+            c.Raw[ParkingRadar.ReverseGearSts] = 1;
+            c.Raw[ParkingRadar.NSPControlSts] = 0;
+            c.Raw[ParkingRadar.LHRPulsePeriodTimeSts] = c.Raw[ParkingRadar.RHRPulsePeriodTimeSts] = 1;
+            pt.Step(0, read);
+            Assert.Equal(ParkingRadar.BandStop, pt.State.WorstBand, "against the wall");
+            c.Raw.Remove(ParkingRadar.LHRPulsePeriodTimeSts);
+            c.Raw.Remove(ParkingRadar.RHRPulsePeriodTimeSts);
+            Assert.True(pt.Step(100, read) && ParkingLayout.StatusText(pt.State, Lang.It) == "", "silent: nothing is said");
+            Assert.True(pt.Step(1600, read) && pt.State.Fault, "and then that they are gone");
+            c.Raw[ParkingRadar.LHRPulsePeriodTimeSts] = c.Raw[ParkingRadar.RHRPulsePeriodTimeSts] = 15;
+            Assert.True(pt.Step(1700, read) && !pt.State.Fault && ParkingLayout.StatusText(pt.State, Lang.It) == "Libero", "back");
+            // Out of R the sensors rest within the 400 ms: no word flickers.
+            c.Raw[ParkingRadar.ReverseGearSts] = 0;
+            c.Raw[ParkingRadar.NSPControlSts] = 3;
+            Assert.False(pt.Step(1800, read), "as it was");
+            Assert.True(pt.Step(2200, read) && !pt.State.Active, "gone");
+        }
+
         [Test]
         public static void LayoutFitsBothLanguagesBothThemesAndRepaintsOnlyChangedSector()
         {

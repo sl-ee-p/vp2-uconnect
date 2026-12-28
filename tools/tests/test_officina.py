@@ -71,7 +71,7 @@ const { chromium } = require('playwright-core');
         if rec:
             self.assertGreater(data["real"]["rows"], 500)
             self.assertIn("8.3", data["real"]["dist"])
-            self.assertEqual(data["real"]["dpf"], "OK")
+            self.assertEqual(data["real"]["dpf"], "Nessuna rigenerazione vista", "a signal that has never been anything but 0 is no OK")
             self.assertIn("frame in R", data["real"]["radar"])
 
 

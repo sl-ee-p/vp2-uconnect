@@ -220,6 +220,12 @@ namespace Drive.Harness
             })));
             l.Add(new KeyValuePair<string, DriveModel>("y_health_boot", Health(2000, lang, local, delegate(SimulatedCar c) { c.Fixed[195] = 1; })));
             l.Add(new KeyValuePair<string, DriveModel>("z_health_key_out", Health(2000, lang, local, delegate(SimulatedCar c) { c.Fixed.Clear(); })));
+            foreach (DrivePage p in new DrivePage[] { DrivePage.Live, DrivePage.Engine })       // the gearbox in manual mode
+            {
+                DriveModel m = PageAfter(16 * 40000 + 8800, p, lang, local, false);
+                m.Manual = true;
+                l.Add(new KeyValuePair<string, DriveModel>("zh_manual_" + p.ToString().ToLowerInvariant(), m));
+            }
             return l;
         }
 

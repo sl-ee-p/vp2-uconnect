@@ -37,7 +37,7 @@ namespace Vp2AppReg
         const int Slot = 3, Category = 2;
 #else
         const string App = "VP2Media", Other = "VP2Drive", Swi = "v2m", MenuName = "VP2 Media", Trace = "MediaTrace.txt";
-        static readonly string[] Notes = { Trace, Trace + ".prev" };
+        static readonly string[] Notes = { Trace, Trace + ".prev", "SavedTracks.txt" };
         const int Slot = 2, Category = 1;
 #endif
         const string Live = "UConnectApp", Apps = "Applications", Manifests = "Application_Manifests", Manifest = "APP_MANIFEST";
@@ -202,7 +202,7 @@ namespace Vp2AppReg
             Dump(Apps); Dump(Manifests); Dump("LUM"); Dump("SETTINGS");
             Log("folder " + AppDir + ": " + (Directory.Exists(AppDir) ? "exists" : "none"));
             if (Directory.Exists(Prog)) foreach (string f in Directory.GetFiles(Prog)) Log("  " + Path.GetFileName(f) + " " + new FileInfo(f).Length.ToString());
-            foreach (string name in Notes)      // our app's own log and the half before it, and DRIVE's notes on wear (docs/65 §2.14), for the stick; the app may have them open
+            foreach (string name in Notes)      // our app's own log and the half before it, DRIVE's notes on wear (docs/65 §2.14) and the songs saved in MEDIA, for the stick; the app may have them open
             {
                 string trace = Path.Combine(Prog, name);
                 if (!File.Exists(trace)) continue;

@@ -167,8 +167,8 @@ function parseCarRec(text) {
       rev: get(273, 0) === 1,
       lev: get(234, 0),
       pFail: get(116, 0) !== 0,
-      pL: get(118, 15),
-      pR: get(119, 15),
+      pL: get(118, 0),
+      pR: get(119, 0),
     });
   }
   return rows;
@@ -488,7 +488,7 @@ function drawRadar(idx) {
   };
   drawSide(-1, f.L); drawSide(1, f.R);
   const worst = Math.max(f.L, f.R);
-  const labels = ['Libero', 'Lontano', 'Attenzione', 'Vicino', 'STOP'];
+  const labels = [f.rawL > 0 && f.rawR > 0 ? 'Libero' : 'Nessun dato', 'Lontano', 'Attenzione', 'Vicino', 'STOP'];
   ctx.fillStyle = worst === 4 ? '#e32636' : '#f7f5f3';
   ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(f.fault ? 'Sensori non disponibili' : `${labels[worst]}  (L=${f.rawL} · R=${f.rawR})`, cx, H - 18);
@@ -504,7 +504,7 @@ function renderAll(name, rows) {
   document.getElementById('kDfco').innerHTML = `${STATE.dfcoPct.toFixed(1)}<span class="u">%</span>`;
   document.getElementById('kBrake').innerHTML = `${STATE.brakeMJ.toFixed(2)}<span class="u">MJ</span>`;
   document.getElementById('kRoad').innerHTML = `${STATE.roundabouts} · ${STATE.bestCorner ? STATE.bestCorner.peakG.toFixed(2) + 'g' : '--'}`;
-  document.getElementById('kDpf').innerHTML = STATE.dpfActive ? '<span class="badge warn">REGEN</span>' : '<span class="badge ok">OK</span>';
+  document.getElementById('kDpf').innerHTML = STATE.dpfActive ? '<span class="badge warn">REGEN</span>' : '<span class="badge">Nessuna rigenerazione vista</span>';
   document.getElementById('mRadar').textContent = STATE.radarFrames.length ? `${STATE.radarFrames.length} frame in R` : 'Nessuna retromarcia';
   const rng = document.getElementById('radarRange');
   rng.max = Math.max(0, STATE.radarFrames.length - 1); rng.value = 0;

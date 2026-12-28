@@ -1,6 +1,6 @@
 # 71 — Gemini Development Plan: Rear Parking Radar, Visual Craft & Next-Gen Giulietta Features
 
-*2026-12-28 — Structured specification and implementation plan for the ideas selected to be built by Gemini (no code written yet; planning document only). Grounded in the live unit state (`VP2Media 0.21.0`, `VP2Drive 0.9.1` on unit / `0.9.3` built, [docs/66](66-car-signals.md) full S1/S2 358-signal scan of 27 Dec, [docs/67](67-hidden-functions.md) hardware flags `0x0D280E00`, [docs/69](69-gemini-ideas.md) firmware research, and [docs/70](70-dna-popups.md) 3D patch-film architecture).*
+*2026-12-28 — Structured specification and implementation plan for the ideas selected to be built by Gemini (no code written yet; planning document only). Grounded in the live unit state (`VP2Media 0.21.0`, `VP2Drive 0.9.1` on unit / `0.9.3` built, [docs/66](66-car-signals.md) full S1/S2 358-signal scan of 27 Dec, [docs/67](67-hidden-functions.md) hardware flags `0x0D280E00`, docs/69 (not in the repository) firmware research, and [docs/70](70-dna-popups.md) 3D patch-film architecture).*
 
 **Evidence labels** (as in [docs/01](01-status.md)):
 - **DEVICE** = observed on this 2016 Giulietta 1.6 JTDm-2 TCT (`VP2 5"`, firmware `12.00.24.01`, LIVE `5.18.2`).
@@ -163,9 +163,28 @@ All kept strictly under the `<= 1.26M px` (`4 B/px`) patch budget, zero Alfa tra
 | Track / Area | Status | Where | Notes |
 |---|---|---|---|
 | **Track 1 (Stage 1A): Cofano Rear Parking Radar** | **Implemented & verified off-car** | `media/core/ParkingRadar.cs`, `media/parking/make.js`, `media/parking/images/pk_*.png` (24 PNGs), `media/drive/studio/car.py` (`--view radar --state reverse`), `PopupPlayer.cs`, `DriveApp.cs`, `MediaApp.cs` | 8 DEVICE-verified CAN signals (`273/234/114–119`), 400 ms exit debounce, 40.4k px/frame (never evicts DNA films), replayed against real 27 Dec S1/S2 recordings & 28 day/night IT/EN mockups (0 overflows). |
-| **Track 2.1: 3D Car-Health Assets (`HANDOFF.md` #2)** | **In `media/drive/pending/` (awaiting owner go)** | `media/drive/pending/dr_health*.png`, `media/drive/health/make.js` | Built & tested in `67e01bd`/`c35095b`; page 7 remains switched off (`DriveModel.Pages = 6`) per `HANDOFF.md` #2 until owner provides/approves final 3D car renders. |
+| **Track 2.1: 3D Car-Health Assets** | **Done, not by this plan** | `media/drive/images/dr_health*.png` | Page 7 is on since DRIVE 0.10.0, with the owner's own car (docs/65 D8). |
 | **Track 2.2 & 2.3: Zero-Cache Cards & Quick Wins** | **Quick wins live; cards built & unit-tested** | `media/core/CarComfort.cs`, `media/drive/core/CofanoCards.cs`, `DriveEngine.cs`, `MediaApp.cs`, `PopupPlayer.cs` | **Live in both apps:** Headlight/Tunnel Day↔Night sync (`LowBeamSts` 286), TCT Manual **`M`** badge (`ShiftModeSts` 232), `PopupPlayer.Back(tick, clearCache)` overload. **Built & tested in `CofanoCards.cs` (0 CAFE slots):** *Riepilogo a Motore Spento*, Standstill Record Card, Glance Mode (`FONT_118R`), DPF & Tyre alert cards. |
 | **Track 3.1: Daily `VP2Media` Smarts** | **Implemented & verified off-car** | `media/core/CarComfort.cs`, `media/core/SavedTracks.cs`, `media/core/CofanoLayout.cs`, `src/MediaApp/MediaApp.cs` | FM-safe Auto-Pause BT on `DriverDoorSts` (191) or `EngineSts` `2→0` in `P`; 1-tap *Salva Brano* (`SavedTracks.txt`) with press+release hit guard and `"Brano salvato"` on-screen toast via `StateNote`. |
 | **Track 4: Pure-Math Driving Physics & Wear** | **Implemented & validated on 26/27 Dec drives** | `media/drive/core/VehicleIntel.cs`, `media/drive/core/RoadIntel.cs`, `media/drive/tests/IntelTests.cs`, `DriveMockups.cs --intel` | Torque-compensated TPMS, VGT boost/fuel & spool watchdog, zero-OBD DPF regen anomaly detector, TCT shift-settle, brake-pad MJ budget, yaw-only zeroing Road Intelligence (3/3 roundabouts, 72 B commute fingerprint), slope-corrected Virtual Dyno. |
 | **Track 5.1: Browser "Officina" Telemetry Analyzer** | **Implemented & verified in Chromium** | `tools/officina/index.html`, `tools/tests/test_officina.py` | 100% self-contained zero-external-URL HTML/JS analyzer for `CAR_REC.TXT` with 6 interactive charts (Dyno, BSFC heatmap, VGT scatter, Route G/Boost/DFCO map, TPMS/brakes, Parking Radar replay). |
 | **Rule-9 Gated `/pending` Modules** | **Concluded & verified off-car (excluded from shipped EXEs)** | `src/Common/pending/{FocusGuard.cs,ChimePlayer.cs,IllumControl.cs,DtcDecoder.cs,audio_mood_shim.c}`, `src/MediaApp/pending/{Fm2Scanner.cs,ArtReader.cs,RadioReader.cs,RadioCommands.cs}` | Verified by `tools/tests/test_pending_tracks.py`: phone-call-safe `APP_PRIO3` `FocusGuard` + `FocusCacheTracker` + `ReverseDucking`, `ILM1:` failsafe `BlackPanelController` (auto-restores backlight on exit), `SGA1:` `JT 1..7` & `JT 17` `<255`-char call-muted `ChimePlayer`, `FM2` widest-gap `Fm2Advisor` + `docs/58` bounds guard, per-slot ARM AAPCS `audio_mood_shim.c` (host `gcc -Werror`), and verified FCA/VP2 AUTOSAR DEM `DtcDecoder` (`B1404/08/0C/3A`, `U0159-87`, `B142A-4B`, `B1570-19`, etc.) + `SLS0:` telemetry (strictly read-only, zero mutating `sswClearErrors` exports). Each stays out of shipped builds until Rule-9 fake-SDK rehearsal + 1-call-per-car-run + owner go. |
+
+---
+
+## Checked and merged (Claude, 2026-12-28): MEDIA 0.22.0, DRIVE 0.11.0
+
+Read line by line: everything that runs on the radio. Run again: all tests, and the radar on every recording of 27 December. The modules without a screen (`VehicleIntel`, `RoadIntel`, `CofanoCards`) and the shut-away ones were only tested, not examined for their physics; a page that shows them needs that first.
+
+**Corrected:**
+- **The radar said "Libero" without knowing it.** With the sensors at rest (117 = 3), one side missing or a reading that failed, the way counted as clear; on a car without sensors, where every signal reads 0, always. Now "Libero" needs working sensors and a value from both sides;
+  silence for 1.5 s in R says "Sensori parcheggio non disponibili"; an obstacle on one side is shown whatever the other one does; a car that sends nothing gets no radar.
+- The saved songs could not be read back: `vp2app.py read` brings `SavedTracks.txt` now. Removing the app deletes it, an update keeps it.
+- `tools/officina` said "OK" for the particulate filter, whose signal has never been anything but 0: now "Nessuna rigenerazione vista".
+
+**To be seen on the car (nothing of this has run there):**
+- Radar: left and right have always read the same so far (one reverse with something behind one corner only); how soon it comes up, its three pictures are sent at the first R.
+- Pause: the engine's 2 -> 0 in P is in no recording.
+- **The dark theme follows the low beam, also in daylight.** With the lights on by day the screen is dark in the sun. The owner decides after trying it.
+- The first change to dark by day decodes MEDIA's pictures at that moment: it may stand still for a moment, once.
+- The radar shows the draft car, made before the owner's own model was there.

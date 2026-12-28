@@ -33,6 +33,7 @@ they were written. Later documents correct earlier ones, so when two disagree, t
 | [67](67-hidden-functions.md) | Functions of the radio and the car that aren't documented elsewhere |
 | [68](68-ideas.md) | Ideas and what became of them |
 | [70](70-dna-popups.md) | The animations for the DNA switch and the engine |
+| [71](71-gemini-dev-plan.md) | The parking radar, comfort functions and analysis modules built by Gemini; what was corrected (end) |
 
 ## Working on the radio
 
