@@ -390,6 +390,9 @@ public static class DriveTests
 
     // ---- trip, last trips, 0-100 (docs/65 §2.10) ----
 
+    /// <summary>bySpeed: speed times time.</summary>
+    static bool Km(double km, double bySpeed, double off) { return Math.Abs(km - bySpeed * CarScale.DistanceFactor) < off; }
+
     static TripMeter Meter(DriveMockups.Paper p) { return new TripMeter(p, new LogLine(Log)); }
 
     /// <summary>Drives at a steady speed; returns the time after it.</summary>
@@ -406,9 +409,9 @@ public static class DriveTests
         {
             TripMeter m = Meter(null);
             Go(m, 0, 600, 90, 2000, step);
-            Assert.True(Math.Abs(m.Now.Km - 15) < 0.02, "km " + m.Now.Km);
-            Assert.True(Math.Abs(m.Now.Average - 6.667) < 0.01, "6 l/h at 90 km/h: " + m.Now.Average);
-            Assert.True(Math.Abs(m.Now.AverageSpeed - 90) < 0.2, "average speed " + m.Now.AverageSpeed);
+            Assert.True(Km(m.Now.Km, 15, 0.02), "km " + m.Now.Km);
+            Assert.True(Math.Abs(m.Now.Average - 6.559) < 0.01, "6 l/h at 90 km/h: " + m.Now.Average);
+            Assert.True(Km(m.Now.AverageSpeed, 90, 0.2), "average speed " + m.Now.AverageSpeed);
             Assert.Equal("90 1.2 0.3", m.Now.MaxSpeed + " " + m.Now.MaxBoost.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " " + m.Now.MaxG.ToString("F1", System.Globalization.CultureInfo.InvariantCulture), "highest");
         }
     }
@@ -422,12 +425,12 @@ public static class DriveTests
         double before = m.Now.Seconds;
         Assert.True(before < 121, "a stop does not count until it goes on: " + before);
         t = Go(m, t, 120, 60, 1800, 300);
-        Assert.True(Math.Abs(m.Now.Km - 4) < 0.05 && m.Last().Count == 1, "one trip of 4 km: " + m.Now.Km);
+        Assert.True(Km(m.Now.Km, 4, 0.05) && m.Last().Count == 1, "one trip of 4 km: " + m.Now.Km);
         Assert.True(m.Now.Seconds > 530, "with the stop in it: " + m.Now.Seconds);
         t = Go(m, t, 660, 0, 0, 2000);
-        Assert.True(Math.Abs(m.Now.Km - 4) < 0.05, "still there to be read after parking");
+        Assert.True(Km(m.Now.Km, 4, 0.05), "still there to be read after parking");
         t = Go(m, t, 60, 60, 1800, 300);
-        Assert.True(m.Now.Km < 1.1 && m.Last().Count == 2 && Math.Abs(m.Last()[1].Km - 4) < 0.05, "another trip, the first one in the list");
+        Assert.True(m.Now.Km < 1.1 && m.Last().Count == 2 && Km(m.Last()[1].Km, 4, 0.05), "another trip, the first one in the list");
         Assert.Equal(1, p.Files[TripMeter.PastFile].Count, "kept once");
     }
 
@@ -462,9 +465,9 @@ public static class DriveTests
             TripMeter m = Meter(p);
             long t = Go(m, 0, 120, 60, 1800, 300);
             m.Flush(t);
-            Assert.True(Math.Abs(Meter(p).Now.Km - 2) < 0.02, "the last trip can be read before driving off");
+            Assert.True(Km(Meter(p).Now.Km, 2, 0.02), "the last trip can be read before driving off");
             m = Again(p, minutes, minutes > 0);
-            Assert.True(Math.Abs(m.Now.Km - (minutes == 3 ? 3 : 1)) < 0.03, minutes + " min later: " + m.Now.Km);
+            Assert.True(Km(m.Now.Km, minutes == 3 ? 3 : 1, 0.03), minutes + " min later: " + m.Now.Km);
             Assert.Equal(minutes == 3 ? 1 : 2, m.Last().Count, minutes + " min later, trips");
         }
     }

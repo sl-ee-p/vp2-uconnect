@@ -140,7 +140,7 @@ namespace Drive.Core
                 if (has && ms - at <= GapMs)
                 {
                     double h = (ms - at) / 3600000.0;
-                    trip.Km += (speed + kmh) / 2 * h;
+                    trip.Km += (speed + kmh) / 2 * h * CarScale.DistanceFactor;
                     if (!double.IsNaN(fuel) && !double.IsNaN(litresPerHour)) trip.Litres = (double.IsNaN(trip.Litres) ? 0 : trip.Litres) + (fuel + litresPerHour) / 2 * h;
                 }
                 if (alive)

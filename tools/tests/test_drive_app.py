@@ -26,6 +26,7 @@ HAVE_MONO = shutil.which("mono") and shutil.which("mcs")
 HAVE_REFS = all((media.REFS / f).exists() for f in app.REF_FILES)
 
 DRIVE = Path.home() / "research" / "vp2" / "readback" / "20261226-203253-drive-d4" / "only-drive" / "CAR_REC.TXT"
+DRIVE2 = Path.home() / "research" / "vp2" / "readback" / "20261227-224752-car"
 
 READER_MAIN = """
 using System; using Drive.Core; using Media.Core; using NavLink.Core; using Vp2Common;
@@ -75,6 +76,15 @@ class OffCar(unittest.TestCase):
             self.assertNotIn("0-100", r.stdout, "nothing on that drive was a sprint")
             hp, nm = map(int, re.search(r"engine max (\d+) hp\|0\|71\|(\d+)\|Cold engine", r.stdout).groups())
             self.assertTrue(64 <= hp <= 80 and 210 <= nm <= 240, f"{mode}: {hp} hp, {nm} Nm; about 50 kW reached its wheels (docs/65 §2.11)")
+
+    @unittest.skipUnless(DRIVE2.exists(), "the second recorded drive is not here")
+    def test_the_second_drive_is_as_long_as_the_car_says(self):
+        """2026-12-27: trip A counted 8.3 km, signal 213 8.32 km (docs/65 §2.13)."""
+        exe = ROOT / "media" / "drive" / "out" / "Drive.Harness.exe"
+        for mode in ([], ["slow"]):
+            r = subprocess.run(["mono", str(exe), "--replay", str(next(DRIVE2.rglob("CAR_REC.TXT"))), *mode], capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("trip 8.3 km|9 min|average 50 km/h|7.2|", r.stdout, mode)
 
     def test_signals_are_scaled_as_in_the_table(self):
         cs = (ROOT / "media" / "core" / "Car.cs").read_text()

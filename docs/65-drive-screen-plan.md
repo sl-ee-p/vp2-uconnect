@@ -180,8 +180,8 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 
 - **Pages:** live, trip, last trips, 0-100; the four squares at the top left say which. **A tap on the right half goes on, on the left half back** (0-100 is one tap to the left of live). **Holding for 0.8 s starts again** what the page
   shows: the maxima, the trip, the best times. Yellow (brown by day) is always a maximum or record.
-- **Trip** (`TripMeter`): distance from the speed, time, mean speed, l/100 km, highest turbo, G force (all directions together) and speed. Replaying the drive of 26 Dec gives 5.9 km, 7.2 l/100 km, 1.4, 82 km/h at both reading speeds (test).
-  The **fuel scale** (`FuelConsumption` 345, 0.0022 l/h a step) is INFERRED: to be compared with the car's trip computer. No average below 0.3 km.
+- **Trip** (`TripMeter`): distance from the speed, time, mean speed, l/100 km, highest turbo, G force (all directions together) and speed. Replaying the drive of 26 Dec gives 6.0 km, 7.1 l/100 km, 1.4, 82 km/h at both reading speeds (test; 5.9 and 7.2 before 0.9.2).
+  Distance and **fuel scale** (`FuelConsumption` 345, 0.0022 l/h a step) were compared with the car's trip computer: §2.13. No average below 0.3 km.
 - **One trip:** from the first sign of life (revs or speed) until the engine has been off for 10 minutes. Shorter stops and Start&Stop belong to it. After a restart of the unit it goes on if it was less than 10 minutes ago by the unit's clock.
 - **Last trips:** the running one and those before, five in all; shorter than 0.3 km does not count. Kept beside the EXE: `TripNow.txt` (written once a minute and when the engine stops), `Trips.txt` (one line a trip, only its end is
   read), `Sprint.txt`. An update leaves them, removing the app deletes them, our stick tools do not copy them. A power loss costs a minute at most.
@@ -231,8 +231,10 @@ D2b to D7 need a go each. The stick (phone) must stay attached for D4. If D3 sho
 
 The owner had set trip A to zero; its values are signals too (docs/66), so ours can be compared second by second over the 10 minutes. The whole drive by the panel: 16.9 km, 16.6 km/l (6.0 l/100 km), 44 km/h.
 
-- **Distance: ours is 1.6 % low** (speed times time against the 10 m steps of 213, which agree with trip A). DRIVE would show 16.6 km for this drive. Not corrected yet: take 213, or a factor of 1.0165.
-- **Fuel: right.** 0.0022 l/h a step gives 1.4 % less to 1.4 % more than trip A, which itself only counts in 0.1 km/l. No longer INFERRED for l/100 km.
+- **Distance: ours is 1.6 % low** (speed times time against the 10 m steps of 213, which agree with trip A). DRIVE 0.9.1 would show 16.6 km for this drive.
+  **Corrected in 0.9.2** with a factor of 1.0165 (`CarScale.DistanceFactor`): with it both ways stay within 14 m of each other over the whole 8.3 km, at every speed, and one step of 213 is 10 m. A factor also works on a car that does not send 213.
+  The replayed recording now gives 8.3 km, as trip A (test). Speed, 0-100 and the rolling pulls still take the speed as the car sends it. Trips saved before keep their old distance.
+- **Fuel: right.** 0.0022 l/h a step gives 1.4 % less to 1.4 % more than trip A, which itself only counts in 0.1 km/l. No longer INFERRED for l/100 km. (From the start of the recording alone it looks 5 % low: the 0.03 l missing are the engine's idling before it.)
 - **Power: 113 CV at most** (third gear, 3392 rpm, manual mode, coolant about 70 °C), and 274 Nm in fifth at 2500 rpm. To be compared with P.2 of the registration document; still INFERRED.
 - **60-100 in 6.24 s** (the page's first real run); the recording gives 6.4 from readings a second apart.
 - **"Motore in temperatura" came 15.5 min after the start of the recording** (6 °C at the start, 73 °C after 10 min; owner: "after quite a bit in the drive"). 15 pictures, slowest 160 ms, nothing sent meanwhile. It plays on every page.
