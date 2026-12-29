@@ -1,4 +1,5 @@
 """Drive steps that measure (src/Drive/Load.cs, React.cs): the arithmetic on Mono, the allowed system calls, and that they compile for the unit."""
+import os
 import re
 import shutil
 import subprocess
@@ -46,6 +47,29 @@ class Waiting(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("mcs") and shutil.which("mono"), "mono/mcs not installed")
 class LoadProbe(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("gcc") and vp2shot.MSCORLIB.exists(), "gcc or references missing")
+    def test_the_boot_step(self):
+        """The program of the stick itself, the unit's coredll replaced: `boot` ends the list at any other time than a start, and nothing but the clock is asked."""
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "c.c").write_text("#include <stdlib.h>\nint GetTickCount(void) { return atoi(getenv(\"UP\")); }\n")
+            subprocess.run(["gcc", "-shared", "-fPIC", "-o", str(t / "libcore.so"), str(t / "c.c")], check=True, capture_output=True)
+            vp2shot.build_exe(t / "Drive.exe", vp2shot.DRIVE_SRCS)
+            (t / "Drive.exe.config").write_text(f'<configuration><dllmap dll="coredll.dll" target="{t / "libcore.so"}"/></configuration>')
+
+            def run(up, *steps):
+                log = t / "DRIVE_LOG.TXT"
+                log.unlink(missing_ok=True)
+                rc = subprocess.run(["mono", str(t / "Drive.exe"), str(t), *steps], env={**os.environ, "UP": str(up)}, capture_output=True, text=True, timeout=60).returncode
+                return rc, [line.split(" ", 2)[2] for line in log.read_text().splitlines()][1:]
+
+            self.assertEqual(run(4000000, "boot", "wait:40000", "poweron"), (0, ["boot: up for 4000 s, not a start of the unit; the rest is left", "end rc=0"]))
+            rc, said = run(12000, "boot", "wait:10", "poweron")
+            self.assertEqual(said[0], "boot continuation after restart: uptime 12 s, running steps 2..3")
+            self.assertEqual((rc, len(said)), (1, 3), "it went on to the screen, which this stand-in has not got")
+            self.assertEqual(run(12000, "wait:10", "poweron")[0], 7)
+            self.assertEqual(run(12000, "wait:99999", "restart", "wait:10"), (0, ["boot continuation after restart: uptime 12 s, running steps 3..3", "end rc=0"]))
+
     def test_shares(self):
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)

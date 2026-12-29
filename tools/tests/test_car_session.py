@@ -15,6 +15,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "s2"))
+import autolaunch  # noqa: E402
 import build_media_app  # noqa: E402
 import car_session  # noqa: E402
 import fake_registry  # noqa: E402
@@ -32,6 +33,7 @@ class Car:
         self.unit = fake_registry.FakeUnit(self.home / "unit")
         self.image, self.inside, self.time, self.turn = self.home / "image", False, 0, 0
         self.power, self.env, self.dies, self.comes_back = True, {}, None, True
+        self.key_out, self.radio_on = False, True
 
     def sleep(self, s):
         self.time += s
@@ -46,11 +48,26 @@ class Car:
             if exe == self.dies:
                 (self.image / "AutoLaunch" / "LOG" / "MEDIA" / "APPREG_LOG.TXT").write_text("261228 10:00:00.000 start AppReg out\n")
                 return False
+            if exe == "Drive.exe":
+                self.drive(args, "FAKE_UPTIME_MS" in env)
+                continue
+            if self.key_out and not self.radio_on:
+                return False                                     # off after 107 s; the installer waits until 180
             args = [str(self.image / a.replace("\\Hard Disk", "").replace("\\", "/").strip("/")) if a.startswith("\\") else a for a in re.findall(r'"([^"]*)"|(\S+)', args) for a in a if a]
             self.unit.run(self.bin / exe, *args, **self.env, **env)
         if log.exists():
             log.write_text(log.read_text(encoding="utf-8-sig").replace("restart: rehearsed", "restart: accepted"), encoding="utf-8")
         return log.exists() and log.read_text(encoding="utf-8").count("restart: accepted") > before.count("restart: accepted")
+
+    def drive(self, args, starting):
+        """What Drive.exe writes with this list; the program itself: test_load_probe.py."""
+        assert args == r'"\Hard Disk\AutoLaunch\LOG\POWERON" boot wait:40000 poweron', args
+        said = "boot: up for 4000 s, not a start of the unit; the rest is left"
+        if starting:
+            said = "poweron: screen has content; nothing pressed" if self.radio_on else "poweron: screen is black (standby) -> ON/OFF\n140101 00:00:51.051 key 03: press ok (0), release ok (0)"
+            self.radio_on = True
+        with open(self.image / "AutoLaunch" / "LOG" / "POWERON" / "DRIVE_LOG.TXT", "a") as f:
+            f.write(f"140101 00:00:50.894 {said}\n140101 00:00:51.200 end rc=0\n")
 
     # ---- the phone's side (tools/vp2stick.py)
 
@@ -75,6 +92,7 @@ class Car:
                 self.restarting = self.launch()
             elif self.turn == 4 and self.restarting and self.comes_back:
                 self.unit.restart()
+                self.radio_on = not self.key_out
                 self.launch(FAKE_UPTIME_MS="40000")
         shutil.copytree(self.image / "AutoLaunch" / "LOG", Path(out) / "AutoLaunch" / "LOG", dirs_exist_ok=True)
         return True
@@ -121,12 +139,12 @@ class Session(unittest.TestCase):
             self.assertEqual(self.car.unit.run(self.bin / f"{exe}.exe", t / "old" / (app + "-log"), "install", old), 0)
         self.car.unit.restart()
 
-    def next(self):
+    def next(self, **how):
         """What `next` prints; the text of the stop in capitals first."""
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             try:
-                car_session.step_next()
+                car_session.step_next(**how)
             except SystemExit as e:
                 return f"STOPPED {e}"
         return out.getvalue()
@@ -154,6 +172,35 @@ class Session(unittest.TestCase):
 
     def to(self, step):
         car_session.state({"due": step, "stopped": ""})
+
+    def test_nobody_in_the_car(self):
+        """With the key out the unit comes back in standby: the stick switches the radio on by itself."""
+        self.car.key_out = True
+        for step in car_session.ORDER:
+            said = self.next(out=True)
+            self.assertIn(f"'{step}' passed", said)
+            self.assertEqual((self.car.image / "AutoLaunch" / "Drive.exe").exists(), step in ("remove", "install"))
+        self.assertEqual(self.car.unit.subkeys("Applications"), ["uconnectapp", "vp2drive", "vp2media"])
+
+    def test_the_key_out_changes_no_file_of_the_public_stick(self):
+        for step in ("remove", "install"):
+            made, public = car_session.key_out(step, self.car.home / step), car_session.HOME / step
+            files = {str(p.relative_to(public)) for p in public.rglob("*") if p.is_file()}
+            self.assertEqual({str(p.relative_to(made)) for p in made.rglob("*") if p.is_file()} - files, {"AutoLaunch/Drive.exe", "AutoLaunch/LOG/POWERON/README.TXT"})
+            for f in files - {"AutoLaunch/Autolaunch.txt"}:
+                self.assertEqual((made / f).read_bytes(), (public / f).read_bytes(), f)
+            first, rest = (made / "AutoLaunch" / "Autolaunch.txt").read_bytes().split(b"\r\n", 1)
+            self.assertEqual(rest, (public / "AutoLaunch" / "Autolaunch.txt").read_bytes())
+            self.assertEqual(first.split(b"|")[0].decode(), autolaunch.digest((made / "AutoLaunch" / "Drive.exe").read_bytes()))
+
+    def test_the_key_out_and_the_plain_stick(self):
+        self.to("remove")
+        self.car.key_out = True
+        self.assertIn("run 2 of the stick did not end within", self.next())
+
+    def test_the_key_was_in_after_all(self):
+        self.to("remove")
+        self.assertIn("did not switch the radio on: poweron: screen has content; nothing pressed", self.next(out=True))
 
     def test_it_stops_and_stays_stopped(self):
         self.to("remove")

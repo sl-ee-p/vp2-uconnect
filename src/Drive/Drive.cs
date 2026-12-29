@@ -21,7 +21,8 @@
 //                  Only when uptime >= 3 min, so the boot re-run of the stick can never restart again.
 //     poweron      if every GUI surface (0, 1, 2, 4) is all black (radio in standby after a restart with the key out),
 //                  press ON/OFF (key code 03) once; otherwise do nothing. Retries until the HMI surfaces are readable.
-// Boot continuation: with uptime < 3 min a list containing "restart" runs only the steps after it (the post-restart
+//     boot         the steps after it are for a start of the unit: at any other time the list ends here (not together with restart)
+// Boot continuation: with uptime < 3 min a list containing "restart" or "boot" runs only the steps after it (the post-restart
 // part); any other list is refused at boot.
 // Log: OUT_DIR\DRIVE_LOG.TXT. Watchdog: 60 s + 20 s per step.
 using System;
@@ -61,6 +62,15 @@ namespace Vp2Drive
                 return ok;
             }
             finally { CloseHandle(h); }
+        }
+
+        // The first step to run, up being the unit's uptime in ms; 0: the unit is starting and none of the list is for that.
+        public static int First(string[] args, int up)
+        {
+            if (up < 0 || up >= MIN_UPTIME_MS) return 1;
+            int r = Array.IndexOf(args, "restart");
+            if (r < 0) r = Array.IndexOf(args, "boot");
+            return r + 1;
         }
 
         static bool AllBlack(IntPtr hp, uint[] surfaces)
@@ -170,17 +180,14 @@ namespace Vp2Drive
             }
             Log("start " + string.Join(" ", args));
             int up = GetTickCount();
-            int first = 1;
-            bool booting = up >= 0 && up < MIN_UPTIME_MS;
-            if (booting)
+            int first = First(args, up);
+            if (up >= 0 && up < MIN_UPTIME_MS)
             {
-                int r = Array.IndexOf(args, "restart");
-                if (r < 0)
+                if (first == 0)
                 {
                     Log("ABORT: uptime " + up / 1000 + " s < " + MIN_UPTIME_MS / 1000 + " s (boot re-run of the stick); nothing done");
                     return 7;
                 }
-                first = r + 1;
                 Log("boot continuation after restart: uptime " + up / 1000 + " s, running steps " + first + ".." + (args.Length - 1));
             }
             int seconds = 120 + 20 * (args.Length - 1);
@@ -254,6 +261,7 @@ namespace Vp2Drive
                         if (!Restart()) rc = 1;
                         Thread.Sleep(60000);       // the unit goes down; nothing after this runs in this boot
                     }
+                    else if (st == "boot") { Log("boot: up for " + up / 1000 + " s, not a start of the unit; the rest is left"); break; }
                     else if (st == "poweron")
                     {
                         uint[] sf = null;

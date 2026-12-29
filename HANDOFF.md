@@ -3,27 +3,25 @@
 Where the work stands and what comes next, for whoever continues it. If you only want to use the apps, read the [README](README.md).
 Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-27.md).
 
-## State (2026-12-28)
+## State (2026-12-29)
 
-- **On the owner's radio:** VP2Media 0.21.0 and VP2Drive 0.9.1, both working (docs/03, "What is on the unit now"). Nothing is half done there.
-- **Public download:** `tools/make_release.py` builds two USB sticks, install and remove, with only our own files on them: no `CMD.EXE`, no badge. Rehearsed off the car (`tools/tests/test_release.py`).
-  **Not yet run on the radio, so not published.**
+- **On the owner's radio:** VP2Media 0.21.0 and, since 2026-12-29, VP2Drive 0.10.0 with the health page, both working (docs/03, "What is on the unit now"). Nothing is half done there.
+- **Public download:** `tools/make_release.py` builds two USB sticks, install and remove, with only our own files on them: no `CMD.EXE`, no badge.
+  **Tried on the radio on 2026-12-29 with the key out: all five steps of `tools/car_session.py` passed** (docs/03). Not published: Next 1 is still open.
 - **Recorded drive** done and evaluated (docs/65 §2.13, docs/66 §2).
 
 ## Next
 
-1. **Try the public sticks in the car:** `tools/car_session.py`, one `next` per step, about 20 minutes, ignition on, engine off, the Redmi as the stick. It judges each step and says what the owner has to look at; the next `next` only after they have answered.
-   Steps: phone (200 s of USB power; nothing goes to the unit; meanwhile the owner reads the drive of 27 December in "Ultimi viaggi": 16.6 km in 0.9.1), look, remove, install, own (MEDIA with the badge). DRIVE is 0.10.0 afterwards, and the last step also looks at its health page; the owner's saved trips go with the remove stick (their word: not needed).
-   New on the radio, never run there: our own EXE started directly by AutoLauncher, several lines on one stick, closing MEDIA with WM_CLOSE, the removal after AppManager has saved our section, the restart with the key on, an installer that waits at start-up.
-   Rehearsed from end to end off the car (`tools/tests/test_car_session.py`), but not `vp2stick.py peek` on the phone itself: the first step tries it.
-   The sticks are the ZIP files of `~/research/vp2/release`: after every `make_release.py` also `car_session.py prepare`. **They carry MEDIA 0.21.0 and DRIVE 0.10.0 on purpose; don't rebuild them before this session:** main is further (3), and new functions don't belong into the first test of the sticks.
-   **If all passed:** publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`.
-2. **DRIVE 0.10.0 is built, not installed:** the health page (docs/65 D8) with the owner's own car ([page](docs/assets/health-page.png)); the owner said go on 2026-12-28.
-   1. The prepared sticks and the draft release carry it (built in a clean worktree).
-   2. It comes onto the radio with 1. On the car: page 7, a door, the boot, a rear door and the boot together, the glow plugs at key on.
-   3. **Battery volts are not proven** (0.16 V a step comes from another project). At the first opening of page 7, key on and engine off, compare them with a voltmeter on the battery. If they differ: correct the scale in `CarHealth.cs`, or take the volts off the page. Not in the public release before that.
+1. **Five minutes in the car with the key on, engine off** (all that the session of 2026-12-29 could not show, the key being out), then publish:
+   1. **The restart with the key on**, as a stranger's stick does it: `vp2shot.py drive shot restart wait:60000 shot --wait 240`, without `poweron`. The radio has to come back on by itself.
+   2. **DRIVE's page 7** (one tap on the left): the values are there; the driver's door, then a rear door together with the boot show on the car; the glow plugs at key on.
+   3. **Battery volts are not proven** (0.16 V a step comes from another project): page 7 and a voltmeter on the battery at the same moment, both numbers. If they differ: correct the scale in `CarHealth.cs`, or take the volts off the page. Not in the public release before that.
+   4. MEDIA plays the owner's phone.
+   **Then:** publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`. The draft carries MEDIA 0.21.0 and DRIVE 0.10.0, the versions that were tried; don't rebuild it before (a corrected voltage scale would be the exception, and then the install stick runs once more).
+2. **The fuel figure:** for the drive of 27 December DRIVE 0.9.1 shows 6.3 l/100 km, the car's panel said 6.0 (16.6 km/l). 0.1 of it is the distance, corrected since 0.9.3; idling before and after the panel was read is probably part of the rest.
+   The owner wants no difference from the car's own values: after the next longer drive compare DRIVE 0.10.0 with trip A, reset at the start.
 3. **MEDIA 0.22.1 and DRIVE 0.11.1: built, not installed** (Gemini's work, checked and corrected: [docs/71](docs/71-gemini-dev-plan.md), last section): parking radar, dark theme with the low beam, "M" in manual mode, pause when the driver gets out, a tap on the title saves the song.
-   After 1: `vp2app.py update` and `vp2app.py --drive update`, a go each; what to look at is listed there. The radar was drawn anew with the owner's car ([picture](docs/assets/parking-radar.png)); their word on it is still open.
+   `vp2app.py update` and `vp2app.py --drive update`, a go each; what to look at is listed there. The radar was drawn anew with the owner's car ([picture](docs/assets/parking-radar.png)); their word on it is still open.
    Without a screen yet, the owner chooses: end-of-trip card, record card, tyre and filter warnings, one large number, power curve.
 4. **What 0.9.4 brought is in it too:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; the owner chose it on 2026-12-28, whatever the speedometer says), and the wear log (§2.14). After some weeks: `vp2app.py --drive read`, look at `Wear.txt`.
 5. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
@@ -33,6 +31,7 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
 - The rules are in [docs/01](docs/01-status.md): every contact needs the owner's go, one new kind of call per run, stop when a run doesn't end cleanly.
 - The spare Redmi plays the USB stick (`tools/vp2stick.py`, docs/56). With two phones on adb set `ANDROID_SERIAL`. Its port changes; if it can't be reached, Wireless debugging has to be switched on again.
 - **The owner does not let the engine run while parked.** Key on with the engine off is fine. For a drive have everything ready first: `tools/record_drive.sh` (docs/66 §2).
+- **Nobody in the car, key out:** a restart leaves the radio in standby, off after 107 s. `drive … restart wait:40000 poweron` or, for a stick that restarts the unit itself, a first line with `boot wait:40000 poweron` (`car_session.py next --key-out`, docs/56 §2).
 - The radio must have been on for 3 minutes. Never key 03 (on/off) with the key out: it switches off. RADIO while the radio plays changes the band. Leave the radio station alone.
 - Updates of the installed apps: `vp2app.py update` (open LIVE first, that closes MEDIA) and `vp2app.py --drive update`.
 - Before each commit: `tools/checkpoint.sh MESSAGE_FILE` (all tests, a scan for vehicle and Bluetooth numbers, commit, push; about 8 minutes). If `/tmp` was cleared:

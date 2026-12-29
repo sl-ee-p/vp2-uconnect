@@ -1,6 +1,6 @@
 # 01 — Where the project stands, and its rules
 
-*Updated 2026-12-28. What is seen on the radio, what is only read in code, and what is unknown: [24 §0](24-evidence-and-unknowns.md).*
+*Updated 2026-12-29. What is seen on the radio, what is only read in code, and what is unknown: [24 §0](24-evidence-and-unknowns.md).*
 
 The goal is to run our own software on the factory radio of one 2016 Alfa Romeo Giulietta, without opening it and without changing its firmware. **That works:** two apps, MEDIA and DRIVE,
 are in its APPS menu and in daily use.
@@ -9,8 +9,8 @@ are in its APPS menu and in daily use.
 |---|---|---|
 | Radio | Continental VP2 5", no navigation, software 12.00.24.01, Uconnect LIVE 5.18.2 | [04](04-firmware-and-platform.md) |
 | **MEDIA** (VP2Media 0.21.0) | in use: Bluetooth and USB, titles, buttons, coolant and DNA mode; 0.22.1 (parking radar, dark with the headlights on, pause when the driver gets out, a tap on the title saves the song) is built, not installed | [59](59-media-app-plan.md) |
-| **DRIVE** (VP2Drive 0.9.1) | in use: six pages, compared with the trip computer on the road; 0.10.0 (on the prepared USB sticks: a seventh page for the car's health, speed and distance as the trip computer's, a wear log) and 0.11.1 (parking radar, dark with the headlights on, sign for manual mode) are built, not installed | [65](65-drive-screen-plan.md) |
-| Public USB sticks | built and rehearsed off the car, not yet tried on the radio | [building](building.md) |
+| **DRIVE** (VP2Drive 0.10.0) | in use: seven pages, speed and distance as the trip computer's, a wear log; the page for the car's health is new since 2026-12-29 and not yet seen with the key on; 0.11.1 (parking radar, dark with the headlights on, sign for manual mode) is built, not installed | [65](65-drive-screen-plan.md) |
+| Public USB sticks | tried on the radio on 2026-12-29 with the key out, removing and installing both apps; still open before publishing: once with the key on | [building](building.md) |
 | Plugins for Uconnect LIVE | work; one with navigation from the phone is still installed | [02](02-plugin-guide.md) |
 | Phone link over Bluetooth | proved in the car, on hold | [05](05-companion-and-pcf.md) |
 

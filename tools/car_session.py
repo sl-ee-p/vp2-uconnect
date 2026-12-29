@@ -3,6 +3,8 @@
 
   car_session.py prepare     off-car: the four sticks in ~/research/vp2/session; remove and install are the ZIP files of ~/research/vp2/release, so what is tried is what gets published
   car_session.py next        does the step that is due, judges it, and says what to look at on the radio. Calling it again means: that looked right
+  car_session.py next --key-out   the same with nobody in the car: with the key out the unit comes back from a restart in standby and is off after 107 s (docs/56 §2), so the stick
+                             gets one line more, the first: Drive.exe switches the radio on 51 s after the start. By itself, because the phone's Wi-Fi may be gone by then
   car_session.py status      which step is due, or why the session has stopped
   car_session.py again       after a stop has been understood: the same step is due once more
   car_session.py begin       from the start
@@ -26,6 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "s2"))
+import autolaunch  # noqa: E402
 import make_release  # noqa: E402
 import vp2lock  # noqa: E402
 import vp2shot  # noqa: E402
@@ -130,6 +134,10 @@ def judge(step, trees):
         bad.append(f"{restarts} restarts asked for")
     if "then" in want and "waiting until 180 s" not in logs["MEDIA"]:
         bad.append("the second run does not say that the unit had just started")
+    if Path(trees[-1], "AutoLaunch", "LOG", "POWERON").exists():
+        log = text(trees[-1], "POWERON", "DRIVE_LOG.TXT")
+        if "key 03: press ok (0), release ok (0)" not in log or len(re.findall(r" end rc=0\b", log)) != 2:
+            bad.append("the line for the key out did not switch the radio on: " + (re.findall(r"poweron: .*|ERROR .*", log) or ["it did not get that far"])[-1])
     return bad
 
 
@@ -158,6 +166,18 @@ def follow(serial, step, folder):
     return trees
 
 
+def key_out(step, out):
+    """The step's stick, every file as it is, and the line that switches the radio on again after the restart; in every other run it does nothing."""
+    shutil.copytree(HOME / step, out)
+    a = out / "AutoLaunch"
+    (a / "LOG" / "POWERON").mkdir()
+    (a / "LOG" / "POWERON" / "README.TXT").write_bytes(b"output target\r\n")
+    vp2shot.build_exe(a / "Drive.exe", vp2shot.DRIVE_SRCS)
+    first = autolaunch.line(autolaunch.digest((a / "Drive.exe").read_bytes()), 1, f"{make_release.STICK}\\Drive.exe", f'"{make_release.STICK}\\LOG\\POWERON" boot wait:40000 poweron')
+    (a / "Autolaunch.txt").write_bytes(first.encode("ascii") + b"\r\n" + (a / "Autolaunch.txt").read_bytes())
+    return out
+
+
 def phone(serial):
     """Nothing goes to the unit: is the phone powered by it, and can it do what the next steps need?"""
     if vp2stick.attached(serial):
@@ -174,13 +194,14 @@ def phone(serial):
     return []
 
 
-def run(step, serial):
-    """Does the step. Returns what is wrong with it."""
+def run(step, serial, out=False):
+    """Does the step; out: with the key out. Returns what is wrong with it."""
     if step == "phone":
         return phone(serial)
-    folder = vp2shot.RESEARCH / "readback" / f"{datetime.datetime.now():%Y%m%d-%H%M%S}-session-{step}"
+    name = f"{datetime.datetime.now():%Y%m%d-%H%M%S}-session-{step}"
+    folder = vp2shot.RESEARCH / "readback" / name
     folder.mkdir(parents=True)
-    vp2shot.stick("cycle", str(HOME / step))
+    vp2shot.stick("cycle", str(key_out(step, vp2shot.RESEARCH / "sticks" / name) if out and "then" in STEPS[step] else HOME / step))
     print("the stick is in", flush=True)
     try:
         trees = follow(serial, step, folder)
@@ -196,7 +217,7 @@ def run(step, serial):
     return bad
 
 
-def step_next():
+def step_next(out=False):
     s = state()
     if s["due"] is None:
         sys.exit("the session is over: everything passed")
@@ -209,7 +230,7 @@ def step_next():
     step = s["due"]
     os.environ["ANDROID_SERIAL"] = serial = redmi()
     state({"due": step, "stopped": "it was interrupted"})
-    bad = run(step, serial)
+    bad = run(step, serial, out)
     if bad:
         state({"due": step, "stopped": "; ".join(bad)})
         sys.exit(f"STOP at '{step}':\n  " + "\n  ".join(bad))
@@ -219,11 +240,13 @@ def step_next():
 
 
 def main():
-    what = sys.argv[1] if len(sys.argv) == 2 else ""
+    what = " ".join(sys.argv[1:])
     if what == "prepare":
         prepare()
     elif what == "next":
         step_next()
+    elif what == "next --key-out":
+        step_next(out=True)
     elif what == "status":
         s = state()
         print(f"due: {s['due'] or 'nothing, everything passed'}" + (f"; stopped: {s['stopped']}" if s["stopped"] else ""))

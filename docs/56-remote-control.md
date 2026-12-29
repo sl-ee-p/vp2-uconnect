@@ -29,7 +29,7 @@ after about a minute without input, so a navigation sequence cannot be split ove
 | `vp2shot.py erg write KEY HEX OLD` | same | Guarded write (only if current == OLD), read back (IOCTL 9) | **Yes: coding. Needs the owner's go** |
 | `vp2shot.py tap selftest` | `src/TapTool/Tap.exe` | GWES `mouse_event` into our own probe window | No |
 | `vp2shot.py take` | `src/ScreenShot/Shot.exe` | GDI capture: **black** (HMI is on another OSD layer); kept for reference | No |
-| `car_session.py next` | the public sticks of `make_release.py` | Tries them step by step, follows them with `vp2stick.py peek` (a copy of the image, the stick stays in) | Yes: takes both apps out and installs them |
+| `car_session.py next [--key-out]` | the public sticks of `make_release.py`; with the key out a line that switches the radio on again | Tries them step by step, follows them with `vp2stick.py peek` (a copy of the image, the stick stays in) | Yes: takes both apps out and installs them |
 | `vp2plug.py install/remove/logs` + `vp2stick.py cycle/pull` | CMD scripts | Plugin install/removal, read-only logs | Install/remove: own folders only |
 
 ### `drive` steps
@@ -47,9 +47,10 @@ after about a minute without input, so a navigation sequence cannot be split ove
 | `files` | Read the EXE and images of our own app twice, with times (read-only). *Not run on the unit yet* |
 | `restart` | Controlled system restart as the diagnostic ECU reset requests it: `SLS0:` IOCTL **0x2D** `{mode 0, reason 5}` (`sls_RequestSystemRestart2`; reason 5 → PIC code 3; reason 2 is NOH's watchdog restart → PIC code 9, not used). Only with uptime ≥ 3 min |
 | `poweron` | If GUI surfaces 0/1/2/4 are all black (standby after a restart with the key out), press ON/OFF (key 03) once; else nothing |
+| `boot` | The steps after it are for a start of the unit (uptime under 3 min); at any other time the list ends here. Not together with `restart`. For sticks whose own program restarts the unit (2026-12-29: twice, radio on 51 s after the start) |
 
 Steps are written to `S\STEPS.TXT` and passed as `@STEPS.TXT`: **CE passes at most 256 characters of arguments**.
-`Drive.exe` refuses to run when the unit has been up for **less than 3 minutes** (a reset re-runs the attached stick at boot), except for a list that contains `restart`: at boot it runs only the steps after `restart`.
+`Drive.exe` refuses to run when the unit has been up for **less than 3 minutes** (a reset re-runs the attached stick at boot), except for a list that contains `restart` or `boot`: at boot it runs only the steps after that one.
 
 **Remote reboot (VERIFIED 2026-12-24):** `vp2shot.py drive shot restart wait:40000 poweron wait:6000 shot --wait 240`. The unit goes down ~25 s after the request (normal shutdown), is back ~5 s later; with the key out it boots into standby (black screen) and would power off after ~107 s, so `poweron` at ~50 s turns the radio on. A cold boot shows the disclaimer "Importante … **Accetta**": touch **(200,150)**.
 
