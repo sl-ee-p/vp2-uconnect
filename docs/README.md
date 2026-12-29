@@ -34,6 +34,7 @@ they were written. Later documents correct earlier ones, so when two disagree, t
 | [68](68-ideas.md) | Ideas and what became of them |
 | [70](70-dna-popups.md) | The animations for the DNA switch and the engine |
 | [71](71-gemini-dev-plan.md) | The parking radar, comfort functions and analysis modules built by Gemini; what was corrected (end) |
+| [72](72-six-screens-plan.md) | A plan for six more screens, not approved yet |
 
 ## Working on the radio
 

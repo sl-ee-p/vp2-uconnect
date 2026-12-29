@@ -20,7 +20,8 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
    - **To publish:** merge the branch `publish-1.0.0` (README and `docs/installazione.md` without "not out yet", the new functions in the README), push, point the draft at that commit, publish it.
 2. **On the next longer drive:** set trip A to zero right after starting the engine; then km, l/100 km, **time and mean speed** of DRIVE's trip page against it (time and mean speed were wrong up to 0.11.1 when the engine had been off in between, docs/65 §2.13). Manual mode ("M"). Start&Stop, if it happens:
    does the car's trip clock go on?
-3. **Without a screen yet, the owner chooses:** end-of-trip card, record card, tyre and filter warnings, one large number, power curve ([docs/71](docs/71-gemini-dev-plan.md)). Examined on 2026-12-29 (last section there): the first two and the large number can be built as they are, the power curve from the car's torque signal, the tyre warning only after a test drive with 0.5 bar less in one tyre, the filter not before a regeneration has been recorded.
+3. **Six more screens: planned, NOT approved** ([docs/72](docs/72-six-screens-plan.md), 2026-12-29). Don't build any before the owner says which: end-of-trip card, record card, one large number, power curve; the tyre warning only after a test drive with 0.5 bar less in one tyre
+   (needs no new software, `Wear.txt` already holds the numbers); the particulate filter only as silent notes. All of it after 1.0.0 is published.
 4. **What 0.9.4 brought is in it too:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; the owner chose it on 2026-12-28, whatever the speedometer says), and the wear log (§2.14). After some weeks: `vp2app.py --drive read`, look at `Wear.txt`.
 5. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
 
