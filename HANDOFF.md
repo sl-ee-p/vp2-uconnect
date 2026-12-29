@@ -5,20 +5,21 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
 
 ## State (2026-12-29, afternoon)
 
-- **On the owner's radio** since 2026-12-29, 13:48 CET: VP2Media 0.22.2 and VP2Drive 0.11.3, both working (docs/03, "What is on the unit now"). Nothing is half done there.
+- **On the owner's radio** since 2026-12-29: VP2Media 0.22.2 and VP2Drive 0.11.3, both working (docs/03, "What is on the unit now"). Nothing is half done there.
 - **The first half of the session with the key on is done** (docs/03): health page, MEDIA with the owner's phone, pause at the door, dark with the low beam: passed. It found **a fault in the radar**: with an obstacle at the very nearest it fell silent instead of
   saying "STOP" (docs/71, "The radar with the car's own sensors"). Corrected and installed, seen on the display with made-up values only.
-- **Public download:** the sticks in `~/research/vp2/release` and `session` are rebuilt with the corrected versions and have **not** run on the radio. **The draft release v1.0.0 on GitHub still holds the versions with the fault (0.22.1, 0.11.2): never publish it as it is.**
+- **Public download:** the sticks in `~/research/vp2/release` hold the corrected versions and have been through the whole cycle on the radio (remove, install, restart, key out; 2026-12-29). **The draft release v1.0.0 on GitHub still holds the versions with the fault (0.22.1, 0.11.2): never publish
+  it as it is.**
 - **Recorded drive** done and evaluated (docs/65 §2.13, docs/66 §2).
 
 ## Next
 
 1. **Before publishing**, each with the owner's go:
-   a. **The rebuilt public sticks once on the radio:** `tools/car_session.py next --key-out`, five times, about 20 minutes, nobody in the car. "remove" also deletes the wear log and the trips (the saved songs come out with the stick): `vp2app.py --drive read` first.
-   b. **Five minutes in the car with the key on, engine off: `tools/car_key_on.py`** (`plan` prints what the owner does; tell them before): `media`, now with the reverse check, then `restart`. To see: the radar beside the instrument panel, **left, middle, right, and "STOP" as long as the tone is one long one**
+   a. **Five minutes in the car with the key on, engine off: `tools/car_key_on.py`** (`plan` prints what the owner does; tell them before): `media`, now with the reverse check, then `restart`. To see: the radar beside the instrument panel, **left, middle, right, and "STOP" as long as the tone is one long one**
       (that both tones together mean the middle is INFERRED); the radio coming back by itself after a restart.
-   c. **Battery volts are not proven** (0.16 V a step comes from another project; the page said 11.5 to 11.7 V with the key on, no voltmeter at hand). Asked, not answered yet: take the volts off the page until they have been measured? Otherwise correct the scale in `CarHealth.cs` after measuring.
-   d. **To publish:** new files into the draft, merge the branch `publish-1.0.0` (README and `docs/installazione.md` without "not out yet", the new functions in the README), push, point the draft at that commit, publish it.
+   b. **Battery volts are not proven** (0.16 V a step comes from another project; the page said 11.5 to 11.7 V with the key on, no voltmeter at hand). Asked twice, not answered: take the volts off the page until they have been measured?
+      Either way a change means new sticks, and those once more on the radio.
+   c. **To publish:** the files of `~/research/vp2/release` into the draft and its title (versions), merge the branch `publish-1.0.0` (README and `docs/installazione.md` without "not out yet", the new functions in the README), push, point the draft at that commit, publish it.
 2. **On the next longer drive:** set trip A to zero right after starting the engine; then km, l/100 km, **time and mean speed** of DRIVE's trip page against it (time and mean speed were wrong up to 0.11.1 when the engine had been off in between, docs/65 §2.13). Manual mode ("M"). Start&Stop, if it happens:
    does the car's trip clock go on?
 3. **Six more screens: planned, NOT approved** ([docs/72](docs/72-six-screens-plan.md), 2026-12-29). Don't build any before the owner says which: end-of-trip card, record card, one large number, power curve; the tyre warning only after a test drive with 0.5 bar less in one tyre

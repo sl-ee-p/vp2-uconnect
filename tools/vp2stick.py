@@ -56,8 +56,8 @@ def detach(serial):
     sh(serial, "echo none > {g}/UDC; echo '' > {g}/functions/mass_storage.0/lun.0/file;"
        " rm -f {g}/configs/b.1/function0;"
        " ln -s {g}/functions/ffs.adb {g}/configs/b.1/function0;"
-       # adbd may not be ready again yet: "failed to start g1: -19" (three runs on 2026-12-26)
-       " n=0; until echo {u} > {g}/UDC; do n=$((n+1)); [ $n -ge 8 ] && exit 1; sleep 1; done".format(g=G, u=UDC))
+       # adbd may not be ready again yet: "failed to start g1: -19" (three runs on 2026-12-26); or Android has been faster and the port is back already, then echo says busy (2026-12-29)
+       " n=0; until echo {u} > {g}/UDC || [ \"$(cat {g}/UDC)\" = {u} ]; do n=$((n+1)); [ $n -ge 8 ] && exit 1; sleep 1; done".format(g=G, u=UDC))
 
 
 def usb_powered(serial):

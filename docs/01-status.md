@@ -10,7 +10,7 @@ are in its APPS menu and in daily use.
 | Radio | Continental VP2 5", no navigation, software 12.00.24.01, Uconnect LIVE 5.18.2 | [04](04-firmware-and-platform.md) |
 | **MEDIA** (VP2Media 0.22.2) | in use: Bluetooth and USB, titles, buttons, coolant and DNA mode, dark with the headlights on, pause when the driver gets out, a tap on the title saves the song; parking radar, **corrected on 2026-12-29 (it fell silent at the very nearest), the correction not yet seen with the car's own sensors** | [59](59-media-app-plan.md) |
 | **DRIVE** (VP2Drive 0.11.3) | in use: seven pages, speed and distance as the trip computer's, a wear log, the page for the car's health (its battery volts unproven), dark with the headlights on; parking radar as in MEDIA; sign for manual mode, not yet seen on the road | [65](65-drive-screen-plan.md) |
-| Public USB sticks | installing, updating and removing passed on the radio on 2026-12-29 with the key out, with MEDIA 0.22.1 and DRIVE 0.11.2; rebuilt since with 0.22.2 and 0.11.3; still open before publishing: these once on the radio, and the restart with the key on | [building](building.md) |
+| Public USB sticks | installing, updating and removing with MEDIA 0.22.2 and DRIVE 0.11.3 passed on the radio on 2026-12-29 with the key out; still open before publishing: the radar with the car's sensors and the restart, both with the key on | [building](building.md) |
 | Plugins for Uconnect LIVE | work; one with navigation from the phone is still installed | [02](02-plugin-guide.md) |
 | Phone link over Bluetooth | proved in the car, on hold | [05](05-companion-and-pcf.md) |
 
