@@ -182,7 +182,7 @@ Read line by line: everything that runs on the radio. Run again: all tests, and 
 - The saved songs could not be read back: `vp2app.py read` brings `SavedTracks.txt` now. Removing the app deletes it, an update keeps it.
 - `tools/officina` said "OK" for the particulate filter, whose signal has never been anything but 0: now "Nessuna rigenerazione vista".
 
-**To be seen on the car (nothing of this has run there):**
+**To be seen on the car** (installed on 2026-12-29, MEDIA 0.22.1 and DRIVE 0.11.1; the radar's pictures were seen on the display with made-up values, `vp2shot.py demo 80 --reverse`; nothing of this with the real car yet):
 - Radar: left and right have always read the same so far (one reverse with something behind one corner only); how soon it comes up at the first R, when its pictures are read and sent.
 - Pause: the engine's 2 -> 0 in P is in no recording.
 - The dark theme follows the low beam, also in daylight: the owner wants it so (2026-12-28).

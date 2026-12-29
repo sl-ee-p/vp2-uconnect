@@ -34,10 +34,43 @@ namespace Vp2Common
         /// <summary>False: a car that does not send its turbo pressure.</summary>
         public bool SendsBoost = true;
 
+#if VP2_DEMO_REVERSE
+        /// <summary>The third drive, only in the EXE of `vp2shot.py demo --reverse`: nothing but reversing out of a parking place, for the radar. From (ms), lever (1 P, 2 R, 4 D), left, right (118, 119), fault (116).
+        /// After 62 s the ten steps come one after the other. Manual mode ("M") from 8 to 20 s.</summary>
+        static readonly int[] Reversing = {
+            0, 1, 15, 15, 0,       24000, 2, 15, 15, 0,   28000, 2, 10, 10, 0,   32000, 2, 6, 6, 0,     36000, 2, 3, 3, 0,     40000, 2, 1, 1, 0,     44000, 2, 15, 4, 0,
+            48000, 2, 7, 2, 0,     52000, 2, 15, 15, 1,   56000, 4, 15, 15, 0,   62000, 2, 10, 10, 0,   62400, 2, 9, 9, 0,     62800, 2, 8, 8, 0,     63200, 2, 7, 7, 0,
+            63600, 2, 6, 6, 0,     64000, 2, 5, 5, 0,     64400, 2, 4, 4, 0,     64800, 2, 3, 3, 0,     65200, 2, 2, 2, 0,     65600, 2, 1, 1, 0,     72000, 1, 15, 15, 0 };
+
+        bool Reverse(int signal, out ulong raw)
+        {
+            int k = Reversing.Length - 5;
+            while (Now < Reversing[k]) k -= 5;
+            bool r = Reversing[k + 1] == ParkingRadar.LeverReverse;
+            raw = 0;
+            switch (signal)
+            {
+                case ParkingRadar.ShiftLeverPosition: raw = (ulong)Reversing[k + 1]; return true;
+                case ParkingRadar.ReverseGearSts: raw = r ? 1u : 0u; return true;
+                case ParkingRadar.NSPControlSts: raw = (ulong)(r ? ParkingRadar.ControlActive : ParkingRadar.ControlRest); return true;
+                case ParkingRadar.NSPFailSts: raw = (ulong)Reversing[k + 4]; return true;
+                case ParkingRadar.LHRPulsePeriodTimeSts: raw = (ulong)Reversing[k + 2]; return true;
+                case ParkingRadar.RHRPulsePeriodTimeSts: raw = (ulong)Reversing[k + 3]; return true;
+                case ComfortSignals.ShiftModeSts: raw = Now >= 8000 && Now < 20000 ? 0u : 1u; return true;
+                case CarScale.DnaSignal: case CarScale.SpeedSignal: case CarScale.BoostSignal: return true;
+                case CarScale.RevsSignal: raw = (ulong)(Idle / CarScale.RevsFactor); return true;
+                default: return false;
+            }
+        }
+#endif
+
         public bool Open() { return true; }
 
         public bool Read(int signal, out ulong raw)
         {
+#if VP2_DEMO_REVERSE
+            if (Reverse(signal, out raw)) return true;
+#endif
             if (Fixed.TryGetValue(signal, out raw)) return true;
             double speed, revs, boost;
             At(Now, out speed, out revs, out boost);

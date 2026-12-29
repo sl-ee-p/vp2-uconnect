@@ -275,6 +275,23 @@ class Built(unittest.TestCase):
         a = vp2shot.demo_tree(self.tmp / "stick2", 90, steps, True) / "AutoLaunch"
         self.assertIn('probe 90 demo drive events', "".join(p.read_text(errors="replace") for p in a.glob("*.cmd")))
         self.assertTrue((a / "ICONS/ev_turbo_00.png").exists())
+        self.assertNotIn(b"Reversing", (a / "VP2Drive.exe").read_bytes())
+        self.assertNotIn(b"Reversing", (self.prog / "VP2Drive.exe").read_bytes(), "not in the installed app")
+        a = vp2shot.demo_tree(self.tmp / "stick3", 80, steps, reverse=True) / "AutoLaunch"
+        self.assertIn(b"Reversing", (a / "VP2Drive.exe").read_bytes())
+        self.assertTrue((a / "ICONS/pk_ground_n.png").exists())
+
+    def test_the_reversing_demo(self):
+        """What the radar makes of it, second by second."""
+        (self.tmp / "R.cs").write_text('''using System; using Media.Core; using Vp2Common;
+            static class R { static void Main() { SimulatedCar c = new SimulatedCar(); ParkingTracker t = new ParkingTracker();
+            for (int ms = 0; ms < 80000; ms += 100) { c.Now = ms; if (t.Step(ms, c.Read)) Console.WriteLine(ms + " " + (t.State.Active ? ParkingLayout.StatusText(t.State, NavLink.Core.Lang.En) + " " + t.State.LeftStep + " " + t.State.RightStep : "off")); } } }''')
+        shared = [str(f) for d in ("navlink/core", "media/core") for f in sorted((app.ROOT / d).glob("*.cs"))] + [str(app.ROOT / "src" / "Common" / "SimulatedCar.cs"), str(self.tmp / "R.cs")]
+        subprocess.run(["mcs", "-define:VP2_DEMO_REVERSE", f"-out:{self.tmp / 'R.exe'}", *shared], check=True, capture_output=True)
+        said = subprocess.run(["mono", str(self.tmp / "R.exe")], capture_output=True, text=True, check=True).stdout.splitlines()
+        self.assertEqual(said[:10], ["24000 Clear 0 0", "28000 Far 10 10", "32000 Caution 6 6", "36000 Close 3 3", "40000 STOP 1 1", "44000 Close 0 4", "48000 Close 7 2",
+                                     "52000 Parking sensors unavailable 0 0", "56400 off", "62000 Far 10 10"])
+        self.assertEqual((said[-2:], len(said)), (["65600 STOP 1 1", "72400 off"], 20))
 
     def test_a_demo_that_dies_sets_the_lock(self):
         with tempfile.TemporaryDirectory() as tmp:

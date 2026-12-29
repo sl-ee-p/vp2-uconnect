@@ -5,7 +5,7 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
 
 ## State (2026-12-29)
 
-- **On the owner's radio:** VP2Media 0.21.0 and, since 2026-12-29, VP2Drive 0.10.0 with the health page, both working (docs/03, "What is on the unit now"). Nothing is half done there.
+- **On the owner's radio** since 2026-12-29: VP2Media 0.22.1 and VP2Drive 0.11.1, both working (docs/03, "What is on the unit now"). Nothing is half done there.
 - **Public download:** `tools/make_release.py` builds two USB sticks, install and remove, with only our own files on them: no `CMD.EXE`, no badge.
   **Tried on the radio on 2026-12-29 with the key out: all five steps of `tools/car_session.py` passed** (docs/03). Not published: Next 1 is still open.
 - **Recorded drive** done and evaluated (docs/65 §2.13, docs/66 §2).
@@ -17,12 +17,12 @@ Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-2
    2. **DRIVE's page 7** (one tap on the left): the values are there; the driver's door, then a rear door together with the boot show on the car; the glow plugs at key on.
    3. **Battery volts are not proven** (0.16 V a step comes from another project): page 7 and a voltmeter on the battery at the same moment, both numbers. If they differ: correct the scale in `CarHealth.cs`, or take the volts off the page. Not in the public release before that.
    4. MEDIA plays the owner's phone.
-   **Then:** publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`. The draft carries MEDIA 0.21.0 and DRIVE 0.10.0, the versions that were tried; don't rebuild it before (a corrected voltage scale would be the exception, and then the install stick runs once more).
+   **Then:** publish the draft release on GitHub, and take the "not out yet" notes out of `README.md` and `docs/installazione.md`. The draft carries MEDIA 0.21.0 and DRIVE 0.10.0, the versions the sticks were tried with (the radio is further, 3); don't rebuild it before (a corrected voltage scale would be the exception, and then the install stick runs once more).
 2. **The fuel figure:** for the drive of 27 December DRIVE 0.9.1 shows 6.3 l/100 km, the car's panel said 6.0 (16.6 km/l). 0.1 of it is the distance, corrected since 0.9.3; idling before and after the panel was read is probably part of the rest.
    The owner wants no difference from the car's own values: after the next longer drive compare DRIVE 0.10.0 with trip A, reset at the start.
-3. **MEDIA 0.22.1 and DRIVE 0.11.1: built, not installed** (Gemini's work, checked and corrected: [docs/71](docs/71-gemini-dev-plan.md), last section): parking radar, dark theme with the low beam, "M" in manual mode, pause when the driver gets out, a tap on the title saves the song.
-   `vp2app.py update` and `vp2app.py --drive update`, a go each; what to look at is listed there. The radar was drawn anew with the owner's car ([picture](docs/assets/parking-radar.png)); their word on it is still open.
-   Without a screen yet, the owner chooses: end-of-trip card, record card, tyre and filter warnings, one large number, power curve.
+3. **MEDIA 0.22.1 and DRIVE 0.11.1 are installed, not yet seen with the key on** (2026-12-29; [docs/71](docs/71-gemini-dev-plan.md), "To be seen on the car"). The owner likes the radar ([picture](docs/assets/parking-radar.png)); on the unit's display it is right with made-up values.
+   In the same five minutes as 1, engine off: headlights on (both apps dark), a tap on MEDIA's title while a song plays, then open the driver's door in P (it pauses). On the next drive: R with something behind one corner, manual mode ("M").
+   Afterwards both `read`. Without a screen yet, the owner chooses: end-of-trip card, record card, tyre and filter warnings, one large number, power curve.
 4. **What 0.9.4 brought is in it too:** speed, distance and times agree with the car's trip computer (docs/65 §2.13; the owner chose it on 2026-12-28, whatever the speedometer says), and the wear log (§2.14). After some weeks: `vp2app.py --drive read`, look at `Wear.txt`.
 5. Still open from the drive: 0-100, cruise control, the song change in MEDIA, 113 CV against P.2 of the registration document.
 

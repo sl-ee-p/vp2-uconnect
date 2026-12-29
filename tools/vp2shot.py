@@ -24,8 +24,9 @@
   vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
   vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
-  vp2shot.py demo SECONDS [--events] [--wait S] [--steps ...]  docs/65 D6: VP2Drive.exe, the driving data screen, from the stick with a SIMULATED drive;
-                                                    the car is not asked anything. --events: the engine gets warm at 20 s, a hot turbo parks at 36 s (docs/70 §6)
+  vp2shot.py demo SECONDS [--events | --reverse] [--wait S] [--steps ...]  docs/65 D6: VP2Drive.exe, the driving data screen, from the stick with a SIMULATED drive;
+                                                    the car is not asked anything. --events: the engine gets warm at 20 s, a hot turbo parks at 36 s (docs/70 §6);
+                                                    --reverse: the parking radar, R at 24 s and again at 62 s (docs/71)
   vp2shot.py bench                                  docs/59 §12: the app from the stick, timing images, texts, rectangles and repaints
   vp2shot.py fb                                     src/FrameGrab/Fb.exe: read the HMI's CAFE frame buffers → PNG
   vp2shot.py tap selftest                           src/TapTool/Tap.exe: injects one tap into its own probe window only
@@ -359,7 +360,7 @@ def media_probe(seconds, wait, steps, music=False, prepare=None):
     return out
 
 
-def demo_tree(t, seconds, steps, events=False):
+def demo_tree(t, seconds, steps, events=False, reverse=False):
     import build_drive_app
     al.script_tree(CMD_EXE, t, "run", run_cmd("VP2Drive.exe", f"probe {int(seconds)} demo drive" + (" events" if events else "")))
     a = t / "AutoLaunch"
@@ -368,16 +369,16 @@ def demo_tree(t, seconds, steps, events=False):
     (a / "S" / "STEPS.TXT").write_text("\r\n".join(steps) + "\r\n")
     build_exe(a / "Drive.exe", DRIVE_SRCS)
     with tempfile.TemporaryDirectory() as tmp:
-        prog = build_drive_app.build(tmp)
+        prog = build_drive_app.build(tmp, ("VP2_DEMO_REVERSE",) if reverse else ())
         shutil.copy(prog / "VP2Drive.exe", a / "VP2Drive.exe")
         shutil.copytree(prog / "ICONS", a / "ICONS")
     return t
 
 
-def demo(seconds, wait, steps, events=False):
+def demo(seconds, wait, steps, events=False, reverse=False):
     """docs/65 D6: how the driving data screen looks and what it costs on the unit, with made-up values and nothing installed."""
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
-    stick("cycle", str(demo_tree(RESEARCH / "sticks" / f"{stamp}-demo", seconds, steps, events)))
+    stick("cycle", str(demo_tree(RESEARCH / "sticks" / f"{stamp}-demo", seconds, steps, events, reverse)))
     time.sleep(max(least_wait(steps, wait), int(seconds) + 60))       # longer than the EXE's own watchdog
     out = RESEARCH / "readback" / f"{stamp}-demo"
     stick("pull", str(out))
@@ -486,6 +487,7 @@ def main():
     p.add_argument("seconds", type=int)
     p.add_argument("--wait", type=int, default=60)
     p.add_argument("--events", action="store_true", help="the drive with the engine's pop-ups instead of turns of the DNA switch")
+    p.add_argument("--reverse", action="store_true", help="reversing out of a parking place instead: the radar")
     p.add_argument("--steps", nargs="+", default=["wait:4000", "shot", "wait:14000", "shot", "load:10000", "wait:3000", "shot"])
     p = sp.add_parser("drive")
     p.add_argument("steps", nargs="+")
@@ -499,7 +501,7 @@ def main():
     elif a.cmd == "media":
         media_probe(a.seconds, a.wait, a.steps, a.music)
     elif a.cmd == "demo":
-        demo(a.seconds, a.wait, a.steps, a.events)
+        demo(a.seconds, a.wait, a.steps, a.events, a.reverse)
     elif a.cmd == "act":
         act(a.steps, a.wait, a.music, a.first)
     elif a.cmd == "svc":

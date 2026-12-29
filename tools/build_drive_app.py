@@ -35,18 +35,19 @@ def sources():
     return core() + [str(f) for f in [*sorted(SRC.glob("*.cs")), *sorted((ROOT / "src" / "Common").glob("*.cs")), ROOT / "src" / "MediaApp" / "AppTrace.cs"]]
 
 
-def compile_exe(out_exe):
-    cmd = ["mcs", "-noconfig", "-nostdlib+", "-target:winexe", "-optimize+", "-langversion:ISO-2", f"-out:{out_exe}"]
+def compile_exe(out_exe, defines=()):
+    cmd = ["mcs", "-noconfig", "-nostdlib+", "-target:winexe", "-optimize+", "-langversion:ISO-2", *[f"-define:{d}" for d in defines], f"-out:{out_exe}"]
     r = subprocess.run(cmd + [f"-reference:{media.REFS / f}" for f in REF_FILES] + sources(), capture_output=True, text=True)
     if r.returncode:
         sys.exit("mcs failed:\n" + r.stdout + r.stderr)
     return out_exe
 
 
-def build(out=None):
+def build(out=None, defines=()):
+    """defines: for the stick test only (vp2shot.demo_tree)."""
     prog = (Path(out) if out else media.RESEARCH / "apps" / f"{APP}-{version()}") / APP / "PROG"
     (prog / "ICONS").mkdir(parents=True, exist_ok=True)
-    compile_exe(prog / f"{APP}.exe")
+    compile_exe(prog / f"{APP}.exe", defines)
     for stem in ("", "_SC", "_SCD"):
         (prog / f"{APP}{stem}.png").write_bytes((media.ICON_SRC / f"app_{APP}{stem}.png").read_bytes())
     for image in [*sorted(IMAGES.glob("dr_*.png")), *sorted(media.DNA.glob("*.png")), *sorted(media.PARKING.glob("pk_*.png"))]:
