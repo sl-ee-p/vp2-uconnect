@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""What only the car with its key on can show (HANDOFF "Next" 1), engine off, about eight minutes: three rounds, the spare Redmi as the stick. The owner sits in the car, the rest runs by itself.
+"""What only the car with its key on can show (HANDOFF "Next" 1), engine off: three rounds, the spare Redmi as the stick. The owner sits in the car, the rest runs by itself. `health` passed on 2026-12-29,
+`media` and `restart` are left: about five minutes.
 
   car_key_on.py plan          what the owner does: tell them before the first round
   car_key_on.py health        round 1: DRIVE for two and a half minutes, a picture every 5 s: glow plugs, volts, doors, lights, reverse
-  car_key_on.py media         round 2: MEDIA with the owner's phone: saves the song that plays, then waits for the driver's door
+  car_key_on.py media         round 2: MEDIA with the owner's phone: saves the song that plays, waits for the driver's door, then a picture every 2 s for a minute: the radar in R
   car_key_on.py restart       round 3: the radio restarts and has to come back on by itself, as after a stranger's stick; no key is pressed for it
   car_key_on.py read          afterwards, nobody needed: the logs of both apps
 
 Every round is a contact with the unit, with the owner's go. All steps have run on the unit before (docs/56). Each round leaves one sheet with its pictures; a program cannot tell a door from a boot: look at it.
-With the key OUT a restart would leave the radio off (docs/56 §2), so round 3 wants to have seen the key on in round 1, not longer ago than FRESH.
+With the key OUT a restart would leave the radio off (docs/56 §2), so round 3 wants to have seen the key on in one of the others, not longer ago than FRESH.
 """
 import os
 import re
@@ -27,20 +28,22 @@ SEEN = vp2shot.RESEARCH / "session" / "KEY_ON"
 OPEN = ["wait:6000", "key:0A", "wait:3000"]
 ROUNDS = {
     "health": [*OPEN, "touch:320,185", "wait:12000", *["shot", "wait:4600"] * 30],
-    "media": [*OPEN, "touch:195,185", "wait:20000", "shot", "touch:200,100", "wait:700", "shot", *["wait:4600", "shot"] * 8],
+    "media": [*OPEN, "touch:195,185", "wait:20000", "shot", "touch:200,100", "wait:700", "shot", *["wait:3000", "shot"] * 6, *["wait:1700", "shot"] * 30],
     "restart": ["shot", "restart", "wait:60000", "shot", "touch:200,150", "wait:3000", "shot"],
 }
-PLAN = """Key on, engine OFF, the Redmi plugged in, your phone's Bluetooth on. A voltmeter and a second person help; without them leave those points out.
-Before round 1: open DRIVE and go to the last page, the car from above (from the first page: one tap on the left).
+PLAN = """Key on, engine OFF, handbrake on, the Redmi plugged in. The radio has to be on for 3 minutes before the first round: earlier it stops and sets the stick's lock.
+A voltmeter and a second person help; without them leave those points out.
 
-1. HEALTH (3 minutes). DRIVE comes back by itself after half a minute. Then, about 10 seconds each, in this order:
+1. HEALTH (3 minutes; passed on 2026-12-29 but for the voltmeter). DRIVE comes back by itself after half a minute; tap to the last page, the car from above. Then, about 10 seconds each, in this order:
      a. key off, wait 5 seconds, key on again, engine still off (the glow plugs)
      b. the voltmeter on the battery: note its number, and the page's at the same moment
      c. open the driver's door, close it
      d. open a rear door and the boot together, close both
      e. low beam on, wait 5 seconds, off
-     f. foot on the brake, lever to R: somebody half a metre behind the LEFT corner, then behind the RIGHT one; lever back to P
-2. MEDIA (1 minute). Play a song on your phone. When MEDIA has said "Brano salvato", open the driver's door with the lever in P: the music has to stop.
+2. MEDIA (2 minutes). Before it starts: your phone is CONNECTED to the car (look, do not assume) and plays a song, the doors are closed, the lever is in P. MEDIA comes by itself after 40 seconds.
+     a. when it has said "Brano salvato", open the driver's door: the music has to stop. Close it
+     b. foot on the brake, lever to R, and stay there: somebody behind the LEFT corner, the MIDDLE, the RIGHT corner, each time from far to as near as they can and a few seconds there. Compare with the instrument panel:
+        the same side, and STOP as long as the tone is one long one. Lever back to P
 3. RESTART (2 minutes). Do nothing. The radio goes dark and has to come back on by itself.
 """
 
@@ -70,7 +73,7 @@ def judge(name, folder):
             bad.append("the radio was still dark 71 s after its start: it does NOT come back on by itself. The owner presses its knob")
     elif text.count(" saved") != ROUNDS[name].count("shot"):
         bad.append("pictures are missing")
-    if name == "health" and key(folder) != KEY_ON:
+    if name != "restart" and key(folder) != KEY_ON:
         bad.append(f"the key was not on at the end (KeySts {key(folder)})")
     return bad
 
@@ -85,15 +88,15 @@ def sheet(name, folder):
 
 def run(name):
     if name == "restart" and not (SEEN.exists() and time.time() - SEEN.stat().st_mtime < FRESH):
-        sys.exit("no round 'health' with the key on in the last half hour: with the key out this would leave the radio off. Nothing done")
-    if name == "health":
+        sys.exit("no round 'health' or 'media' with the key on in the last half hour: with the key out this would leave the radio off. Nothing done")
+    if name != "restart":
         SEEN.unlink(missing_ok=True)
         folder = vp2shot.car(["net", "read:199,100,128,260,333,334"], 60, ROUNDS[name], early=True) / "AutoLaunch" / "S"
         subprocess.run([sys.executable, str(ROOT / "tools" / "fb2png.py"), str(folder)], check=True, stdout=subprocess.DEVNULL)
         if key(folder) == KEY_ON:
             SEEN.write_text(str(folder))
     else:
-        folder = vp2shot.drive(ROUNDS[name], 240 if name == "restart" else 60, early=True) / "AutoLaunch" / "S"
+        folder = vp2shot.drive(ROUNDS[name], 240, early=True) / "AutoLaunch" / "S"
     bad = judge(name, folder)
     print(f"\npictures: {sheet(name, folder)}")
     if bad:

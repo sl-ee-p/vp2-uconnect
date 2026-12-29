@@ -289,7 +289,7 @@ class Built(unittest.TestCase):
         shared = [str(f) for d in ("navlink/core", "media/core") for f in sorted((app.ROOT / d).glob("*.cs"))] + [str(app.ROOT / "src" / "Common" / "SimulatedCar.cs"), str(self.tmp / "R.cs")]
         subprocess.run(["mcs", "-define:VP2_DEMO_REVERSE", f"-out:{self.tmp / 'R.exe'}", *shared], check=True, capture_output=True)
         said = subprocess.run(["mono", str(self.tmp / "R.exe")], capture_output=True, text=True, check=True).stdout.splitlines()
-        self.assertEqual(said[:10], ["24000 Clear 0 0", "28000 Far 10 10", "32000 Caution 6 6", "36000 Close 3 3", "40000 STOP 1 1", "44000 Close 0 4", "48000 Close 7 2",
+        self.assertEqual(said[:10], ["24000 Clear 0 0", "28000 Far 10 10", "32000 Caution 6 6", "36000 Close 3 3", "40000 STOP 1 1", "44000 Close 0 4", "48000 STOP 1 0",
                                      "52000 Parking sensors unavailable 0 0", "56400 off", "62000 Far 10 10"])
         self.assertEqual((said[-2:], len(said)), (["65600 STOP 1 1", "72400 off"], 20))
 

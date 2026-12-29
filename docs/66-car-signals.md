@@ -32,12 +32,20 @@
 **What S2 showed (DEVICE):**
 
 - **The trip computer itself is among the signals** (trip A 328-332, trip B 318-322), and the distance in steps of 10 m (213). Comparison with ours: [65](65-drive-screen-plan.md) §2.13.
-- **Parking sensors:** 114 and 115 are 1 while it beeps; 118 and 119 are the pause between two tones (15 none, 10 far, 1 close).
+- **Parking sensors:** 114 and 115 are 1 while it beeps; 118 and 119 are the pause between two tones (15 none, 10 far, 1 close). How the side and the very nearest are sent: S4, below.
 - **Service:** 333 goes down with every km of the odometer, 334 went down by one after the car's midnight. So km and days.
 - **Lamps that go out with the engine:** oil pressure (264), battery (128). They read 1 with the key on and 0 running, so a 1 while the engine runs is a warning.
 - The glow plugs' fault (260) stayed 0 for the whole recording: it is only sent for some seconds after key on.
 - Of the panel's messages only 388 / 258 was left while driving, not shown (356 to 358 all 0); 385 / 518 needs the engine off.
 - Still 0 with the engine running, so unproven: 272 oil life, 276 particulate filter, 361 brake pads, 259 water in the fuel, 190 brake fluid, 265 coolant warning.
+
+**What S4 showed (DEVICE, 2026-12-29):** the owner in R with the key on and the engine off, somebody walking about behind the car, the eight signals of the parking sensors five times a second for 85 s (`rec:85:200:273,234,116,117,114,115,118,119`; 422 rows).
+
+- **One distance for both sides:** 118 and 119 are the same in every row, as on the drive of 27 December.
+- **The side is in the tones:** 115 alone is left, 114 alone right. Both together: the middle (INFERRED; the instrument panel has three zones, left and right with two steps each and the middle with four (owner's photo)).
+- **0 is the very nearest:** the pause between two tones is gone, one long tone. Every one of the 45 rows with 0 has a tone (114 or 115), the longest stretch took 1.8 s. A 0 without a tone is a signal that is not sent. Once 14 and once 11 with a tone: farther than 10.
+- 117 stayed 0 and 116 too all the time in R. The tone's signals follow the distance by up to 0.2 s.
+- **Nothing else among the 358 moves with the beeping** (drive of 27 December): the panel's zones with a distance each do not reach the radio.
 
 **What S1 showed (DEVICE):**
 
@@ -47,7 +55,7 @@
 - **P and N read the same in 233 (15);** only 234 tells them apart. DRIVE 0.9.0 took 233 for its turbo pop-up, 0.9.1 takes 234: [70](70-dna-popups.md) §6.
 - **Messages of the instrument panel come through as numbers** (366, 369). The owner reads two there: service due soon, and "Far controllare candelette". 394 / 519 belongs to the glow plugs (it comes and goes with 260); which of 385 / 518 and 388 / 258 is the service is UNKNOWN.
 - **260 is 1 only for some seconds after key on** (gone 5 and 18 s after the start of the recording) although the fault stays: whoever shows it has to remember it. In round 1 it was missed.
-- Not seen yet: the parking sensors' tones (nothing beeped, box half a metre behind the car, engine off), everything that needs the engine.
+- Not seen yet: the parking sensors' tones (nothing beeped, box half a metre behind the car; seen in S4, also with the engine off), everything that needs the engine.
 
 S1's column in the table holds the rows with the key on only (`~/research/vp2/readback/20261227-S1-key-on`). Mileage, date and time are kept out of the public table ("withheld"); the recordings stay in `~/research/vp2/readback`.
 
@@ -164,12 +172,12 @@ Raw values, lowest–highest; **bold** = it changed. Empty = not read yet.
 | 111 | `PressureUnfitForSpeed` |  |  |  |  | 0 | 0 |  |
 | 112 | `SensorFailSts` |  |  |  |  | 0 | 0 |  |
 | 113 | `TyrePressureValue` |  |  |  |  | 0 | 0 |  |
-| 114 | `RHRNSPBuzzerReqSts` |  |  |  |  | 0 | **0–1** | parking sensors: 1 while they beep (DEVICE, drive of 27 Dec) |
-| 115 | `LHRNSPBuzzerReqSts` |  |  |  |  | 0 | **0–1** | parking sensors: 1 while they beep (DEVICE, drive of 27 Dec) |
+| 114 | `RHRNSPBuzzerReqSts` |  |  |  |  | 0 | **0–1** | parking sensors: 1 while they beep on the right or in the middle (DEVICE 27 and 29 Dec) |
+| 115 | `LHRNSPBuzzerReqSts` |  |  |  |  | 0 | **0–1** | parking sensors: 1 while they beep on the left or in the middle (DEVICE 27 and 29 Dec) |
 | 116 | `NSPFailSts` |  |  |  |  | 0 | 0 | parking sensors by its name (NSP); 0 so far |
 | 117 | `NSPControlSts` |  |  |  |  | **0–3** | **0–3** | parking sensors: 3 at rest, 0 in R (DEVICE 27 Dec) |
-| 118 | `LHRPulsePeriodTimeSts` |  |  |  |  | 15 | **1–15** | parking sensors, pause between two tones: 15 none, then 10 down to 1 the nearer it gets; left and right the same so far (DEVICE, drive of 27 Dec) |
-| 119 | `RHRPulsePeriodTimeSts` |  |  |  |  | 15 | **1–15** | parking sensors, pause between two tones: 15 none, then 10 down to 1 the nearer it gets; left and right the same so far (DEVICE, drive of 27 Dec) |
+| 118 | `LHRPulsePeriodTimeSts` |  |  |  |  | 15 | **1–15** | parking sensors, pause between two tones: 15 none, then 14 down to 1 the nearer it gets, 0 the very nearest; always the same in 118 and 119, the side is in 114 and 115 (DEVICE 27 and 29 Dec) |
+| 119 | `RHRPulsePeriodTimeSts` |  |  |  |  | 15 | **1–15** | parking sensors, pause between two tones: 15 none, then 14 down to 1 the nearer it gets, 0 the very nearest; always the same in 118 and 119, the side is in 114 and 115 (DEVICE 27 and 29 Dec) |
 | 120 | `ABSLamp_FailSts` |  |  |  |  | 0 | 0 |  |
 | 121 | `NQSType` |  |  |  |  | 0 | 0 |  |
 | 122 | `InternalLightLevel` |  |  |  |  | 7 | 7 |  |

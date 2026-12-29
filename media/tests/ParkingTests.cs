@@ -140,6 +140,61 @@ namespace NavLink.Tests
             Assert.True(pt.State.Fault && pt.State.LeftBand == 0 && pt.State.RightBand == 0, "fault clears bands");
         }
 
+        /// <summary>The car in R with its key on, somebody walking about behind it (DEVICE, 29 Dec, five readings a second; 117 was 0 all the time, 116 too): ms, tone left (115), tone right (114), distance (118 and 119).</summary>
+        static readonly int[] Walk = {
+            6235, 0, 0, 15,  18964, 0, 0, 6,  19166, 1, 1, 6,  19367, 1, 0, 3,  19568, 1, 0, 2,  19970, 1, 0, 1,  20372, 1, 0, 0,  21176, 1, 1, 0,  21578, 0, 0, 15,
+            21779, 1, 0, 0,  22382, 1, 0, 15,  22583, 0, 0, 15,  26804, 1, 1, 14,  27005, 0, 0, 15,  29819, 0, 1, 4,  30020, 0, 1, 1,  30422, 0, 1, 0,  31226, 1, 1, 0,
+            31837, 0, 0, 15,  32038, 1, 1, 0,  32239, 0, 1, 0,  32440, 0, 0, 15,  32641, 0, 1, 0,  33847, 0, 0, 15,  38069, 1, 1, 6,  38270, 0, 1, 4,  38471, 0, 1, 3,
+            38672, 0, 1, 1,  38873, 0, 1, 0,  39275, 1, 1, 0,  39476, 0, 0, 15,  40079, 1, 1, 4,  40481, 0, 1, 0,  40883, 0, 0, 15,  41285, 1, 1, 6,  41486, 0, 0, 15,
+            44501, 1, 1, 11,  44702, 1, 1, 7,  44903, 0, 0, 15,  45104, 1, 1, 3,  45305, 1, 1, 1,  45506, 1, 1, 0,  45908, 0, 0, 15,  46913, 1, 1, 5,  47114, 1, 1, 6,
+            47315, 1, 1, 7,  47516, 0, 0, 15,  48521, 1, 1, 10,  48722, 0, 0, 15,  51737, 1, 1, 8,  51953, 1, 1, 7,  52154, 1, 1, 5,  52355, 1, 1, 3,  52757, 1, 1, 1,
+            52958, 1, 1, 0,  54767, 0, 0, 15,  60797, 1, 0, 2,  60998, 1, 0, 1,  61199, 1, 0, 0,  61601, 1, 1, 0,  62003, 1, 0, 0,  62204, 0, 0, 15 };
+        const int WalkEnds = 73061;
+
+        [Test]
+        public static void SomebodyBehindTheCarIsShownDownToTheNearest()
+        {
+            Car c = new Car();
+            c.Raw[ParkingRadar.ReverseGearSts] = 1;
+            c.Raw[ParkingRadar.ShiftLeverPosition] = 2;
+            c.Raw[ParkingRadar.NSPControlSts] = c.Raw[ParkingRadar.NSPFailSts] = 0;
+            ParkingTracker pt = new ParkingTracker();
+            int stops = 0, onlyLeft = 0, onlyRight = 0;
+            for (int t = Walk[0], k = 0; t <= WalkEnds; t += 100)
+            {
+                while (k + 4 < Walk.Length && Walk[k + 4] <= t) k += 4;
+                bool l = Walk[k + 1] == 1, r = Walk[k + 2] == 1;
+                int far = Walk[k + 3];
+                c.Raw[ParkingRadar.LHRNSPBuzzerReqSts] = (ulong)Walk[k + 1];
+                c.Raw[ParkingRadar.RHRNSPBuzzerReqSts] = (ulong)Walk[k + 2];
+                c.Raw[ParkingRadar.LHRPulsePeriodTimeSts] = c.Raw[ParkingRadar.RHRPulsePeriodTimeSts] = (ulong)far;
+                pt.Step(t, new ParkingTracker.RawReader(c.Read));
+                ParkingState s = pt.State;
+                string says = ParkingLayout.StatusText(s, Lang.En), at = t + " ms: " + says;
+                Assert.False(s.Fault || says == "", at);
+                Assert.Equal(far == 15, says == "Clear", at);
+                if (far <= 1) { Assert.Equal("STOP", says, at); stops++; }
+                if (far == 15 || !(l || r)) continue;
+                Assert.Equal(l, s.LeftStep > 0, "left, " + at);
+                Assert.Equal(r, s.RightStep > 0, "right, " + at);
+                if (!r) onlyLeft++;
+                if (!l) onlyRight++;
+            }
+            Assert.True(stops > 80 && onlyLeft > 10 && onlyRight > 10, stops + " " + onlyLeft + " " + onlyRight);
+        }
+
+        [Test]
+        public static void ADistanceBelongsToTheSideThatBeeps()
+        {
+            Assert.Equal(1, ParkingRadar.Side(0, 0, true, false), "one long tone: the nearest");
+            Assert.Equal(15, ParkingRadar.Side(0, 0, false, true), "it beeps on the other side");
+            Assert.Equal(0, ParkingRadar.Side(0, 0, false, false), "no tone: not sent");
+            Assert.Equal(6, ParkingRadar.Side(6, 6, false, false), "the distance comes a moment before the tone: shown on both sides");
+            Assert.Equal(10, ParkingRadar.Side(14, 14, true, true), "it beeps: something is there");
+            Assert.Equal(15, ParkingRadar.Side(15, 15, true, false), "the tone goes a moment after the obstacle");
+            Assert.Equal(4, ParkingRadar.Side(4, 9, false, true), "a car with a distance for each side");
+        }
+
         /// <summary>One engagement of R with these signals; what the screen says after 0.1, 1 and 2 s.</summary>
         static string Says(int control, int left, int right)
         {

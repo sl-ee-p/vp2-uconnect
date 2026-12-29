@@ -15,10 +15,10 @@
 ## Approved, not finished
 
 - **Chosen by the owner on 2026-12-27 from Gemini's list and ours; installed the same day, to be seen on the road:** DNA pop-ups in MEDIA; coolant and DNA mode in MEDIA's lower corners (both 0.21.0); pop-ups "engine warm" and "let the turbo cool down"; times 60-100 and 80-120 (both DRIVE 0.9.0)
-- The car-health page (service, battery, doors, glow plugs, coolant, oil pressure; docs/65 D8): with the owner's own car, on the radio since 2026-12-29, to be seen with the key on
+- The car-health page (service, battery, doors, glow plugs, coolant, oil pressure; docs/65 D8): with the owner's own car, on the radio since 2026-12-29, seen with the key on; battery volts to be compared with a voltmeter
 - Check of consumption, distance, turbo and G on the next drive
 
-- **Chosen from Gemini's plan ([71](71-gemini-dev-plan.md)), installed on 2026-12-29 (MEDIA 0.22.1, DRIVE 0.11.1), to be seen with the key on:** rear parking radar in both apps, with the owner's own car; dark theme while the low beam is on; "M" for the gearbox's manual mode; MEDIA pauses Bluetooth when the driver's door opens or the engine is
+- **Chosen from Gemini's plan ([71](71-gemini-dev-plan.md)), installed on 2026-12-29, seen with the key on the same day but for the "M" (the radar was corrected after it: MEDIA 0.22.2, DRIVE 0.11.3):** rear parking radar in both apps, with the owner's own car; dark theme while the low beam is on; "M" for the gearbox's manual mode; MEDIA pauses Bluetooth when the driver's door opens or the engine is
   switched off in P; a tap on the title saves the song. Calculations without a screen yet: tyre pressure from wheel speeds, turbo and particulate filter watch, corners and roundabouts, power curve, cards for the end of a trip and for records. `tools/officina`: a recorded drive in the browser
 
 ## Maybe later (owner, 2026-12-27)

@@ -14,14 +14,23 @@ namespace Media.Core
     {
         public const int ReverseGearSts = 273, ShiftLeverPosition = 234;
         public const int RHRNSPBuzzerReqSts = 114, LHRNSPBuzzerReqSts = 115, NSPFailSts = 116, NSPControlSts = 117, LHRPulsePeriodTimeSts = 118, RHRPulsePeriodTimeSts = 119;
-        public const int LeverReverse = 2, ControlActive = 0, ControlRest = 3, NoObstacle = 15, NotSent = 0;
+        public const int LeverReverse = 2, ControlActive = 0, ControlRest = 3, NoObstacle = 15, NotSent = 0, Nearest = 1, Farthest = 10;
         /// <summary>Stay up briefly after leaving Reverse so rapid R -> N/D -> R shifts do not flicker.</summary>
         public const int ExitDebounceMs = 400;
         /// <summary>In R without a word from the sensors for so long: they are not available.</summary>
         public const int SilentMs = 1500;
         public const int BandClear = 0, BandFar = 1, BandMedium = 2, BandClose = 3, BandStop = 4;
 
-        /// <summary>Maps raw LHR/RHRPulsePeriodTimeSts (15 clear, 10 far .. 1 closest) to a visual band 0..4.</summary>
+        /// <summary>One side: 1 the nearest .. 10, 15 nothing there, 0 not sent. The car sends one distance for both sides (118 and 119 have never differed) and says with 114 and 115 on which of them it is.
+        /// The distance is the pause between two tones, so at the very nearest it is 0, one long tone (DEVICE, 29 Dec): only a 0 without a tone is a signal that is not sent.</summary>
+        public static int Side(int raw, int other, bool beeps, bool otherBeeps)
+        {
+            if (!beeps) return otherBeeps && raw == other ? NoObstacle : raw;
+            if (raw == NotSent) return Nearest;
+            return raw > Farthest && raw < NoObstacle ? Farthest : raw;
+        }
+
+        /// <summary>Maps one side's distance (15 clear, 10 far .. 1 closest) to a visual band 0..4.</summary>
         public static int BandOf(ulong raw)
         {
             if (raw == 0 || raw > 10) return BandClear;
@@ -45,6 +54,7 @@ namespace Media.Core
         public readonly bool Active, InReverse, SensorActive, Fault, BeepLeft, BeepRight;
         /// <summary>The sensors work and say something about both sides. Only then may the screen say that the way is clear: a signal that is not sent reads 0, and one at rest 15.</summary>
         public readonly bool Known;
+        /// <summary>RawLeft, RawRight: as ParkingRadar.Side gives them.</summary>
         public readonly int RawLeft, RawRight, LeftStep, RightStep, LeftBand, RightBand, WorstBand;
 
         public ParkingState(bool active, bool inReverse, bool sensorActive, bool fault, bool beepLeft, bool beepRight, int rawLeft, int rawRight)
@@ -128,6 +138,9 @@ namespace Media.Core
             bool beepR = read(ParkingRadar.RHRNSPBuzzerReqSts, out bR) && bR == 1;
             int left = read(ParkingRadar.LHRPulsePeriodTimeSts, out rawL) ? ParkingRadar.ClampRaw(rawL) : ParkingRadar.NotSent;
             int right = read(ParkingRadar.RHRPulsePeriodTimeSts, out rawR) ? ParkingRadar.ClampRaw(rawR) : ParkingRadar.NotSent;
+            int both = left;
+            left = ParkingRadar.Side(left, right, beepL, beepR);
+            right = ParkingRadar.Side(right, both, beepR, beepL);
 
             if (left != ParkingRadar.NotSent || right != ParkingRadar.NotSent) sent = true;
             if (!sent) return false;                                             // a car without sensors: no radar at all

@@ -1,4 +1,4 @@
-"""The eight minutes with the key on (tools/car_key_on.py), off the car: its steps are ones the unit has run, and it judges what comes back."""
+"""The rounds with the key on (tools/car_key_on.py), off the car: its steps are ones the unit has run, and it judges what comes back."""
 import contextlib
 import io
 import re
@@ -73,8 +73,12 @@ class KeyOn(unittest.TestCase):
     def test_no_restart_without_having_seen_the_key_on(self):
         self.assertIn("Nothing done", self.run_("restart"))
         self.key = 1
-        self.assertIn("the key was not on", self.run_("health"))
-        self.assertIn("Nothing done", self.run_("restart"))
+        for name in ("health", "media"):
+            self.assertIn("the key was not on", self.run_(name))
+            self.assertIn("Nothing done", self.run_("restart"))
+        self.key = 4
+        self.run_("media")
+        self.assertIn("'restart' has run", self.run_("restart"))
 
     def test_a_radio_that_stays_dark(self):
         self.run_("health")

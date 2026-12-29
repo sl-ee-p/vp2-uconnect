@@ -3,21 +3,22 @@
 Where the work stands and what comes next, for whoever continues it. If you only want to use the apps, read the [README](README.md).
 Older notes: [docs/archive/handoff-2026-12-27.md](docs/archive/handoff-2026-12-27.md).
 
-## State (2026-12-29)
+## State (2026-12-29, afternoon)
 
-- **On the owner's radio** since 2026-12-29: VP2Media 0.22.1 and VP2Drive 0.11.2, both working (docs/03, "What is on the unit now"). Nothing is half done there.
-- **Public download:** two USB sticks with the same versions, install and remove, with only our own files on them. **Installed, updated and removed on the radio on 2026-12-29 with the key out** (docs/03). The files are in `~/research/vp2/release` and in the
-  draft release v1.0.0 on GitHub. Not published: Next 1 is still open.
+- **On the owner's radio** since 2026-12-29, 13:48 CET: VP2Media 0.22.2 and VP2Drive 0.11.3, both working (docs/03, "What is on the unit now"). Nothing is half done there.
+- **The first half of the session with the key on is done** (docs/03): health page, MEDIA with the owner's phone, pause at the door, dark with the low beam: passed. It found **a fault in the radar**: with an obstacle at the very nearest it fell silent instead of
+  saying "STOP" (docs/71, "The radar with the car's own sensors"). Corrected and installed, seen on the display with made-up values only.
+- **Public download:** the sticks in `~/research/vp2/release` and `session` are rebuilt with the corrected versions and have **not** run on the radio. **The draft release v1.0.0 on GitHub still holds the versions with the fault (0.22.1, 0.11.2): never publish it as it is.**
 - **Recorded drive** done and evaluated (docs/65 §2.13, docs/66 §2).
 
 ## Next
 
-1. **Eight minutes in the car with the key on, engine off: `tools/car_key_on.py`**, then publish. `plan` prints what the owner does; tell them before the first round. Then `health`, `media`, `restart`, a go for all three at once; afterwards `read`.
-   What it has to show: page 7 with values (service, doors and boot, glow plugs at key on), the battery's volts beside a voltmeter, dark with the low beam, **the radar with the car's own sensors** (they work in R with the engine off, S1), left and right apart (in every recording so far they
-   read the same), MEDIA with the owner's phone, the pause when the driver's door opens, and the radio coming back by itself after a restart.
-   - **Battery volts are not proven** (0.16 V a step comes from another project). If they differ from the voltmeter: correct the scale in `CarHealth.cs`, or take the volts off the page.
-   - Whatever has to be corrected: `make_release.py`, `car_session.py prepare`, the install stick once more on the radio, new files into the draft.
-   - **To publish:** merge the branch `publish-1.0.0` (README and `docs/installazione.md` without "not out yet", the new functions in the README), push, point the draft at that commit, publish it.
+1. **Before publishing**, each with the owner's go:
+   a. **The rebuilt public sticks once on the radio:** `tools/car_session.py next --key-out`, five times, about 20 minutes, nobody in the car. "remove" also deletes the wear log and the trips (the saved songs come out with the stick): `vp2app.py --drive read` first.
+   b. **Five minutes in the car with the key on, engine off: `tools/car_key_on.py`** (`plan` prints what the owner does; tell them before): `media`, now with the reverse check, then `restart`. To see: the radar beside the instrument panel, **left, middle, right, and "STOP" as long as the tone is one long one**
+      (that both tones together mean the middle is INFERRED); the radio coming back by itself after a restart.
+   c. **Battery volts are not proven** (0.16 V a step comes from another project; the page said 11.5 to 11.7 V with the key on, no voltmeter at hand). Asked, not answered yet: take the volts off the page until they have been measured? Otherwise correct the scale in `CarHealth.cs` after measuring.
+   d. **To publish:** new files into the draft, merge the branch `publish-1.0.0` (README and `docs/installazione.md` without "not out yet", the new functions in the README), push, point the draft at that commit, publish it.
 2. **On the next longer drive:** set trip A to zero right after starting the engine; then km, l/100 km, **time and mean speed** of DRIVE's trip page against it (time and mean speed were wrong up to 0.11.1 when the engine had been off in between, docs/65 §2.13). Manual mode ("M"). Start&Stop, if it happens:
    does the car's trip clock go on?
 3. **Six more screens: planned, NOT approved** ([docs/72](docs/72-six-screens-plan.md), 2026-12-29). Don't build any before the owner says which: end-of-trip card, record card, one large number, power curve; the tyre warning only after a test drive with 0.5 bar less in one tyre

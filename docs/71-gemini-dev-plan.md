@@ -31,8 +31,8 @@
 | `117` | `NSPControlSts` | `3` at rest, `0` active in R | Sensor module active state |
 | `114` | `RHRNSPBuzzerReqSts` | `1` while beeping, `0` silent | Right-rear active obstacle flag |
 | `115` | `LHRNSPBuzzerReqSts` | `1` while beeping, `0` silent | Left-rear active obstacle flag |
-| `118` | `LHRPulsePeriodTimeSts` | `15` none/clear, then `10` (far) down to `1` (closest) | Left-rear proximity level |
-| `119` | `RHRPulsePeriodTimeSts` | `15` none/clear, then `10` (far) down to `1` (closest) | Right-rear proximity level |
+| `118` | `LHRPulsePeriodTimeSts` | `15` none/clear, then `10` (far) down to `1` (closest) | ~~Left-rear~~ proximity level; corrected on 2026-12-29, see below |
+| `119` | `RHRPulsePeriodTimeSts` | `15` none/clear, then `10` (far) down to `1` (closest) | ~~Right-rear~~ proximity level; corrected on 2026-12-29, see below |
 | `116` | `NSPFailSts` | `0` ok (non-zero = fault, **STATIC/INFERRED**) | Sensor fault badge |
 
 *One small calibration check (10 seconds parked, no code needed beforehand):* In the 27 Dec drive, `118` and `119` read the same value during a straight reverse. One asymmetric reverse near a wall/person on the rear-left corner only (and then rear-right only) will verify whether `118`/`119` split cleanly left vs right; our renderer is designed to support **independent L/R arcs** either way (and looks equally clean when both match).
@@ -187,6 +187,18 @@ Read line by line: everything that runs on the radio. Run again: all tests, and 
 - Pause: the engine's 2 -> 0 in P is in no recording.
 - The dark theme follows the low beam, also in daylight: the owner wants it so (2026-12-28).
 - The first change to dark by day decodes MEDIA's pictures at that moment: it may stand still for a moment, once.
+
+## The radar with the car's own sensors (2026-12-29): wrong at the very nearest, corrected in MEDIA 0.22.2 and DRIVE 0.11.3
+
+Key on, engine off, a helper behind the car. "STOP" and "Vicino" came, but **with somebody right behind the car the word went away, and after 1.5 s the radar said "Sensori parcheggio non disponibili"**. A recording of the eight signals ([66](66-car-signals.md) §2, S4) shows why:
+
+- At the very nearest the car sends the distance **0** (one long tone). The radar took every 0 for a signal that is not sent. Now a 0 with a tone is the nearest, "STOP"; only a 0 without one is not sent.
+- **Left and right looked the same** because the car sends one distance for both and says with the tones where it is. Now the tones decide: left, right, or the whole width when both beep.
+- A distance above 10 with a tone counts as 10: while it beeps the screen does not say "Libero".
+
+`ParkingRadar.Side` does it; `ParkingTests.SomebodyBehindTheCarIsShownDownToTheNearest` plays the recording, and fails with the old reading. The made-up reversing of `vp2shot.py demo --reverse` sends what the car sends. **The lesson:** the drive of 27 December ended at 1, so 0 was an unknown value, and an unknown value had been given a meaning.
+
+What stays different from the instrument panel: it has a distance for each of its three zones, the radio gets one for all.
 
 ## The radar, drawn anew (owner, 2026-12-28: "a little better UI wise", "more modern"; MEDIA 0.22.1, DRIVE 0.11.1)
 

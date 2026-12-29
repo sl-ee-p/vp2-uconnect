@@ -43,7 +43,7 @@ namespace Vp2Media
     internal static class Program
     {
         public const string AppName = "VP2Media";
-        public const string Version = "0.22.1";
+        public const string Version = "0.22.2";
 
         private static ApplicationMgr appMgr;
         private static AppLifecycle lifecycle;
