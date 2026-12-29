@@ -30,6 +30,7 @@ after about a minute without input, so a navigation sequence cannot be split ove
 | `vp2shot.py tap selftest` | `src/TapTool/Tap.exe` | GWES `mouse_event` into our own probe window | No |
 | `vp2shot.py take` | `src/ScreenShot/Shot.exe` | GDI capture: **black** (HMI is on another OSD layer); kept for reference | No |
 | `car_session.py next [--key-out]` | the public sticks of `make_release.py`; with the key out a line that switches the radio on again | Tries them step by step, follows them with `vp2stick.py peek` (a copy of the image, the stick stays in) | Yes: takes both apps out and installs them |
+| `car_key_on.py plan`, then `health`, `media`, `restart` | `Drive.exe`, `Car.exe` | What only the car with its key on can show, the owner in the car: a picture every 5 s, one sheet a round; ends as soon as the stick's script has ended (`vp2stick.py done`) | No |
 | `vp2plug.py install/remove/logs` + `vp2stick.py cycle/pull` | CMD scripts | Plugin install/removal, read-only logs | Install/remove: own folders only |
 
 ### `drive` steps

@@ -1,6 +1,6 @@
 # Tools
 
-The ones used most: `make_release.py` (the public USB sticks), `build_media_app.py` and `build_drive_app.py` (the apps), `vp2app.py` (installs them on the development car), `vp2shot.py` and `vp2stick.py`
+The ones used most: `car_key_on.py` (the next session in the car), `make_release.py` (the public USB sticks), `build_media_app.py` and `build_drive_app.py` (the apps), `vp2app.py` (installs them on the development car), `vp2shot.py` and `vp2stick.py`
 (tests on the radio with a phone as the USB stick, [docs/56](../docs/56-remote-control.md)), `record_drive.sh` and `car_signals.py` (recording the car's signals, [docs/66](../docs/66-car-signals.md)).
 
 ## Analysis scripts

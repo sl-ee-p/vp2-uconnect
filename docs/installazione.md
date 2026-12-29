@@ -46,6 +46,9 @@ La prima apertura richiede qualche secondo. Uconnect LIVE e MEDIA non stanno ape
 **Per togliere tutto** usa `vp2-usb-remove.zip`: dopo il riavvio le due app non ci sono più, né i loro file.
 **Si perdono anche i viaggi e i tempi salvati in DRIVE** e il suo diario dell'usura (una riga per viaggio con batteria, riscaldamento e velocità delle ruote; non esce mai da solo dall'autoradio). Con un aggiornamento restano.
 
+**I brani salvati** toccando il titolo in MEDIA si portano via con una delle due chiavette, anche quando non c'è niente da aggiornare: dopo averla inserita
+c'è in cima il file `SONGS - BRANI.txt`, una riga per brano con data, artista e titolo. Chi toglie le app trova lì l'elenco, che dall'autoradio viene cancellato.
+
 ## Se qualcosa non va
 
 Guarda la chiavetta al computer: `RESULT.txt` dice che cosa ha fatto l'installazione.

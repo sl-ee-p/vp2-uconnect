@@ -83,6 +83,7 @@ namespace Drive.Core
         private Trip trip;
         private bool restored;               // from the file: whether it goes on is decided at the first sign of life
         private bool has, dirty;             // has: there is a reading before
+        private bool ran;                    // the engine did, at that reading
         private long at, aliveAt, savedAt;
         private double speed, fuel;
 
@@ -125,14 +126,14 @@ namespace Drive.Core
         /// <summary>One reading; NaN: that signal was not there.</summary>
         public void Add(long ms, DateTime local, double kmh, double revs, double litresPerHour, double boost, double g)
         {
-            if (double.IsNaN(kmh)) { has = false; return; }
+            if (double.IsNaN(kmh)) { has = ran = false; return; }
             bool alive = kmh > 0 || revs > 0;
             if (alive)
             {
                 if (trip != null && Over(ms, local)) Close();
                 if (trip == null) { trip = new Trip(); trip.Start = local; aliveAt = ms; savedAt = ms; has = false; }
                 if (restored) { restored = false; aliveAt = ms; savedAt = ms; }
-                trip.Seconds += (ms - aliveAt) / 1000.0;
+                if (ran) trip.Seconds += (ms - aliveAt) / 1000.0;             // a stop with the engine off is not driving time: the car's trip computer stands still too (docs/65 §2.13)
                 aliveAt = ms;
                 if (Trip.Known(local) && !Trip.Known(trip.Start)) trip.Start = local.AddSeconds(-trip.Seconds);
                 trip.End = local;
@@ -153,7 +154,7 @@ namespace Drive.Core
                     trip.MaxG = Higher(trip.MaxG, g);
                 }
             }
-            has = true; at = ms; speed = kmh; fuel = litresPerHour;
+            has = true; ran = alive; at = ms; speed = kmh; fuel = litresPerHour;
             if (dirty && (ms - savedAt >= SaveMs || (!alive && ms - aliveAt >= 2000))) Save(ms);
         }
 
@@ -181,7 +182,7 @@ namespace Drive.Core
             }
             catch (Exception ex) { log("trip not kept: " + ex.GetType().Name); }
             trip = null;
-            restored = dirty = has = false;
+            restored = dirty = has = ran = false;
         }
 
         /// <summary>Before the app ends.</summary>

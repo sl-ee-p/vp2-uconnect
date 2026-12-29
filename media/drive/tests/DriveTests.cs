@@ -422,10 +422,11 @@ public static class DriveTests
         long t = Go(m, 0, 120, 60, 1800, 300);
         t = Go(m, t, 300, 0, 0, 300);                                        // engine off for five minutes
         double before = m.Now.Seconds;
-        Assert.True(before < 121, "a stop does not count until it goes on: " + before);
+        Assert.True(before < 121, "a stop does not count: " + before);
         t = Go(m, t, 120, 60, 1800, 300);
         Assert.True(Km(m.Now.Km, 4, 0.05) && m.Last().Count == 1, "one trip of 4 km: " + m.Now.Km);
-        Assert.True(m.Now.Seconds > 530, "with the stop in it: " + m.Now.Seconds);
+        Assert.True(m.Now.Seconds > 239 && m.Now.Seconds < 241, "not when it goes on either, as in the car's trip computer: " + m.Now.Seconds);
+        Assert.True(Km(m.Now.AverageSpeed, 60, 0.5), "so the mean speed stays right: " + m.Now.AverageSpeed);
         t = Go(m, t, 660, 0, 0, 2000);
         Assert.True(Km(m.Now.Km, 4, 0.05), "still there to be read after parking");
         t = Go(m, t, 60, 60, 1800, 300);

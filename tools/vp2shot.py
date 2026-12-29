@@ -22,7 +22,7 @@
   vp2shot.py car STEP... --leave [--first ...]      for a drive: ends as soon as the stick is attached, the unit records on its own
   vp2shot.py car-fetch                              afterwards, phone in the Wi-Fi again: pulls that recording; refuses before its time is over
   vp2shot.py regs [--wait S]                        docs/59 A1, read-only: AppManager .reg files + app listings
-  vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
+  vp2shot.py media SECONDS [--wait S] [--steps ...] [--music] [--reverse] docs/59 A2: VP2Media.exe unregistered from the stick for SECONDS;
                                                     it starts Drive.exe (--steps, default two shots) for screenshots
   vp2shot.py demo SECONDS [--events | --reverse] [--wait S] [--steps ...]  docs/65 D6: VP2Drive.exe, the driving data screen, from the stick with a SIMULATED drive;
                                                     the car is not asked anything. --events: the engine gets warm at 20 s, a hot turbo parks at 36 s (docs/70 §6);
@@ -40,6 +40,7 @@ Needs the unit on and the phone set up as in tools/vp2stick.py (ANDROID_SERIAL).
 import argparse
 import datetime
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -174,7 +175,18 @@ def least_wait(steps, wait):
     return max(wait, ms // 1000 + 2 * len(steps) + 30)
 
 
-def drive(steps, wait, music=False):
+def hold(seconds, early):
+    """The stick stays in for so long; early: or until its script has come to the end, for somebody who sits in the car."""
+    if not early:
+        time.sleep(seconds)
+        return
+    import vp2stick
+    end = time.time() + seconds
+    while time.time() < end and not vp2stick.done(os.environ.get("ANDROID_SERIAL")):
+        time.sleep(3)
+
+
+def drive(steps, wait, music=False, early=False):
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-drive", 0, 0, "Drive.exe", DRIVE_SRCS, "@STEPS.TXT")
     (t / "AutoLaunch" / "S" / "STEPS.TXT").write_text("\r\n".join(steps) + "\r\n")
@@ -182,7 +194,7 @@ def drive(steps, wait, music=False):
         import make_test_music
         make_test_music.make(t / "MUSIC")
     stick("cycle", str(t))
-    time.sleep(least_wait(steps, wait))
+    hold(least_wait(steps, wait), early)
     out = RESEARCH / "readback" / f"{stamp}-drive"
     stick("pull", str(out))
     s = out / "AutoLaunch" / "S"
@@ -256,9 +268,9 @@ def check_car(steps):
         sys.exit(f"one new call per run, last in the list, and the first read of one signal only: {new}")
 
 
-def car(steps, wait, first=None, leave=False):
+def car(steps, wait, first=None, leave=False, early=False):
     check_car(steps)
-    out = service_stick("Car", CAR_SRC, steps, wait, False, first, CAR_REFS, leave)
+    out = service_stick("Car", CAR_SRC, steps, wait, False, first, CAR_REFS, leave, early)
     return out if leave else car_report(out)
 
 
@@ -281,7 +293,7 @@ def car_fetch(now=None):
     return car_report(out)
 
 
-def service_stick(name, src, steps, wait, music, first, refs=SVC_REFS, leave=False):
+def service_stick(name, src, steps, wait, music, first, refs=SVC_REFS, leave=False, early=False):
     low, up = name.lower(), name.upper()
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = tree(RESEARCH / "sticks" / f"{stamp}-{low}", 0, 0, f"{name}.exe", src, f"@{up}.TXT", refs=refs)
@@ -302,7 +314,7 @@ def service_stick(name, src, steps, wait, music, first, refs=SVC_REFS, leave=Fal
         PENDING.write_text(json.dumps({"name": out.name, "not_before": time.time() + seconds}))
         print(f"the unit records on its own; car-fetch from {datetime.datetime.now() + datetime.timedelta(seconds=seconds):%H:%M:%S} on")
         return out
-    time.sleep(seconds)
+    hold(seconds, early)
     return collect(out, up)
 
 
@@ -329,8 +341,8 @@ def bench(wait):
     return media_probe(70, wait, ["wait:40000", "shot"], prepare=prepare)
 
 
-def media_probe(seconds, wait, steps, music=False, prepare=None):
-    """docs/59 A2: VP2Media.exe from the stick, unregistered, for SECONDS; it starts Drive.exe for screenshots."""
+def media_probe(seconds, wait, steps, music=False, prepare=None, reverse=False):
+    """docs/59 A2: VP2Media.exe from the stick, unregistered, for SECONDS; it starts Drive.exe for screenshots. reverse: its made-up car reverses, as in demo --reverse."""
     import build_media_app
     stamp = f"{datetime.datetime.now():%Y%m%d-%H%M%S}"
     t = RESEARCH / "sticks" / f"{stamp}-media"
@@ -339,7 +351,10 @@ def media_probe(seconds, wait, steps, music=False, prepare=None):
     (t / "AutoLaunch" / "S" / "README.TXT").write_bytes(b"output target\r\n")
     build_exe(t / "AutoLaunch" / "Drive.exe", DRIVE_SRCS)
     app = build_media_app.build(RESEARCH / "apps" / f"stick-{stamp}")
-    shutil.copy(app / "VP2Media.exe", t / "AutoLaunch" / "VP2Media.exe")
+    if reverse:
+        build_media_app.compile_exe(t / "AutoLaunch" / "VP2Media.exe", ("VP2_DEMO_REVERSE",))
+    else:
+        shutil.copy(app / "VP2Media.exe", t / "AutoLaunch" / "VP2Media.exe")
     shutil.copytree(app / "ICONS", t / "AutoLaunch" / "ICONS")
     if prepare:
         prepare(t / "AutoLaunch")
@@ -483,6 +498,7 @@ def main():
     p.add_argument("--wait", type=int, default=150)
     p.add_argument("--steps", nargs="+", default=["wait:8000", "shot", "wait:6000", "shot"])
     p.add_argument("--music", action="store_true", help="add the test tracks, so the track screen has something to show")
+    p.add_argument("--reverse", action="store_true", help="the parking radar over MEDIA, as in demo --reverse")
     p = sp.add_parser("demo")
     p.add_argument("seconds", type=int)
     p.add_argument("--wait", type=int, default=60)
@@ -499,7 +515,7 @@ def main():
     elif a.cmd == "bench":
         bench(a.wait)
     elif a.cmd == "media":
-        media_probe(a.seconds, a.wait, a.steps, a.music)
+        media_probe(a.seconds, a.wait, a.steps, a.music, reverse=a.reverse)
     elif a.cmd == "demo":
         demo(a.seconds, a.wait, a.steps, a.events, a.reverse)
     elif a.cmd == "act":

@@ -24,6 +24,7 @@ class Guide(unittest.TestCase):
 
     def test_quoted_texts_are_the_apps_own(self):
         italian = {i for t in (self.media, self.radio) for _, i in t.values()}
+        italian |= set(re.findall(r'Lang\.It \? "([^"]+)"', (ROOT / "media" / "core" / "SavedTracks.cs").read_text()))
         quoted = set(re.findall(r"«([^»]+)»", self.doc)) - NOT_STRINGS
         self.assertGreater(len(quoted), 14)
         self.assertEqual(quoted - italian, set(), "texts the app does not have")

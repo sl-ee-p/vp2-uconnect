@@ -44,7 +44,7 @@ namespace Vp2Finish
                 Log("media: " + media);
                 Log("drive: " + drive);
                 bool restart = Changes(media) || Changes(drive);
-                using (StreamWriter w = new StreamWriter(Path.Combine(args[1], "RESULT.txt"), false, Encoding.UTF8)) w.Write(Text(media, drive, restart));
+                using (StreamWriter w = new StreamWriter(Path.Combine(args[1], "RESULT.txt"), false, Encoding.UTF8)) w.Write(Text(media, drive, restart, Songs(args[0], args[1])));
                 if (restart) rc = Restart() ? 0 : 1;
             }
             catch (Exception ex) { rc = 1; Log("FAIL " + ex.GetType().Name + ": " + ex.Message); }
@@ -52,15 +52,37 @@ namespace Vp2Finish
             return rc;
         }
 
+        const string SongsFile = "SONGS - BRANI.txt";
+
+        /// <summary>The songs saved in MEDIA, from where UnitMedia.exe has put them to the top of the stick: the LOG folder goes into bug reports, and what somebody listens to is not for those.
+        /// True: they are there, from this run or, after a removal and its restart, from the one before.</summary>
+        static bool Songs(string from, string to)
+        {
+            string at = Path.Combine(to, SongsFile);
+            try
+            {
+                string f = Path.Combine(Path.Combine(from, "MEDIA"), "SavedTracks.txt");
+                if (File.Exists(f))
+                {
+                    if (File.Exists(at)) File.Delete(at);
+                    File.Move(f, at);
+                    Log("songs moved to the top of the stick");
+                }
+            }
+            catch (Exception ex) { Log("songs not moved: " + ex.GetType().Name + ": " + ex.Message); }
+            return File.Exists(at);
+        }
+
         public static bool Changes(string result) { return result == "INSTALLED" || result == "REMOVED"; }
 
-        public static string Text(string media, string drive, bool restart)
+        public static string Text(string media, string drive, bool restart, bool songs)
         {
             string s = "";
             foreach (bool it in new bool[] { false, true })
             {
                 s += (it ? "ITALIANO" : "ENGLISH") + "\r\n\r\n" + Line("MEDIA", media, it) + Line("DRIVE", drive, it);
                 if (restart) s += it ? "\r\nL'autoradio si riavvia da sola una volta. Poi si puo' togliere la chiavetta.\r\n" : "\r\nThe unit restarts by itself once. After that you can take the stick out.\r\n";
+                if (songs) s += it ? "\r\nI brani salvati in MEDIA sono su questa chiavetta: " + SongsFile + "\r\n" : "\r\nThe songs you saved in MEDIA are on this stick: " + SongsFile + "\r\n";
                 if (Bad(media) || Bad(drive))
                     s += it ? "\r\nSe non e' chiaro che cosa fare: apri una segnalazione su GitHub e allega la cartella AutoLaunch\\LOG di questa chiavetta.\r\n"
                         : "\r\nIf it is not clear what to do: open an issue on GitHub and attach the folder AutoLaunch\\LOG of this stick.\r\n";

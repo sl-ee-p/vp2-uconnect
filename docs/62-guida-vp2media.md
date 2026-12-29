@@ -34,6 +34,16 @@ un'animazione a tutto schermo di tre secondi; toccandola si chiude subito.
 
 ![Acqua e DNA negli angoli](../media/mockup/out/screens/car_2_it_night.png)
 
+**Salvare una canzone** *(dalla versione 0.22)*: basta toccare il titolo. Compare per un attimo «Brano salvato». L'elenco, con data, artista e titolo, si porta via con la chiavetta di installazione
+([come](installazione.md)).
+
+**In retromarcia** *(dalla versione 0.22, solo se l'auto ha i sensori posteriori)* al posto della canzone appare l'auto vista da dietro, e una striscia di luce si avvicina al paraurti man mano che si avvicina l'ostacolo, a sinistra e a destra
+separatamente. Toccando lo schermo si chiude fino alla retromarcia successiva. È un aiuto in più: contano gli specchietti e il segnale acustico dell'auto. La distanza in metri l'auto non la dice.
+
+![Il radar di parcheggio, di notte e di giorno](assets/parking-radar.png)
+
+**Quando si scende** la musica del telefono va in pausa da sola: quando si apre la porta del guidatore, o quando si spegne il motore con il cambio in P.
+
 ## Bluetooth
 
 **Basta aprire l'app:** passa al Bluetooth da sola, senza premere prima MEDIA, e l'autoradio fa ripartire la musica del telefono. Ci vogliono
@@ -76,12 +86,11 @@ collegare il telefono.
 
 ## Giorno e notte
 
-Lo sfondo è chiaro di giorno e scuro dopo il tramonto. L'autoradio non dice alle app se i fari sono accesi, perciò l'app calcola alba e tramonto
-dall'ora e dalla data dell'autoradio. Se il tema è sbagliato, controllare per prima cosa la **data**. In galleria o in garage di giorno lo sfondo resta
-chiaro.
+Lo sfondo è chiaro di giorno e scuro dopo il tramonto. L'app calcola alba e tramonto dall'ora e dalla data dell'autoradio: se il tema è sbagliato, controllare per prima cosa la **data**. *Dalla versione 0.22* diventa scuro
+anche di giorno quando si accendono gli anabbaglianti, per esempio in galleria.
 
 ## Che cosa l'app non fa
 
-Non cambia volume o suono, la sorgente solo per passare al Bluetooth. Dell'auto legge due valori, l'acqua e il DNA, e non le manda niente. All'accensione l'autoradio può
+Non cambia volume o suono, la sorgente solo per passare al Bluetooth. Dell'auto legge soltanto: acqua, DNA, retromarcia e sensori, cambio, anabbaglianti, porta del guidatore e motore; non le manda niente. All'accensione l'autoradio può
 prepararla dietro le quinte, ma finché non la si apre non fa niente. I tasti MEDIA e RADIO
 dell'autoradio riportano sempre alle schermate di serie.

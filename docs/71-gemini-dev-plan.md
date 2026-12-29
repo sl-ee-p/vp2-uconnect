@@ -198,3 +198,17 @@ Read line by line: everything that runs on the radio. Run again: all tests, and 
 - **Made by** `media/parking/car.py` (Blender, twice: night and day) and `media/parking/make.js`, which draws the curtain through the same camera (`view.json`), so it stands on the ground. 64 pictures, 620 KB; `ParkingPictures.cs` has their places.
 - **What it costs** (rehearsed with the times measured on the unit, `PlayerTests.cs`): 144 ms for the first picture, 33 ms at most for a step, without reading the files. It needs up to 1 MB of the unit's 5.2 MB for images, of which the DNA films take 5.0: some of them are
   pushed out and are back 1.6 s after R. Whoever turns the DNA switch in that moment may see it stutter once.
+
+## The calculations without a screen, examined (Claude, 2026-12-29)
+
+Read, and run against the drives of 26 and 27 December. Nothing of it is on the radio. For the owner's choice:
+
+| | Can it be shown? | Why |
+|---|---|---|
+| **End-of-trip card** | **yes** | It only shows what the trip page has. To correct first: "Veleg. DFCO" is no Italian anybody reads ("in rilascio" is); an engine stopped by Start&Stop just before P would lose the card |
+| **Record card** | **yes** | The times are the page's own; the card waits until the car stands |
+| **One large number** | **yes** | A page like the others |
+| **Power curve** (`VirtualDyno`) | **yes, but from the car's torque signal** | Gemini's way (weight times acceleration sensor plus drag) scatters: 0.9 to 1.3 times the engine page's power from one reading to the next, and the car's squat counts as acceleration. **In the middle both agree: 1.09 (157 readings, 26 Dec) and 1.02 (29, 27 Dec).** That is the first check of the engine page's power by another way (113 CV against 122 at the highest); the weight of 1485 kg in it is taken over, not proven. A curve from signal 280 is steady and says the same as the engine page |
+| **Tyre warning** (`IndirectTpms`) | **not yet** | The comparison itself is steady: each wheel's share is the same within 0.06 % between the two halves of a drive and within 0.02 % between both drives. But 0.40 % of share is 0.53 % for the wheel, and which loss of pressure that is, nobody has measured; 0.2 % would still be three times the scatter. Its correction for the pull of the engine does not repeat (0.12 and -0.03 % for 100 steps, 0.15 in the code) and can go. It cannot see four tyres losing air alike, and needs a "tyres are right now" from the driver. **First a test: one short drive with 0.5 bar less in one tyre** |
+| **Particulate filter** (`DieselWearSuite`) | **no** | No regeneration is in any recording and signal 276 has never been anything but 0. A warning "keep driving" that nobody has seen come true may be wrong both ways. It could take silent notes in `Wear.txt` until one has been recorded |
+| Brake energy, turbo spool, gear change times | only as notes over months | Braking downhill at a steady speed counts as nothing; the others have no limit to compare with yet |

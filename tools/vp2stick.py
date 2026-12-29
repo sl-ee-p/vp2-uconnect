@@ -125,6 +125,12 @@ def peek(serial, out):
     return True
 
 
+def done(serial):
+    """Has the script of a tools/vp2shot.py stick come to its end (S9_DONE.TXT, written after its last program)? From a copy, as peek."""
+    copy = DIR + "/peek.img"
+    return "S_DONE" in sh(serial, "cp {i} {c} && ".format(i=IMG, c=copy) + mount_script("cat look_mnt/AutoLaunch/S/S9_DONE.TXT 2>/dev/null", ro=True, img=copy, mnt="look_mnt"), check=False)
+
+
 def unlock(serial, minutes, poll=10, sleep=time.sleep):
     """Clear the crash lock only after `minutes` of unbroken USB power (a pending reset or switch-off shows first)."""
     if not vp2lock.locked():

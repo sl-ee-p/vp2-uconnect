@@ -8,7 +8,7 @@ ENGLISH
 3. Plug the stick in and wait, up to five minutes. Do not pull it out. The unit restarts by itself.
 4. Press APPS: MEDIA and DRIVE are gone. RESULT.txt on the stick says what was done.
 
-DRIVE's saved trips and best times are deleted too.
+DRIVE's saved trips and best times are deleted too. The songs you saved in MEDIA are first copied to this stick: SONGS - BRANI.txt.
 
 
 ITALIANO
@@ -18,4 +18,4 @@ ITALIANO
 3. Inserisci la chiavetta e aspetta, fino a cinque minuti. Non toglierla. L'autoradio si riavvia da sola.
 4. Premi APPS: MEDIA e DRIVE non ci sono più. RESULT.txt sulla chiavetta dice che cosa è stato fatto.
 
-Vengono cancellati anche i viaggi e i tempi salvati in DRIVE.
+Vengono cancellati anche i viaggi e i tempi salvati in DRIVE. I brani salvati in MEDIA vengono prima copiati su questa chiavetta: SONGS - BRANI.txt.

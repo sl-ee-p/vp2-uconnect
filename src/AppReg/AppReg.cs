@@ -15,7 +15,8 @@
 //   AppReg.exe OUT_DIR remove
 //   AppReg.exe OUT_DIR live-manual | live-auto           Uconnect LIVE no longer starts with the unit, or does so again
 //   AppReg.exe OUT_DIR setup PAYLOAD_DIR | out           the public USB stick (tools/make_release.py): install, update or leave as it is, whichever fits; take out.
-//                                                        They close the app first, wait until the unit has been up for 3 minutes, and leave OUT_DIR\RESULT.TXT for Finish.exe
+//                                                        They close the app first, wait until the unit has been up for 3 minutes, and leave OUT_DIR\RESULT.TXT for Finish.exe,
+//                                                        and the songs saved in MEDIA beside it: the owner of a public stick has no other way to them
 //
 // Order: AppManager COUNTS the subkeys of Applications and READS that many from Application_Manifests (CVTOAPPMANAGERDRV.DLL
 // 0x1002f6d4 / 0x1002ff40). With more manifests than applications the last one, perhaps UConnectApp's, would be left out. So removal
@@ -136,9 +137,26 @@ namespace Vp2AppReg
             using (FileStream s = new FileStream(DiedFile, FileMode.Append)) s.WriteByte((byte)'x');
         }
 
+        /// <summary>The songs saved with a tap on the title, before anything is touched. Whatever is wrong with them must not stop the stick.</summary>
+        static void Songs()
+        {
+#if !VP2DRIVE
+            try
+            {
+                string there = Path.Combine(Prog, "SavedTracks.txt");
+                if (!File.Exists(there)) return;
+                byte[] b = Bytes(there);
+                using (FileStream s = new FileStream(Path.Combine(Path.GetDirectoryName(logPath), "SavedTracks.txt"), FileMode.Create)) s.Write(b, 0, b.Length);
+                Log("saved songs copied: " + b.Length.ToString() + " bytes");
+            }
+            catch (Exception ex) { Log("saved songs not copied: " + ex.GetType().Name + ": " + ex.Message); }
+#endif
+        }
+
         static void Setup(string payload)
         {
             Begin();
+            Songs();
             bool known = Has(CheckFactory(), App);
             if (!known || !Complete())
             {
@@ -156,6 +174,7 @@ namespace Vp2AppReg
         static void TakeOut()
         {
             Begin();
+            Songs();
             if (!Has(CheckFactory(), App) && !Directory.Exists(AppDir)) { Log(App + " is not there"); Tell("ABSENT"); return; }
             Need(Closed(), App + " does not close");
             Remove();

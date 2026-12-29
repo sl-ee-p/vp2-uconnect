@@ -45,6 +45,11 @@ apps again from APPS.
 Unzip `vp2-usb-remove.zip` onto the empty stick and plug it in as above. After the restart both apps are gone from the menu, along with their files and settings.
 **That includes DRIVE's saved trips, best times and wear log** (a line per drive with battery, warm-up and wheel speeds; it never leaves the radio by itself). An update keeps them.
 
+## The songs you saved
+
+A tap on the title in MEDIA saves the song. To get the list, plug in either stick, even if there is nothing to update: `SONGS - BRANI.txt` is then at the top of it, one line per song with
+date, artist and title. `vp2-usb-remove.zip` brings the list out before it removes the app.
+
 ## If something didn't work
 
 Look at the stick on a computer. `RESULT.txt` is written by the installer.
